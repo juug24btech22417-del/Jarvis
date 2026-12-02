@@ -275,12 +275,15 @@ const version = JSON.parse(
   fs.readFileSync(path.join(ELECTRON_DIR, "package.json"), "utf-8")
 ).version;
 
+const cleanEnv = { ...process.env };
+delete cleanEnv.ELECTRON_RUN_AS_NODE;
+
 const status = installedStatus(version);
 if (status.ok) {
   log(`already installed and usable (v${version})`);
   if (!CHECK_ONLY) {
     try {
-      log(`binary reports: ${execFileSync(status.bin, ["--version"], { encoding: "utf-8" }).trim()}`);
+      log(`binary reports: ${execFileSync(status.bin, ["--version"], { encoding: "utf-8", env: cleanEnv }).trim()}`);
     } catch {
       /* --version is informational only */
     }

@@ -85,6 +85,12 @@ export default function OrbCore({
   const eyesRef = useRef<SVGGElement>(null);
   const eyeLRef = useRef<SVGEllipseElement>(null);
   const eyeRRef = useRef<SVGEllipseElement>(null);
+  // Expression layer: happy eyes are drawn as arcs, and the brows carry the
+  // emotion that the eye shape alone cannot (raised, lowered, angry, worried).
+  const smileLRef = useRef<SVGPathElement>(null);
+  const smileRRef = useRef<SVGPathElement>(null);
+  const browLRef = useRef<SVGPathElement>(null);
+  const browRRef = useRef<SVGPathElement>(null);
 
   // Jaw-dropping capabilities visual hooks
   const satelliteRef = useRef<SVGGElement>(null);
@@ -131,6 +137,23 @@ export default function OrbCore({
     let satelliteAngle = 0;
     let intakeAngle = 0;
 
+    // ── Emotion state ──
+    // Expressions are eased, never switched, so the face never pops.
+    type Emotion = "neutral" | "happy" | "curious" | "focused" | "sleepy" | "annoyed";
+    const PRESET: Record<Emotion, { ry: number; open: number; brow: number; arc: number }> = {
+      neutral: { ry: 1, open: 1, brow: 0, arc: 0 },
+      happy: { ry: 1, open: 0.08, brow: 1, arc: 1 },
+      curious: { ry: 1.14, open: 1, brow: 0.5, arc: 0 },
+      focused: { ry: 0.7, open: 1, brow: -0.5, arc: 0 },
+      sleepy: { ry: 0.26, open: 1, brow: -0.15, arc: 0 },
+      annoyed: { ry: 0.55, open: 1, brow: -0.95, arc: 0 },
+    };
+    const face = { ry: 1, open: 1, brow: 0, arc: 0 };
+    let smileUntil = 0;
+    let winkUntil = 0;
+    let winkSide: "L" | "R" = "L";
+    let nextMood = performance.now() + 8000;
+
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (document.hidden) {
@@ -150,6 +173,8 @@ export default function OrbCore({
       // Eureka! moment: when thinking completes and speaking ignites
       if (speaking && prevState === "thinking") {
         eurekaStart = now;
+        // …and the face lights up with it.
+        smileUntil = now + 1700;
       }
       prevState = s;
 
@@ -365,15 +390,50 @@ export default function OrbCore({
         }
       }
 
-      const baseY = asleep ? 0.28 : thinking ? 0.8 : listening ? 1.08 : 1;
+      // A little life while nothing is happening: every so often a brief smile
+      // or a one-eyed wink, so the face is never frozen between states.
+      if (now > nextMood && !thinking && !listening && !speaking && !asleep && !isAgitated) {
+        if (Math.random() < 0.4) {
+          winkUntil = now + 270;
+          winkSide = Math.random() < 0.5 ? "L" : "R";
+        } else {
+          smileUntil = now + 1100;
+        }
+        nextMood = now + 9000 + Math.random() * 13000;
+      }
+
+      // Pick the expression, then ease towards it — expressions never snap.
+      const emotion: Emotion = asleep
+        ? "sleepy"
+        : isAgitated
+          ? "annoyed"
+          : now < smileUntil
+            ? "happy"
+            : thinking
+              ? "focused"
+              : listening || speaking
+                ? "curious"
+                : "neutral";
+      const easeFace = Math.min(1, dt * 7);
+      face.ry += (PRESET[emotion].ry - face.ry) * easeFace;
+      face.open += (PRESET[emotion].open - face.open) * easeFace;
+      face.brow += (PRESET[emotion].brow - face.brow) * easeFace;
+      face.arc += (PRESET[emotion].arc - face.arc) * easeFace;
+
+      const baseY = (thinking ? 0.8 : listening ? 1.08 : 1) * face.ry;
       
       // Impatience side-eye squint
       const agitationSquint = isAgitated ? 0.65 : 1;
 
+      // A wink closes one eye for a beat.
+      const winking = now < winkUntil;
+      const winkL = winking && winkSide === "L" ? 0.06 : 1;
+      const winkR = winking && winkSide === "R" ? 0.06 : 1;
+
       // Asymmetrical cognitive aperture: when analyzing, one eye narrows into focus
       const asymmetry = thinking && !isAgitated ? Math.sin(t * 1.7) * 0.18 : 0;
-      const eyeYL = Math.max(0.06, baseY * sy * (1 - asymmetry) * agitationSquint + eurekaBoost);
-      const eyeYR = Math.max(0.06, baseY * sy * (1 + asymmetry) * agitationSquint + eurekaBoost);
+      const eyeYL = Math.max(0.04, baseY * sy * (1 - asymmetry) * agitationSquint * winkL + eurekaBoost);
+      const eyeYR = Math.max(0.04, baseY * sy * (1 + asymmetry) * agitationSquint * winkR + eurekaBoost);
 
       // Wander while thinking, unless user agitation snaps focus directly to cursor
       const wanderX = thinking && !isAgitated ? Math.sin(t * 1.15) * 2.1 : 0;
@@ -408,7 +468,27 @@ export default function OrbCore({
       };
       place(eyeLRef.current, -eyeSpacing, rxScaleL, eyeYL);
       place(eyeRRef.current, eyeSpacing, rxScaleR, eyeYR);
-      eyesRef.current?.setAttribute("opacity", asleep ? "0.5" : "1");
+      eyesRef.current?.setAttribute("opacity", asleep ? "0.55" : "1");
+
+      // Happy eyes are arcs, so the ovals fade out as the smile fades in.
+      eyeLRef.current?.setAttribute("opacity", face.open.toFixed(3));
+      eyeRRef.current?.setAttribute("opacity", face.open.toFixed(3));
+      smileLRef.current?.setAttribute("opacity", face.arc.toFixed(3));
+      smileRRef.current?.setAttribute("opacity", face.arc.toFixed(3));
+
+      // Brows carry what eye shape cannot: raised = glad, dropped = annoyed.
+      const browLift = (-1.5 * face.brow).toFixed(2);
+      const browOpacity = (0.22 + Math.abs(face.brow) * 0.38).toFixed(3);
+      browLRef.current?.setAttribute("opacity", browOpacity);
+      browRRef.current?.setAttribute("opacity", browOpacity);
+      browLRef.current?.setAttribute(
+        "transform",
+        `translate(0 ${browLift}) rotate(${(-face.brow * 9).toFixed(2)} -7.5 -6.8)`
+      );
+      browRRef.current?.setAttribute(
+        "transform",
+        `translate(0 ${browLift}) rotate(${(face.brow * 9).toFixed(2)} 7.5 -6.8)`
+      );
     };
 
     raf = requestAnimationFrame(frame);
@@ -565,6 +645,44 @@ export default function OrbCore({
         <g ref={eyesRef} className="orb-eyes">
           <ellipse ref={eyeLRef} cx="-7.5" cy="0.5" rx="3.5" ry="5.1" fill="#FFFFFF" />
           <ellipse ref={eyeRRef} cx="7.5" cy="0.5" rx="3.5" ry="5.1" fill="#FFFFFF" />
+          {/* Happy eyes: upward arcs, faded in as the ovals fade out */}
+          <path
+            ref={smileLRef}
+            d="M -10.4 1.5 Q -7.5 -2.7 -4.6 1.5"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0"
+          />
+          <path
+            ref={smileRRef}
+            d="M 4.6 1.5 Q 7.5 -2.7 10.4 1.5"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0"
+          />
+          {/* Brows — the emotional layer above the eyes */}
+          <path
+            ref={browLRef}
+            d="M -9.9 -6.8 Q -7.5 -8.2 -5.1 -6.8"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="0.85"
+            strokeLinecap="round"
+            opacity="0.22"
+          />
+          <path
+            ref={browRRef}
+            d="M 5.1 -6.8 Q 7.5 -8.2 9.9 -6.8"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="0.85"
+            strokeLinecap="round"
+            opacity="0.22"
+          />
         </g>
 
         {/* Specular — what makes it read as glass rather than a dot */}

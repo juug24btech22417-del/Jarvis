@@ -6,6 +6,7 @@ import fs from "fs";
 import path from "path";
 import { parseCommand, JARVISContext, buildSystemPrompt, parseIntentWithLLM, PERSONALITY_WRAPPER_PROMPT } from "@/lib/jarvis/personality";
 import { detectMcq, mcqChatDirective } from "@/lib/agent/mcq";
+import { handleComputerRequest } from "@/lib/computer";
 
 const execAsync = promisify(exec);
 import { retrieveRelevantMemories, formatMemoryContextAsPrompt } from "@/lib/memory/retriever";
@@ -1182,6 +1183,27 @@ export async function POST(request: Request) {
           console.warn("[Chat] Time-travel digest failed (falling through to LLM):", err);
         }
       }
+    }
+
+    // ── Computer control lane ──
+    // "write this in my editor / teach me this app / do it for me" is not a
+    // chat request, so it is handled here, before any prompt is built. The
+    // detector is conservative and returns null for ordinary conversation, in
+    // which case nothing below changes. No toggle, no slash command.
+    try {
+      const computer = await handleComputerRequest(lastUserMessage);
+      if (computer) {
+        return NextResponse.json({
+          content: computer.reply,
+          computer: {
+            mode: computer.task.mode,
+            goal: computer.task.goal,
+            ok: computer.outcome.result.ok,
+          },
+        });
+      }
+    } catch (err: any) {
+      console.warn("[Chat] Computer lane failed (falling through to LLM):", err?.message ?? err);
     }
 
     // Tier 1C: observe that the user is searching/asking — feeds pattern detection.
