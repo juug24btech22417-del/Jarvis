@@ -1,0 +1,888 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* === ARC BLUE (Default) === */
+  --reactor-core: #00D4FF;
+  --reactor-glow: #7DF9FF;
+  --accent-color: #7DF9FF;
+
+  --bg-gradient-from: #000000;
+  --bg-gradient-via: #000000;
+  --bg-gradient-to: #000000;
+
+  --panel-glass: rgba(0, 180, 255, 0.06);
+  --panel-border: rgba(0, 212, 255, 0.3);
+  --panel-border-glow: rgba(0, 212, 255, 0.1);
+  --panel-bracket: #00D4FF;
+
+  --text-primary: #E8F4FF;
+  --text-secondary: #7EB8D4;
+
+  --heading-glow: 0 0 20px rgba(0, 212, 255, 0.5), 0 0 40px rgba(0, 212, 255, 0.3);
+  --text-glow: 0 0 10px rgba(0, 212, 255, 0.3);
+
+  --status-online: #00FF9D;
+  --status-offline: #FF2D55;
+  --status-warning: #FF6B2B;
+  --status-error: #FF2D55;
+
+  --theme-font: 'Rajdhani', sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-gradient-from);
+  color: var(--text-primary);
+  font-family: var(--theme-font);
+  transition: all 0.5s ease;
+}
+
+body {
+  /* the blackest black — pure #000, no bloom, no tint */
+  background: #000000 !important;
+}
+
+/* Force text colors */
+h1, h2, h3, h4, h5, h6, p, span, div {
+  color: var(--text-primary);
+}
+
+button, [role="button"], input[type="button"], input[type="submit"] {
+  cursor: pointer;
+}
+button:disabled, [role="button"]:disabled {
+  cursor: not-allowed;
+}
+
+.text-secondary {
+  color: var(--text-secondary) !important;
+}
+
+/* === HOLOGRAPHIC PANELS === */
+.holographic-panel {
+  background: var(--panel-glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  box-shadow:
+    0 0 20px var(--panel-border-glow),
+    inset 0 0 20px rgba(0, 0, 0, 0.3);
+  transition: all 0.5s ease;
+  perspective: 1000px;
+  transform-style: preserve-3d;
+}
+
+/* Spatial unfold — panels float with subtle 3D tilt on hover */
+.holographic-panel > * {
+  transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.holographic-panel:hover {
+  box-shadow:
+    0 0 30px var(--panel-border-glow),
+    0 8px 32px rgba(0, 0, 0, 0.4),
+    inset 0 0 20px rgba(0, 0, 0, 0.2);
+  transform: translateY(-1px);
+}
+
+/* === SCAN LINES === */
+.scan-lines {
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    var(--panel-bracket)08 2px,
+    var(--panel-bracket)08 4px
+  );
+  pointer-events: none;
+  transition: background 0.5s ease;
+}
+
+/* === CORNER BRACKETS === */
+.corner-bracket::before,
+.corner-bracket::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--panel-bracket);
+  transition: border-color 0.5s ease;
+}
+
+.corner-bracket::before {
+  top: -1px;
+  left: -1px;
+  border-right: none;
+  border-bottom: none;
+}
+
+.corner-bracket::after {
+  bottom: -1px;
+  right: -1px;
+  border-left: none;
+  border-top: none;
+}
+
+/* === TYPOGRAPHY === */
+.glow-text {
+  text-shadow: var(--text-glow);
+  transition: text-shadow 0.5s ease;
+}
+
+.glow-heading {
+  text-shadow: var(--heading-glow);
+  transition: text-shadow 0.5s ease;
+}
+
+.glow-border {
+  box-shadow:
+    0 0 10px var(--panel-border-glow),
+    inset 0 0 20px rgba(0, 0, 0, 0.2);
+  transition: box-shadow 0.5s ease;
+}
+
+/* === REACTOR PULSE ANIMATION === */
+@keyframes reactor-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 20px var(--reactor-glow)66,
+      0 0 40px var(--reactor-glow)44,
+      0 0 60px var(--reactor-glow)22;
+  }
+  50% {
+    box-shadow:
+      0 0 30px var(--reactor-glow)88,
+      0 0 60px var(--reactor-glow)66,
+      0 0 90px var(--reactor-glow)44;
+  }
+}
+
+.reactor-glow {
+  animation: reactor-pulse 3s ease-in-out infinite;
+}
+
+/* === SCROLLBARS === */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 212, 255, 0.45);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 212, 255, 0.75);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-thumb:hover {
+  transition: background 0.3s ease;
+}
+
+/* === SELECTION === */
+::selection {
+  background: var(--reactor-core)33;
+  color: #fff;
+}
+
+/* === FOCUS STYLES === */
+*:focus {
+  outline: none;
+}
+
+/* A box-shadow ring follows the element's own border-radius, so pills and
+   round buttons stay round when focused — an outline draws a square. */
+*:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--reactor-core)66,
+    0 0 16px var(--reactor-core)44;
+}
+
+/* === TYPEWRITER === */
+.typewriter-cursor::after {
+  content: '|';
+  animation: blink 1s step-end infinite;
+  color: var(--reactor-core);
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* === STATUS INDICATORS === */
+.status-online { color: var(--status-online); }
+.status-offline { color: var(--status-offline); }
+.status-warning { color: var(--status-warning); }
+.status-error { color: var(--status-error); }
+
+/* ============ BATMAN THEME - DARK & MOODY ============ */
+html[data-theme="batman"] {
+  --reactor-core: #FFD700;
+  --reactor-glow: #FFD700;
+  --accent-color: #FFA500;
+
+  --bg-gradient-from: #050505;
+  --bg-gradient-via: #0a0a0a;
+  --bg-gradient-to: #050505;
+
+  --panel-glass: rgba(255, 215, 0, 0.04);
+  --panel-border: rgba(255, 215, 0, 0.2);
+  --panel-border-glow: rgba(255, 215, 0, 0.05);
+  --panel-bracket: #FFD700;
+
+  --text-primary: #FFD700;
+  --text-secondary: #8B7355;
+
+  --heading-glow: 0 0 25px rgba(255, 215, 0, 0.4), 0 0 50px rgba(255, 215, 0, 0.2);
+  --text-glow: 0 0 8px rgba(255, 215, 0, 0.25);
+
+  --status-online: #9ACD32;
+  --status-offline: #FF4500;
+  --status-warning: #FFA500;
+  --status-error: #FF4500;
+
+  --theme-font: 'Orbitron', sans-serif;
+}
+
+html[data-theme="batman"] body {
+  background: radial-gradient(ellipse at center, #0a0a0a 0%, #050505 70%, #020202 100%) !important;
+}
+
+html[data-theme="batman"] {
+  background: #050505 !important;
+}
+
+html[data-theme="batman"] .holographic-panel {
+  background: rgba(20, 20, 20, 0.7);
+  border-color: rgba(255, 215, 0, 0.15);
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.5), inset 0 0 30px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme="batman"] .scan-lines {
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(255, 215, 0, 0.015) 2px,
+    rgba(255, 215, 0, 0.015) 4px
+  );
+}
+
+/* Force Batman gold text - ALL TEXT ELEMENTS */
+html[data-theme="batman"] *,
+html[data-theme="batman"] *::before,
+html[data-theme="batman"] *::after {
+  color: #FFD700 !important;
+}
+
+/* Except status colors */
+html[data-theme="batman"] .status-online {
+  color: #9ACD32 !important;
+}
+html[data-theme="batman"] .status-offline,
+html[data-theme="batman"] .status-error {
+  color: #FF4500 !important;
+}
+html[data-theme="batman"] .status-warning {
+  color: #FFA500 !important;
+}
+
+/* ============ STEALTH THEME - MILITARY GREEN ============ */
+html[data-theme="stealth"] {
+  --reactor-core: #88CC00;
+  --reactor-glow: #88CC00;
+  --accent-color: #AADD55;
+
+  --bg-gradient-from: #020802;
+  --bg-gradient-via: #051005;
+  --bg-gradient-to: #020802;
+
+  --panel-glass: rgba(136, 204, 0, 0.03);
+  --panel-border: rgba(136, 204, 0, 0.15);
+  --panel-border-glow: rgba(136, 204, 0, 0.04);
+  --panel-bracket: #88CC00;
+
+  --text-primary: #AADD88;
+  --text-secondary: #668855;
+
+  --heading-glow: 0 0 15px rgba(136, 204, 0, 0.25);
+  --text-glow: none;
+
+  --status-online: #88CC00;
+  --status-offline: #CC3300;
+  --status-warning: #CC9900;
+  --status-error: #CC3300;
+
+  --theme-font: 'Rajdhani', sans-serif;
+}
+
+html[data-theme="stealth"] body {
+  background: radial-gradient(ellipse at center, #051005 0%, #020802 100%);
+}
+
+html[data-theme="stealth"] .holographic-panel {
+  background: rgba(136, 204, 0, 0.02);
+  border-color: rgba(136, 204, 0, 0.12);
+}
+
+/* ============ IRON MAN THEME - RED & GOLD ============ */
+html[data-theme="ironman"] {
+  --reactor-core: #FF3131;
+  --reactor-glow: #FFD700;
+  --accent-color: #FF6B6B;
+
+  --bg-gradient-from: #0a0000;
+  --bg-gradient-via: #1a0000;
+  --bg-gradient-to: #0a0000;
+
+  --panel-glass: rgba(255, 49, 49, 0.1);
+  --panel-border: rgba(255, 49, 49, 0.45);
+  --panel-border-glow: rgba(255, 49, 49, 0.2);
+  --panel-bracket: #FFD700;
+
+  --text-primary: #FFD700;
+  --text-secondary: #FFA07A;
+
+  --heading-glow: 0 0 25px rgba(255, 215, 0, 0.6), 0 0 50px rgba(255, 49, 49, 0.4);
+  --text-glow: 0 0 10px rgba(255, 215, 0, 0.35);
+
+  --status-online: #FFD700;
+  --status-offline: #FF3131;
+  --status-warning: #FFA500;
+  --status-error: #FF3131;
+
+  --theme-font: 'Orbitron', sans-serif;
+}
+
+html[data-theme="ironman"] body {
+  background: radial-gradient(ellipse at center, #3a0000 0%, #1a0000 50%, #0a0000 100%) !important;
+}
+
+html[data-theme="ironman"] {
+  background: #0a0000 !important;
+}
+
+html[data-theme="ironman"] .holographic-panel {
+  background: rgba(60, 0, 0, 0.6);
+  border-color: rgba(255, 49, 49, 0.4);
+  box-shadow:
+    0 0 25px rgba(255, 49, 49, 0.2),
+    inset 0 0 20px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="ironman"] .scan-lines {
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(255, 49, 49, 0.05) 2px,
+    rgba(255, 49, 49, 0.05) 4px
+  );
+}
+
+/* Force Iron Man gold text - ALL TEXT ELEMENTS */
+html[data-theme="ironman"] *,
+html[data-theme="ironman"] *::before,
+html[data-theme="ironman"] *::after {
+  color: #FFD700 !important;
+}
+
+/* Except for specific elements that need different colors */
+html[data-theme="ironman"] .status-online {
+  color: #00FF00 !important;
+}
+html[data-theme="ironman"] .status-offline,
+html[data-theme="ironman"] .status-error {
+  color: #FF3131 !important;
+}
+html[data-theme="ironman"] .status-warning {
+  color: #FFA500 !important;
+}
+
+html[data-theme="ironman"] .reactor-glow {
+  animation: ironman-pulse 2s ease-in-out infinite;
+}
+
+@keyframes ironman-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 25px rgba(255, 49, 49, 0.7),
+      0 0 50px rgba(255, 215, 0, 0.5),
+      0 0 75px rgba(255, 49, 49, 0.4);
+  }
+  50% {
+    box-shadow:
+      0 0 40px rgba(255, 49, 49, 0.9),
+      0 0 80px rgba(255, 215, 0, 0.7),
+      0 0 120px rgba(255, 49, 49, 0.6);
+  }
+}
+
+/* ============ CRIMSON THEME - BLOOD RED ============ */
+html[data-theme="crimson"] {
+  --reactor-core: #FF3131;
+  --reactor-glow: #FF6B6B;
+  --accent-color: #FF6B6B;
+
+  --bg-gradient-from: #0a0000;
+  --bg-gradient-via: #1a0000;
+  --bg-gradient-to: #0a0000;
+
+  --panel-glass: rgba(255, 49, 49, 0.08);
+  --panel-border: rgba(255, 49, 49, 0.4);
+  --panel-border-glow: rgba(255, 49, 49, 0.12);
+  --panel-bracket: #FF3131;
+
+  --text-primary: #FFD700;
+  --text-secondary: #FFA07A;
+
+  --heading-glow: 0 0 25px rgba(255, 49, 49, 0.6), 0 0 50px rgba(255, 49, 49, 0.3);
+  --text-glow: 0 0 12px rgba(255, 49, 49, 0.35);
+
+  --status-online: #32CD32;
+  --status-offline: #FF0000;
+  --status-warning: #FFA500;
+  --status-error: #FF0000;
+
+  --theme-font: 'Rajdhani', sans-serif;
+}
+
+html[data-theme="crimson"] body {
+  background: radial-gradient(ellipse at center, #2a0000 0%, #1a0000 100%);
+}
+
+html[data-theme="crimson"] .holographic-panel {
+  background: rgba(40, 0, 0, 0.5);
+  border-color: rgba(255, 49, 49, 0.35);
+}
+
+/* ============ QUANTUM THEME - PURPLE & CYAN ============ */
+html[data-theme="quantum"] {
+  --reactor-core: #BF00FF;
+  --reactor-glow: #00FFFF;
+  --accent-color: #00FFFF;
+
+  --bg-gradient-from: #05000a;
+  --bg-gradient-via: #0a001a;
+  --bg-gradient-to: #05000a;
+
+  --panel-glass: rgba(191, 0, 255, 0.1);
+  --panel-border: rgba(191, 0, 255, 0.45);
+  --panel-border-glow: rgba(0, 255, 255, 0.2);
+  --panel-bracket: #BF00FF;
+
+  --text-primary: #00FFFF;
+  --text-secondary: #DA70D6;
+
+  --heading-glow: 0 0 25px rgba(191, 0, 255, 0.6), 0 0 50px rgba(0, 255, 255, 0.4);
+  --text-glow: 0 0 12px rgba(0, 255, 255, 0.4);
+
+  --status-online: #00FF7F;
+  --status-offline: #FF1493;
+  --status-warning: #FFD700;
+  --status-error: #FF1493;
+
+  --theme-font: 'Orbitron', sans-serif;
+}
+
+html[data-theme="quantum"] body {
+  background: radial-gradient(ellipse at center, #1a0033 0%, #0a001a 60%, #05000a 100%);
+}
+
+html[data-theme="quantum"] .holographic-panel {
+  background: rgba(30, 0, 50, 0.5);
+  border-color: rgba(191, 0, 255, 0.4);
+  box-shadow:
+    0 0 25px rgba(0, 255, 255, 0.2),
+    inset 0 0 20px rgba(191, 0, 255, 0.1);
+}
+
+html[data-theme="quantum"] .scan-lines {
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(191, 0, 255, 0.06) 2px,
+    rgba(0, 255, 255, 0.04) 4px
+  );
+}
+
+html[data-theme="quantum"] .reactor-glow {
+  animation: quantum-pulse 2.5s ease-in-out infinite;
+}
+
+@keyframes quantum-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 25px rgba(191, 0, 255, 0.6),
+      0 0 50px rgba(0, 255, 255, 0.4),
+      0 0 75px rgba(191, 0, 255, 0.3);
+  }
+  50% {
+    box-shadow:
+      0 0 40px rgba(191, 0, 255, 0.8),
+      0 0 80px rgba(0, 255, 255, 0.6),
+      0 0 120px rgba(191, 0, 255, 0.5);
+  }
+}
+
+/* Utility classes */
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* ═══ Sentinel Eyes — camera CRT + alert effects ═══ */
+.security-crt {
+  position: relative;
+}
+.security-crt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.12) 0px,
+    rgba(0, 0, 0, 0.12) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: multiply;
+}
+.security-crt-alert {
+  animation: securityAlertTint 1.1s ease-in-out infinite;
+}
+@keyframes securityAlertTint {
+  0%,
+  100% {
+    filter: saturate(1.1) brightness(0.95);
+  }
+  50% {
+    filter: saturate(1.5) brightness(0.8) hue-rotate(-12deg);
+  }
+}
+
+/* ═══ Spatial Panel System — 3D tilt, animated brackets, scanline sweep ═══ */
+.spatial-panel {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+.spatial-panel-inner {
+  transform: rotateX(1.5deg) rotateY(-1deg);
+  transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+  transform-origin: center center;
+}
+.spatial-panel-inner:hover {
+  transform: rotateX(0deg) rotateY(0deg) translateZ(4px);
+}
+
+/* Animated corner brackets — sweep in from edges */
+.spatial-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.spatial-corner::before,
+.spatial-corner::after {
+  content: '';
+  position: absolute;
+  background: var(--panel-bracket);
+  transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.spatial-corner::before {
+  width: 100%;
+  height: 2px;
+}
+.spatial-corner::after {
+  width: 2px;
+  height: 100%;
+}
+.spatial-corner-tl { top: -1px; left: -1px; }
+.spatial-corner-tl::before { top: 0; left: 0; transform-origin: left; }
+.spatial-corner-tl::after { top: 0; left: 0; transform-origin: top; }
+.spatial-corner-tr { top: -1px; right: -1px; }
+.spatial-corner-tr::before { top: 0; right: 0; transform-origin: right; }
+.spatial-corner-tr::after { top: 0; right: 0; transform-origin: top; }
+.spatial-corner-bl { bottom: -1px; left: -1px; }
+.spatial-corner-bl::before { bottom: 0; left: 0; transform-origin: left; }
+.spatial-corner-bl::after { bottom: 0; left: 0; transform-origin: bottom; }
+.spatial-corner-br { bottom: -1px; right: -1px; }
+.spatial-corner-br::before { bottom: 0; right: 0; transform-origin: right; }
+.spatial-corner-br::after { bottom: 0; right: 0; transform-origin: bottom; }
+
+/* Scanline sweep on hover */
+@keyframes scanlineSweep {
+  0% { top: -2px; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { top: calc(100% + 2px); opacity: 0; }
+}
+
+/* Particle drift for weather-reactive background */
+@keyframes particleDrift {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.15; }
+  25% { transform: translate(5px, -8px) scale(1.1); opacity: 0.3; }
+  50% { transform: translate(-3px, -15px) scale(0.9); opacity: 0.2; }
+  75% { transform: translate(8px, -5px) scale(1.05); opacity: 0.35; }
+  100% { transform: translate(-2px, -20px) scale(1); opacity: 0.15; }
+}
+
+/* ═══ Weather Ambient — dynamic background effects ═══ */
+.weather-rain-streaks {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 35;
+  overflow: hidden;
+}
+.weather-rain-streaks::before {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent,
+    transparent 98%,
+    rgba(100, 180, 255, 0.15) 100%
+  );
+  background-size: 1px 80px;
+  animation: rainFall 0.4s linear infinite;
+  opacity: 0.4;
+}
+@keyframes rainFall {
+  0% { transform: translateY(-80px); }
+  100% { transform: translateY(0); }
+}
+
+.weather-fog-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 35;
+  background: radial-gradient(ellipse at 50% 80%, rgba(150,170,190,0.03) 0%, transparent 60%);
+  animation: fogDrift 8s ease-in-out infinite alternate;
+}
+@keyframes fogDrift {
+  0% { opacity: 0.4; transform: translateX(-2%); }
+  100% { opacity: 0.7; transform: translateX(2%); }
+}
+
+/* ═══ Diagnostics Panel — iron man glow ═══ */
+.diagnostics-glow {
+  box-shadow:
+    -4px 0 20px rgba(0, 212, 255, 0.08),
+    inset 0 0 30px rgba(0, 0, 0, 0.3);
+}
+.diagnostics-glow:hover {
+  box-shadow:
+    -4px 0 30px rgba(0, 212, 255, 0.15),
+    inset 0 0 30px rgba(0, 0, 0, 0.2);
+}
+
+/* ═══ Telemetry Ticker ═══ */
+.telemetry-glow {
+  box-shadow: 0 -2px 15px rgba(0, 212, 255, 0.06);
+}
+
+/* ═══ Custom scrollbar for diagnostics ═══ */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 3px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(0, 212, 255, 0.2);
+  border-radius: 3px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 212, 255, 0.4);
+}
+
+/* ═══ Avengers Assemble — cinematic grade ═══ */
+
+/* Animated film grain: the SVG turbulence background is tiled and jittered
+   in discrete steps so it reads as real emulsion grain, not a drifting
+   texture. Kept cheap (transform only, GPU-composited). */
+@keyframes cineGrain {
+  0%   { transform: translate3d(0, 0, 0); }
+  20%  { transform: translate3d(-3%, 2%, 0); }
+  40%  { transform: translate3d(2%, -3%, 0); }
+  60%  { transform: translate3d(-2%, -2%, 0); }
+  80%  { transform: translate3d(3%, 1%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+.cine-grain {
+  animation: cineGrain 0.55s steps(5) infinite;
+  mix-blend-mode: overlay;
+  will-change: transform;
+}
+
+/* Speed lines rushing inward during the portal — rotate + punch-scale the
+   radial conic gradient so the streaks feel like they are converging. */
+@keyframes cineSpeedlines {
+  0%   { transform: scale(1.6) rotate(0deg); opacity: 0.0; }
+  25%  { opacity: 0.9; }
+  100% { transform: scale(0.7) rotate(24deg); opacity: 0; }
+}
+.cine-speedlines {
+  animation: cineSpeedlines 1.1s linear infinite;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+/* Underline pulse under the kinetic title. */
+@keyframes cineUnderline {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 1; }
+}
+.cine-sublinetext {
+  animation: cineUnderline 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cine-grain,
+  .cine-speedlines,
+  .cine-sublinetext {
+    animation: none;
+  }
+}
+
+/* ═══ Floating panel windows ═══ */
+
+/* Every panel is mounted inside <PanelWindow>. These rules are what let a panel
+   that was written as a fixed-size modal (or a hardcoded `w-[420px] h-[650px]`
+   card) fill a window of any size without touching the panel's own markup.
+   `!important` is deliberate: the panel's own geometry utilities are exactly
+   what has to lose. */
+[data-panel-window-body] > * {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  border-width: 0 !important;
+  border-radius: 0 !important;
+  transform: none !important;
+  z-index: 0 !important;
+  /* Some panels never grew a scroll area of their own (they were full-height
+     drawers on a screen they could not outgrow). In a window they can be
+     shorter than their content, so the panel root scrolls when it has to and
+     never grows a horizontal scrollbar from decorative overflow. */
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+/* Panels that open through a full-screen backdrop: the backdrop becomes the
+   window body, and its inner card becomes the content. */
+[data-panel-fill="overlay"] > * {
+  padding: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  cursor: default !important;
+}
+[data-panel-fill="overlay"] > * > * {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+}
+/* ...and inside that card, the scrolling body must be the thing that scrolls
+   rather than overflowing the window. */
+[data-panel-fill="overlay"] > * > * > * {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+
+/* ═══ Desktop orb ═══ */
+
+/* The orb's window is transparent (overlay/orb.js), so nothing may paint an
+   opaque background — not the html element, not the body. Keyed off the orb's
+   own root element, which is in the first HTML chunk, so even the first frame
+   is transparent; `!important` beats the global `body { background:#000 }`
+   rule above. */
+html:has(main.orb-surface),
+html:has(main.orb-surface) body {
+  background: transparent !important;
+}
+
+/* The bubble the orb speaks through: glass, but darker than the in-app panel so
+   it stays readable over a bright desktop (docs, slides, a white website). */
+.orb-panel {
+  border-radius: 16px;
+  /* Darker than the in-app glass on purpose: the orb floats over screenshots,
+     white websites and slides, and the text has to stay readable there. */
+  background: rgba(10, 12, 15, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow:
+    0 12px 32px -10px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  animation: orbPanelIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes orbPanelIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* The faces next/font self-hosts are already on <body> as CSS variables (see
+   app/layout.tsx); the remote Google-Fonts @import at the top of this file is
+   blocked by the Electron renderer's CSP, so the orb reads the variables
+   directly. Scoped to the orb — the rest of the app keeps its current stack. */
+.orb-surface {
+  font-family: var(--font-rajdhani), Rajdhani, sans-serif;
+}
+.orb-surface .font-orbitron {
+  font-family: var(--font-orbitron), Orbitron, sans-serif;
+}
+.orb-surface .font-rajdhani {
+  font-family: var(--font-rajdhani), Rajdhani, sans-serif;
+}
