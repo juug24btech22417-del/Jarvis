@@ -15,8 +15,14 @@ param(
 # purpose: nothing in the main app has to know about windows, DPI or WPF, and
 # the ring can never steal focus or intercept a click meant for the app
 # underneath.
+#
+# Geometry is applied with SetWindowPos in PHYSICAL pixels. WPF's Left/Width are
+# device-independent units, and on a 125% display a window placed that way lands
+# ~25% away from the control it is supposed to point at (measured: a ring asked
+# for 290,290 appeared at 364,364). Positioning the HWND directly is exact at
+# any scaling, and the content is stretched so no size maths is needed.
 
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 Add-Type @"
 using System;
@@ -24,21 +30,9 @@ using System.Runtime.InteropServices;
 public class JarvisHL {
   [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr hWnd, int nIndex);
   [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 }
 "@
-
-# Screen pixels -> WPF device-independent units (125%/150% scaling would put
-# the ring in the wrong place otherwise).
-$bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-$dipW = [System.Windows.SystemParameters]::PrimaryScreenWidth
-$scale = if ($dipW -gt 0) { $bounds.Width / $dipW } else { 1 }
-if ($scale -le 0) { $scale = 1 }
-
-$pad = 10
-$dipX = ($X - $pad) / $scale
-$dipY = ($Y - $pad) / $scale
-$dipW2 = ($W + 2 * $pad) / $scale
-$dipH2 = ($H + 2 * $pad) / $scale
 
 $win = New-Object System.Windows.Window
 $win.WindowStyle = 'None'
@@ -47,29 +41,25 @@ $win.Background = 'Transparent'
 $win.ShowInTaskbar = $false
 $win.Topmost = $true
 $win.ResizeMode = 'NoResize'
-$win.Left = $dipX
-$win.Top = $dipY
-$win.Width = [Math]::Max(20, $dipW2)
-$win.Height = [Math]::Max(20, $dipH2)
+$win.WindowStartupLocation = 'Manual'
+$win.Left = 0
+$win.Top = 0
+$win.Width = 40
+$win.Height = 40
 
 $accent = [System.Windows.Media.ColorConverter]::ConvertFromString($Color)
+$brush = New-Object System.Windows.Media.SolidColorBrush($accent)
+$fill = New-Object System.Windows.Media.SolidColorBrush($accent)
+$fill.Opacity = 0.12
 
-$canvas = New-Object System.Windows.Controls.Canvas
-$canvas.Width = $win.Width
-$canvas.Height = $win.Height
+$border = New-Object System.Windows.Controls.Border
+$border.BorderThickness = 3
+$border.CornerRadius = 10
+$border.BorderBrush = $brush
+$border.Background = $fill
 
-$ring = New-Object System.Windows.Shapes.Rectangle
-$ring.Width = [Math]::Max(10, $win.Width - 2)
-$ring.Height = [Math]::Max(10, $win.Height - 2)
-$ring.RadiusX = 10
-$ring.RadiusY = 10
-$ring.StrokeThickness = 3
-$ring.Stroke = New-Object System.Windows.Media.SolidColorBrush($accent)
-$ring.Fill = New-Object System.Windows.Media.SolidColorBrush($accent)
-$ring.Fill.Opacity = 0.12
-[System.Windows.Controls.Canvas]::SetLeft($ring, 1)
-[System.Windows.Controls.Canvas]::SetTop($ring, 1)
-$canvas.Children.Add($ring) | Out-Null
+$grid = New-Object System.Windows.Controls.Grid
+$grid.Children.Add($border) | Out-Null
 
 if ($Label -ne "") {
   $tb = New-Object System.Windows.Controls.TextBlock
@@ -79,27 +69,40 @@ if ($Label -ne "") {
   $tb.Foreground = New-Object System.Windows.Media.SolidColorBrush([System.Windows.Media.Colors]::White)
   $tb.Background = New-Object System.Windows.Media.SolidColorBrush($accent)
   $tb.Padding = New-Object System.Windows.Thickness(6, 2, 6, 2)
-  [System.Windows.Controls.Canvas]::SetLeft($tb, 6)
-  [System.Windows.Controls.Canvas]::SetTop($tb, 6)
-  $canvas.Children.Add($tb) | Out-Null
+  $tb.Margin = New-Object System.Windows.Thickness(8, 8, 0, 0)
+  $tb.HorizontalAlignment = 'Left'
+  $tb.VerticalAlignment = 'Top'
+  $grid.Children.Add($tb) | Out-Null
 }
 
-$win.Content = $canvas
+$win.Content = $grid
 $win.Show() | Out-Null
 
-# WS_EX_TRANSPARENT (0x20) — clicks pass straight through.
-# WS_EX_NOACTIVATE (0x08000000) — never takes focus from the user's app.
+# Click-through + never take focus.
 $helper = New-Object System.Windows.Interop.WindowInteropHelper($win)
 $hwnd = $helper.Handle
 $style = [JarvisHL]::GetWindowLong($hwnd, -20)
-[JarvisHL]::SetWindowLong($hwnd, -20, $style -bor 0x20 -bor 0x08000000) | Out-Null
+[JarvisHL]::SetWindowLong($hwnd, -20, ($style -bor 0x20 -bor 0x08000000)) | Out-Null
+
+# Physical pixels: pad the control so the ring sits just outside it.
+$pad = 10
+$SWP_NOACTIVATE = 0x0010
+$SWP_SHOWWINDOW = 0x0040
+$after = [IntPtr]::new(-1) # HWND_TOPMOST
+[JarvisHL]::SetWindowPos(
+  $hwnd, $after,
+  ($X - $pad), ($Y - $pad),
+  [Math]::Max(24, $W + 2 * $pad), [Math]::Max(24, $H + 2 * $pad),
+  ($SWP_NOACTIVATE -bor $SWP_SHOWWINDOW)
+) | Out-Null
 
 $global:jarvisHLWin = $win
 $global:jarvisHLTimer = New-Object System.Windows.Threading.DispatcherTimer
-$global:jarvisHLTimer.Interval = [TimeSpan]::FromMilliseconds($Ms)
+$global:jarvisHLTimer.Interval = [TimeSpan]::FromMilliseconds([Math]::Max(300, $Ms))
 $global:jarvisHLTimer.Add_Tick({
   $global:jarvisHLTimer.Stop()
-  $global:jarvisHLWin.Close()
+  try { $global:jarvisHLWin.Close() } catch { }
+  [System.Windows.Threading.Dispatcher]::CurrentDispatcher.InvokeShutdown()
 })
 $global:jarvisHLTimer.Start()
-[void]$win.ShowDialog()
+[System.Windows.Threading.Dispatcher]::Run()

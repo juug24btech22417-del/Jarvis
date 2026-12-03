@@ -19,7 +19,7 @@
 
 import { callJsonLlm } from "@/lib/llm/fastJson";
 
-export type ComputerMode = "code" | "guide" | "perform" | "none";
+export type ComputerMode = "code" | "guide" | "perform" | "pipeline" | "none";
 
 export interface ComputerTask {
   mode: ComputerMode;
@@ -60,6 +60,24 @@ const TEACH =
 const DO_IT =
   /\b(do it for me|do that for me|do it yourself|you do it|you drive|take over|take control|do the clicks|do it on my (screen|pc|computer|laptop)|actually do it|just do it|handle it for me|do it on screen|operate (it|this|the app))\b/i;
 
+/**
+ * One instruction spanning two applications: take data from a document and put
+ * it somewhere else (a spreadsheet) and/or chart it.
+ */
+const DATA_VERB = /\b(pull|extract|get|copy|move|import|take|bring|transfer|grab)\b/i;
+const DATA_FROM = /\b(from|out of|off|inside)\b/i;
+const DATA_DOC = /\b(pdf|document|invoice|receipt|report|csv|excel|spreadsheet|sheet|text file|attachment|statement)\b/i;
+const DATA_TARGET = /\b(into|to|in|onto)\s+(my\s+)?(spreadsheet|excel|sheet|csv|google sheets|numbers|table|chart|graph)\b/i;
+const CHART = /\b(chart|graph|plot|visuali[sz]e)\b/i;
+
+/** "pull the totals out of this PDF into a sheet and chart them". */
+function looksLikePipeline(t: string): boolean {
+  if (!DATA_VERB.test(t)) return false;
+  const crossesApps = DATA_TARGET.test(t) || CHART.test(t);
+  if (!crossesApps) return false;
+  return DATA_FROM.test(t) || DATA_DOC.test(t);
+}
+
 /** Something currently broken that lives on the screen. */
 const STUCK =
   /\b(i'?m stuck|stuck on|not working|isn'?t working|doesn'?t work|broken|error|failing|won'?t run|won'?t start|crash(ed|ing)?|debug)\b/i;
@@ -78,6 +96,7 @@ export function looksLikeComputerRequest(text: string): boolean {
 
   const wantsTeach = TEACH.test(t) || DO_IT.test(t);
   const wantsProduce = PRODUCE_VERB.test(t) && ARTIFACT.test(t);
+  if (looksLikePipeline(t)) return true;
   const targetsEditor = EDITOR_TARGET.test(t) && (PRODUCE_VERB.test(t) || STUCK.test(t));
   const explicitEditor =
     /\b(in|into|inside|to)\s+(my\s+)?(code\s+)?(editor|ide|vs ?code|vscode|notepad|buffer|file|project|workspace)\b/i.test(t) ||
@@ -91,13 +110,18 @@ export function looksLikeComputerRequest(text: string): boolean {
 const SYSTEM = `You route a user's sentence to JARVIS's computer-control engine.
 
 Return STRICT JSON only:
-{ "mode": "code" | "guide" | "perform" | "none",
+{ "mode": "code" | "guide" | "perform" | "pipeline" | "none",
   "goal": "what to actually do, in one sentence, phrased as an instruction",
   "app": "application name if the user named one, else \\"\\"",
   "language": "programming language if named or obvious, else \\"\\"",
   "path": "filesystem path if the user named one, else \\"\\"" }
 
 Modes:
+- "pipeline"— the user wants data taken OUT of a document (PDF, CSV, invoice,
+              report) and put INTO a spreadsheet, then maybe charted: one
+              instruction that spans two applications. Examples: "pull the
+              invoice totals from this pdf into my spreadsheet and chart them",
+              "extract the table from the report into excel".
 - "code"    — the user wants real code produced and put into their editor/file
               (typed in, saved), not pasted into the chat. Examples: "write this
               in vs code", "type a python script into my editor", "i'm stuck on
@@ -116,6 +140,33 @@ Be conservative. If the sentence could be answered in chat, choose "none".
 Only choose a computer mode when the user clearly wants action on their own
 machine. Never invent an app, language or path that the user did not imply.`;
 
+/**
+ * Deterministic fallback for when no language model answers.
+ *
+ * The classifier is the judge, but it is also a network call: with every free
+ * quota exhausted it returns nothing, and the whole feature silently disappears.
+ * These are language shapes (not app workflows) — enough to keep "pull the
+ * totals from this PDF into a sheet" working during a rate limit.
+ */
+function guessTask(t: string): ComputerTask {
+  const goal = t.slice(0, 600);
+  if (looksLikePipeline(t)) return { mode: "pipeline", goal };
+
+
+  const inEditor =
+    /\b(in|into|inside|to)\s+(my\s+)?(code\s+)?(editor|ide|vs ?code|vscode|notepad|buffer|file|project|workspace)\b/i.test(t) ||
+    /\btype (it|this|that|the code|this code)\b/i.test(t);
+  const wantsCode = PRODUCE_VERB.test(t) && ARTIFACT.test(t);
+  if (inEditor || (wantsCode && EDITOR_TARGET.test(t))) return { mode: "code", goal };
+
+  if (DO_IT.test(t)) return { mode: "perform", goal };
+  // "teach me / show me how to…" about a real app or the user's own screen.
+  if (/\b(teach me|walk me through|guide me|show me how to|show me where)\b/i.test(t)) {
+    return { mode: "guide", goal };
+  }
+  return NONE;
+}
+
 export async function detectComputerTask(text: string): Promise<ComputerTask> {
   const t = (text || "").trim();
   if (!t || t.length < 4) return NONE;
@@ -130,10 +181,29 @@ export async function detectComputerTask(text: string): Promise<ComputerTask> {
     timeoutMs: 7000,
   }).catch(() => null);
 
-  if (!raw) return NONE;
+  // No model answered (quota, outage): fall back to the language shapes rather
+  // than pretending the sentence was ordinary chat.
+  if (!raw) {
+    const guess = guessTask(t);
+    if (guess.mode !== "none") {
+      console.warn(`[computer/intent] classifier unavailable — routing by language: ${guess.mode}`);
+    }
+    return guess;
+  }
 
   const mode = String(raw.mode ?? "none").toLowerCase().trim();
-  if (mode !== "code" && mode !== "guide" && mode !== "perform") return NONE;
+  // The document → spreadsheet shape is unambiguous; a model that answered
+  // "none" for it was being over-cautious, not right.
+  if (looksLikePipeline(t)) {
+    // The original sentence, not the classifier's paraphrase: it carries the
+    // file path or document name the extraction has to read.
+    return { mode: "pipeline", goal: t.slice(0, 600) };
+  }
+  if (mode !== "code" && mode !== "guide" && mode !== "perform" && mode !== "pipeline") return NONE;
+  // The pipeline lane needs the data/move shape regardless of what the
+  // classifier felt like: it writes files and opens apps, so it must never fire
+  // on a chat sentence that merely mentions a spreadsheet.
+  if (mode === "pipeline" && !looksLikePipeline(t)) return NONE;
 
   const clean = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const goal = clean(raw.goal) || t;

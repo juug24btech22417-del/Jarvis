@@ -67,6 +67,28 @@ export function visionAvailable(): boolean {
   return Boolean(KEY || NVIDIA_KEY || OPENROUTER_KEY);
 }
 
+// ── Why a look failed ───────────────────────────────────────────────────────
+// "I couldn't pin those controls" told the user nothing. These statuses let the
+// reply name the actual cause (quota, dead key, malformed answer).
+type VisionStatus = number | "ok" | "empty" | "junk" | "error";
+const visionStatus: Record<string, VisionStatus> = {};
+
+/** One plain-language line about the last vision attempt across providers. */
+export function visionFailureNote(): string {
+  const parts: string[] = [];
+  for (const [provider, status] of Object.entries(visionStatus)) {
+    const label = provider[0].toUpperCase() + provider.slice(1);
+    if (status === 429) parts.push(`${label} is rate-limited`);
+    else if (status === 403 || status === 401) parts.push(`${label} rejected the key`);
+    else if (status === "ok") parts.push(`${label} answered`);
+    else if (status === "empty") parts.push(`${label} returned nothing`);
+    else if (status === "junk") parts.push(`${label} returned unusable JSON`);
+    else if (status === "error") parts.push(`${label} is unreachable`);
+    else if (typeof status === "number") parts.push(`${label} failed (HTTP ${status})`);
+  }
+  return parts.length ? parts.join("; ") : "no vision key is configured";
+}
+
 function parseJsonLoose(text: string): any | null {
   let raw = text.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
 
@@ -148,6 +170,7 @@ async function visionCall(
             }
           );
           if (!res.ok) {
+            visionStatus.gemini = res.status;
             if (debug) console.log(`[vision] gemini ${model} off=${off} HTTP ${res.status}`);
             continue;
           }
@@ -158,9 +181,14 @@ async function visionCall(
             .map((p: any) => p?.text ?? "")
             .join("")
             .trim();
-          if (text) return text;
+          if (text) {
+            visionStatus.gemini = "ok";
+            return text;
+          }
+          visionStatus.gemini = "empty";
           if (debug) console.log(`[vision] gemini ${model} empty finish=${j?.candidates?.[0]?.finishReason}`);
         } catch {
+          visionStatus.gemini = "error";
           // next configuration
         }
       }
@@ -198,13 +226,19 @@ async function visionCall(
           signal: AbortSignal.timeout(opts?.timeoutMs ?? 25_000),
         });
         if (!res.ok) {
+          visionStatus[provider] = res.status;
           if (debug) console.log(`[vision] ${provider} ${model} HTTP ${res.status}`);
           continue;
         }
         const j: any = await res.json();
         const text = String(j?.choices?.[0]?.message?.content ?? "").trim();
-        if (text) return text;
+        if (text) {
+          visionStatus[provider] = "ok";
+          return text;
+        }
+        visionStatus[provider] = "empty";
       } catch {
+        visionStatus[provider] = "error";
         // next model
       }
     }

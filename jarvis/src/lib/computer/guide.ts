@@ -1,41 +1,53 @@
 // Guide mode and perform mode — the two halves of "teach me / do it for me".
 //
-// guide:    look at the real screen, write the walkthrough from what is
-//           actually there, then point at each control in turn (click-through
-//           rings) while the user does the clicking.
+// guide:    make sure the app the user asked about is actually on screen (open
+//           it if it isn't), write the walkthrough from what is really there,
+//           then point at each control in turn with click-through rings while
+//           the user does the clicking.
 // perform:  same grounding, but JARVIS takes the actions itself — one small
 //           verified step at a time, re-looking at the screen after each one.
 //
-// Both are driven entirely by the live screen. There is no per-app script, no
-// layout database and no recording to replay: if the UI changes, the plan is
-// derived again from the pixels in front of the user.
+// Grounding never depends on a vision quota: Windows UI Automation already
+// publishes every control's real label and rectangle, so it is tried first and
+// the vision models are only a fallback. There is no per-app script and no
+// layout database: if the UI changes, everything is derived again from the live
+// window.
 
 import {
   captureScreen,
   clickAt,
+  focusWindow,
   getDesktopContext,
   highlightRect,
   keyChord,
+  launchApp,
+  openPath,
   pasteText,
   sleep,
-  typeText,
+  waitForNewWindow,
+  waitForWindow,
   type ScreenFrame,
 } from "./desktop";
-import { callJsonLlm } from "@/lib/llm/fastJson";
+import { callJsonLlm, llmFailureMessage } from "@/lib/llm/fastJson";
 import {
   decideNextAction,
   describeScreen,
   groundTarget,
   planWalkthrough,
   visionAvailable,
+  visionFailureNote,
   type GuidePlan,
 } from "./vision";
+import { findElementOffline, listElements, matchElement, type OfflineMatch } from "./uia";
+import { ocrElements } from "./ocr";
 
 export interface GuideResult {
   ok: boolean;
   reply: string;
   plan?: GuidePlan;
   pointed: number;
+  /** App or page JARVIS opened to teach in, when it had to. */
+  opened?: string;
 }
 
 export interface PerformResult {
@@ -60,20 +72,145 @@ function scheduleHighlights(
 }
 
 /**
- * Text-only walkthrough: used when vision is unavailable. Real apps from the
- * live window list, generic steps otherwise — never a canned script.
+ * One control, located as cheaply as possible: the accessible UI tree first
+ * (free, exact, offline), the vision model only when the tree has no match.
+ */
+async function locate(
+  target: string,
+  frame: ScreenFrame | null,
+  elements?: Awaited<ReturnType<typeof listElements>>
+): Promise<OfflineMatch | { rect: { x: number; y: number; w: number; h: number }; label: string; confidence: number; type: string } | null> {
+  const els = elements ?? (await listElements().catch(() => []));
+  const offline = matchElement(target, els);
+  if (offline) return offline;
+  if (frame && visionAvailable()) {
+    const rect = await groundTarget(frame, target).catch(() => null);
+    if (rect && (rect.confidence ?? 0) >= 0.25) {
+      return { rect, label: rect.label || target, confidence: rect.confidence ?? 0.5, type: "vision" };
+    }
+  }
+  return null;
+}
+
+/**
+ * What needs to be open for this goal, and what to launch. Generic: the model
+ * reads the goal, and Windows resolves the app by name.
+ */
+async function resolveEntry(
+  goal: string
+): Promise<{ kind: "app" | "url" | "none"; name: string; url: string }> {
+  const raw = await callJsonLlm<Record<string, unknown>>({
+    system: `The user wants to be taught something on their own Windows PC.
+Name the ONE app or website that has to be open for this task.
+Return STRICT JSON only: {"kind":"app"|"url"|"none","name":"the application's common name","url":"its real website"}
+Rules:
+- Use "app" for desktop software (Zoom, Excel, Photoshop, Notepad, VS Code) and ALWAYS give its real website too, as a fallback for when it isn't installed.
+- Use "url" for something that only exists on the web, and give its real address (e.g. https://mail.google.com).
+- Use "none" when the task is about whatever is already on screen (e.g. "this window").`,
+    user: goal,
+    maxTokens: 120,
+    temperature: 0,
+    label: "GuideEntry",
+    timeoutMs: 12_000,
+  }).catch(() => null);
+
+  const kind = String(raw?.kind ?? "none").toLowerCase();
+  const name = String(raw?.name ?? "").trim();
+  let url = String(raw?.url ?? "").trim();
+  if (url && !/^https?:\/\//i.test(url)) url = "";
+  if (kind === "app" && name) return { kind: "app", name, url };
+  if (kind === "url" && url) return { kind: "url", name, url };
+  return { kind: "none", name: "", url: "" };
+}
+
+/**
+ * Make sure the app is on screen before teaching. Returns a human note about
+ * what it opened, or null when nothing had to be opened.
+ */
+async function ensureTargetOpen(
+  goal: string
+): Promise<{ note: string | null; focus: string | null }> {
+  const entry = await resolveEntry(goal);
+  if (entry.kind === "none") return { note: null, focus: null };
+
+  const ctx = await getDesktopContext();
+  const needle = entry.name.toLowerCase().replace(/\s+/g, "");
+  const already = ctx?.windows.find((w) => {
+    const hay = `${w.process} ${w.title}`.toLowerCase().replace(/\s+/g, "");
+    return needle ? hay.includes(needle) : false;
+  });
+  if (already) {
+
+    // It is running — bring it forward so the plan is written from its window.
+    await focusWindow(already.title || already.process).catch(() => null);
+    await sleep(500);
+    return { note: `You already had ${entry.name} open, so I'm teaching in that window.`, focus: entry.name };
+  }
+
+  if (entry.kind === "app") {
+    const launched = await launchApp(entry.name).catch(() => null);
+    if (launched) {
+      const win = await waitForWindow(launched, 18_000);
+      if (win) {
+        await focusWindow(win.title || win.process).catch(() => null);
+        await sleep(1200);
+        return { note: `I opened ${launched} for you.`, focus: launched };
+      }
+      // It started but no window appeared yet — a splash screen may still be up.
+      await sleep(2500);
+      return { note: `I started ${launched}, but its window hasn't appeared yet.`, focus: launched };
+    }
+  }
+
+  if (entry.url) {
+    // Snapshot first, then focus whatever window the browser actually opened —
+    // the default browser's process is not known in advance.
+    const before = (await getDesktopContext())?.windows ?? [];
+    openPath(entry.url);
+    const fresh = await waitForNewWindow(before, 20_000).catch(() => null);
+    if (fresh) {
+      await focusWindow(fresh.title || fresh.process).catch(() => null);
+      await sleep(1200);
+    }
+    return { note: `I opened ${entry.url} in your browser.`, focus: fresh?.title ?? null };
+  }
+
+  // Named app was not installed and no web address was known.
+  return {
+    note: `I couldn't find “${entry.name}” installed on this PC, and I won't guess at its address.`,
+    focus: null,
+  };
+}
+
+/**
+ * Text-only walkthrough: used when vision is unavailable. Real controls from
+ * the live accessible tree, real app from the live window list — never a canned
+ * script.
  */
 async function planFromContext(
   goal: string,
-  ctx: Awaited<ReturnType<typeof getDesktopContext>>
+  ctx: Awaited<ReturnType<typeof getDesktopContext>>,
+  controls: Awaited<ReturnType<typeof listElements>>,
+  openedNote: string | null = null
 ): Promise<GuidePlan | null> {
   const windows = ctx?.windows?.slice(0, 12).map((w) => `- ${w.process}: ${w.title}`).join("\n") ?? "";
+  const names = controls.slice(0, 60).map((c) => `${c.type}: ${c.name}`).join("\n");
   const raw = await callJsonLlm<Record<string, unknown>>({
     system: `You write a short, correct walkthrough for a non-expert using a Windows PC.
 Return STRICT JSON only:
-{"summary":"one line naming the app and the outcome","steps":[{"instruction":"imperative sentence","target":""}]}
-3 to 6 steps, one action each, no preamble, no alternatives. Use the app the user named; if none is named, use the foreground app from the context. Describe standard menus and dialogs of THAT app.`,
-    user: `Goal: ${goal}\n\nOpen windows:\n${windows || "(unknown)"}\nForeground app: ${ctx?.foregroundProcess ?? "unknown"}`,
+{"summary":"one line naming the app and the outcome","steps":[{"instruction":"imperative sentence","target":"the exact control label from the list, or an empty string"}]}
+3 to 6 steps, one action each, no preamble, no alternatives.
+The app is ALREADY OPEN in the foreground window — start from what is on that
+screen. Never tell the user to open, install, launch or search for the app, and
+never start with the Start menu.
+Prefer targets that appear verbatim in the control list — those get ringed on screen.`,
+    user: `Goal: ${goal}\n\n${
+      openedNote ? `Already done for the user: ${openedNote}\n\n` : ""
+    }Open windows:\n${windows || "(unknown)"}\nForeground window: \"${
+      ctx?.foregroundTitle ?? "unknown"
+    }\" (${ctx?.foregroundProcess ?? "unknown"})\n\nControls on the foreground window:\n${
+      names || "(this window exposes no named controls — describe actions by what is visible in the app)"
+    }`,
     maxTokens: 700,
     temperature: 0.2,
     label: "GuidePlannerText",
@@ -81,51 +218,171 @@ Return STRICT JSON only:
   }).catch(() => null);
   if (!raw || !Array.isArray(raw.steps)) return null;
   const steps = (raw.steps as any[])
-    .map((s) => ({ instruction: String(s?.instruction ?? "").trim(), target: "" }))
+    .map((s) => ({ instruction: String(s?.instruction ?? "").trim(), target: String(s?.target ?? "").trim() }))
     .filter((s) => s.instruction.length > 0)
     .slice(0, 6);
   if (!steps.length) return null;
   return { summary: String(raw.summary ?? goal).trim(), steps };
 }
 
+// ── Walkthrough built from the live controls ────────────────────────────────
+
+const PLAN_STOP = new Set([
+  "the", "a", "an", "to", "of", "in", "on", "for", "my", "your", "how", "do", "i",
+  "it", "this", "that", "me", "and", "with", "can", "you", "please", "open", "click",
+]);
+
+const PLAN_TYPES = new Set([
+  "Button",
+  "Hyperlink",
+  "MenuItem",
+  "TabItem",
+  "ListItem",
+  "SplitButton",
+  "CheckBox",
+  "RadioButton",
+  "ComboBox",
+  "Text", // OCR hits are typed "Text"
+]);
+
+function goalWords(goal: string): string[] {
+  return goal
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length > 2 && !PLAN_STOP.has(w));
+}
+
+/** How well a control's real label fits the goal (exact > contains > shared stem). */
+function labelScore(name: string, words: string[]): number {
+  const n = name.toLowerCase().trim();
+  let score = 0;
+  for (const w of words) {
+    if (n === w) score += 2;
+    else if (n.includes(w) || w.includes(n)) score += 1;
+    else if (w.length > 4 && n.includes(w.slice(0, 4))) score += 0.6;
+  }
+  return score;
+}
+
+/**
+ * A walkthrough written from the controls that are actually on screen.
+ *
+ * Used when the model's step targets don't exist on this window (it often
+ * writes what an app *usually* has rather than what this page shows). Steps and
+ * rings then agree, because both come from the same real labels.
+ */
+export function planFromControls(
+  goal: string,
+  elements: Awaited<ReturnType<typeof listElements>>,
+  windowTitle: string
+): GuidePlan | null {
+  const words = goalWords(goal);
+  if (!words.length) return null;
+
+  const ranked = elements
+    .filter(
+      (e) => PLAN_TYPES.has(e.type) && e.name.length <= 48 && e.w >= 24 && e.h >= 12
+    )
+    .map((e) => ({ e, score: labelScore(e.name, words) + (e.type === "Button" ? 0.2 : 0) }))
+    .filter((x) => x.score >= 0.6)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+
+  if (!ranked.length) return null;
+  return {
+    summary: `I couldn't find a control named after “${goal}” on “${windowTitle}”. These are the closest real controls there:`,
+    steps: ranked.map((r) => ({
+      instruction: `Click “${r.e.name}”.`,
+      target: r.e.name,
+    })),
+  };
+}
+
 /** Teach the user how to do something, pointing at the real controls. */
 export async function runGuide(goal: string): Promise<GuideResult> {
-  if (!visionAvailable()) {
-    return { ok: false, reply: "Screen reading needs GEMINI_API_KEY to be configured.", pointed: 0 };
-  }
+  const started = Date.now();
+  const budgetMs = 75_000;
 
+  // 1. Get the right window in front before looking at anything.
+  const entry = await ensureTargetOpen(goal).catch(() => ({ note: null, focus: null }));
+
+  // 2. Read the screen: screenshot (for vision + ring geometry) and the
+  //    accessible tree (free, works with no quota).
   const frame = await captureScreen();
-  if (!frame) {
+  // Explicit type: this array is later extended with OCR results.
+  const elements: Awaited<ReturnType<typeof listElements>> = await listElements().catch(() => []);
+
+  if (!frame && !elements.length) {
     return {
       ok: false,
-      reply: "I couldn't capture your screen (it may be locked or on a secure desktop).",
+      reply:
+        "I couldn't see your screen or read the UI tree — the desktop may be locked or showing a secure window. Nothing was changed.",
       pointed: 0,
+      opened: entry.note ?? undefined,
     };
   }
 
-  // Vision first. If every vision provider is rate-limited, plan from the live
-  // window list instead of refusing: the steps are still real, only the rings
-  // are skipped.
-  let plan = await planWalkthrough(frame, goal).catch(() => null);
+  // 3. Plan. Vision reads the pixels; when it is throttled, the plan is written
+  //    from the live window list and the real control labels instead.
+  let plan = frame && visionAvailable() ? await planWalkthrough(frame, goal).catch(() => null) : null;
   if (!plan) {
-    const ctx = await getDesktopContext();
-    plan = await planFromContext(goal, ctx);
+    plan = await planFromContext(goal, await getDesktopContext(), elements, entry.note);
   }
   if (!plan) {
     return {
       ok: false,
-      reply: "I could see the screen but couldn't work out a reliable sequence. Try naming the app you're in.",
+      reply: [
+        entry.note,
+        `I couldn't build a reliable walkthrough for that. ${llmFailureMessage("reach a planning model")}`,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
       pointed: 0,
+      opened: entry.note ?? undefined,
     };
   }
 
-  // Ground every step that names a target, against the same live frame.
+  // 4. Ground every step that names a target, offline first.
   const points: Array<{ rect: { x: number; y: number; w: number; h: number }; label: string }> = [];
-  for (const step of plan.steps) {
-    if (!step.target) continue;
-    const rect = await groundTarget(frame, step.target).catch(() => null);
-    if (rect && (rect.confidence ?? 0) >= 0.25) {
-      points.push({ rect, label: step.target.slice(0, 40) });
+  const groundPlan = async () => {
+    for (const step of plan!.steps) {
+      if (!step.target) continue;
+      if (Date.now() - started > budgetMs) break;
+      const hit = await locate(step.target, frame, elements);
+      if (hit) points.push({ rect: hit.rect, label: hit.label.slice(0, 40) });
+    }
+  };
+  await groundPlan();
+
+  // 4a. Still nothing, and this window may simply publish no controls at all
+  //     (a browser with renderer accessibility off, a canvas app, a game).
+  //     Windows' own OCR can read the pixels offline, so try that before giving
+  //     up on rings entirely.
+  let ocrUsed = false;
+  if (!points.length && frame) {
+    const read = await ocrElements(frame).catch(() => []);
+    if (read.length) {
+      ocrUsed = true;
+      elements.push(...read);
+      await groundPlan();
+    }
+  }
+
+  // 4b. Nothing in the plan exists on this window. Rather than a wall of text
+  //     with no rings, rebuild the walkthrough from the real controls so the
+  //     steps and the rings describe the same thing.
+  let fromScreen = false;
+  if (!points.length && elements.length) {
+    const ctx = await getDesktopContext();
+    const grounded = planFromControls(
+      goal,
+      elements,
+      ctx?.foregroundTitle || "this window"
+    );
+    if (grounded) {
+      plan = grounded;
+      fromScreen = true;
+      await groundPlan();
     }
   }
 
@@ -133,34 +390,42 @@ export async function runGuide(goal: string): Promise<GuideResult> {
   if (points.length) scheduleHighlights(points, holdMs);
 
   const lines = plan.steps.map((s, i) => `${i + 1}. ${s.instruction}`).join("\n");
-  const reply = [
-    `${plan.summary}`,
-    lines,
-    points.length
-      ? `I'm ringing ${points.length} of those controls on your screen now, one at a time for ~${Math.round(holdMs / 1000)}s each. Do the step, then follow the next ring.`
-      : "I couldn't pin those controls to the screen confidently, so go by the numbered steps above.",
-  ].join("\n\n");
+  const ringLine = points.length
+    ? fromScreen
+      ? `${ocrUsed ? "Windows' built-in OCR read this window " : ""}I'm ringing ${points.length} real controls on that window now, one at a time for ~${Math.round(
+          holdMs / 1000
+        )}s each — start with the first.`
+      : `I'm ringing ${points.length} of those controls on your screen now, one at a time for ~${Math.round(
+          holdMs / 1000
+        )}s each. Do the step, then follow the next ring.`
+    : elements.length === 0
+      ? `I couldn't ring the controls: this window exposes no named controls to Windows, and no vision provider would look at the screen right now (${visionFailureNote()}). The numbered steps above come from the live window — nothing on your machine was changed.`
+      : `I couldn't ring the controls: none of the steps' targets matched a control on this window, and vision couldn't place them (${visionFailureNote()}). The numbered steps above come from the live window — nothing on your machine was changed.`;
 
-  return { ok: true, reply, plan, pointed: points.length };
+  const reply = [entry.note, plan.summary, lines, ringLine].filter(Boolean).join("\n\n");
+  return { ok: true, reply, plan, pointed: points.length, opened: entry.note ?? undefined };
 }
 
 /**
  * Do it for the user: perceive → one action → re-perceive. Bounded, and every
- * click has to be backed by an element the model actually saw, or it stops.
+ * click has to be backed by a control that was actually seen, or it stops.
  */
-export async function runPerform(goal: string, opts?: { maxSteps?: number; budgetMs?: number }): Promise<PerformResult> {
+export async function runPerform(
+  goal: string,
+  opts?: { maxSteps?: number; budgetMs?: number }
+): Promise<PerformResult> {
   const maxSteps = Math.min(opts?.maxSteps ?? 6, 10);
   const budgetMs = opts?.budgetMs ?? 50_000;
   const started = Date.now();
   const actions: string[] = [];
 
-  if (!visionAvailable()) {
-    return { ok: false, reply: "Driving the screen needs GEMINI_API_KEY to be configured.", actions };
-  }
+  const entry = await ensureTargetOpen(goal).catch(() => ({ note: null, focus: null }));
+  if (entry.note) actions.push(entry.note);
 
   let frame: ScreenFrame | null = await captureScreen();
-  if (!frame) {
-    return { ok: false, reply: "I couldn't capture your screen, so I won't act blind.", actions };
+  let elements = await listElements().catch(() => []);
+  if (!frame && !elements.length) {
+    return { ok: false, reply: "I couldn't see your screen, so I won't act blind. Nothing was changed.", actions };
   }
 
   for (let step = 0; step < maxSteps; step++) {
@@ -169,14 +434,23 @@ export async function runPerform(goal: string, opts?: { maxSteps?: number; budge
       break;
     }
 
-    const action = await decideNextAction(frame, goal, actions);
+    // Without vision, the accessible tree still tells us what is on screen.
+    const action = frame
+      ? await decideNextAction(frame, goal, actions)
+      : null;
     if (!action) {
-      actions.push("(stopped: could not decide a safe next step)");
+      actions.push(
+        visionAvailable()
+          ? "(stopped: could not decide a safe next step)"
+          : `(stopped: no vision provider available — ${visionFailureNote()})`
+      );
       break;
     }
 
     if (action.action === "done") {
-      const look = await describeScreen(frame, "What is on screen now, in one sentence?").catch(() => null);
+      const look = frame
+        ? await describeScreen(frame, "What is on screen now, in one sentence?").catch(() => null)
+        : null;
       return {
         ok: true,
         reply: [
@@ -191,21 +465,21 @@ export async function runPerform(goal: string, opts?: { maxSteps?: number; budge
     }
 
     if (action.action === "click") {
-      const rect = await groundTarget(frame, action.target).catch(() => null);
-      if (!rect) {
+      const hit = await locate(action.target, frame, elements);
+      if (!hit) {
         actions.push(`(stopped: couldn't find “${action.target}” on screen)`);
         break;
       }
-      const cx = rect.x + rect.w / 2;
-      const cy = rect.y + rect.h / 2;
+      const cx = hit.rect.x + hit.rect.w / 2;
+      const cy = hit.rect.y + hit.rect.h / 2;
       clickAt(cx, cy);
-      actions.push(`Clicked “${rect.label || action.target}”${action.note ? ` (${action.note})` : ""}`);
+      actions.push(`Clicked “${hit.label}”${action.note ? ` (${action.note})` : ""}`);
     } else if (action.action === "type") {
       // Same rail as the code writer: real pastes (Electron apps ignore
       // synthetic unicode keystrokes), streamed so it is still visible.
       const typed = await pasteText(action.text.slice(0, 4000), { chunk: 400, gapMs: 40 });
-      if (!typed) await typeText(action.text.slice(0, 2000));
       actions.push(`Typed ${action.text.length} characters${action.note ? ` (${action.note})` : ""}`);
+      if (!typed) actions.push("(the paste rail failed — text may not have landed)");
     } else if (action.action === "key") {
       keyChord(action.key);
       actions.push(`Pressed ${action.key}${action.note ? ` (${action.note})` : ""}`);
@@ -214,15 +488,16 @@ export async function runPerform(goal: string, opts?: { maxSteps?: number; budge
     }
 
     await sleep(1200);
-    const next = await captureScreen();
-    if (!next) {
-      actions.push("(stopped: screen capture lost)");
-      break;
+    if (frame) {
+      const next = await captureScreen();
+      if (next) frame = next;
     }
-    frame = next;
+    elements = await listElements().catch(() => elements);
   }
 
-  const look = await describeScreen(frame, "What is on screen now, in one sentence?").catch(() => null);
+  const look = frame
+    ? await describeScreen(frame, "What is on screen now, in one sentence?").catch(() => null)
+    : null;
   return {
     ok: actions.some((a) => !a.startsWith("(")),
     reply: [

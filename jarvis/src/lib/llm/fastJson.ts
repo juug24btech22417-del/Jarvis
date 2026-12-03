@@ -29,6 +29,40 @@ const GROQ_MODELS = [
   "openai/gpt-oss-20b",
 ];
 
+// ── Why a request failed ────────────────────────────────────────────────────
+// `callJsonLlm` resolves null when nothing worked, which used to reach the user
+// as "try again in a moment" whether the cause was an exhausted quota, a dead
+// model id or a network fault. The statuses below record what each provider
+// actually answered so the reply can name the real reason.
+type ProviderStatus = number | "ok" | "empty" | "error";
+const providerStatus: Record<string, ProviderStatus> = {};
+
+function noteStatus(provider: string, status: ProviderStatus): void {
+  providerStatus[provider] = status;
+}
+
+/** One line describing the last failure, in plain language. */
+export function llmStatusSummary(): string {
+  const parts: string[] = [];
+  for (const [provider, status] of Object.entries(providerStatus)) {
+    const label = provider[0].toUpperCase() + provider.slice(1);
+    if (status === 429) parts.push(`${label} is rate-limited (HTTP 429)`);
+    else if (status === "ok") parts.push(`${label} answered`);
+    else if (status === "empty") parts.push(`${label} returned nothing`);
+    else if (status === "error") parts.push(`${label} is unreachable`);
+    else parts.push(`${label} refused the request (HTTP ${status})`);
+  }
+  return parts.length ? parts.join("; ") : "no language-model key is configured";
+}
+
+/**
+ * A sentence a caller can put straight into a reply: what could not be done,
+ * why, and that nothing on the machine was touched.
+ */
+export function llmFailureMessage(action: string): string {
+  return `I couldn't ${action} — every language model I tried refused or timed out (${llmStatusSummary()}). Nothing was changed on your machine. Try again in a minute.`;
+}
+
 export interface JsonLlmOptions {
   /** System instruction describing the required JSON shape. */
   system: string;
@@ -131,9 +165,11 @@ async function tryGeminiJson(opts: JsonLlmOptions): Promise<string | null> {
         // temporarily unavailable — all mean "try the next model", never
         // "give up", because the caller races providers and needs a winner.
         if ([400, 404, 429, 503].includes(res.status)) {
+          noteStatus("gemini", res.status);
           console.warn(`[fastJson] Gemini ${model} HTTP ${res.status} — trying next model`);
           continue;
         }
+        noteStatus("gemini", res.status);
         console.warn(`[fastJson] Gemini ${model} HTTP ${res.status}`);
         return null;
       }
@@ -142,8 +178,14 @@ async function tryGeminiJson(opts: JsonLlmOptions): Promise<string | null> {
         ?.map((p: { text?: string }) => p.text ?? "")
         .join("");
       clearTimeout(timer);
-      return raw && raw.trim() ? raw : null;
+      if (raw && raw.trim()) {
+        noteStatus("gemini", "ok");
+        return raw;
+      }
+      noteStatus("gemini", "empty");
+      return null;
     } catch (e: unknown) {
+      noteStatus("gemini", "error");
       console.warn(`[fastJson] Gemini ${model} failed:`, (e as Error)?.name ?? (e as Error)?.message);
       clearTimeout(timer);
     }
@@ -176,6 +218,7 @@ async function tryGroqJson(opts: JsonLlmOptions): Promise<string | null> {
         }),
       });
       if (!res.ok) {
+        noteStatus("groq", res.status);
         console.warn(`[fastJson] Groq ${model} HTTP ${res.status} — trying next model`);
         continue;
       }
@@ -183,8 +226,13 @@ async function tryGroqJson(opts: JsonLlmOptions): Promise<string | null> {
       const raw: string | undefined = data?.choices?.[0]?.message?.content;
       if (!raw || !raw.trim()) continue;
       const cleaned = raw.replace(/ thinking[\s\S]*?<\/think>/gi, "").trim();
-      if (cleaned) return cleaned;
+      if (cleaned) {
+        noteStatus("groq", "ok");
+        return cleaned;
+      }
+      noteStatus("groq", "empty");
     } catch (e: unknown) {
+      noteStatus("groq", "error");
       console.warn(`[fastJson] Groq ${model} failed:`, (e as Error)?.name ?? (e as Error)?.message);
     } finally {
       clearTimeout(timer);
@@ -244,6 +292,7 @@ async function tryOpenRouterJson(opts: JsonLlmOptions): Promise<string | null> {
         }),
       });
       if (!res.ok) {
+        noteStatus("openrouter", res.status);
         console.warn(`[fastJson] OpenRouter ${model} HTTP ${res.status} — trying next model`);
         continue;
       }
@@ -251,8 +300,13 @@ async function tryOpenRouterJson(opts: JsonLlmOptions): Promise<string | null> {
       const raw: string | undefined = data?.choices?.[0]?.message?.content;
       if (!raw || !raw.trim()) continue;
       const cleaned = raw.replace(/<\/?think>/gi, "").trim();
-      if (cleaned) return cleaned;
+      if (cleaned) {
+        noteStatus("openrouter", "ok");
+        return cleaned;
+      }
+      noteStatus("openrouter", "empty");
     } catch (e: unknown) {
+      noteStatus("openrouter", "error");
       console.warn(`[fastJson] OpenRouter ${model} failed:`, (e as Error)?.name ?? (e as Error)?.message);
     } finally {
       clearTimeout(timer);

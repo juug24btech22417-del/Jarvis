@@ -6,7 +6,7 @@ import fs from "fs";
 import path from "path";
 import { parseCommand, JARVISContext, buildSystemPrompt, parseIntentWithLLM, PERSONALITY_WRAPPER_PROMPT } from "@/lib/jarvis/personality";
 import { detectMcq, mcqChatDirective } from "@/lib/agent/mcq";
-import { handleComputerRequest } from "@/lib/computer";
+import { detectComputerTask, runComputerTask, type ComputerTask } from "@/lib/computer";
 
 const execAsync = promisify(exec);
 import { retrieveRelevantMemories, formatMemoryContextAsPrompt } from "@/lib/memory/retriever";
@@ -57,6 +57,69 @@ const REPLY_BUDGET_MS = 9000;
  */
 function asStreamResponse(body: ReadableStream<Uint8Array> | null): Response {
   return new Response(body, { headers: { ...SSE_HEADERS, Connection: "close" } });
+}
+
+/**
+ * Run one computer task behind an SSE stream.
+ *
+ * Why streaming instead of one JSON reply: these tasks legitimately take a
+ * minute (drafting code, reading an app's window, extracting a PDF), while the
+ * client aborts a stream that goes silent for 30s. A heartbeat every 4s keeps
+ * the connection honest, the opening line tells the user work has started, and
+ * the answer lands in the same bubble as any other reply.
+ */
+function streamComputerTask(task: ComputerTask): Response {
+  const encoder = new TextEncoder();
+  const opener =
+    task.mode === "code"
+      ? "Writing the code now…"
+      : task.mode === "guide"
+        ? "Looking at your screen…"
+        : task.mode === "pipeline"
+          ? "Reading the document…"
+          : "Taking control of the screen…";
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (chunk: string) => {
+        try {
+          controller.enqueue(encoder.encode(chunk));
+        } catch {
+          // client went away; the task still finishes and logs on its own
+        }
+      };
+      const content = (text: string) =>
+        send(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\n`);
+
+      send(`: ${task.mode}\n\n`);
+      content(`${opener}\n\n`);
+      const heartbeat = setInterval(() => send(": working\n\n"), 4000);
+
+      try {
+        const outcome = await runComputerTask(task);
+        const reply =
+          outcome.mode === "none"
+            ? "That didn't turn out to be a task I can run on your machine. Nothing was changed."
+            : outcome.result.reply;
+        content(reply);
+      } catch (err: any) {
+        console.error("[Chat] Computer task failed:", err?.message ?? err);
+        content(
+          `I stopped: ${err?.message || "the task failed"}. Nothing further was changed on your machine.`
+        );
+      } finally {
+        clearInterval(heartbeat);
+        send("data: [DONE]\n\n");
+        try {
+          controller.close();
+        } catch {
+          // already closed
+        }
+      }
+    },
+  });
+
+  return new Response(stream, { headers: { ...SSE_HEADERS, "X-Accel-Buffering": "no" } });
 }
 
 // Dynamic fallback persona when the client omits systemPrompt.
@@ -1188,19 +1251,12 @@ export async function POST(request: Request) {
     // ── Computer control lane ──
     // "write this in my editor / teach me this app / do it for me" is not a
     // chat request, so it is handled here, before any prompt is built. The
-    // detector is conservative and returns null for ordinary conversation, in
+    // detector is conservative and returns none for ordinary conversation, in
     // which case nothing below changes. No toggle, no slash command.
     try {
-      const computer = await handleComputerRequest(lastUserMessage);
-      if (computer) {
-        return NextResponse.json({
-          content: computer.reply,
-          computer: {
-            mode: computer.task.mode,
-            goal: computer.task.goal,
-            ok: computer.outcome.result.ok,
-          },
-        });
+      const task = await detectComputerTask(lastUserMessage);
+      if (task.mode !== "none") {
+        return streamComputerTask(task);
       }
     } catch (err: any) {
       console.warn("[Chat] Computer lane failed (falling through to LLM):", err?.message ?? err);

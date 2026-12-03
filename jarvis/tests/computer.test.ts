@@ -112,10 +112,12 @@ async function main() {
       ["-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-X", "40", "-Y", "40", "-W", "160", "-H", "60", "-Label", "Test target", "-Ms", "1200"],
       { windowsHide: true }
     );
+    // WPF cold start on this machine has been measured at ~22s; the assertion
+    // is still that the overlay exits cleanly, not that it is fast.
     const t = setTimeout(() => {
       child.kill();
       resolve(-1);
-    }, 15000);
+    }, 30000);
     child.on("close", (code) => {
       clearTimeout(t);
       resolve(code ?? -1);

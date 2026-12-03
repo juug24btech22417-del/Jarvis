@@ -1983,8 +1983,11 @@ export default function OrbPage() {
                     <span>Clear</span>
                   </button>
                 </div>
+                {/* The reply must be selectable: it is often a list of steps or
+                    a file path the user wants to copy somewhere else. */}
                 <div
-                  className={`no-scrollbar overflow-y-auto text-[11px] leading-[1.55] text-white/[0.82] whitespace-pre-wrap ${
+                  data-orb-selectable
+                  className={`no-scrollbar overflow-y-auto text-[11px] leading-[1.55] text-white/[0.82] whitespace-pre-wrap select-text cursor-text ${
                     showFeatures ? "max-h-[88px]" : "max-h-[140px]"
                   }`}
                 >

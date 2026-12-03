@@ -27,7 +27,7 @@
     "e2e:eyes": "tsx scripts/e2e-eye-overlay.ts",
     "e2e:windows": "node scripts/e2e-panel-windows.mjs",
     "e2e:meeting": "node scripts/e2e-meeting-bot.mjs",
-    "test:computer": "tsx tests/computer.test.ts && tsx tests/computerLongCode.test.ts && tsx tests/computerLive.test.ts"
+    "test:computer": "tsx tests/computerOffline.test.ts && tsx tests/computerPipeline.test.ts && tsx tests/computer.test.ts && tsx tests/computerLongCode.test.ts && tsx tests/computerLive.test.ts"
   },
   "dependencies": {
     "@composio/core": "^0.17.0",

@@ -112,11 +112,13 @@ export async function captureScreen(): Promise<ScreenFrame | null> {
 export interface DesktopWindow {
   process: string;
   title: string;
+  hwnd?: number;
 }
 
 export interface DesktopContext {
   foregroundTitle: string;
   foregroundProcess: string;
+  foregroundHwnd?: number;
   windows: DesktopWindow[];
 }
 
@@ -125,14 +127,17 @@ function parseContextJson(raw: string): DesktopContext | null {
     const j = JSON.parse(raw) as {
       fgTitle?: string;
       fgProcess?: string;
-      windows?: Array<{ ProcessName?: string; MainWindowTitle?: string }>;
+      fgHwnd?: number;
+      windows?: Array<{ ProcessName?: string; MainWindowTitle?: string; MainWindowHandle?: number }>;
     };
     return {
       foregroundTitle: j.fgTitle ?? "",
       foregroundProcess: j.fgProcess ?? "",
+      foregroundHwnd: typeof j.fgHwnd === "number" && j.fgHwnd > 0 ? j.fgHwnd : undefined,
       windows: (j.windows ?? []).map((w) => ({
         process: w.ProcessName ?? "",
         title: w.MainWindowTitle ?? "",
+        hwnd: typeof w.MainWindowHandle === "number" && w.MainWindowHandle > 0 ? w.MainWindowHandle : undefined,
       })),
     };
   } catch {
@@ -161,8 +166,8 @@ export async function getDesktopContext(): Promise<DesktopContext | null> {
     "$procId = 0",
     "[JWin]::GetWindowThreadProcessId($fg, [ref]$procId) | Out-Null",
     "$fgProc = if ($procId -gt 0) { (Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName } else { '' }",
-    "$wins = Get-Process | Where-Object { $_.MainWindowTitle -ne '' } | Select-Object -First 25 ProcessName, MainWindowTitle",
-    "@{ fgTitle = $fgTitle; fgProcess = $fgProc; windows = @($wins) } | ConvertTo-Json -Compress -Depth 3",
+    "$wins = Get-Process | Where-Object { $_.MainWindowTitle -ne '' } | Select-Object -First 25 ProcessName, MainWindowTitle, @{n='MainWindowHandle';e={[int64]$_.MainWindowHandle}}",
+    "@{ fgTitle = $fgTitle; fgProcess = $fgProc; fgHwnd = [int64]$fg; windows = @($wins) } | ConvertTo-Json -Compress -Depth 3",
   ].join("\r\n");
 
   try {
@@ -178,9 +183,13 @@ export async function getDesktopContext(): Promise<DesktopContext | null> {
  * a window title fragment; process name is tried too. Returns the window it
  * actually focused, or null.
  */
-export async function focusWindow(match: string): Promise<DesktopWindow | null> {
+export async function focusWindow(
+  match: string,
+  opts?: { exact?: boolean }
+): Promise<DesktopWindow | null> {
   if (!IS_WINDOWS || !match.trim()) return null;
-  const safe = match.replace(/["'`]/g, "").slice(0, 80);
+  const safe = match.replace(/["'`]/g, "").slice(0, 120);
+  const exact = opts?.exact ? "$true" : "$false";
   const script = [
     "Add-Type @'",
     "using System;",
@@ -196,7 +205,8 @@ export async function focusWindow(match: string): Promise<DesktopWindow | null> 
     "}",
     "'@",
     `$m = '${safe}'`,
-    "$p = Get-Process | Where-Object { $_.MainWindowTitle -ne '' -and ($_.MainWindowTitle -like \"*$m*\" -or $_.ProcessName -like \"*$m*\") } | Select-Object -First 1",
+    `$exact = ${exact}`,
+    "$p = Get-Process | Where-Object { $_.MainWindowTitle -ne '' -and (($exact -and $_.MainWindowTitle -eq $m) -or (-not $exact -and ($_.MainWindowTitle -like \"*$m*\" -or $_.ProcessName -like \"*$m*\"))) } | Select-Object -First 1",
     "if (-not $p) { Write-Output 'NOTFOUND'; exit 0 }",
     "$h = $p.MainWindowHandle",
     "if ([JFoc]::IsIconic($h)) { [JFoc]::ShowWindowAsync($h, 9) | Out-Null; Start-Sleep -Milliseconds 220 }",
@@ -317,6 +327,206 @@ export async function pasteText(
   }
 }
 
+export interface GuardedPasteResult {
+  ok: boolean;
+  pasted: number;
+  total: number;
+  lostTo?: string;
+  reason?: string;
+}
+
+/**
+ * Stream text into a specific target window in one STA PowerShell process,
+ * checking the foreground HWND + title (and UIA modal focus) before every
+ * chunk. Eliminates per-chunk PowerShell spawn overhead and prevents typing
+ * into the wrong window or tab.
+ */
+export async function pasteGuarded(
+  text: string,
+  opts: {
+    titleMatch: string;
+    targetHwnd?: number;
+    chunk?: number;
+    gapMs?: number;
+    timeoutMs?: number;
+  }
+): Promise<GuardedPasteResult> {
+  if (!IS_WINDOWS || !text.length) {
+    return { ok: false, pasted: 0, total: text.length, reason: "empty text or unsupported OS" };
+  }
+  const payload = path.join(
+    os.tmpdir(),
+    `jarvis_paste_g_${Date.now()}_${Math.random().toString(36).slice(2)}.txt`
+  );
+  try {
+    await fs.writeFile(payload, text, "utf8");
+    const script = path.join(process.cwd(), "scripts", "paste-guarded.ps1");
+    const args = [
+      "-Sta",
+      "-NonInteractive",
+      "-ExecutionPolicy", "Bypass",
+      "-File", script,
+      "-File", payload,
+      "-TitleMatch", opts.titleMatch,
+      "-TargetHwnd", String(opts.targetHwnd ?? 0),
+      "-Chunk", String(opts.chunk ?? 1200),
+      "-GapMs", String(opts.gapMs ?? 85),
+    ];
+    const out = await new Promise<string>((resolve, reject) => {
+      const child = spawn(POWERSHELL, args, { windowsHide: true });
+      let stdout = "";
+      let stderr = "";
+      const timer = setTimeout(() => {
+        child.kill();
+        reject(new Error("guarded paste timed out"));
+      }, opts.timeoutMs ?? 90_000);
+      child.stdout.on("data", (d) => (stdout += d.toString()));
+      child.stderr.on("data", (d) => (stderr += d.toString()));
+      child.on("close", () => {
+        clearTimeout(timer);
+        if (!stdout.trim() && stderr.trim()) reject(new Error(stderr.trim().slice(0, 300)));
+        else resolve(stdout.trim());
+      });
+      child.on("error", (e) => {
+        clearTimeout(timer);
+        reject(e);
+      });
+    });
+    const lastLine = out.split(/\r?\n/).filter(Boolean).pop() ?? "";
+    const parsed = JSON.parse(lastLine) as GuardedPasteResult;
+    return parsed;
+  } catch (e: any) {
+    return {
+      ok: false,
+      pasted: 0,
+      total: text.length,
+      reason: e?.message || "guarded paste failed",
+    };
+  } finally {
+    fs.unlink(payload).catch(() => {});
+  }
+}
+
+export interface DocumentPasteResult {
+  ok: boolean;
+  pasted: number;
+  total: number;
+  title?: string;
+  focused?: string;
+  reason?: string;
+}
+
+/**
+ * Insert a whole file into the focused document with ONE paste.
+ *
+ * The chunked rail had to re-check focus once per ~1k chars, so a long file
+ * spent tens of seconds exposed to notifications and window switches. Here the
+ * guard runs once, `ctrl+a` replaces whatever is in the document (a retry can
+ * never duplicate code), and the entire text arrives in a single Ctrl+V.
+ * Returns what actually happened, never a bare boolean, so the caller can put
+ * the real reason in the reply.
+ */
+export async function pasteDocument(
+  text: string,
+  opts: { titleMatch: string; targetHwnd?: number; timeoutMs?: number }
+): Promise<DocumentPasteResult> {
+  if (!IS_WINDOWS || !text.length) {
+    return { ok: false, pasted: 0, total: text.length, reason: "empty text or unsupported OS" };
+  }
+  const payload = path.join(
+    os.tmpdir(),
+    `jarvis_paste_doc_${Date.now()}_${Math.random().toString(36).slice(2)}.txt`
+  );
+  try {
+    // Data goes in a .txt file, never a .ps1 — it is content, not a script.
+    await fs.writeFile(payload, text, "utf8");
+    const script = path.join(process.cwd(), "scripts", "paste-document.ps1");
+    const args = [
+      "-Sta",
+      "-NonInteractive",
+      "-ExecutionPolicy", "Bypass",
+      "-File", script,
+      "-File", payload,
+      "-TitleMatch", opts.titleMatch,
+      "-TargetHwnd", String(opts.targetHwnd ?? 0),
+    ];
+    const out = await new Promise<string>((resolve, reject) => {
+      const child = spawn(POWERSHELL, args, { windowsHide: true });
+      let stdout = "";
+      let stderr = "";
+      const timer = setTimeout(() => {
+        child.kill();
+        reject(new Error("document paste timed out"));
+      }, opts.timeoutMs ?? 20_000);
+      child.stdout.on("data", (d) => (stdout += d.toString()));
+      child.stderr.on("data", (d) => (stderr += d.toString()));
+      child.on("close", () => {
+        clearTimeout(timer);
+        if (!stdout.trim() && stderr.trim()) reject(new Error(stderr.trim().slice(0, 300)));
+        else resolve(stdout.trim());
+      });
+      child.on("error", (e) => {
+        clearTimeout(timer);
+        reject(e);
+      });
+    });
+    const lastLine = out.split(/\r?\n/).filter(Boolean).pop() ?? "";
+    return JSON.parse(lastLine) as DocumentPasteResult;
+  } catch (e: any) {
+    return { ok: false, pasted: 0, total: text.length, reason: e?.message || "document paste failed" };
+  } finally {
+    fs.unlink(payload).catch(() => {});
+  }
+}
+
+/**
+ * Bring a specific window handle to the front.
+ *
+ * Focusing by title stops working the moment the title changes — which is
+ * exactly what happens when another tab or window takes over. The handle does
+ * not change, so this is the reliable way back.
+ */
+export async function focusHwnd(hwnd: number): Promise<string | null> {
+  if (!IS_WINDOWS || !hwnd) return null;
+  const script = [
+    "Add-Type @'",
+    "using System;",
+    "using System.Runtime.InteropServices;",
+    "using System.Text;",
+    "public class JFocus {",
+    '  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);',
+    '  [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);',
+    '  [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int c);',
+    '  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);',
+    '  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();',
+    '  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);',
+    '  [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool attach);',
+    '  [DllImport("user32.dll", CharSet=CharSet.Auto)] public static extern int GetWindowText(IntPtr h, StringBuilder t, int c);',
+    "}",
+    "'@",
+    `$h = [IntPtr]::new(${Math.round(hwnd)})`,
+    "if ([JFocus]::IsIconic($h)) { [JFocus]::ShowWindowAsync($h, 9) | Out-Null; Start-Sleep -Milliseconds 180 }",
+    "[JFocus]::BringWindowToTop($h) | Out-Null",
+    "[JFocus]::SetForegroundWindow($h) | Out-Null",
+    "if ([JFocus]::GetForegroundWindow() -ne $h) {",
+    "  $a = 0; $b = 0",
+    "  $fgT = [JFocus]::GetWindowThreadProcessId([JFocus]::GetForegroundWindow(), [ref]$a)",
+    "  $tgT = [JFocus]::GetWindowThreadProcessId($h, [ref]$b)",
+    "  if ($fgT -ne 0 -and $tgT -ne 0) {",
+    "    [JFocus]::AttachThreadInput($fgT, $tgT, $true) | Out-Null",
+    "    [JFocus]::SetForegroundWindow($h) | Out-Null",
+    "    [JFocus]::AttachThreadInput($fgT, $tgT, $false) | Out-Null",
+    "  }",
+    "}",
+    "Start-Sleep -Milliseconds 200",
+    "$sb = New-Object System.Text.StringBuilder 512",
+    "[JFocus]::GetWindowText($h, $sb, 512) | Out-Null",
+    "Write-Output $sb.ToString()",
+  ].join("\r\n");
+  const out = await runPwsh(script, 12_000).catch(() => "");
+  return out ? out.split(/\r?\n/)[0] : null;
+}
+
 export function clickAt(x: number, y: number) {
   input().moveMouse(Math.round(x), Math.round(y));
   return input().clickMouse("left");
@@ -353,25 +563,72 @@ export async function setClipboard(text: string): Promise<boolean> {
  *
  * Returns the process it used, or null when nothing on screen looked like one.
  */
-/**
- * Common editor executables, used only when the model can't answer. This is a
- * discovery hint, not a workflow: the app still comes from what is running.
- */
-const EDITOR_HINTS = [
-  "Code", "code", "notepad++", "Notepad++", "notepad", "Notepad",
-  "sublime_text", "idea64", "webstorm64", "pycharm64", "zed", "Zed",
-  "nvim-qt", "emacs", "gedit", "kate", "TextPad", "wordpad", "write",
-];
-
 let cachedEditor: string | null = null;
+let cachedEditorExe: string | null = null;
 
-/** Which running app is a code editor? Model first, running windows second. */
-export async function findEditorProcess(): Promise<string | null> {
-  if (cachedEditor) return cachedEditor;
-  const ctx = await getDesktopContext();
-  if (!ctx || !ctx.windows.length) return null;
+/**
+ * Does the foreground window expose a large editable surface?
+ *
+ * This is how JARVIS recognises "an editor" without a list of editor names:
+ * whatever is in front either publishes a big text/document control to Windows,
+ * or it isn't one. Works for any app, including ones that didn't exist yet.
+ */
+export async function foregroundIsTextEditor(): Promise<boolean> {
+  if (!IS_WINDOWS) return false;
+  const script = [
+    "Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes",
+    "Add-Type @'",
+    "using System;",
+    "using System.Runtime.InteropServices;",
+    "public class JEd { [DllImport(\"user32.dll\")] public static extern bool SetProcessDPIAware();",
+    "  [DllImport(\"user32.dll\")] public static extern IntPtr GetForegroundWindow(); }",
+    "'@",
+    "[JEd]::SetProcessDPIAware() | Out-Null",
+    "$h = [JEd]::GetForegroundWindow()",
+    "if ($h -eq [IntPtr]::Zero) { Write-Output 'NO'; exit 0 }",
+    "$root = [System.Windows.Automation.AutomationElement]::FromHandle($h)",
+    "$cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Document)",
+    "$docs = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)",
+    "$big = $false",
+    "foreach ($d in $docs) { try { $r = $d.Current.BoundingRectangle; if ($r.Width * $r.Height -gt 200000) { $big = $true; break } } catch { } }",
+    "if (-not $big) {",
+    "  $cond2 = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)",
+    "  $edits = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond2)",
+    "  foreach ($e in $edits) { try { $r = $e.Current.BoundingRectangle; if ($r.Width * $r.Height -gt 200000) { $big = $true; break } } catch { } }",
+    "}",
+    "if ($big) { Write-Output 'YES' } else { Write-Output 'NO' }",
+  ].join("\r\n");
+  try {
+    return (await runPwsh(script, 12_000)).includes("YES");
+  } catch {
+    return false;
+  }
+}
 
-  const list = ctx.windows
+/**
+ * Does a window title look like it is showing a file?
+ *
+ * The cheapest honest evidence that an app is a file editor: Windows put the
+ * document's name in its title bar. No list of application names — a title
+ * like "task_manager_api.ts - Visual Studio Code" or "notes.txt - Notepad"
+ * qualifies; "Spotify Premium" and "GitHub - someone@example.com - Chrome" do
+ * not.
+ */
+export function fileLikeTitle(title: string): boolean {
+  const parts = title.replace(/^[\u25CF\u2022*\s]+/, "").split(/\s+-\s+/);
+  return parts.some((part) => {
+    if (/@|https?:/i.test(part)) return false;
+    const m = part.trim().match(/^[\w.\-()+ ]+\.([a-z0-9]{1,5})$/i);
+    if (!m) return false;
+    return !["com", "org", "net", "io", "gov", "uk", "co", "app", "dev"].includes(
+      m[1].toLowerCase()
+    );
+  });
+}
+
+/** Ask the model which running app is an editor. Returns "" when unsure. */
+async function pickEditorByModel(windows: DesktopWindow[]): Promise<string> {
+  const list = windows
     .slice(0, 25)
     .map((w) => `- ${w.process}: ${w.title}`)
     .join("\n");
@@ -384,43 +641,331 @@ Choose an editor (VS Code, Sublime, Notepad++, IntelliJ, Neovim, Emacs, Zed, Not
     maxTokens: 80,
     temperature: 0,
     label: "EditorPicker",
-    timeoutMs: 6000,
+    timeoutMs: 9000,
   }).catch(() => null);
 
-  let proc = typeof raw?.process === "string" ? raw.process.replace(/\.exe$/i, "").replace(/[^a-z0-9_. -]/gi, "").trim() : "";
-  if (process.env.JARVIS_COMPUTER_DEBUG) console.log(`[desktop] editor pick (model) → "${proc}"`);
-
-  // Model unavailable or unsure (quota, outage): fall back to what is visibly
-  // running. This is discovery from the live window list, not a fixed app rule.
-  if (!proc || !ctx.windows.some((w) => w.process.toLowerCase() === proc.toLowerCase())) {
-    const running = ctx.windows.map((w) => w.process.toLowerCase());
-    proc = EDITOR_HINTS.find((h) => running.includes(h.toLowerCase())) ?? "";
-    if (process.env.JARVIS_COMPUTER_DEBUG) console.log(`[desktop] editor pick (running) → "${proc}"`);
-  }
-
-  if (!proc) return null;
-  cachedEditor = proc;
-  return proc;
+  return typeof raw?.process === "string"
+    ? raw.process.replace(/\.exe$/i, "").replace(/[^a-z0-9_. -]/gi, "").trim()
+    : "";
 }
 
-/** Kept for callers that open a file and want the editor decision too. */
-export async function openInRunningEditor(file: string): Promise<string | null> {
-  if (!IS_WINDOWS) return null;
-  const proc = await findEditorProcess();
-  if (!proc) return null;
+/**
+ * Candidate apps that might open a source file, best evidence first.
+ *
+ * Ordering matters: when every model is rate-limited (common on free tiers) the
+ * old fallback was "whatever is in front, if it has a big editable area" —
+ * which picked Spotify and never opened an editor at all. A window already
+ * showing a file name is stronger evidence, so it goes first; the model's
+ * opinion is second; the editable-surface guess is last.
+ */
+export async function candidateEditors(): Promise<string[]> {
+  if (cachedEditor) return [cachedEditor];
+  const ctx = await getDesktopContext();
+  if (!ctx) return [];
+  const out: string[] = [];
+  const push = (p?: string) => {
+    const v = (p ?? "").trim();
+    if (v && !out.some((x) => x.toLowerCase() === v.toLowerCase())) out.push(v);
+  };
 
+  for (const w of ctx.windows) if (w.process && fileLikeTitle(w.title)) push(w.process);
+  push(await pickEditorByModel(ctx.windows));
+  if (await foregroundIsTextEditor()) push(ctx.foregroundProcess);
+  return out.slice(0, 3);
+}
+
+/** Absolute path of a running process's executable. */
+async function exePath(proc: string): Promise<string | null> {
+  const safe = proc.replace(/[^a-z0-9_. -]/gi, "");
+  if (!safe) return null;
   const exe = await runPwsh(
-    `$p = Get-Process -Name '${proc}' -ErrorAction SilentlyContinue | Select-Object -First 1\nif ($p) { Write-Output $p.Path } else { Write-Output 'NONE' }`,
-    10_000
+    `$p = Get-Process -Name '${safe}' -ErrorAction SilentlyContinue | Select-Object -First 1\r\nif ($p) { Write-Output $p.Path } else { Write-Output 'NONE' }`,
+    8_000
   ).catch(() => "NONE");
-  if (process.env.JARVIS_COMPUTER_DEBUG) console.log(`[desktop] editor exe → "${exe}"`);
-  if (!exe || exe === "NONE" || !exe.toLowerCase().endsWith(".exe")) {
-    cachedEditor = null;
-    return null;
+  return exe && exe !== "NONE" && exe.toLowerCase().endsWith(".exe") ? exe : null;
+}
+
+/** Wait until a window's title contains this file name. */
+async function waitForFileWindow(filename: string, timeoutMs: number): Promise<DesktopWindow | null> {
+  const needle = filename.toLowerCase();
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const ctx = await getDesktopContext();
+    const hit = ctx?.windows.find((w) => w.title.toLowerCase().includes(needle));
+    if (hit) return hit;
+    await sleep(500);
   }
-  const child = spawn(exe, [file], { detached: true, stdio: "ignore", windowsHide: true });
-  child.unref();
-  return proc;
+  return null;
+}
+
+/**
+ * Apps that Windows says can open this kind of file.
+ *
+ * The per-extension "Open with" list is maintained by the OS itself, so this
+ * asks it instead of carrying a list of editors: for a `.ts` file it names the
+ * editor the user installed, without JARVIS having to know any app names.
+ * Script hosts and packaged-app ids are skipped — a Python launcher cannot hold
+ * a document, and an AppX id cannot be launched with a file path.
+ */
+const SCRIPT_HOSTS = new Set([
+  "py.exe",
+  "python.exe",
+  "pythonw.exe",
+  "wscript.exe",
+  "cscript.exe",
+  "cmd.exe",
+  "powershell.exe",
+  "pwsh.exe",
+  "node.exe",
+]);
+
+async function candidateEditorExes(ext: string): Promise<string[]> {
+  const script = path.join(process.cwd(), "scripts", "editor-candidates.ps1");
+  const exe = ext && ext.startsWith(".") ? ext : `.${ext || "txt"}`;
+  let out = "";
+  try {
+    out = await new Promise<string>((resolve, reject) => {
+      const child = spawn(
+        POWERSHELL,
+        ["-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Ext", exe],
+        { windowsHide: true }
+      );
+      let stdout = "";
+      const timer = setTimeout(() => {
+        child.kill();
+        reject(new Error("candidate lookup timed out"));
+      }, 15_000);
+      child.stdout.on("data", (d) => (stdout += d.toString()));
+      child.on("close", () => {
+        clearTimeout(timer);
+        resolve(stdout);
+      });
+      child.on("error", (e) => {
+        clearTimeout(timer);
+        reject(e);
+      });
+    });
+  } catch {
+    return [];
+  }
+
+  // Rank by evidence, not by registry order. A cold IDE listed once can take
+  // half a minute to show a window; an app already running, or listed by
+  // Windows for several text formats, is a far better bet.
+  const scores = new Map<string, { exe: string; score: number }>();
+  for (const line of out.split(/\r?\n/)) {
+    const [lineExt, name, cmd, running] = line.split("|");
+    if (!lineExt || !name) continue;
+    if (SCRIPT_HOSTS.has(name.toLowerCase())) continue;
+    const quoted = cmd?.match(/"([^"]+\.exe)"/i);
+    const bare = cmd?.match(/^\s*(\S+\.exe)/i);
+    const resolved = (quoted?.[1] ?? bare?.[1] ?? "").trim();
+    if (!resolved) continue;
+    const key = resolved.toLowerCase();
+    const entry = scores.get(key) ?? { exe: resolved, score: 0 };
+    entry.score += 2; // listed for another text format
+    if (lineExt.toLowerCase() === exe.toLowerCase()) entry.score += 3; // this extension
+    if (running === "1") entry.score += 5; // already open: no cold start
+    scores.set(key, entry);
+  }
+
+  return [...scores.values()]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map((s) => s.exe);
+}
+
+/**
+ * Open a file in a real editor, confirmed by outcome.
+ *
+ * Each candidate is launched with the file and accepted only if a window whose
+ * title contains that file's name appears. An app that cannot hold the document
+ * (a music player, a download in a browser) produces no such window, so it is
+ * rejected and the next candidate is tried. The app that works is remembered,
+ * so this costs nothing next time.
+ */
+export async function openFileVisibly(
+  file: string
+): Promise<{ proc: string; title: string; hwnd?: number } | null> {
+  if (!IS_WINDOWS) return null;
+  const filename = path.basename(file);
+  const ext = path.extname(filename).toLowerCase();
+
+  type Candidate = { proc?: string; exe: string };
+  const attempt = async (
+    candidates: Candidate[]
+  ): Promise<{ proc: string; title: string; hwnd?: number } | null> => {
+    if (process.env.JARVIS_COMPUTER_DEBUG) {
+      console.log(
+        `[desktop] editor candidates → ${candidates.map((c) => (c.proc ? `${c.proc}:${c.exe}` : c.exe)).join(", ") || "(none)"}`
+      );
+    }
+    for (const candidate of candidates.slice(0, 4)) {
+      try {
+        const child = spawn(candidate.exe, [file], {
+          detached: true,
+          stdio: "ignore",
+          windowsHide: true,
+        });
+        child.unref();
+      } catch {
+        continue;
+      }
+      const win = await waitForFileWindow(filename, 8_000);
+      if (!win) {
+        if (process.env.JARVIS_COMPUTER_DEBUG) {
+          console.log(`[desktop] "${candidate.exe}" did not open ${filename}; trying the next candidate`);
+        }
+        continue;
+      }
+      cachedEditorExe = candidate.exe;
+      if (candidate.proc) cachedEditor = candidate.proc;
+      if (process.env.JARVIS_COMPUTER_DEBUG) {
+        console.log(`[desktop] "${candidate.exe}" opened ${filename} → "${win.title}"`);
+      }
+      await focusWindow(win.title, { exact: true }).catch(() => null);
+      await sleep(400);
+      const ctx = await getDesktopContext();
+      const titleOk = Boolean(
+        ctx && ctx.foregroundTitle.toLowerCase().includes(filename.toLowerCase())
+      );
+      return {
+        proc: candidate.proc ?? path.basename(candidate.exe, ".exe"),
+        title: titleOk ? ctx!.foregroundTitle : win.title,
+        hwnd: titleOk ? ctx?.foregroundHwnd : win.hwnd,
+      };
+    }
+    return null;
+  };
+
+  // Phase 1: what Windows says can open this file. No model, no screen guess,
+  // so this works when every provider is rate-limited (which is most of the
+  // time on free tiers) and when the foreground app happens to be a music player.
+  const known: Candidate[] = [];
+  const add = (c: Candidate) => {
+    if (c.exe && !known.some((x) => x.exe.toLowerCase() === c.exe.toLowerCase())) known.push(c);
+  };
+  if (cachedEditorExe) add({ exe: cachedEditorExe, proc: cachedEditor ?? undefined });
+  // The script covers the target extension plus the common text ones, so one
+  // call yields both the exact match and the fallback, already ranked.
+  for (const exe of await candidateEditorExes(ext)) add({ exe });
+  const fromRegistry = await attempt(known);
+  if (fromRegistry) return fromRegistry;
+
+  // Phase 2: apps that are visibly showing a file right now, plus the model's
+  // opinion when a provider answers. Only consulted when the registry list
+  // produced nothing, so the usual path costs no model call at all.
+  const running: Candidate[] = [];
+  for (const proc of await candidateEditors()) {
+    const exe = await exePath(proc);
+    if (exe) running.push({ proc, exe });
+  }
+  return attempt(running);
+}
+
+/** Older callers: open the file where possible, report which app was used. */
+export async function openInRunningEditor(file: string): Promise<string | null> {
+  const opened = await openFileVisibly(file);
+  return opened?.proc ?? null;
+}
+
+/**
+ * Start an application by the name the user said.
+ *
+ * Windows already knows where installed apps live, so this asks the Start menu
+ * (App Paths / AppsFolder) instead of carrying an app table. Returns what it
+ * actually launched, or null when Windows has no such app.
+ */
+export async function launchApp(name: string): Promise<string | null> {
+  if (!IS_WINDOWS) return null;
+  const safe = name.replace(/["'`$]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (!safe) return null;
+
+  const script = [
+    `$n = '${safe}'`,
+    // Exact name first, then the closest prefix, so "zoom" reaches "Zoom Workplace".
+    "$apps = Get-StartApps | Where-Object { $_.Name -eq $n }",
+    "if (-not $apps) { $apps = Get-StartApps | Where-Object { $_.Name -like \"$n*\" } } ",
+    "if (-not $apps) { $apps = Get-StartApps | Where-Object { $_.Name -like \"*$n*\" } } ",
+    "if (-not $apps) { Write-Output 'NONE'; exit 0 }",
+    "$a = $apps | Select-Object -First 1",
+    "try { Start-Process \"shell:AppsFolder\\$($a.AppID)\" } catch { }",
+    "Start-Sleep -Milliseconds 400",
+    "Write-Output $a.Name",
+  ].join("\r\n");
+
+  try {
+    const out = (await runPwsh(script, 15_000)).trim();
+    if (out && out !== "NONE") return out.split(/\r?\n/)[0];
+  } catch {
+    // fall through to the PATH/App Paths attempt
+  }
+
+  // Not in the Start menu: let Windows resolve it from App Paths / PATH.
+  try {
+    const child = spawn("cmd", ["/c", "start", "", safe], {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    child.unref();
+    await sleep(800);
+    const ctx = await getDesktopContext();
+    if (ctx?.windows.some((w) => w.process.toLowerCase().includes(safe.toLowerCase().split(" ")[0]))) {
+      return safe;
+    }
+  } catch {
+    // nothing opened
+  }
+  return null;
+}
+
+/**
+ * Wait for a window that was not on screen before `before` was taken.
+ *
+ * Used right after opening a URL: the browser's process name is unknown to the
+ * caller (any browser could be the default), but the window that appeared is
+ * exactly the one that must come to the front before the screen is read.
+ */
+export async function waitForNewWindow(
+  before: DesktopWindow[],
+  timeoutMs = 15_000
+): Promise<DesktopWindow | null> {
+  const seen = new Set(before.map((w) => `${w.process}|${w.title}`.toLowerCase()));
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const ctx = await getDesktopContext();
+    const fresh = ctx?.windows.find(
+      (w) => w.title.trim() && !seen.has(`${w.process}|${w.title}`.toLowerCase())
+    );
+    if (fresh) return fresh;
+    await sleep(600);
+  }
+  return null;
+}
+
+/**
+ * Wait until a window whose title or process matches `fragment` exists.
+ * Used after launching something, so the next screenshot actually contains it.
+ */
+export async function waitForWindow(
+  fragment: string,
+  timeoutMs = 15_000
+): Promise<DesktopWindow | null> {
+  const needle = fragment.toLowerCase().replace(/\.exe$/, "").trim();
+  if (!needle) return null;
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const ctx = await getDesktopContext();
+    const hit = ctx?.windows.find(
+      (w) =>
+        w.title.toLowerCase().includes(needle) ||
+        w.process.toLowerCase().includes(needle)
+    );
+    if (hit) return hit;
+    await sleep(700);
+  }
+  return null;
 }
 
 /** Open a file with whatever app the OS associates with its extension. */

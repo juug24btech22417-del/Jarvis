@@ -1,8 +1,9 @@
 // One entry point for everything the assistant does *on the machine*.
 //
-//   code    → type a real file into the user's editor
-//   guide   → walk them through it, pointing at the controls
-//   perform → do the clicks and typing itself
+//   code     → type a real file into the user's editor
+//   guide    → walk them through it, pointing at the controls
+//   perform  → do the clicks and typing itself
+//   pipeline → take data out of a document and put it in a spreadsheet + chart
 //
 // The chat route calls `handleComputerRequest` with the user's sentence and
 // only gets a reply when the sentence really was a computer request. Nothing
@@ -10,13 +11,15 @@
 
 import { writeCodeToEditor, type CodeWriteResult } from "./code";
 import { runGuide, runPerform } from "./guide";
+import { runPipeline, type PipelineResult } from "./pipeline";
 import { detectComputerTask, type ComputerTask } from "./intent";
 
 export type ComputerOutcome =
   | { mode: "none" }
   | { mode: "code"; result: CodeWriteResult }
   | { mode: "guide"; result: Awaited<ReturnType<typeof runGuide>> }
-  | { mode: "perform"; result: Awaited<ReturnType<typeof runPerform>> };
+  | { mode: "perform"; result: Awaited<ReturnType<typeof runPerform>> }
+  | { mode: "pipeline"; result: PipelineResult };
 
 /** The outcome after "none" has been ruled out — every branch has a result. */
 export type ComputerDone = Exclude<ComputerOutcome, { mode: "none" }>;
@@ -36,6 +39,8 @@ export async function runComputerTask(task: ComputerTask): Promise<ComputerOutco
       return { mode: "guide", result: await runGuide(task.goal) };
     case "perform":
       return { mode: "perform", result: await runPerform(task.goal) };
+    case "pipeline":
+      return { mode: "pipeline", result: await runPipeline(task.goal) };
     default:
       return { mode: "none" };
   }
