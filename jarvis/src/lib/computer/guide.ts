@@ -324,9 +324,16 @@ export async function runGuide(goal: string): Promise<GuideResult> {
 
   // 3. Plan. Vision reads the pixels; when it is throttled, the plan is written
   //    from the live window list and the real control labels instead.
+  let fromScreen = false;
   let plan = frame && visionAvailable() ? await planWalkthrough(frame, goal).catch(() => null) : null;
   if (!plan) {
     plan = await planFromContext(goal, await getDesktopContext(), elements, entry.note);
+  }
+  // No model answered at all. The controls on screen are still a walkthrough:
+  // the user gets grounded steps and rings instead of an apology.
+  if (!plan && elements.length) {
+    plan = planFromControls(goal, elements, (await getDesktopContext())?.foregroundTitle || "this window");
+    fromScreen = Boolean(plan);
   }
   if (!plan) {
     return {
@@ -349,7 +356,13 @@ export async function runGuide(goal: string): Promise<GuideResult> {
       if (!step.target) continue;
       if (Date.now() - started > budgetMs) break;
       const hit = await locate(step.target, frame, elements);
-      if (hit) points.push({ rect: hit.rect, label: hit.label.slice(0, 40) });
+      if (!hit) continue;
+      // Several steps can resolve to the same control ("click the search box",
+      // "type the name", "press enter"). Ringing it three times just looks
+      // like one failing ring, so keep each rectangle once.
+      const key = `${hit.rect.x},${hit.rect.y},${hit.rect.w},${hit.rect.h}`;
+      if (points.some((p) => `${p.rect.x},${p.rect.y},${p.rect.w},${p.rect.h}` === key)) continue;
+      points.push({ rect: hit.rect, label: hit.label.slice(0, 40) });
     }
   };
   await groundPlan();
@@ -371,7 +384,6 @@ export async function runGuide(goal: string): Promise<GuideResult> {
   // 4b. Nothing in the plan exists on this window. Rather than a wall of text
   //     with no rings, rebuild the walkthrough from the real controls so the
   //     steps and the rings describe the same thing.
-  let fromScreen = false;
   if (!points.length && elements.length) {
     const ctx = await getDesktopContext();
     const grounded = planFromControls(
@@ -387,6 +399,13 @@ export async function runGuide(goal: string): Promise<GuideResult> {
   }
 
   const holdMs = 4200;
+  if (process.env.JARVIS_COMPUTER_DEBUG) {
+    console.log(
+      `[guide] rings: ${
+        points.map((p) => `${p.label}@${p.rect.x},${p.rect.y} ${p.rect.w}x${p.rect.h}`).join(" | ") || "(none)"
+      }`
+    );
+  }
   if (points.length) scheduleHighlights(points, holdMs);
 
   const lines = plan.steps.map((s, i) => `${i + 1}. ${s.instruction}`).join("\n");

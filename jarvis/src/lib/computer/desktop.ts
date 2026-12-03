@@ -992,6 +992,10 @@ export function highlightRect(
 ): void {
   if (!IS_WINDOWS) return;
   const script = path.join(process.cwd(), "scripts", "screen-highlight.ps1");
+  // Deliberately NOT detached: on Windows a child created detached with hidden
+  // stdio never shows its GUI window — the ring silently painted nowhere.
+  // Verified by screenshot: magenta WinForms window visible without detached,
+  // invisible with it. unref() is enough to let the parent move on.
   const child = spawn(
     POWERSHELL,
     [
@@ -1008,7 +1012,7 @@ export function highlightRect(
       "-Ms", String(ms),
       "-Color", color,
     ],
-    { detached: true, stdio: "ignore", windowsHide: true }
+    { stdio: "ignore" }
   );
   child.unref();
 }

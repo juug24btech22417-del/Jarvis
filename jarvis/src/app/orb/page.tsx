@@ -1984,9 +1984,14 @@ export default function OrbPage() {
                   </button>
                 </div>
                 {/* The reply must be selectable: it is often a list of steps or
-                    a file path the user wants to copy somewhere else. */}
+                    a file path the user wants to copy somewhere else. It also
+                    needs data-orb-hit — the orb window is click-through until
+                    the element under the cursor carries it, so without that
+                    attribute mouse-down is forwarded to the app behind and
+                    nothing can be selected. */}
                 <div
                   data-orb-selectable
+                  data-orb-hit
                   className={`no-scrollbar overflow-y-auto text-[11px] leading-[1.55] text-white/[0.82] whitespace-pre-wrap select-text cursor-text ${
                     showFeatures ? "max-h-[88px]" : "max-h-[140px]"
                   }`}
