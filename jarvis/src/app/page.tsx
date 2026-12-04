@@ -76,7 +76,6 @@ import WhiteboardOCRPanel from "@/components/panels/WhiteboardOCRPanel";
 import { useJarvisStore } from "@/store/jarvis.store";
 import { playRepulsor } from "@/lib/sounds";
 import { primeScore } from "@/lib/cinematic/score";
-import { useTextToSpeech } from "@/hooks/useVoice";
 import { installFetchGate } from "@/lib/fetchGate";
 import { prefetchVisionAssets } from "@/lib/visionPrefetch";
 
@@ -154,6 +153,7 @@ function BootSequence({ greeting }: { greeting?: string | null } = {}) {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+        if (e.target instanceof Element && e.target.closest("button")) return;
         pressPower();
       } else if (e.key === "Escape") {
         setPowered(true);
@@ -221,7 +221,6 @@ function BootSequence({ greeting }: { greeting?: string | null } = {}) {
             key="gate"
             initial={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 1.1, ease: "easeInOut" } }}
-            onClick={pressPower}
             className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-black cursor-pointer select-none"
           >
             <motion.div
@@ -254,6 +253,12 @@ function BootSequence({ greeting }: { greeting?: string | null } = {}) {
             >
               PRESS OR CLICK ANYWHERE TO POWER ON
             </motion.p>
+            <button
+              type="button"
+              onClick={pressPower}
+              aria-label="Power on JARVIS"
+              className="absolute inset-0 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-cyan-400"
+            />
             <button
               onClick={skipBoot}
               className="mt-8 px-4 py-1.5 rounded-full border border-cyan-500/30 bg-cyan-950/20 text-cyan-400/70 hover:text-cyan-300 hover:border-cyan-400 font-rajdhani text-xs tracking-widest transition-all z-20 cursor-pointer"
@@ -326,7 +331,7 @@ function fallbackGreeting(tasks?: any[]): string {
   return line;
 }
 
-import { useJarvisVoice } from "@/hooks/useVoice";
+import { useTextToSpeech } from "@/hooks/useVoice";
 import { useJarvisSentinel } from "@/hooks/useSentinel";
 import { useJarvisBiometrics } from "@/hooks/useBiometrics";
 import { useAutoPersona } from "@/hooks/useAutoPersona";
@@ -399,7 +404,7 @@ export default function Home() {
   const userInteracted = useJarvisStore((s) => s.userInteracted);
   const memories = useJarvisStore((s) => s.memories);
   const addMessage = useJarvisStore((s) => s.addMessage);
-  const { speak } = useJarvisVoice();
+  const { speak } = useTextToSpeech();
   const hasGreetedRef = useRef(false);
   // The real, context-built greeting, surfaced on the boot card too so the
   // welcome line is never a single hardcoded sentence. Fetched once when the
@@ -662,7 +667,7 @@ export default function Home() {
   // DORMANT (sleep) choice: speech may not force the reactor awake, and an
   // utterance ending may not wake it either. Idle is the only auto state.
   useEffect(() => {
-    if (isSpeaking && state !== "speaking" && state !== "sleep") {
+    if (isSpeaking && state !== "speaking" && state !== "sleep" && state !== "listening") {
       setState("speaking");
     } else if (!isSpeaking && state === "speaking") {
       setState("idle");
@@ -1036,7 +1041,7 @@ export default function Home() {
       {/* Companion: first-boot onboarding interview */}
       {bootComplete && needsOnboarding && (
         <OnboardingModal
-          onDone={() => setNeedsOnboarding(false)}
+          onDone={() => { setNeedsOnboarding(false); setConnectedOpen(true); }}
         />
       )}
 

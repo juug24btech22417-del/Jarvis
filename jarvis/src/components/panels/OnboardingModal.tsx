@@ -21,7 +21,7 @@ const QUESTIONS: OnboardQuestion[] = [
   {
     key: "name",
     label: "First, your name.",
-    placeholder: "Dhruv",
+    placeholder: "Your name",
   },
   {
     key: "work",
@@ -66,6 +66,7 @@ export default function OnboardingModal({ onDone }: Props) {
     interests: "",
   });
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const addMessage = useJarvisStore((s) => s.addMessage);
 
   const q = QUESTIONS[step];
@@ -77,6 +78,7 @@ export default function OnboardingModal({ onDone }: Props) {
       return;
     }
     setSaving(true);
+    setError("");
     try {
       const res = await fetch("/api/companion/onboard", {
         method: "POST",
@@ -84,6 +86,7 @@ export default function OnboardingModal({ onDone }: Props) {
         body: JSON.stringify(answers),
       });
       const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error("Profile save failed");
       const name = answers.name.trim() || "Boss";
       const callHim = answers.callHim.trim() || "Boss";
       const closing = `Profile saved, ${callHim}. I know your name, your work${answers.goals.trim() ? ", what you're chasing" : ""}${
@@ -93,7 +96,7 @@ export default function OnboardingModal({ onDone }: Props) {
       addMessage({ role: "assistant", content: closing });
       onDone(closing);
     } catch {
-      onDone("Profile saved locally. We can finish introductions later, Boss.");
+      setError("Your profile could not be saved. Check the database setup and try again.");
     } finally {
       setSaving(false);
     }
@@ -133,6 +136,7 @@ export default function OnboardingModal({ onDone }: Props) {
           className="w-full rounded-lg border border-cyan-500/20 bg-slate-900/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-400/60"
         />
 
+        {error && <p role="alert" className="mt-2 text-red-300">{error}</p>}
         <div className="mt-6 flex items-center justify-between">
           <button
             onClick={back}

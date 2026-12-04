@@ -144,6 +144,9 @@ export interface AgentJob {
   finishedAt?: number;
   /** Per-step results in execution order. */
   results: StepResult[];
+  /** Present on missions with durable step boundaries. */
+  inFlightStepIds?: string[];
+  recoveryNotice?: string;
   /** LLM planner error if status === "failed" before plan approval. */
   error?: string;
   /** Firecrawl credits spent on this mission (enforced against MISSION_CREDIT_CAP). */

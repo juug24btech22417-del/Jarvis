@@ -55,6 +55,27 @@ const APPS: { slug: string; label: string; Icon: LucideIcon; phase2?: boolean }[
 
 export default function ConnectedPanel({ onClose }: { onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const [capabilities, setCapabilities] = useState<{ label: string; detail: string }[]>([]);
+  const [checking, setChecking] = useState(false);
+  async function checkCapabilities() {
+    setChecking(true);
+    const probes = [
+      { label: "Read Gmail inbox", path: "/api/gmail/briefing?action=verify", describe: (d: any) => d.detail },
+      { label: "Send email", path: "/api/send-email?action=verify", describe: (d: any) => d.detail },
+      { label: "Spotify playback", path: "/api/spotify?action=debug", describe: (d: any) =>
+        !d.tokenRefreshed ? "Reconnect Spotify with spotify-setup.js." : d.devicesError ? "Signed in. Device lookup failed." : d.devicesCount ? `${d.devicesCount} available playback device(s).` : "Signed in. Open Spotify on a playback device." },
+      { label: "WhatsApp messaging", path: "/api/whatsapp/status?probe=1", describe: (d: any) =>
+        d.ready ? "Phone linked and ready." : d.success === false ? "Start the WhatsApp bridge." : "Open WhatsApp and scan the pairing QR." },
+    ];
+    try {
+      setCapabilities(await Promise.all(probes.map(async probe => {
+        try {
+          const res = await fetch(probe.path, { cache: "no-store", signal: AbortSignal.timeout(15000) });
+          return { label: probe.label, detail: probe.describe(await res.json()) || "Service unavailable." };
+        } catch { return { label: probe.label, detail: "Could not reach the service. Check the connection and retry." }; }
+      })));
+    } finally { setChecking(false); }
+  }
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [userId, setUserId] = useState<string>("");
   const [connections, setConnections] = useState<Connection[]>([]);
@@ -204,6 +225,10 @@ export default function ConnectedPanel({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
+      <section className="mb-4 space-y-2">
+        <button className="underline" onClick={checkCapabilities} disabled={checking}>{checking ? "Checking?" : "Check what works on this laptop"}</button>
+        <ul aria-live="polite">{capabilities.map(c => <li key={c.label}><strong>{c.label}</strong> ? {c.detail}</li>)}</ul>
+      </section>
       {!configured && (
         <div className="mb-4 p-3 rounded border border-yellow-500/40 bg-yellow-500/10 text-yellow-200 text-sm">
           <div className="flex items-center gap-2 font-medium">

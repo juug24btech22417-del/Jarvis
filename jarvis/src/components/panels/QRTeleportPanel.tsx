@@ -50,8 +50,13 @@ export default function QRTeleportPanel({ onClose }: { onClose: () => void }) {
   // Render QR Code from a URL or text
   const generateQR = useCallback(async (targetUrl: string) => {
     try {
+      const id = new URL(targetUrl).searchParams.get("id") || "";
+      const pair = await fetch("/api/remote/status?surface=teleport&id=" + encodeURIComponent(id));
+      const data = await pair.json();
+      if (!pair.ok || !data.url) throw Error("Phone connection unavailable");
+      setMobileUrl(data.url);
       const QR = await import("qrcode");
-      const dataUrl = await QR.toDataURL(targetUrl, {
+      const dataUrl = await QR.toDataURL(data.url, {
         width: 240,
         margin: 1,
         color: {
@@ -61,6 +66,9 @@ export default function QRTeleportPanel({ onClose }: { onClose: () => void }) {
       });
       setQrDataUrl(dataUrl);
     } catch (e) {
+      setMobileUrl("");
+      setQrDataUrl("");
+      setBeamSuccessMsg("Phone connection unavailable. Check the Phone Remote panel.");
       console.error("Failed to generate QR:", e);
     }
   }, []);
@@ -80,7 +88,6 @@ export default function QRTeleportPanel({ onClose }: { onClose: () => void }) {
       });
       const data = await res.json();
       if (data?.success) {
-        setMobileUrl(data.mobileUrl);
         setLanIp(data.lanIp);
         setActivePayload(data.payload);
         await generateQR(data.mobileUrl);
@@ -100,7 +107,6 @@ export default function QRTeleportPanel({ onClose }: { onClose: () => void }) {
       const res = await fetch("/api/teleport");
       const data = await res.json();
       if (data?.success) {
-        setMobileUrl(data.mobileUrl);
         setLanIp(data.lanIp);
         setActivePayload(data.payload);
         await generateQR(data.mobileUrl);

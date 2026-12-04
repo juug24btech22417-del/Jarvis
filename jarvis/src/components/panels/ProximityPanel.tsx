@@ -20,7 +20,7 @@ import {
   RefreshCw,
   LocateFixed,
 } from "lucide-react";
-import { useJarvisVoice } from "@/hooks/useVoice";
+import { useTextToSpeech } from "@/hooks/useVoice";
 
 type DeviceClass =
   | "phone" | "tablet" | "computer" | "router" | "tv" | "speaker"
@@ -179,7 +179,7 @@ export default function ProximityPanel({ onClose }: { onClose: () => void }) {
   const [pinging, setPinging] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { speak } = useJarvisVoice();
+  const { speak } = useTextToSpeech();
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** meta.at of the scan we were showing when a refresh was requested — lets us
    *  clear the spinner exactly when the fresh sweep lands, not on a timer. */
@@ -664,7 +664,7 @@ export default function ProximityPanel({ onClose }: { onClose: () => void }) {
                           Wi‑Fi), so keep the tab alive and tap once to allow sound:
                         </p>
                         <p className="mt-1.5 select-all break-all text-[12px] font-medium text-[#0a84ff]">
-                          {scan.remote.url}
+                          Scan the QR in the Phone Remote panel to pair.
                         </p>
                         <p className="mt-0.5 select-all break-all text-[12px] font-medium text-[#0a84ff]">
                           {typeof window !== "undefined"

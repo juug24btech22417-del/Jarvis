@@ -8,10 +8,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScanEye } from "lucide-react";
-import { useJarvisVoice } from "@/hooks/useVoice";
+import { useTextToSpeech } from "@/hooks/useVoice";
 
 export function useScreenNarrator() {
-  const { speak } = useJarvisVoice();
+  const { speak } = useTextToSpeech();
   const [caption, setCaption] = useState<string | null>(null);
   const busyRef = useRef(false);
 

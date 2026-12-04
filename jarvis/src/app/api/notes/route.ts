@@ -19,6 +19,11 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { action, content, title, filename } = body;
 
+    if ((action === "read" || action === "delete") &&
+        (typeof filename !== "string" || !filename.toLowerCase().endsWith(".txt") ||
+         /[\\/:\x00-\x1f]/.test(filename))) {
+      return NextResponse.json({ error: "Choose a text file in Notes" }, { status: 400 });
+    }
     switch (action) {
       case "create": {
         if (!content) {
@@ -61,6 +66,9 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ error: "Filename required" }, { status: 400 });
         }
         const filepath = path.join(NOTES_DIR, filename);
+        if (!(await fs.lstat(filepath)).isFile()) {
+          return NextResponse.json({ error: "Choose a regular note file" }, { status: 400 });
+        }
         const content = await fs.readFile(filepath, "utf8");
         return NextResponse.json({ success: true, filename, content });
       }

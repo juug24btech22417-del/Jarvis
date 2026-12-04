@@ -5,7 +5,7 @@ const WHATSAPP_SERVER = process.env.WHATSAPP_SERVER_URL || 'http://localhost:310
 // GET /api/whatsapp/status - Check WhatsApp connection status
 export async function GET(req: NextRequest) {
   try {
-    const res = await fetch(`${WHATSAPP_SERVER}/status`);
+    const res = await fetch(`${WHATSAPP_SERVER}/status${req.nextUrl.searchParams.has("probe") ? "?probe=1" : ""}`, { signal: AbortSignal.timeout(5000) });
     const data = await res.json();
     return NextResponse.json(data);
   } catch (error) {

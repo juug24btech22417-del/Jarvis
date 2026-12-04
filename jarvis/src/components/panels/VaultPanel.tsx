@@ -19,6 +19,7 @@ export default function VaultPanel({
 }) {
   const [initialized, setInitialized] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
+  const [draft, setDraft] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -36,10 +37,12 @@ export default function VaultPanel({
 
   const checkVaultStatus = async () => {
     try {
-      const res = await fetch("/api/vault/store/status");
+      const res = await fetch("/api/vault/store", { cache: "no-store" });
       const data = await res.json();
       if (data.success) {
         setInitialized(data.initialized);
+        setUnlocked(data.unlocked);
+        if (data.unlocked) await fetchItems();
       }
     } catch (error) {
       console.error("[Vault] Status check failed:", error);
@@ -78,8 +81,6 @@ export default function VaultPanel({
       const data = await res.json();
 
       if (data.success) {
-        // Store encrypted master key in localStorage
-        localStorage.setItem("vault_master_key", JSON.stringify(data.encryptedMasterKey));
         setInitialized(true);
         setUnlocked(true);
         setPassword("");
@@ -139,8 +140,9 @@ export default function VaultPanel({
     }
 
     try {
-      const res = await fetch(`/api/vault/store/status?action=search&q=${encodeURIComponent(searchQuery)}&password=${encodeURIComponent(password)}`);
+      const res = await fetch("/api/vault/store", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "search", query: searchQuery }) });
       const data = await res.json();
+      if (res.status === 401) { setSearchResults([]); setVaultItems([]); setUnlocked(false); }
       if (data.success) {
         setSearchResults(data.items);
       }
@@ -151,8 +153,10 @@ export default function VaultPanel({
 
   // Fetch vault items
   const fetchItems = async () => {
-    // In production, fetch actual items from server
-    setVaultItems([]);
+    const res = await fetch("/api/vault/store", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "list" }) });
+    const data = await res.json();
+    if (data.success) setVaultItems(data.items);
+    else if (res.status === 401) setUnlocked(false);
   };
 
   // Store item in vault
@@ -335,6 +339,19 @@ export default function VaultPanel({
         ) : (
           // Vault Contents
           <div className="space-y-4">
+            <button onClick={async () => {
+              const res = await fetch("/api/vault/store", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "lock" }) });
+              if (res.ok) { setUnlocked(false); setDraft(""); setSearchQuery(""); setSearchResults([]); setVaultItems([]); }
+            }}>Lock vault</button>
+            <textarea aria-label="Private note" placeholder="Private note" className="w-full bg-panel-glass" value={draft} onChange={e => setDraft(e.target.value)} />
+            <button disabled={!draft.trim() || loading} onClick={async () => {
+              setLoading(true);
+              try {
+                if (await handleStoreItem(draft, "note", [])) { setDraft(""); await fetchItems(); setError(""); }
+                else setError("Could not save note. Check your vault session.");
+              } finally { setLoading(false); }
+            }}>Save private note</button>
+            {error && <p role="alert">{error}</p>}
             {/* Search */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />

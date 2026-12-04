@@ -15,9 +15,9 @@ export async function GET(request: Request) {
     }
 
     // forecast.json gives current + today's astro (sunrise/sunset/moon) in one call
-    const url = `https://api.weatherapi.com/v1/forecast.json?key=${apiKey}&q=${encodeURIComponent(city)}&days=1&aqi=no&alerts=no`;
+    const url = `https://api.weatherapi.com/v1/forecast.json?key=${apiKey}&q=${encodeURIComponent(city)}&days=3&aqi=no&alerts=no`;
 
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
@@ -34,6 +34,11 @@ export async function GET(request: Request) {
     const astro = data.forecast?.forecastday?.[0]?.astro ?? {};
 
     const weather = {
+      source: "WeatherAPI.com",
+      observedAt: current.last_updated_epoch ? new Date(current.last_updated_epoch * 1000).toISOString() : null,
+      forecast: (data.forecast?.forecastday || []).map((row: { date: string; day: { avgtemp_c: number; condition: { text: string; icon: string } } }) => ({
+        date: row.date, temp: Math.round(row.day.avgtemp_c), condition: row.day.condition.text, icon: row.day.condition.icon,
+      })),
       // Location
       city: location.name,
       region: location.region,

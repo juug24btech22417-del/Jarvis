@@ -7,24 +7,16 @@ echo.
 
 cd /d "%~dp0\jarvis"
 
-if not exist "node_modules" (
-    echo Installing dependencies...
-    call npm install
-    if errorlevel 1 (
-        echo Failed to install dependencies
-        pause
-        exit /b 1
-    )
-)
-
-echo Stopping any existing servers...
-taskkill /F /IM node.exe 2>nul
-taskkill /F /IM chrome.exe 2>nul
-timeout /t 2 >nul
-
+if not exist "node_modules\.bin\next.cmd" goto setup
+if not exist ".env.local" goto setup
+goto ready
+:setup
+call "%~dp0setup-windows.bat"
+if errorlevel 1 exit /b 1
+:ready
 echo Starting JARVIS server...
 echo.
-echo This will open Chrome automatically.
+echo This will open your default browser automatically.
 echo.
 echo Commands:
 echo   - Say "Hey JARVIS" to wake
@@ -34,7 +26,7 @@ echo.
 echo Press Ctrl+C to stop the server
 echo.
 
-start /b cmd /c "timeout /t 8 >nul && start chrome http://localhost:3000"
+start /b cmd /c "timeout /t 8 >nul && start http://localhost:3000"
 
 REM ── Composio trigger listener (sibling process). ────────────────────
 REM Runs scripts/composio-listener.ts via tsx (Next.js ships with it as
@@ -42,8 +34,8 @@ REM a dev dep). Opens in a new window so logs are visible separately
 REM from the next dev server. Set COMPOSIO_API_KEY in jarvis/.env.local
 REM before starting. If the key is missing, the listener prints an
 REM error and exits; the test-fire route still works without it.
-start "JARVIS-Composio" cmd /k "title JARVIS-Composio-Listener && echo. && echo ========================================== && echo   JARVIS \x96 Composio Trigger Listener && echo ========================================== && echo. && npx --yes tsx scripts/composio-listener.ts"
+node --env-file=.env.local -e "process.exit(process.env.COMPOSIO_API_KEY ? 0 : 1)"
+if not errorlevel 1 start "JARVIS-Composio" cmd /c "node_modules\.bin\tsx.cmd scripts/composio-listener.ts"
 
-npm run dev
-
-pause
+call npm run dev
+exit /b %errorlevel%

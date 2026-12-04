@@ -148,6 +148,7 @@ export default function TimeCapsulePanel({
           <Hourglass className="w-6 h-6 text-reactor-core" />
           <div>
             <h2 className="font-orbitron text-reactor-core font-bold">TIME CAPSULE</h2>
+            <a className="text-xs underline" href="/api/timecapsule?action=export" download>Export memories</a>
             <div className="flex items-center gap-2">
               <Calendar className="w-3 h-3 text-text-secondary" />
               <span className="text-xs text-text-secondary font-rajdhani">

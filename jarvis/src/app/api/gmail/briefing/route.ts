@@ -246,6 +246,16 @@ function getDemoEmails(): any[] {
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
+    if (searchParams.get("action") === "verify") {
+      const token = await getAccessToken();
+      if (!token) return NextResponse.json({ ready: false, detail: "Run get-google-token.bat and authorize Gmail read access." });
+      const probe = await fetch(`${GMAIL_API}/users/me/messages?labelIds=INBOX&maxResults=1&fields=resultSizeEstimate`, {
+        headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(8000),
+      });
+      return NextResponse.json({ ready: probe.ok, detail: probe.ok ? "Jarvis can read the connected Gmail inbox." :
+        probe.status === 401 || probe.status === 403 ? "Reconnect Google and grant Gmail read access." :
+        "Gmail is unavailable. Retry the inbox check." });
+    }
     const maxResults = parseInt(searchParams.get("maxResults") || "10", 10);
     const summary = searchParams.get("summary") === "true";
 

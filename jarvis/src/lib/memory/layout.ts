@@ -16,6 +16,8 @@ export interface GraphNodeInput {
   pinned: boolean;
   archived?: boolean;
   description?: string | null;
+  cue?: string | null;
+  lastAccessed?: number | null;
   accessCount?: number;
   createdAt?: number;
 }

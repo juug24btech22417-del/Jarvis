@@ -12,11 +12,8 @@ export async function POST(req: NextRequest) {
       { status: 200 }
     );
   }
-  // TODO: implement webhook-mode dispatch when the user wants it.
-  // For now, log the body and ack.
-  try {
-    const body = await req.json().catch(() => ({}));
-    console.log("[api/telegram/webhook] received update (no-op):", JSON.stringify(body).slice(0, 200));
-  } catch {}
-  return NextResponse.json({ ok: true });
+  return NextResponse.json(
+    { ok: false, mode: "unsupported", message: "Webhook delivery is unavailable. Remove the Telegram webhook and use the JARVIS poller." },
+    { status: 501 }
+  );
 }

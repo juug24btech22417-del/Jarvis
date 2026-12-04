@@ -23,7 +23,7 @@ import {
   Check,
   ExternalLink,
 } from "lucide-react";
-import { useJarvisVoice } from "@/hooks/useVoice";
+import { useTextToSpeech } from "@/hooks/useVoice";
 
 interface DeskObject {
   id: string;
@@ -52,27 +52,34 @@ export default function RoomScannerPanel({ onClose }: { onClose: () => void }) {
   const [desktopImg, setDesktopImg] = useState<string | null>(null);
   const [showPhoneModal, setShowPhoneModal] = useState(false);
   const [phoneScannerUrl, setPhoneScannerUrl] = useState("");
+  const [phoneScannerQr, setPhoneScannerQr] = useState("");
   const [copiedPhoneUrl, setCopiedPhoneUrl] = useState(false);
   const [isAiScanning, setIsAiScanning] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const { speak } = useJarvisVoice();
+  const { speak } = useTextToSpeech();
 
   // Fetch Phone Scanner URL
   useEffect(() => {
-    fetch("/api/teleport")
-      .then((r) => r.json())
-      .then((d) => {
-        const host = d?.lanIp ? `${d.lanIp}:3000` : (typeof window !== "undefined" ? window.location.host : "localhost:3000");
-        setPhoneScannerUrl(`http://${host}/teleport?tab=scanner`);
-      })
-      .catch(() => {
-        if (typeof window !== "undefined") {
-          setPhoneScannerUrl(`${window.location.origin}/teleport?tab=scanner`);
+    if (!showPhoneModal) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/remote/status?surface=teleport&tab=scanner");
+        const data = await res.json();
+        if (!res.ok || !data.url) throw Error("Phone pairing unavailable");
+        const qr = await (await import("qrcode")).toDataURL(data.url, { width: 200 });
+        if (active) {
+          setPhoneScannerUrl(data.url);
+          setPhoneScannerQr(qr);
         }
-      });
-  }, []);
+      } catch {
+        if (active) setPhoneScannerUrl("");
+      }
+    })();
+    return () => { active = false; };
+  }, [showPhoneModal]);
 
   // Camera starter
   const startCamera = async () => {
@@ -366,11 +373,9 @@ export default function RoomScannerPanel({ onClose }: { onClose: () => void }) {
                 </p>
 
                 <div className="p-3 bg-white rounded-2xl mx-auto inline-block shadow-lg">
-                  {phoneScannerUrl ? (
+                  {phoneScannerQr && phoneScannerUrl ? (
                     <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-                        phoneScannerUrl
-                      )}`}
+                      src={phoneScannerQr}
                       alt="Phone Scanner QR"
                       className="w-48 h-48 block"
                     />
@@ -383,7 +388,7 @@ export default function RoomScannerPanel({ onClose }: { onClose: () => void }) {
 
                 <div className="space-y-2">
                   <div className="p-2 bg-black/50 border border-white/10 rounded-xl text-[11px] font-mono text-cyan-300 break-all select-all">
-                    {phoneScannerUrl || "http://localhost:3000/teleport?tab=scanner"}
+                    {phoneScannerUrl || "Waiting for phone pairing"}
                   </div>
                   <div className="flex items-center justify-center gap-2">
                     <button

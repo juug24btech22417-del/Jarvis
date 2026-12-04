@@ -46,7 +46,7 @@ import {
 } from '@/lib/meeting/studyKit';
 
 // Use the user's real installed Chrome to avoid Google's "insecure browser" block.
-// Points to the real Chrome profile already signed in to dhruvbijapur@gmail.com.
+// Points to the real Chrome profile used for Google sign-in.
 const CHROME_PATH =
   process.platform === 'win32'
     ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
@@ -430,7 +430,7 @@ Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe'" |
 
       return {
         success: true,
-        message: 'A clean Chrome window has been opened for Google Sign-In. Sign in with dhruvbijapur67@gmail.com, then click "Join Meeting" again in JARVIS.',
+        message: 'A clean Chrome window has been opened for Google Sign-In. Sign in with your Google account, then click "Join Meeting" again in JARVIS.',
       };
     } catch (err: any) {
       console.error("JARVIS: Failed to open native Chrome:", err);
@@ -666,9 +666,9 @@ public class ChromeFocusHelper {
       } else if (platform === 'zoom') {
         this.state.statusMessage = 'Joining Zoom via Web Client...';
         await this.handleZoomJoin(page, cleanId, password, {
-          name: credentials?.name || 'Dhruv',
-          email: credentials?.email || 'dhruvbijapur@gmail.com',
-          phone: credentials?.phone || '9606571200',
+          name: credentials?.name || 'Guest',
+          email: credentials?.email || '',
+          phone: credentials?.phone || '',
         });
       }
 
@@ -736,7 +736,7 @@ public class ChromeFocusHelper {
           console.log("JARVIS: Not signed into Google. Opening clean native Chrome for sign-in...");
           await this.openGoogleSignInWindow();
 
-          const notice = "⚠️ Google Sign-In Required: A native Chrome window has been opened for dhruvbijapur67@gmail.com without automation flags so Google won't block you. Please sign in there, then click 'I\'ve Signed In — Join Meeting Again'.";
+          const notice = "⚠️ Google Sign-In Required: A native Chrome window has been opened for your Google account without automation flags so Google won't block you. Please sign in there, then click 'I\'ve Signed In — Join Meeting Again'.";
           console.warn("JARVIS:", notice);
           return { notice, needsSignIn: true };
         } else {
@@ -847,12 +847,12 @@ public class ChromeFocusHelper {
   }
 
   private async handleZoomJoin(page: Page, meetingId?: string, password?: string, userInfo?: { name: string; email: string; phone: string }) {
-    const userName = userInfo?.name || 'Dhruv';
-    const userEmail = userInfo?.email || 'dhruvbijapur@gmail.com';
-    const userPhone = userInfo?.phone || '9606571200';
+    const userName = userInfo?.name || 'Guest';
+    const userEmail = userInfo?.email || '';
+    const userPhone = userInfo?.phone || '';
     // Split name into first/last
     const nameParts = userName.trim().split(/\s+/);
-    const firstName = nameParts[0] || 'Dhruv';
+    const firstName = nameParts[0] || 'Guest';
     const lastName = nameParts.slice(1).join(' ') || 'Bijapur';
     try {
       console.log("JARVIS: Handling Zoom join flow...");
@@ -867,12 +867,12 @@ public class ChromeFocusHelper {
         }
       } catch {}
 
-      // 2. Handle Webinar Registration Form (fills real user info for Dhruv)
+      // 2. Handle Webinar Registration Form (uses the supplied contact information)
       try {
         // Detect registration forms — both standard /webinar/register/ and any in-meeting forms
         const emailInput = page.locator('input[type="email"], input[name*="email" i], #question_email').first();
         if (await emailInput.isVisible({ timeout: 3000 })) {
-          console.log("JARVIS: Webinar registration page detected. Auto-filling with Dhruv's details...");
+          console.log("JARVIS: Webinar registration page detected. Auto-filling with the supplied details...");
 
           // First name
           const firstNameSels = [

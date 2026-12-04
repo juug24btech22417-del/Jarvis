@@ -64,6 +64,7 @@ interface AutomationPanelProps {
 // closing the panel only closes a *view* of it: unmounting must never send
 // "leave". Only the explicit Leave & Sync button ends a meeting.
 export default function AutomationPanel({ initialTab = "notion" }: AutomationPanelProps) {
+  const [delivery, setDelivery] = useState({ fingerprint: "", id: "" });
   const [activeTab, setActiveTab] = useState<AutomationTabId>(initialTab);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
@@ -306,14 +307,18 @@ ${aiContext.keyPoints ? `Key points to include:\n${aiContext.keyPoints}` : ""}`;
       formData.append("to", emailData.to);
       formData.append("subject", emailData.subject);
       formData.append("text", emailData.text);
-      formData.append("html", `<p>${emailData.text}</p>`);
+
 
       // Add all attachments
       attachments.forEach((att, index) => {
         formData.append(`attachment${index}`, att.file);
       });
 
+      const fingerprint = JSON.stringify([emailData, attachments.map(a => [a.file.name, a.file.lastModified, a.file.size])]);
+      const id = delivery.fingerprint === fingerprint ? delivery.id : crypto.randomUUID();
+      setDelivery({ fingerprint, id });
       const res = await fetch("/api/send-email", {
+        headers: { "Idempotency-Key": id },
         method: "POST",
         body: formData,
       });
@@ -321,10 +326,10 @@ ${aiContext.keyPoints ? `Key points to include:\n${aiContext.keyPoints}` : ""}`;
       const data = await res.json();
 
       if (data.success) {
-        const attachmentCount = attachments.length;
+        setDelivery({ fingerprint: "", id: "" });
         setResult({
           success: true,
-          message: `Email sent${attachmentCount > 0 ? ` with ${attachmentCount} attachment${attachmentCount > 1 ? 's' : ''}` : ''}!`,
+          message: `Accepted from ${data.sender} for ${data.recipient}. Receipt ${data.messageId}`,
         });
         setEmailData({ to: "", subject: "", text: "" });
         setAttachments([]);

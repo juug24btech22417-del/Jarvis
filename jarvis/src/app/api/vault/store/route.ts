@@ -1,209 +1,89 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { encrypt, decrypt, hashPassword, generateMasterKey, encryptWithKey, decryptWithKey } from '@/lib/security/encryption';
+﻿import { randomBytes } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db/queries";
+import { decrypt, decryptWithKey, encrypt, encryptWithKey, generateMasterKey } from "@/lib/security/encryption";
 
-// In-memory vault (in production, use a database with encrypted storage)
-interface VaultItem {
-  id: string;
-  type: 'message' | 'note' | 'password' | 'file' | 'memo';
-  encryptedContent: string;
-  salt?: string;
-  iv: string;
-  tags: string[];
-  metadata: {
-    createdAt: number;
-    updatedAt: number;
-    source?: string;
-    platform?: string;
-    contact?: string;
-  };
+const cookie = "jarvis_vault";
+const ttl = 15 * 60;
+const sessions = new Map<string, { key: string; until: number }>();
+function reply(body: object, status = 200) {
+  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
-
-// Store vault items in memory (use database in production)
-let vaultItems: VaultItem[] = [];
-let masterKey: string | null = null;
-let passwordHash: string | null = null;
-
-// GET /api/vault/store/status - Check if vault is initialized
+function openSession(req: NextRequest, key: string) {
+  sessions.delete(req.cookies.get(cookie)?.value || "");
+  const token = randomBytes(32).toString("hex");
+  sessions.set(token, { key, until: Date.now() + ttl * 1000 });
+  const expiry = setTimeout(() => sessions.delete(token), ttl * 1000);
+  expiry.unref();
+  const res = reply({ success: true });
+  res.cookies.set(cookie, token, { httpOnly: true, sameSite: "strict", secure: req.nextUrl.protocol === "https:", path: "/api/vault", maxAge: ttl });
+  return res;
+}
+function session(req: NextRequest) {
+  const value = sessions.get(req.cookies.get(cookie)?.value || "");
+  return value && value.until > Date.now() ? value : null;
+}
 export async function GET(req: NextRequest) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const action = searchParams.get('action');
-
-    if (action === 'search') {
-      const query = searchParams.get('q');
-      const password = searchParams.get('password');
-
-      if (!password || !await verifyPassword(password)) {
-        return NextResponse.json(
-          { success: false, error: 'Invalid password' },
-          { status: 401 }
-        );
-      }
-
-      if (!query) {
-        return NextResponse.json({ success: true, items: [] });
-      }
-
-      // Decrypt and search
-      const results: Array<{ id: string; type: string; preview: string; tags: string[]; createdAt: number }> = [];
-
-      for (const item of vaultItems) {
-        try {
-          const decrypted = await decryptWithKey(item.encryptedContent, masterKey!, item.iv);
-
-          if (decrypted.toLowerCase().includes(query.toLowerCase()) ||
-              item.tags.some(tag => tag.toLowerCase().includes(query.toLowerCase()))) {
-            results.push({
-              id: item.id,
-              type: item.type,
-              preview: decrypted.slice(0, 100) + (decrypted.length > 100 ? '...' : ''),
-              tags: item.tags,
-              createdAt: item.metadata.createdAt,
-            });
-          }
-        } catch {
-          continue; // Skip items that can't be decrypted
-        }
-      }
-
-      return NextResponse.json({ success: true, items: results });
-    }
-
-    return NextResponse.json({
-      success: true,
-      initialized: masterKey !== null,
-      itemCount: vaultItems.length,
-    });
-  } catch (error) {
-    console.error('[Vault] Error:', error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: 'Vault error',
-        details: error instanceof Error ? error.message : String(error)
-      },
-      { status: 500 }
-    );
-  }
+  const config = await prisma.vaultConfig.findUnique({ where: { id: 1 } });
+  return reply({ success: true, initialized: !!config, unlocked: !!session(req) });
 }
-
-// POST /api/vault/store - Initialize vault or store item
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { action, password, content, type, tags, metadata } = body;
-
-    // Initialize vault with password
-    if (action === 'initialize') {
-      if (!password) {
-        return NextResponse.json(
-          { success: false, error: 'Password required' },
-          { status: 400 }
-        );
-      }
-
-      masterKey = await generateMasterKey();
-      passwordHash = await hashPassword(password);
-
-      // Encrypt master key with password for storage
-      const encryptedMasterKey = await encrypt(masterKey, password);
-
-      return NextResponse.json({
-        success: true,
-        message: 'Vault initialized',
-        encryptedMasterKey, // Store this securely
-      });
+    const { action, password } = body;
+    if (action === "lock") {
+      sessions.delete(req.cookies.get(cookie)?.value || "");
+      const res = reply({ success: true });
+      res.cookies.set(cookie, "", { path: "/api/vault", maxAge: 0 });
+      return res;
     }
-
-    // Unlock vault with password
-    if (action === 'unlock') {
-      if (!password || !passwordHash) {
-        return NextResponse.json(
-          { success: false, error: 'Password required' },
-          { status: 400 }
-        );
+    if (action === "initialize" || action === "unlock") {
+      if (typeof password !== "string" || !password || password.length > 1024)
+        return reply({ success: false, error: "Enter your vault password" }, 400);
+      if (action === "initialize") {
+        if (password.length < 8) return reply({ success: false, error: "Use at least eight characters" }, 400);
+        const key = await generateMasterKey();
+        const wrappedKey = JSON.stringify(await encrypt(key, password));
+        try {
+          await prisma.vaultConfig.create({ data: { id: 1, wrappedKey } });
+        } catch (err) {
+          if ((err as {code?: string}).code === "P2002") return reply({ success: false, error: "Vault already exists" }, 409);
+          throw err;
+        }
+        return openSession(req, key);
       }
-
-      const hash = await hashPassword(password);
-      if (hash !== passwordHash) {
-        return NextResponse.json(
-          { success: false, error: 'Invalid password' },
-          { status: 401 }
-        );
-      }
-
-      // In production, you'd decrypt the master key from storage
-      return NextResponse.json({
-        success: true,
-        message: 'Vault unlocked',
-      });
+      const config = await prisma.vaultConfig.findUnique({ where: { id: 1 } });
+      if (!config) return reply({ success: false, error: "Create a vault first" }, 409);
+      const { encrypted, salt, iv } = JSON.parse(config.wrappedKey);
+      let key: string;
+      try { key = await decrypt(encrypted, password, salt, iv); }
+      catch { return reply({ success: false, error: "Could not unlock vault" }, 401); }
+      return openSession(req, key);
     }
-
-    // Store item in vault
-    if (action === 'store' || !action) {
-      if (!masterKey) {
-        return NextResponse.json(
-          { success: false, error: 'Vault not initialized' },
-          { status: 400 }
-        );
-      }
-
-      if (!content) {
-        return NextResponse.json(
-          { success: false, error: 'Content required' },
-          { status: 400 }
-        );
-      }
-
-      // Encrypt content with master key
-      const { encrypted, iv } = await encryptWithKey(content, masterKey);
-
-      const item: VaultItem = {
-        id: Math.random().toString(36).substring(7),
-        type: type || 'message',
-        encryptedContent: encrypted,
-        iv,
-        tags: tags || [],
-        metadata: {
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-          ...metadata,
-        },
-      };
-
-      vaultItems.unshift(item);
-
-      return NextResponse.json({
-        success: true,
-        item: {
-          id: item.id,
-          type: item.type,
-          tags: item.tags,
-          createdAt: item.metadata.createdAt,
-        },
-      });
+    const unlocked = session(req);
+    if (!unlocked) return reply({ success: false, error: "Unlock the vault" }, 401);
+    if (action === "store" || !action) {
+      const { content, type = "message", tags = [], metadata = {} } = body;
+      if (typeof content !== "string" || !content.trim() || typeof type !== "string" ||
+          !Array.isArray(tags) || !tags.every(tag => typeof tag === "string"))
+        return reply({ success: false, error: "Invalid vault item" }, 400);
+      const box = await encryptWithKey(JSON.stringify({ content, type, tags, metadata }), unlocked.key);
+      const item = await prisma.vaultRecord.create({ data: { ciphertext: box.encrypted, iv: box.iv } });
+      return reply({ success: true, item: { id: item.id, createdAt: item.createdAt.getTime(), type, tags } });
     }
-
-    return NextResponse.json(
-      { success: false, error: 'Unknown action' },
-      { status: 400 }
-    );
-  } catch (error) {
-    console.error('[Vault Store] Error:', error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: 'Vault error',
-        details: error instanceof Error ? error.message : String(error)
-      },
-      { status: 500 }
-    );
+    if (action === "list" || action === "search") {
+      const query = String(body.query || "").toLowerCase();
+      const records = await prisma.vaultRecord.findMany({ orderBy: { createdAt: "desc" } });
+      const items = [];
+      for (const row of records) {
+        const item = JSON.parse(await decryptWithKey(row.ciphertext, unlocked.key, row.iv));
+        if (action === "list" || item.content.toLowerCase().includes(query) || item.tags.some((t: string) => t.toLowerCase().includes(query)))
+          items.push({ id: row.id, type: item.type, preview: item.content.slice(0, 100), tags: item.tags, createdAt: row.createdAt.getTime() });
+      }
+      return reply({ success: true, items });
+    }
+    return reply({ success: false, error: "Unknown action" }, 400);
+  } catch {
+    return reply({ success: false, error: "Vault operation failed" }, 500);
   }
-}
-
-// Verify password against stored hash
-async function verifyPassword(password: string): Promise<boolean> {
-  if (!passwordHash) return false;
-  const hash = await hashPassword(password);
-  return hash === passwordHash;
 }

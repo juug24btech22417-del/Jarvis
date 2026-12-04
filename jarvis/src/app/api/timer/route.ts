@@ -1,20 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// In-memory timers (use Redis/database in production)
-interface Timer {
-  id: string;
-  endTime: number;
-  label: string;
-  isAlarm: boolean;
-}
+import { prisma } from "@/lib/db/queries";
 
-let timers: Timer[] = [];
-
-// Clean expired timers periodically
-setInterval(() => {
+async function activeTimers() {
   const now = Date.now();
-  timers = timers.filter(t => t.endTime > now);
-}, 60000);
+  const rows = await prisma.desktopTimer.findMany({
+    where: { endTime: { gt: new Date(now) } }, orderBy: { endTime: "asc" },
+  });
+  return rows.map(row => ({
+    ...row, endTime: row.endTime.getTime(),
+    remaining: Math.ceil((row.endTime.getTime() - now) / 1000),
+  }));
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,24 +21,21 @@ export async function POST(req: NextRequest) {
     switch (action) {
       case "create": {
         const duration = (minutes || 0) * 60 * 1000 + (seconds || 0) * 1000;
-        if (!duration) {
+        if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(new Date(Date.now() + duration).getTime())) {
           return NextResponse.json({ error: "Duration required" }, { status: 400 });
         }
 
-        const timer: Timer = {
-          id: Math.random().toString(36).slice(2),
-          endTime: Date.now() + duration,
+        const timer = await prisma.desktopTimer.create({ data: {
+          endTime: new Date(Date.now() + duration),
           label: label || `Timer for ${minutes || 0}m${seconds || 0}s`,
           isAlarm: false,
-        };
-
-        timers.push(timer);
-        return NextResponse.json({ success: true, timer });
+        } });
+        return NextResponse.json({ success: true, timer: { ...timer, endTime: timer.endTime.getTime() } });
       }
 
       case "alarm": {
         const [hours, mins] = (label || "").split(":").map(Number);
-        if (!hours || !mins) {
+        if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(label || "")) {
           return NextResponse.json({ error: "Time format should be HH:MM" }, { status: 400 });
         }
 
@@ -52,49 +46,37 @@ export async function POST(req: NextRequest) {
           alarmTime.setDate(alarmTime.getDate() + 1); // Tomorrow
         }
 
-        const alarm: Timer = {
-          id: Math.random().toString(36).slice(2),
-          endTime: alarmTime.getTime(),
+        const alarm = await prisma.desktopTimer.create({ data: {
+          endTime: alarmTime,
           label: `Alarm for ${hours}:${mins.toString().padStart(2, "0")}`,
           isAlarm: true,
-        };
-
-        timers.push(alarm);
-        return NextResponse.json({ success: true, alarm });
+        } });
+        return NextResponse.json({ success: true, alarm: { ...alarm, endTime: alarm.endTime.getTime() } });
       }
 
       case "list": {
-        const now = Date.now();
-        const activeTimers = timers
-          .filter(t => t.endTime > now)
-          .map(t => ({
-            ...t,
-            remaining: Math.ceil((t.endTime - now) / 1000),
-          }));
-        return NextResponse.json({ success: true, timers: activeTimers });
+        return NextResponse.json({ success: true, timers: await activeTimers() });
       }
 
       case "cancel": {
         if (!timerId) {
           // Cancel all
-          timers = [];
+          await prisma.desktopTimer.deleteMany();
           return NextResponse.json({ success: true, message: "All timers cancelled" });
         }
-        timers = timers.filter(t => t.id !== timerId);
+        await prisma.desktopTimer.deleteMany({ where: { id: timerId } });
         return NextResponse.json({ success: true });
       }
 
       case "check": {
-        const now = Date.now();
-        const triggered = timers.filter(t => t.endTime <= now);
-        if (triggered.length > 0) {
-          timers = timers.filter(t => t.endTime > now);
-          return NextResponse.json({
-            success: true,
-            triggered: triggered.map(t => t.label),
-          });
-        }
-        return NextResponse.json({ success: true, triggered: [] });
+        const due = await prisma.$transaction(async tx => {
+          const where = { endTime: { lte: new Date() } };
+          const rows = await tx.desktopTimer.findMany({ where, orderBy: { endTime: "asc" } });
+          await tx.desktopTimer.deleteMany({ where });
+          return rows;
+        });
+        return NextResponse.json({ success: true, triggered: due.map(row => row.label),
+          due: due.map(row => ({ label: row.label, dueAt: row.endTime, lateBySeconds: Math.floor((Date.now() - row.endTime.getTime()) / 1000) })) });
       }
 
       default:
@@ -110,13 +92,6 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET() {
-  const now = Date.now();
-  const activeTimers = timers
-    .filter(t => t.endTime > now)
-    .map(t => ({
-      ...t,
-      remainingSeconds: Math.ceil((t.endTime - now) / 1000),
-    }));
-
-  return NextResponse.json({ success: true, timers: activeTimers });
+  const timers = (await activeTimers()).map(row => ({ ...row, remainingSeconds: row.remaining }));
+  return NextResponse.json({ success: true, timers });
 }

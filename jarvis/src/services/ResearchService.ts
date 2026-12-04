@@ -172,12 +172,14 @@ class ResearchService {
         body: JSON.stringify({ message, status: isError ? "error" : "success" })
       });
 
+      const recipient = process.env.RESEARCH_WHATSAPP_NUMBER?.trim();
+      if (!recipient) return;
       // WhatsApp Notification
       await fetch(`${API_BASE}/api/whatsapp/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          number: "Your_Boss_Number", // This should be dynamically fetched
+          number: recipient,
           message: isError
             ? `⚠️ *Research Error*\n\nBoss, I had some trouble researching "${query}". Check the logs for details.`
             : `✅ *Research Complete*\n\nBoss, I've finished the deep dive on *"${query}"*. The structured report is now waiting for you in Notion! 📚`

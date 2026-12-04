@@ -20,7 +20,7 @@ import {
   Layers,
   Wand2,
 } from "lucide-react";
-import { useJarvisVoice } from "@/hooks/useVoice";
+import { useTextToSpeech } from "@/hooks/useVoice";
 
 interface VideoScene {
   id: string;
@@ -51,7 +51,7 @@ export default function VideoDirectorPanel({ onClose }: { onClose: () => void })
   const [videoSource, setVideoSource] = useState<"pexels" | "mixkit">("mixkit");
   const [serverPexelsConnected, setServerPexelsConnected] = useState(false);
 
-  const { speak, stopSpeaking } = useJarvisVoice();
+  const { speak, stopSpeaking } = useTextToSpeech();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);

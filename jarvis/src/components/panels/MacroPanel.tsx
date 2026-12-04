@@ -1136,10 +1136,10 @@ export default function MacroPanel({ onClose }: { onClose: () => void }) {
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => handleReplay(macro.id, isDesktopMacro(macro))}
+                        onClick={() => setExpandedId(macro.id)}
                         disabled={replayingId === macro.id}
                         className="p-2 rounded-lg bg-violet-500/20 text-violet-400 hover:bg-violet-500/30 transition-all disabled:opacity-50"
-                        title="Replay macro"
+                        title="Preview replay" aria-label={`Preview replay of ${macro.name}`}
                       >
                         {replayingId === macro.id ? (
                           <RefreshCw className="w-4 h-4 animate-spin" />
@@ -1166,7 +1166,14 @@ export default function MacroPanel({ onClose }: { onClose: () => void }) {
                         exit={{ opacity: 0, height: 0 }}
                         className="mt-3 pt-3 border-t border-white/10"
                       >
-                        <p className="text-xs text-white/50 mb-2 font-medium">Steps:</p>
+                        <div className="mb-2 flex items-center justify-between">
+                          <p className="text-xs text-white/60">{macro.steps.length} recorded steps</p>
+                          <button type="button" disabled={replayingId !== null || !macro.steps.length}
+                            onClick={() => handleReplay(macro.id, isDesktopMacro(macro))}
+                            className="rounded bg-violet-500/20 px-3 py-1 text-xs text-violet-200 disabled:opacity-50">
+                            Run {isDesktopMacro(macro) ? "desktop" : "browser"} macro
+                          </button>
+                        </div>
                         <div className="space-y-1.5 max-h-40 overflow-auto">
                           {macro.steps.map((step, idx) => (
                             <div key={step.id} className="flex items-center gap-2 text-xs">

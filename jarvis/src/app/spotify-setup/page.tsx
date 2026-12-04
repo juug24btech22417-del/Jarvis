@@ -11,8 +11,6 @@ export default function SpotifySetup() {
 
   const generateAuthUrl = () => {
     const trimmedId = clientId.trim();
-    const trimmedSecret = clientSecret.trim();
-    console.log("Generating auth URL...", { clientId: trimmedId.slice(0, 5) + "...", clientSecret: trimmedSecret.slice(0, 5) + "..." });
 
     const scopes = [
       "user-read-playback-state",
@@ -32,7 +30,6 @@ export default function SpotifySetup() {
     });
 
     const url = `https://accounts.spotify.com/authorize?${params.toString()}`;
-    console.log("Auth URL:", url);
     setAuthUrl(url);
     setStep(2);
   };

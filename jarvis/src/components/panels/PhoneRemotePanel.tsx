@@ -14,6 +14,20 @@ export default function PhoneRemotePanel({ onClose }: { onClose: () => void }) {
   const [host, setHost] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const [generation, setGeneration] = useState(0);
+  const [devices, setDevices] = useState<{ id: string; scope: string; address: string }[]>([]);
+  useEffect(() => {
+    let open = true;
+    async function refresh() {
+      try {
+        const data = await (await fetch("/api/remote/status?devices=1")).json();
+        if (open && Array.isArray(data.devices)) setDevices(data.devices);
+      } catch {}
+    }
+    void refresh();
+    const timer = setInterval(refresh, 5000);
+    return () => { open = false; clearInterval(timer); };
+  }, []);
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -41,7 +55,7 @@ export default function PhoneRemotePanel({ onClose }: { onClose: () => void }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [generation]);
 
   return (
     <motion.div
@@ -62,11 +76,18 @@ export default function PhoneRemotePanel({ onClose }: { onClose: () => void }) {
               ARC REMOTE
             </h2>
           </div>
-          <button onClick={onClose} className="text-text-secondary/60 hover:text-text-secondary">
+          <button aria-label="Close phone remote" onClick={onClose} className="text-text-secondary/60 hover:text-text-secondary">
             <X className="w-4 h-4" />
           </button>
         </div>
 
+        {devices.map(device => <div key={device.id} className="mb-2 flex justify-between">
+          <span>{device.address} ? {device.scope === "beam" ? "Teleporter and scanner" : "Desktop remote"}</span>
+          <button className="underline" onClick={async () => {
+            const res = await fetch("/api/remote/status?id=" + encodeURIComponent(device.id), { method: "DELETE" });
+            if (res.ok) setDevices(list => list.filter(d => d.id !== device.id));
+          }}>Revoke</button>
+        </div>)}
         {error ? (
           <div className="font-rajdhani text-sm text-accent-red py-8">
             {error}
@@ -77,6 +98,7 @@ export default function PhoneRemotePanel({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <>
+            <button className="underline" onClick={() => setGeneration(n => n + 1)}>New five-minute pairing code</button>
             <img
               src={qrDataUrl}
               alt="Pair with your phone"

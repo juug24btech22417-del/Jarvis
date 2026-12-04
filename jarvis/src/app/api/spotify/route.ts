@@ -393,14 +393,6 @@ export async function GET(req: NextRequest) {
         expires_at: Date.now() + data.expires_in * 1000,
       };
 
-      return NextResponse.json({
-        hasClientId: !!clientId,
-        hasClientSecret: !!clientSecret,
-        hasRefreshToken: !!refreshToken,
-        tokenRefreshed: true,
-        accessTokenPrefix: data.access_token.slice(0, 10),
-      });
-
       // Test devices API
       let devicesError = null;
       let devicesCount = 0;
@@ -416,7 +408,6 @@ export async function GET(req: NextRequest) {
         hasClientSecret: !!process.env.SPOTIFY_CLIENT_SECRET,
         hasRefreshToken: !!process.env.SPOTIFY_REFRESH_TOKEN,
         tokenRefreshed: true,
-        tokenPrefix: data.access_token.slice(0, 10) + "...",
         devicesCount,
         devicesError,
       });

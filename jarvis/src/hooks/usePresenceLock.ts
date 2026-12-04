@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { detectFacePresence } from "@/lib/security/face-recognition";
 import { loadFaceApiModels } from "@/lib/security/face-recognition";
-import { useJarvisVoice } from "@/hooks/useVoice";
+import { useTextToSpeech } from "@/hooks/useVoice";
 
 const GRACE_MS = 20_000; // face gone for 20s → lock
 const CHECK_MS = 2_000;
@@ -24,7 +24,7 @@ export function usePresenceLock() {
   const awaySince = useRef<number | null>(null);
   const lastGreet = useRef(0);
   const locking = useRef(false);
-  const { speak } = useJarvisVoice();
+  const { speak } = useTextToSpeech();
 
   // Ctrl+Shift+L toggles arming.
   useEffect(() => {

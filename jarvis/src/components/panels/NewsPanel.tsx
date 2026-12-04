@@ -82,14 +82,19 @@ export default function NewsPanel({ isOpen, onClose }: NewsPanelProps) {
       const data = await response.json();
       if (data.success) {
         setArticles(data.articles);
-        setLastUpdated(new Date());
+        const updated = new Date();
+        setLastUpdated(updated);
+        try { localStorage.setItem("jarvis.news." + category, JSON.stringify({ articles: data.articles, at: updated.toISOString() })); } catch {}
       } else {
         throw new Error(data.error || "Failed to fetch news");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to fetch news");
-      // Set empty articles on error
-      setArticles([]);
+      try {
+        const cached = JSON.parse(localStorage.getItem("jarvis.news." + category) || "null");
+        setArticles(cached?.articles || []);
+        setLastUpdated(cached ? new Date(cached.at) : null);
+      } catch { setArticles([]); setLastUpdated(null); }
     } finally {
       setLoading(false);
     }
@@ -202,7 +207,7 @@ export default function NewsPanel({ isOpen, onClose }: NewsPanelProps) {
                   className="mb-4 p-4 bg-accent-amber/20 border border-accent-amber/50 rounded-lg"
                 >
                   <p className="text-accent-amber text-sm">
-                    {error}. Using demo mode.
+                    {error}. {articles.length ? "Showing the last saved headlines." : "No saved headlines for this category."}
                   </p>
                 </motion.div>
               )}

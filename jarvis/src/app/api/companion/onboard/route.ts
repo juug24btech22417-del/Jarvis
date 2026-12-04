@@ -13,7 +13,6 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/queries";
 import { addEntity, addRelationship, findEntityByName } from "@/lib/memory/graph";
 
-const USER_NODE = "Dhruv"; // the central PERSON node everything links to
 
 export async function GET() {
   try {
@@ -43,11 +42,11 @@ interface OnboardAnswers {
   interests?: string;   // hobbies / interests
 }
 
-async function ensureUserNode(): Promise<string> {
-  const existing = await findEntityByName(USER_NODE);
+async function ensureUserNode(userName: string): Promise<string> {
+  const existing = await findEntityByName(userName);
   if (existing) return existing.id;
   return addEntity({
-    name: USER_NODE,
+    name: userName,
     type: "PERSON",
     description: "The user. JARVIS's person.",
   });
@@ -90,18 +89,13 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json().catch(() => ({}))) as OnboardAnswers;
 
-    const userId = await ensureUserNode();
+    const userName = body.name?.trim() || process.env.JARVIS_PROFILE_NAME?.trim();
+    if (!userName) return NextResponse.json({ ok: false, error: "Enter your name" }, { status: 400 });
+    const userId = await ensureUserNode(userName);
     const facts: string[] = [];
 
     if (body.name?.trim()) {
       facts.push(`Name: ${body.name.trim()}`);
-      // Rename the user node if they gave a real name.
-      if (body.name.trim() !== USER_NODE) {
-        await prisma.entity.updateMany({
-          where: { name: USER_NODE },
-          data: { name: body.name.trim() },
-        }).catch(() => {});
-      }
     }
     if (body.work?.trim()) {
       await linkFact(userId, body.work.trim().slice(0, 40), "CONCEPT", `${body.work.trim()}`, "works_at");
@@ -123,7 +117,7 @@ export async function POST(request: Request) {
       // Comma separated: "dad, Rahul, Ananya"
       const people = body.people.split(",").map((p) => p.trim()).filter(Boolean).slice(0, 8);
       for (const p of people) {
-        await linkFact(userId, p, "PERSON", `Important person in ${body.name?.trim() || USER_NODE}'s life.`, "close_to");
+        await linkFact(userId, p, "PERSON", `Important person in ${userName}'s life.`, "close_to");
       }
       if (people.length) facts.push(`Important people: ${people.join(", ")}`);
     }
@@ -134,6 +128,7 @@ export async function POST(request: Request) {
         content: `Onboarding profile — ${facts.join(" | ")}`,
         category: "onboarding",
         source: "explicit",
+        linkedEntityId: userId,
         strength: 3.0,
         pinned: true,
       },
@@ -142,6 +137,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, saved: facts.length });
   } catch (e) {
     console.warn("[Onboard] POST failed:", (e as Error).message);
-    return NextResponse.json({ ok: false, error: "onboard failed" }, { status: 200 });
+    return NextResponse.json({ ok: false, error: "onboard failed" }, { status: 500 });
   }
 }

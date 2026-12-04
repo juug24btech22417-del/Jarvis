@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-14-000?logo=nextdotjs&logoColor=white">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-15-000?logo=nextdotjs&logoColor=white">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white">
   <img alt="Prisma" src="https://img.shields.io/badge/Prisma-SQLite-2D3748?logo=prisma&logoColor=white">
   <img alt="Tests" src="https://img.shields.io/badge/verified-21%20suites%20%2B%204%20live%20checks-3fb950">
@@ -314,7 +314,7 @@ Jarvis/
 
 ## Quick start
 
-You need **Node.js 18+** (20+ recommended) and npm. Windows 10/11 for the desktop features — the watcher, the circle overlay, system control. The web app itself runs anywhere Node runs.
+Use **Node.js 24 LTS** and npm. The web app runs as a local service. Windows 10/11 is required for the PowerShell clipboard watcher, circle hotkey and Windows system controls. Camera and microphone features need browser permission. Account integrations need your own credentials.
 
 ### 1. Get it
 
@@ -327,10 +327,13 @@ Or **Code → Download ZIP** on GitHub, extract it, and open a terminal in the f
 
 ### 2. Install
 
+On Windows, run `.\setup-windows.bat` in the repository root. It installs both locked dependency sets and Playwright Chromium, creates `jarvis/.env.local` if needed, and initializes SQLite. Add your credentials to that file, then run `.\start-jarvis.bat`. For a manual installation, follow the steps below.
+
 ```bash
-npm install            # root utilities
+npm ci                 # root utilities
 cd jarvis
-npm install            # the application
+npm ci                 # the application
+npx playwright install chromium   # browser automation and its test suite
 ```
 
 ### 3. Configure
@@ -347,7 +350,7 @@ A database URL and at least one model provider are all you strictly need. Each i
 ### 4. Create the database
 
 ```bash
-npx prisma db push
+npm run db:setup
 ```
 
 ### 5. Run
@@ -357,6 +360,12 @@ npm run dev
 ```
 
 Open **http://localhost:3000**.
+
+The Spotify, YouTube and WhatsApp desktop input helpers use Python on PATH. For those helpers, install Python on Windows and run `python -m pip install pyautogui pygetwindow pywin32` in the interpreter you will use to launch JARVIS.
+
+Keep the desktop service on loopback. Its API can operate your computer. The Phone Remote panel pairs a phone over HTTP on your trusted Wi-Fi network. Each pairing link expires after five minutes and works once. Revoke an individual device in Phone Remote, or restart the broker to disconnect all devices. The Teleporter and Room Scanner use separate phone pairing links on the same listener. Allow inbound TCP port 3311 on your private network when Windows prompts.
+
+If Puppeteer's optional Chrome download fails and Chrome is already installed, set `PUPPETEER_SKIP_DOWNLOAD=true` in your shell before running `npm ci`. The Playwright Chromium install above is still required for browser automation.
 
 ### 6. Your first five minutes
 
@@ -425,8 +434,10 @@ The vision checks need provider quota available. When it is exhausted, they repo
 
 Template: `.env.example`, copied to `jarvis/.env.local`. **Never commit real secrets.**
 
+For Google Calendar and Gmail, enable both APIs in your Google Cloud project and create a Desktop OAuth client. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then run `.\get-google-token.bat`. For Spotify, register `http://127.0.0.1:3000/api/spotify/callback` in your Spotify app, set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`, and run `node spotify-setup.js` while port 3000 is free. Both helpers print a sign-in URL and save the refresh token in your local configuration. Restart JARVIS after sign-in.
+
 <details>
-<summary>All keys, by group</summary>
+<summary>Common settings by group</summary>
 
 | Group | Keys |
 |---|---|
@@ -484,7 +495,7 @@ From `jarvis/`:
 
 ## Tech stack
 
-**App** Next.js 14 (App Router) · React 18 · TypeScript 5
+**App** Next.js 15 (App Router) · React 19 · TypeScript 5
 **UI** Tailwind CSS · Framer Motion · Three.js / React Three Fiber
 **State** Zustand
 **Data** Prisma + SQLite

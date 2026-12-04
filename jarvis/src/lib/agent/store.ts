@@ -38,12 +38,24 @@ function serialize(job: AgentJob): PersistedJob {
 function deserialize(p: PersistedJob): AgentJob {
   const { checkpointResultsEntries, ...rest } = p;
   const job = rest as AgentJob;
-  // A mission that was mid-flight when the server died cannot resume (its
-  // in-memory executor is gone) — mark it failed so the UI is honest.
+  // Only resume when the saved step boundaries rule out an unconfirmed action.
   if (job.status === "running" || job.status === "planning" || job.status === "paused_checkpoint") {
-    job.status = "failed";
-    job.error = job.error ?? "Interrupted by a server restart";
-    job.finishedAt = job.finishedAt ?? Date.now();
+    const pending = job.plan?.steps.filter(step => !job.results.some(r => r.stepId === step.id));
+    const uncertain = pending?.filter(step => job.inFlightStepIds?.includes(step.id) && step.kind !== "checkpoint");
+    const last = [...job.results].reverse().find(r => r.status === "ok");
+    const title = job.plan?.steps.find(step => step.id === last?.stepId)?.title;
+    const progress = title ? `Last confirmed step: ${title}.` : "No completed step was recorded.";
+    if (job.status !== "planning" && job.inFlightStepIds && pending && !uncertain?.length && !job.cancelRequested) {
+      job.status = "awaiting_approval";
+      job.auto = false;
+      job.recoveryNotice = `Jarvis restarted. ${progress} ${pending.length} steps remaining.`;
+      delete job.checkpointStepId;
+    } else {
+      job.status = job.cancelRequested ? "cancelled" : "failed";
+      job.error = `Interrupted by a server restart. ${progress}` +
+        (uncertain?.length ? ` Check the outcome of: ${uncertain.map(step => step.title).join(", ")}.` : "");
+      job.finishedAt ??= Date.now();
+    }
   }
   if (checkpointResultsEntries) {
     job.checkpointResults = new Map(checkpointResultsEntries);
@@ -78,7 +90,7 @@ function ensureLoaded(): void {
   }
 }
 
-function writeNow(): void {
+function writeNow(required = false): void {
   try {
     if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
     const jobs = Array.from(g.__jarvisMissionJobs?.values() ?? [])
@@ -90,6 +102,7 @@ function writeNow(): void {
     fs.writeFileSync(tmp, JSON.stringify(jobs), "utf8");
     fs.renameSync(tmp, JOBS_FILE);
   } catch (e) {
+    if (required) throw e;
     console.warn("[MissionStore] persist failed:", (e as Error)?.message);
   }
 }
@@ -141,12 +154,12 @@ export function putJob(job: AgentJob): void {
 }
 
 /** Force an immediate flush (used on mission completion). */
-export function flushMissions(): void {
+export function flushMissions(required = false): void {
   if (g.__jarvisMissionWriteTimer) {
     clearTimeout(g.__jarvisMissionWriteTimer);
     g.__jarvisMissionWriteTimer = undefined;
   }
-  writeNow();
+  writeNow(required);
 }
 
 export function removeJob(id: string): void {

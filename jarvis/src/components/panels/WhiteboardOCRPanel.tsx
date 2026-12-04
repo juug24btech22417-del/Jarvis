@@ -18,7 +18,7 @@ import {
   Layers,
   Wand2,
 } from "lucide-react";
-import { useJarvisVoice } from "@/hooks/useVoice";
+import { useTextToSpeech } from "@/hooks/useVoice";
 import { useJarvisStore } from "@/store/jarvis.store";
 
 type FilterMode = "normal" | "clean-ink" | "blueprint" | "monochrome";
@@ -37,13 +37,16 @@ export default function WhiteboardOCRPanel({ onClose }: { onClose: () => void })
   const [actionItems, setActionItems] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const [savedNotes, setSavedNotes] = useState(false);
+  const [sourceImage, setSourceImage] = useState("");
+  const [uncertainText, setUncertainText] = useState<string[]>([]);
+  const editor = useRef<HTMLTextAreaElement>(null);
   const [ocrError, setOcrError] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  const { speak } = useJarvisVoice();
+  const { speak } = useTextToSpeech();
   const addTask = useJarvisStore((s) => s.addTask);
 
   // Initialize Camera
@@ -58,7 +61,7 @@ export default function WhiteboardOCRPanel({ onClose }: { onClose: () => void })
         if (active && videoRef.current) {
           videoRef.current.srcObject = stream;
           streamRef.current = stream;
-        }
+        } else stream.getTracks().forEach(track => track.stop());
       } catch (err) {
         console.warn("[WhiteboardOCR] Camera unavailable:", err);
         setCameraActive(false);
@@ -143,6 +146,8 @@ export default function WhiteboardOCRPanel({ onClose }: { onClose: () => void })
 
       const data = await res.json();
       if (data?.success) {
+        setSourceImage(base64Image);
+        setUncertainText(data.uncertainText || []);
         setSummary(data.summary || null);
         setRawText(data.rawText || "");
         setMarkdown(data.markdown || data.rawText || "");
@@ -172,7 +177,7 @@ export default function WhiteboardOCRPanel({ onClose }: { onClose: () => void })
   };
 
   const handleAddTasks = () => {
-    actionItems.forEach((title) => {
+    actionItems.filter(title => title.trim()).forEach((title) => {
       addTask({
         title,
         completed: false,
@@ -184,20 +189,22 @@ export default function WhiteboardOCRPanel({ onClose }: { onClose: () => void })
 
   const handleSaveToNotes = async () => {
     try {
-      await fetch("/api/notes", {
+      const response = await fetch("/api/notes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          action: "create",
           title: summary || "Whiteboard Capture",
           content: markdown,
           category: "Whiteboard",
         }),
       });
+      if (!response.ok || !(await response.json()).success) throw Error("Could not save the corrected note.");
       setSavedNotes(true);
       setTimeout(() => setSavedNotes(false), 2500);
       speak("Saved whiteboard transcription to your permanent notes.");
     } catch (e) {
-      console.error(e);
+      setOcrError(e instanceof Error ? e.message : "Could not save the note.");
     }
   };
 
@@ -280,6 +287,10 @@ export default function WhiteboardOCRPanel({ onClose }: { onClose: () => void })
               </div>
             </div>
 
+            {sourceImage && <figure>
+              <img src={sourceImage} alt="Original captured whiteboard" className="w-full rounded border border-cyan-500/25" />
+              <figcaption className="text-xs text-cyan-200">Original used for this transcription</figcaption>
+            </figure>}
             {/* Filter Selector & Scan Action */}
             <div className="flex items-center justify-between p-3 rounded-xl bg-black/60 border border-cyan-500/20">
               <div className="flex items-center gap-1.5 text-xs font-mono">
@@ -397,12 +408,20 @@ export default function WhiteboardOCRPanel({ onClose }: { onClose: () => void })
             {/* Tab Body */}
             <div className="bg-black/60 border border-cyan-500/20 rounded-2xl p-4 min-h-[380px] max-h-[55vh] overflow-y-auto">
               {activeTab === "notes" ? (
-                markdown ? (
-                  <textarea
+                sourceImage ? (
+                  <>
+                  {uncertainText.length > 0 && <div className="mb-2 text-xs text-amber-200">Check against the original:
+                    {uncertainText.map((text, i) => <button key={i} className="ml-2 underline" onClick={() => {
+                      const at = markdown.indexOf(text);
+                      editor.current?.focus();
+                      if (at >= 0) editor.current?.setSelectionRange(at, at + text.length);
+                    }}>{text}</button>)}
+                  </div>}
+                  <textarea ref={editor} aria-label="Editable whiteboard transcription"
                     value={markdown}
                     onChange={(e) => setMarkdown(e.target.value)}
                     className="w-full h-full min-h-[340px] bg-transparent text-xs font-mono text-cyan-100 focus:outline-none resize-none leading-relaxed"
-                  />
+                  /></>
                 ) : (
                   <div className="h-full flex flex-col items-center justify-center py-20 text-center text-xs font-mono text-cyan-400/40">
                     <FileText className="w-8 h-8 mb-2 opacity-50 text-cyan-400" />
@@ -453,10 +472,12 @@ export default function WhiteboardOCRPanel({ onClose }: { onClose: () => void })
                       >
                         <div className="flex items-center gap-2">
                           <CheckSquare className="w-4 h-4 text-cyan-400 shrink-0" />
-                          <span className="text-white">{item}</span>
+                          <input aria-label={`Action item ${idx + 1}`} className="bg-transparent text-white" value={item}
+                            onChange={event => setActionItems(items => items.map((v, i) => i === idx ? event.target.value : v))} />
                         </div>
                         <button
                           onClick={() => {
+                            if (!item.trim()) return;
                             addTask({ title: item, completed: false, priority: "high" });
                             speak(`Task added: ${item}`);
                           }}

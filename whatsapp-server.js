@@ -20,11 +20,14 @@ const QRCode = require('qrcode');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { localRequest } = require('./local-service-access.cjs');
 
 const app = express();
 
 app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
+  if (!localRequest(req.headers)) return res.sendStatus(403);
+  if (req.headers.origin) res.header('Access-Control-Allow-Origin', req.headers.origin);
+  res.vary('Origin');
   res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.sendStatus(200);
@@ -67,6 +70,11 @@ function findChrome() {
       if (fs.existsSync(c)) return c;
     } catch {}
   }
+  try {
+    const playwright = require(require.resolve('playwright', { paths: [path.join(__dirname, 'jarvis')] }));
+    const chromiumPath = playwright.chromium.executablePath();
+    if (fs.existsSync(chromiumPath)) return chromiumPath;
+  } catch {}
   return undefined;
 }
 
@@ -237,7 +245,7 @@ async function hardReset() {
 // ─────────────────────────── API ───────────────────────────
 
 app.get('/status', async (req, res) => {
-  if (!isAuthenticated && !isReady && !initPromise) {
+  if (!req.query.probe && !isAuthenticated && !isReady && !initPromise) {
     initializeWhatsApp().catch(() => {});
   }
   res.json({
@@ -279,7 +287,7 @@ app.post('/reset', (req, res) => {
 });
 
 app.get('/chats', async (req, res) => {
-  if (!client || !isReady) return res.status(400).json({ success: false, error: 'WhatsApp not ready' });
+  if (!client || !isReady) return res.status(400).json({ success: false, error: 'Open the WhatsApp panel and scan its pairing QR with Linked devices on your phone.' });
   try {
     const chats = await client.getChats();
     const formattedChats = chats.map((chat) => ({
@@ -299,7 +307,7 @@ app.get('/chats', async (req, res) => {
 });
 
 app.get('/contacts', async (req, res) => {
-  if (!client || !isReady) return res.status(400).json({ success: false, error: 'WhatsApp not ready' });
+  if (!client || !isReady) return res.status(400).json({ success: false, error: 'Open the WhatsApp panel and scan its pairing QR with Linked devices on your phone.' });
   try {
     const contacts = await client.getContacts();
     const formatted = contacts
@@ -318,11 +326,14 @@ app.get('/contacts', async (req, res) => {
   }
 });
 
-const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const norm = (s) => String(s || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}\p{M}]/gu, '');
 
 /** Resolve a recipient from a phone number or a contact name. */
 async function resolveRecipient({ number, name }) {
   const target = String(number || name || '').trim();
+  if (number && /^[0-9]+(?:-[0-9]+)?@(?:c\.us|g\.us|lid)$/.test(target)) {
+    return { chatId: target, label: target };
+  }
   const digitsOnly = target.replace(/\D/g, '');
 
   if (digitsOnly.length >= 7 && (number || /^[\+]?[\d\s\-()]{7,}$/.test(target))) {
@@ -371,20 +382,31 @@ async function resolveRecipient({ number, name }) {
     const names = pool.map((c) => c.name).filter(Boolean).slice(0, 15).join(', ');
     throw new Error(`No contact matched "${name}".${names ? ` Saved contacts include: ${names}` : ''}`);
   }
-  const best = scored[0].c;
+  const candidates = scored[0].score === 100 ? scored.filter(item => item.score === 100) : scored;
+  if (candidates.length > 1) {
+    const choices = candidates.slice(0, 5).map(({ c }) => `${c.name} (ending ${String(c.number).slice(-4)})`);
+    throw new Error(`Multiple WhatsApp contacts match. Choose a chat or supply the full number: ${choices.join(', ')}.`);
+  }
+  const best = candidates[0].c;
   return { chatId: best.id, label: best.name || best.number };
 }
 
 app.post('/send', async (req, res) => {
   const { number, name, message } = req.body;
-  if (!client || !isReady) return res.status(400).json({ success: false, error: 'WhatsApp not ready' });
-  if (!message) return res.status(400).json({ success: false, error: 'message is required' });
+  if (!client || !isReady) return res.status(400).json({ success: false, state: 'rejected', error: 'Open the WhatsApp panel and scan its pairing QR with Linked devices on your phone.' });
+  if (!message) return res.status(400).json({ success: false, state: 'rejected', error: 'message is required' });
+  let recipient;
+  try { recipient = await resolveRecipient({ number, name }); }
+  catch (error) { return res.status(400).json({ success: false, state: 'rejected', error: error.message }); }
   try {
-    const { chatId, label } = await resolveRecipient({ number, name });
+    const { chatId, label } = recipient;
     const sent = await client.sendMessage(chatId, message);
     // sent may be undefined in some versions when the message is sent without waiting
-    const messageId = sent && sent.id ? (sent.id._serialized || sent.id.id || String(sent.id)) : 'sent';
-    res.json({ success: true, messageId, recipient: label, chatId });
+    const messageId = sent?.id?._serialized || sent?.id?.id || null;
+    const sender = client.info?.wid?._serialized ?? null;
+    if (!messageId) return res.status(202).json({ success: false, state: 'unconfirmed', sender, recipient: label, chatId,
+      error: 'Delivery unconfirmed. Check this WhatsApp chat before sending again.' });
+    res.json({ success: true, state: 'accepted', sender, messageId, recipient: label, chatId });
   } catch (error) {
     res.status(400).json({ success: false, error: error.message });
   }
@@ -401,7 +423,7 @@ app.post('/logout', async (req, res) => {
   res.json({ success: true });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, '127.0.0.1', () => {
   console.log(`[WhatsApp Server] Running on http://localhost:${PORT}`);
   console.log('[WhatsApp Server] Initializing WhatsApp...');
   initializeWhatsApp().catch((e) => console.warn('[WhatsApp Server] Initial init failed:', e.message));

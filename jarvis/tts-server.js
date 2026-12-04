@@ -1,6 +1,7 @@
 const WebSocket = require('ws');
 const dotenv = require('dotenv');
 const path = require('path');
+const { localRequest } = require('../local-service-access.cjs');
 
 // Load environment variables from .env.local
 dotenv.config({ path: path.join(__dirname, '.env.local') });
@@ -18,7 +19,11 @@ if (!ELEVENLABS_API_KEY) {
 let cachedVoiceId = VOICE_ID;
 let voicesFetched = false;
 
-const wss = new WebSocket.Server({ port: 8787, host: '0.0.0.0' });
+const wss = new WebSocket.Server({
+  port: 8787,
+  host: '127.0.0.1',
+  verifyClient: ({ req }) => localRequest(req.headers),
+});
 
 console.log('[TTS Server] Listening on ws://localhost:8787');
 

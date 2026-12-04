@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useJarvisStore, Theme } from "@/store/jarvis.store";
 import { syncThemeToCSS } from "@/lib/theme";
@@ -48,5 +49,5 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => observer.disconnect();
   }, [mounted, theme, setTheme]);
 
-  return <>{children}</>;
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }

@@ -691,6 +691,11 @@ export default function MissionControlPanel({ isOpen, onClose }: MissionControlP
         }
       }
       setFeed(items);
+      if (j.status === "failed") setError(j.error || "Mission failed");
+      if (j.status === "awaiting_approval") {
+        setPhase("preview");
+        return;
+      }
 
       if (j.status === "running" || j.status === "paused_checkpoint" || j.status === "planning") {
         setPhase(j.status === "planning" ? "planning" : "running");
@@ -1317,12 +1322,13 @@ export default function MissionControlPanel({ isOpen, onClose }: MissionControlP
                             onClick={approve}
                             className="px-3 py-1 bg-accent-green/20 hover:bg-accent-green/30 border border-accent-green/40 rounded-md text-accent-green text-[10px] font-rajdhani uppercase tracking-widest flex items-center gap-1.5 transition-colors"
                           >
-                            <Check className="w-3 h-3" /> Approve & launch
+                            <Check className="w-3 h-3" /> {job.recoveryNotice ? "Resume remaining steps" : "Approve & launch"}
                           </button>
                         </div>
                       )}
                     </div>
 
+                    {job.recoveryNotice && <p role="status">{job.recoveryNotice}</p>}
                     {/* timeline with connector spine */}
                     <ol className="relative space-y-1.5 pl-1">
                       <span className="absolute left-[13px] top-2 bottom-2 w-px bg-panel-border/30" aria-hidden />

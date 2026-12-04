@@ -49,6 +49,22 @@ export default function DungeonPanel({
   onClose: () => void;
 }) {
   const [session, setSession] = useState<GameSession | null>(null);
+  const [saved, setSaved] = useState<GameSession | null>(null);
+  const [saveError, setSaveError] = useState("");
+  useEffect(() => {
+    try {
+      const prior = JSON.parse(localStorage.getItem("jarvis.dungeon.adventure") || "null");
+      if (prior?.id && prior.character?.name && Array.isArray(prior.story)) setSaved(prior);
+    } catch { setSaveError("Saved adventure could not be read."); }
+  }, []);
+  useEffect(() => {
+    if (!session) return;
+    try {
+      localStorage.setItem("jarvis.dungeon.adventure", JSON.stringify(session));
+      setSaved(session);
+      setSaveError("");
+    } catch { setSaveError("Browser storage is full or unavailable. This adventure is not saved."); }
+  }, [session]);
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState("");
   const [muted, setMuted] = useState(false);
@@ -205,6 +221,8 @@ export default function DungeonPanel({
       exit={{ opacity: 0, y: -100, scale: 0.9 }}
       className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] max-w-[95vw] max-h-[85vh] bg-panel-bg/95 backdrop-blur-sm border border-panel-border rounded-xl z-50 shadow-2xl overflow-hidden"
     >
+      {saveError && <p role="alert">{saveError}</p>}
+      {!session && saved && <button className="m-3 underline" onClick={() => setSession(saved)}>Resume {saved.character.name} ? {saved.story.length} story entries</button>}
       {!session ? (
         // Character Creation Screen
         <div className="p-8">

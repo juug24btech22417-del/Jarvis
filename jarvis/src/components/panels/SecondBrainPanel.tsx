@@ -315,6 +315,21 @@ export default function SecondBrainPanel({ isOpen, onClose }: SecondBrainPanelPr
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [listView, setListView] = useState(false);
+  const [evidence, setEvidence] = useState<{ id: string; records: { content: string; source: string; createdAt: string }[]; failed?: boolean } | null>(null);
+  useEffect(() => {
+    if (!isOpen || !selected) return;
+    const controller = new AbortController();
+    fetch("/api/memory/graph?evidence=" + encodeURIComponent(selected), { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw Error("Could not read sources");
+        const data = await response.json();
+        if (!controller.signal.aborted) setEvidence({ id: selected, records: data.records });
+      }).catch(() => {
+        if (!controller.signal.aborted) setEvidence({ id: selected, records: [], failed: true });
+      });
+    return () => controller.abort();
+  }, [isOpen, selected]);
   const [showArchived, setShowArchived] = useState(false);
   const [isolated, setIsolated] = useState<string | null>(null);
   const [autoOrbit, setAutoOrbit] = useState(true);
@@ -436,7 +451,7 @@ export default function SecondBrainPanel({ isOpen, onClose }: SecondBrainPanelPr
             className="absolute inset-0"
             onContextMenu={(e) => e.preventDefault()}
           >
-            {mounted && constellation && constellation.nodes.length > 0 && (
+            {!listView && mounted && constellation && constellation.nodes.length > 0 && (
               <Canvas
                 dpr={[1, 2]}
                 camera={{ fov: 45, near: 0.1, far: 4000 }}
@@ -518,14 +533,25 @@ export default function SecondBrainPanel({ isOpen, onClose }: SecondBrainPanelPr
               >
                 {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
               </button>
+              <button type="button" aria-pressed={listView} onClick={() => { setListView(!listView); setIsolated(null); }} className="rounded border border-white/20 px-2 py-1 text-xs">
+                {listView ? "Show graph" : "Show list"}
+              </button>
               <button onClick={onClose} className="p-2 rounded-lg hover:bg-accent-red/20 text-text-secondary/70" title="Close">
                 <X className="w-4 h-4" />
               </button>
             </div>
           </header>
 
+          {listView && <ul aria-label="Saved memories" className="absolute top-24 bottom-20 left-5 w-[min(48vw,32rem)] overflow-auto space-y-1">
+            {graph?.nodes.filter(entry => (!isolated || entry.type === isolated) &&
+              (entry.name + " " + (entry.description || "")).toLowerCase().includes(query.toLowerCase())).map(entry =>
+              <li key={entry.id}><button type="button" onClick={() => setSelected(entry.id)} aria-pressed={selected === entry.id}
+                className="w-full text-left rounded border border-white/15 px-3 py-2">
+                {entry.name} <span className="text-xs text-text-secondary">{entry.type}</span>
+              </button></li>)}
+          </ul>}
           {/* legend / cluster filter */}
-          {clusters.length > 0 && (
+          {!listView && clusters.length > 0 && (
             <div className="absolute left-5 top-24 flex flex-col gap-1.5 max-w-[190px]">
               <div className="flex items-center gap-1.5 text-[9px] font-orbitron uppercase tracking-widest text-text-secondary/50">
                 <Layers className="w-3 h-3" /> constellations
@@ -615,6 +641,20 @@ export default function SecondBrainPanel({ isOpen, onClose }: SecondBrainPanelPr
                     <span>{node.accessCount ?? 0} recalls</span>
                   </div>
                 </div>
+
+                <details className="mt-2 text-xs text-text-secondary">
+                  <summary className="cursor-pointer">Why is this memory here?</summary>
+                  <p>{node.archived ? "You are viewing archived memories." :
+                    node.pinned ? "This memory is pinned and appears before unpinned memories." :
+                    "The graph includes active memories ordered by strength after pinned memories."}</p>
+                  {node.createdAt && <p>Saved {new Date(node.createdAt).toLocaleDateString()}.</p>}
+                  {node.lastAccessed && <p>Last accessed {new Date(node.lastAccessed).toLocaleString()}.</p>}
+                  {evidence?.id === node.id && (evidence.failed ? <p>Could not load saved sources.</p> :
+                    evidence.records.length ? <ul>{evidence.records.map((record, i) => <li key={i}>
+                      {record.source === "explicit" ? "Supplied explicitly" : record.source} ? {new Date(record.createdAt).toLocaleDateString()} ? {record.content}
+                    </li>)}</ul> : <p>No source record is linked to this memory.</p>)}
+                  {node.cue && <p>Recall cue: {node.cue}</p>}
+                </details>
 
                 <div className="mt-3.5 grid grid-cols-2 gap-1.5">
                   <button

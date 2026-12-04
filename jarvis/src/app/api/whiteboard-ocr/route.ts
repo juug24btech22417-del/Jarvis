@@ -29,6 +29,7 @@ export async function POST(req: NextRequest) {
 
     let markdown = "";
     let mermaidCode = "";
+    let uncertainText: string[] = [];
     let actionItems: string[] = [];
     let summary = "";
     let rawText = "";
@@ -58,6 +59,7 @@ Return STRICTLY valid JSON (no markdown fences, no extra text):
   "rawText": "Exact verbatim transcription of all visible text, preserving line breaks",
   "markdown": "Clean structured markdown with headers and bullets based on the content",
   "mermaidCode": "graph TD\\n  A[...] --> B[...]  (or empty string if no diagram)",
+  "uncertainText": ["copy each exact hard-to-read word, number or equation from the transcription, or use an empty array"],
   "actionItems": ["task 1", "task 2"]
 }`,
           "text-only": `Transcribe all visible text from this image exactly as written. Return JSON: {"rawText": "...", "markdown": "...", "summary": "...", "mermaidCode": "", "actionItems": []}`,
@@ -97,7 +99,8 @@ Return STRICTLY valid JSON (no markdown fences, no extra text):
                 rawText = parsed.rawText || "";
                 markdown = parsed.markdown || rawText;
                 mermaidCode = parsed.mermaidCode || "";
-                actionItems = parsed.actionItems || [];
+                uncertainText = Array.isArray(parsed.uncertainText) ? parsed.uncertainText.filter((v: unknown) => typeof v === "string" && v.length > 0).slice(0, 30) : [];
+                actionItems = Array.isArray(parsed.actionItems) ? parsed.actionItems.filter((v: unknown) => typeof v === "string") : [];
               } catch {
                 rawText = jsonText;
                 markdown = jsonText;
@@ -137,9 +140,8 @@ Return STRICTLY valid JSON (no markdown fences, no extra text):
     }
 
     // If Gemini returned empty content (blank page or unreadable)
-    if (!markdown && !rawText) {
-      summary = "No readable text detected";
-      markdown = "_No text or diagrams could be extracted from the image. Try better lighting or hold the document closer to the camera._";
+    if (!markdown && !rawText && !mermaidCode) {
+      return NextResponse.json({ success: false, error: "No readable text or diagram. Try better lighting or move closer." }, { status: 422 });
     }
 
     return NextResponse.json({
@@ -149,6 +151,7 @@ Return STRICTLY valid JSON (no markdown fences, no extra text):
       markdown,
       mermaidCode,
       actionItems,
+      uncertainText,
     });
   } catch (error) {
     return NextResponse.json(

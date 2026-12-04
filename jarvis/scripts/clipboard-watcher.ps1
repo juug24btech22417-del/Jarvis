@@ -1,4 +1,4 @@
-# JARVIS System-wide Clipboard Assistant
+﻿# JARVIS System-wide Clipboard Assistant
 # ------------------------------------------------------------------
 # Watches the Windows clipboard EVERYWHERE on the laptop. When you copy
 # something, JARVIS first DETECTS what it is - no model call, no waiting:
@@ -111,6 +111,7 @@ using System;
 using System.Runtime.InteropServices;
 public static class JarvisWin {
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern IntPtr GetClipboardOwner();
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("gdi32.dll")] public static extern IntPtr CreateRoundRectRgn(int l, int t, int r, int b, int w, int h);
@@ -182,6 +183,17 @@ $Script:OpenUrl = Get-Setting "CLIPBOARD_OPEN_URL" $apiBase
 $assistEnabled = (Get-Setting "CLIPBOARD_ASSIST" "on").ToLower() -ne "off"
 $actionsEnabled = (Get-Setting "CLIPBOARD_ACTIONS" "on").ToLower() -ne "off"
 $askFirst      = (Get-Setting "CLIPBOARD_ASK_FIRST" "on").ToLower() -ne "off"
+$excludedProcesses = @((Get-Setting "CLIPBOARD_EXCLUDED_APPS" "KeePass,KeePassXC,1Password,Bitwarden") -split "," | ForEach-Object { ($_.Trim() -replace '\.exe$', '') } | Where-Object { $_ })
+function Test-ExcludedCopy([string]$source) {
+    if ($excludedProcesses -contains (($source -split " - ", 2)[0])) { return $true }
+    try {
+        $owner = [JarvisWin]::GetClipboardOwner()
+        $ownerPid = 0
+        [void][JarvisWin]::GetWindowThreadProcessId($owner, [ref]$ownerPid)
+        if ($ownerPid) { return $excludedProcesses -contains (Get-Process -Id $ownerPid -ErrorAction Stop).ProcessName }
+    } catch {}
+    return $false
+}
 $imagesEnabled = (Get-Setting "CLIPBOARD_IMAGES" "on").ToLower() -ne "off"
 $applyEnabled  = (Get-Setting "CLIPBOARD_APPLY_ON_SCREEN" "on").ToLower() -ne "off"
 $popupEnabled  = (Get-Setting "CLIPBOARD_POPUP" "on").ToLower() -ne "off"
@@ -1024,7 +1036,7 @@ function Send-Suppress([string]$text) {
 # the target window is usually still foreground and Ctrl+V lands where the
 # user was working.
 function Invoke-ApplyOnScreen([string]$code, $target) {
-    if (-not $code) { return $false }
+    if (-not $code -or -not $target -or $target -eq [IntPtr]::Zero -or [JarvisWin]::GetForegroundWindow() -ne $target) { return $false }
     try {
         [System.Windows.Forms.Clipboard]::SetText($code)
     } catch {
@@ -1032,14 +1044,7 @@ function Invoke-ApplyOnScreen([string]$code, $target) {
     }
     Send-Suppress $code
     try {
-        if ($target -and $target -ne [IntPtr]::Zero) {
-            $current = [JarvisWin]::GetForegroundWindow()
-            if ($current -ne $target) {
-                [void][JarvisWin]::SetForegroundWindow($target)
-                Start-Sleep -Milliseconds 220
-            }
-        }
-        Start-Sleep -Milliseconds 60
+        if ([JarvisWin]::GetForegroundWindow() -ne $target) { return $false }
         [System.Windows.Forms.SendKeys]::SendWait("^v")
         Write-Log "Applied the fix on screen."
         return $true
@@ -2020,6 +2025,7 @@ while ($true) {
                 Write-Log "Copied $($text.Length) chars - above CLIPBOARD_MAX_CHARS ($script:MaxLen), skipping."
             } else {
                 $source = Get-CopySource
+                if (Test-ExcludedCopy $source) { continue }
                 Write-Log "New clip ($trimmedLen chars) - detecting..."
                 Offer-Clip $text $source ""
             }
@@ -2030,6 +2036,7 @@ while ($true) {
                 Write-Log "Copied an image ($kb KB) - assist is OFF, skipping."
             } else {
                 $source = Get-CopySource
+                if (Test-ExcludedCopy $source) { continue }
                 Write-Log "New image clip ($kb KB) - detecting..."
                 Offer-Clip "" $source $image.data
             }

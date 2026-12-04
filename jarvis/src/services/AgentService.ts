@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 // Tier 2A — Goal agent orchestrator.
 // plan (LLM-decomposed) → execute (typed step handlers, DAG-parallel).
 //
@@ -290,7 +291,7 @@ export async function planGoal(goal: string, opts?: { autoApprove?: boolean; wat
 export async function approveJob(jobId: string): Promise<AgentJob> {
   const job = storeGetJob(jobId);
   if (!job) throw new Error(`Job ${jobId} not found`);
-  if (job.status !== "awaiting_approval" && job.status !== "paused_checkpoint") {
+  if (job.status !== "awaiting_approval") {
     throw new Error(`Job is in status ${job.status}, not awaiting_approval`);
   }
   if (!job.plan) throw new Error("Job has no plan");
@@ -307,9 +308,12 @@ export async function approveJob(jobId: string): Promise<AgentJob> {
 
   job.status = "running";
   job.cancelRequested = false;
-  job.startedAt = Date.now();
+  job.startedAt ??= Date.now();
+  job.inFlightStepIds = [];
+  delete job.recoveryNotice;
   emitMissionEvent(job.id, "status", "Mission started", { status: "running" });
   try {
+    flushMissions(true);
     await executePlan(job);
     // Abort wins: a cancelled run must not be re-labelled "done" when the
     // executor unwinds (that made the Abort button look broken).
@@ -380,8 +384,7 @@ export async function resumeCheckpoint(jobId: string, pick: string): Promise<Age
     result: { choice: pick, byUser: true },
     finishedAt: Date.now(),
   };
-  job.results.push(r);
-  job.checkpointResults?.set(step.id, r);
+
   job.checkpointResults = job.checkpointResults ?? new Map();
   job.checkpointResults.set(step.id, r);
   job.status = "running";
@@ -785,6 +788,9 @@ const STEP_TIMEOUT_MS: Partial<Record<AgentStepKind, number>> = {
 const DEFAULT_STEP_TIMEOUT_MS = 120_000;
 
 /** Transient failures worth one automatic retry. */
+// An action may have reached its destination before the connection failed.
+const RETRYABLE_READS = new Set<AgentStepKind>(["weather_lookup", "file_list", "dev_server_status"]);
+
 const RETRYABLE_RE =
   /(ETIMEDOUT|ECONNRESET|ECONNREFUSED|ESOCKETTIMEDOUT|fetch failed|network|timed out|timeout|\b429\b|rate limit|socket hang up|EAI_AGAIN|\b50[234]\b)/i;
 
@@ -861,7 +867,7 @@ async function executePlan(job: AgentJob) {
   setLiveViewEnabled(job.id, true);
 
   const failedOrSkipped = new Set<string>();
-  const finished = new Map<string, StepResult>();
+  const finished = new Map(job.results.map(result => [result.stepId, result]));
   // Kept as a helper so TS does not narrow job.status across the function.
   const isCancelled = (): boolean => job.status === "cancelled" || job.cancelRequested === true;
   // Handed to long-running step handlers (browser loops) so Abort stops the
@@ -920,6 +926,8 @@ async function executePlan(job: AgentJob) {
     if (step.kind === "shell_command" && !job.auto) {
       emitMissionEvent(job.id, "log", `⏳ Command step (ran after your approval): ${String(step.params.command ?? "").slice(0, 60)}`, { stepId: step.id });
     }
+    job.inFlightStepIds!.push(step.id);
+    flushMissions(true);
     emitMissionEvent(job.id, "step_started", step.title, { stepId: step.id, kind: step.kind });
     const t0 = Date.now();
     const timeoutMs = STEP_TIMEOUT_MS[step.kind] ?? DEFAULT_STEP_TIMEOUT_MS;
@@ -949,7 +957,7 @@ async function executePlan(job: AgentJob) {
         return;
       } catch (e) {
         lastErr = (e as Error)?.message || String(e);
-        if (attempt === 0 && RETRYABLE_RE.test(lastErr)) continue;
+        if (attempt === 0 && RETRYABLE_READS.has(step.kind) && RETRYABLE_RE.test(lastErr)) continue;
         break;
       }
     }
@@ -967,7 +975,7 @@ async function executePlan(job: AgentJob) {
   };
 
   // Pool: launch steps as their deps complete, up to PARALLELISM at a time.
-  const pending = new Set(plan.steps.map((s) => s.id));
+  const pending = new Set(plan.steps.map(s => s.id).filter(id => !finished.has(id)));
   const running = new Set<Promise<void>>();
 
   const ready = (): AgentStep[] =>
@@ -993,7 +1001,10 @@ async function executePlan(job: AgentJob) {
     }
     for (const step of batch) {
       pending.delete(step.id);
-      const p = runOne(step).finally(() => running.delete(p));
+      const p = runOne(step).then(() => {
+        job.inFlightStepIds = job.inFlightStepIds!.filter(id => id !== step.id);
+        flushMissions(true);
+      }).finally(() => running.delete(p));
       running.add(p);
       if (running.size >= PARALLELISM) break;
     }
@@ -1995,7 +2006,7 @@ async function runStep(
       const folderKey = String(step.params.folder ?? "Downloads").toLowerCase();
       const folder = FOLDERS[folderKey] ?? "Downloads";
       const ext = String(step.params.extension ?? "").replace(/[^a-z0-9]/gi, "").toLowerCase();
-      const dir = path.join(process.env.USERPROFILE || "C:\\Users\\dhruv", folder);
+      const dir = path.join(homedir(), folder);
       log(`Listing ${ext ? `*.${ext} ` : ""}files in ${folder}`);
       let entries: fs.Dirent[] = [];
       try {
@@ -2041,7 +2052,7 @@ async function runStep(
       if (!filePath) {
         const folderKey = String(step.params.folder ?? "Downloads").toLowerCase();
         const folder = FOLDERS[folderKey] ?? "Downloads";
-        const dir = path.join(process.env.USERPROFILE || "C:\\Users\\dhruv", folder);
+        const dir = path.join(homedir(), folder);
         let name = String(step.params.name ?? "").trim();
         if (!name) {
           // No explicit name: pick the newest file (same logic as file_list).
@@ -2355,7 +2366,7 @@ async function runStep(
       fs.writeFileSync(targetPath, textContent, "utf8");
 
       // Also copy to User's Desktop
-      const desktopDir = path.join(process.env.USERPROFILE || "C:\\Users\\dhruv", "Desktop");
+      const desktopDir = path.join(homedir(), "Desktop");
       try {
         if (fs.existsSync(desktopDir)) {
           fs.writeFileSync(path.join(desktopDir, filename), textContent, "utf8");
@@ -2588,7 +2599,7 @@ async function runStep(
       const FOLDERS: Record<string, string> = { downloads: "Downloads", desktop: "Desktop", documents: "Documents" };
       const folderKey = String(step.params.folder ?? "Downloads").toLowerCase();
       const folder = FOLDERS[folderKey] ?? "Downloads";
-      const dir = path.join(process.env.USERPROFILE || "C:\\Users\\dhruv", folder);
+      const dir = path.join(homedir(), folder);
 
       // mode: "undo" reverses the most recent executed tidy-up.
       if (String(step.params.mode ?? "").toLowerCase() === "undo") {

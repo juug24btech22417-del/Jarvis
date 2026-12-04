@@ -5,14 +5,14 @@
 // info, change it HERE and everything follows.
 
 export const USER_PROFILE = {
-  name: "Dhruv Bijapur",
-  firstName: "Dhruv",
-  phone: "9606571200",
+  name: process.env.JARVIS_PROFILE_NAME?.trim() || "",
+  firstName: process.env.JARVIS_PROFILE_NAME?.trim().split(/\s+/)[0] || "",
+  phone: process.env.JARVIS_PROFILE_PHONE?.trim() || "",
 } as const;
 
 /** Email signature block appended to composed emails. */
 export function emailSignature(): string {
-  return `Best regards,\n${USER_PROFILE.name}\nContact: ${USER_PROFILE.phone}`;
+  return ["Best regards,", USER_PROFILE.name, USER_PROFILE.phone && `Contact: ${USER_PROFILE.phone}`].filter(Boolean).join("\n");
 }
 
 /**

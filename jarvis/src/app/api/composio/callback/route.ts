@@ -39,7 +39,7 @@ const FAIL_HTML = (msg: string) => `<!doctype html>
 <style>body{font-family:system-ui;background:#0a0a0a;color:#fca5a5;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}
 .card{padding:24px 32px;border:1px solid rgba(252,165,165,.3);border-radius:12px;background:rgba(0,0,0,.5);text-align:center;max-width:480px}
 h1{margin:0 0 8px;font-size:16px;font-weight:600}p{margin:0;font-size:12px;opacity:.8;word-break:break-word}</style>
-</head><body><div class="card"><h1>✗ Connection failed</h1><p>${msg}</p></div></body></html>`;
+</head><body><div class="card"><h1>✗ Connection failed</h1><p>${msg.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p></div></body></html>`;
 
 export async function GET(req: Request) {
   const url = new URL(req.url);

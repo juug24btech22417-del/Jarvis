@@ -8,7 +8,13 @@ jarvis/out/
 
 # Environment variables (CRITICAL: Never push these)
 .env
+.env.*
+!.env.example
+*.db-wal
+*.db-shm
+jarvis/notes/
 .env.local
+.jarvis_profile.json
 jarvis/.env
 jarvis/.env.local
 jarvis/.env.production

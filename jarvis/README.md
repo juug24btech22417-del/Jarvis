@@ -5,9 +5,9 @@ This is the Next.js workspace. For the full picture — what JARVIS does, the ar
 ## Run it
 
 ```bash
-npm install
+npm ci
 cp ../.env.example .env.local     # then fill it in
-npx prisma db push
+npm run db:setup
 npm run dev                       # http://localhost:3000
 ```
 

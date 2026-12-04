@@ -10,11 +10,11 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(
   _req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const report = await prisma.report.findUnique({
-      where: { id: params.id },
+      where: { id: (await params).id },
     });
     if (!report) {
       return NextResponse.json(
@@ -34,10 +34,10 @@ export async function GET(
  */
 export async function DELETE(
   _req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await prisma.report.delete({ where: { id: params.id } });
+    await prisma.report.delete({ where: { id: (await params).id } });
     return NextResponse.json({ success: true });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

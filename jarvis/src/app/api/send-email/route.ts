@@ -1,3 +1,5 @@
+import { createHash, randomUUID } from "node:crypto";
+import { prisma } from "@/lib/db/queries";
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import path from "path";
@@ -13,8 +15,13 @@ const createTransporter = () => {
   }
 
   const serviceConfig = service === "gmail" ? { service: "Gmail" } : { host: "smtp." + service + ".com", port: 587, secure: false };
+  const custom = process.env.SMTP_HOST ? {
+    host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), secure: process.env.SMTP_SECURE === "true",
+    requireTLS: process.env.SMTP_HOST !== "127.0.0.1" && process.env.SMTP_HOST !== "localhost" && process.env.SMTP_SECURE !== "true",
+  } : null;
   return nodemailer.createTransport({
-    ...serviceConfig,
+    ...(custom || serviceConfig),
+    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 30000,
     auth: { user, pass },
     // Increase limits for attachments
     maxConnections: 5,
@@ -109,7 +116,7 @@ export async function POST(req: NextRequest) {
       to = jsonData.to;
       subject = jsonData.subject;
       text = jsonData.text;
-      html = jsonData.html || `<p>${text}</p>`;
+      html = jsonData.html || null;
     } else {
       // Handle FormData (from AutomationPanel with file attachments)
       const formData = await req.formData();
@@ -180,7 +187,7 @@ export async function POST(req: NextRequest) {
       to,
       subject,
       text: text || "",
-      html: html || `<p>${text}</p>`,
+      html: html || undefined,
     };
 
     // Add attachments if any
@@ -188,17 +195,34 @@ export async function POST(req: NextRequest) {
       mailOptions.attachments = attachments;
     }
 
-    const info = await transporter.sendMail(mailOptions);
-
-    return NextResponse.json({
-      success: true,
-      messageId: info.messageId,
-      previewUrl: nodemailer.getTestMessageUrl(info as any),
-      message: `Email sent to ${to}`,
-      attachmentsSent: attachments.length,
-      totalSize: formatFileSize(attachmentsSize),
-    });
-
+    const id = req.headers.get("Idempotency-Key") || randomUUID();
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) return NextResponse.json({ error: "Invalid receipt ID" }, { status: 400 });
+    const sender = process.env.EMAIL_USER!;
+    const digest = createHash("sha256").update(JSON.stringify([sender, to, subject, text, html]));
+    for (const attachment of attachments) {
+      digest.update(JSON.stringify([attachment.filename, attachment.contentType, attachment.content?.length]));
+      if (attachment.content) digest.update(attachment.content);
+    }
+    const fingerprint = digest.digest("hex");
+    try {
+      await prisma.mailReceipt.create({ data: { id, fingerprint, sender, recipient: to, state: "unconfirmed" } });
+    } catch (err) {
+      if ((err as { code?: string }).code !== "P2002") throw err;
+      const prior = await prisma.mailReceipt.findUniqueOrThrow({ where: { id } });
+      if (prior.fingerprint !== fingerprint) return NextResponse.json({ error: "Receipt already belongs to a different message" }, { status: 409 });
+      if (prior.state !== "accepted") return NextResponse.json({ success: false, receiptId: id, error: "Delivery unconfirmed. Check the sending account before trying again." }, { status: 409 });
+      return NextResponse.json({ success: true, receiptId: id, messageId: prior.messageId, sender, recipient: to, attachmentsSent: attachments.length });
+    }
+    try {
+      const info = await transporter.sendMail(mailOptions);
+      await prisma.mailReceipt.update({ where: { id }, data: { state: "accepted", messageId: info.messageId } });
+      return NextResponse.json({
+        success: true, receiptId: id, messageId: info.messageId, sender, recipient: to,
+        message: `Email accepted for ${to}`, attachmentsSent: attachments.length,
+      });
+    } catch {
+      return NextResponse.json({ success: false, receiptId: id, error: "Delivery unconfirmed. Check the sending account before trying again." }, { status: 502 });
+    }
   } catch (error: any) {
     console.error("Email error:", error);
     return NextResponse.json(
@@ -212,6 +236,21 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const action = searchParams.get("action");
 
+  if (action === "receipts") {
+    const receipts = await prisma.mailReceipt.findMany({ orderBy: { createdAt: "desc" }, take: 50,
+      select: { id: true, channel: true, sender: true, recipient: true, state: true, messageId: true, createdAt: true } });
+    return NextResponse.json({ success: true, receipts }, { headers: { "Cache-Control": "no-store" } });
+  }
+  if (action === "verify") {
+    const transporter = createTransporter();
+    if (!transporter) return NextResponse.json({ ready: false, detail: "Set EMAIL_USER and EMAIL_PASS in jarvis/.env.local." });
+    try {
+      await transporter.verify();
+      return NextResponse.json({ ready: true, detail: `SMTP authenticated as ${process.env.EMAIL_USER}.` });
+    } catch {
+      return NextResponse.json({ ready: false, detail: "SMTP authentication or connection failed. Check the app password and mail service." });
+    }
+  }
   if (action === "test") {
     const transporter = createTransporter();
     if (transporter) {

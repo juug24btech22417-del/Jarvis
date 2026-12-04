@@ -536,3 +536,41 @@ model PriceSample {
 
   @@index([productId, takenAt])
 }
+
+model DesktopTimer {
+  id      String   @id @default(cuid())
+  endTime DateTime
+  label   String
+  isAlarm Boolean
+  @@index([endTime])
+}
+
+model CapsuleMoment {
+  id        String   @id
+  createdAt DateTime @default(now())
+  payload   String
+  @@index([createdAt])
+}
+
+model VaultConfig {
+  id         Int    @id
+  wrappedKey String
+}
+
+model VaultRecord {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  ciphertext String
+  iv         String
+}
+
+model MailReceipt {
+  channel     String   @default("email")
+  id          String   @id
+  fingerprint String
+  sender      String
+  recipient   String
+  state       String
+  messageId   String?
+  createdAt   DateTime @default(now())
+}

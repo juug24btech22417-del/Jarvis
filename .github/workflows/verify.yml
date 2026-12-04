@@ -1,0 +1,36 @@
+name: Verify clean install
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - if: runner.os == 'Windows'
+        run: .\setup-windows.bat
+      - if: runner.os != 'Windows'
+        run: npm ci
+      - if: runner.os != 'Windows'
+        run: npm ci
+        working-directory: jarvis
+      - if: runner.os != 'Windows'
+        run: npx playwright install --with-deps chromium
+        working-directory: jarvis
+      - if: runner.os != 'Windows'
+        run: cp .env.example jarvis/.env.local
+        shell: bash
+      - if: runner.os != 'Windows'
+        run: npm --prefix jarvis run db:setup
+      - run: npm test
+      - run: npm --prefix jarvis run build

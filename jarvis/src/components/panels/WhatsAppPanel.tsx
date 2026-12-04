@@ -1,5 +1,7 @@
 "use client";
 
+import { useDeliveryDraft } from "@/hooks/useDeliveryDraft";
+
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageSquare, X, Wifi, WifiOff, RefreshCw, LogOut, Send, Phone } from "lucide-react";
@@ -45,6 +47,8 @@ export default function WhatsAppPanel({
   });
   const [chats, setChats] = useState<Chat[]>([]);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
+  const draft = useDeliveryDraft();
+  const [deliveryStatus, setDeliveryStatus] = useState("");
   const [messageInput, setMessageInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -187,11 +191,13 @@ export default function WhatsAppPanel({
       createRipple(e, sendBtnRef.current, 'rgba(34, 197, 94, 0.4)');
     }
 
+    if (sending) return;
     setSending(true);
+    setDeliveryStatus("");
     try {
       const res = await fetch("/api/whatsapp/send", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": draft.keyFor(selectedChat.id, messageInput.trim()) },
         body: JSON.stringify({
           number: selectedChat.id,
           message: messageInput.trim(),
@@ -199,16 +205,19 @@ export default function WhatsAppPanel({
       });
       const data = await res.json();
       if (data.success) {
+        draft.clear();
+        setDeliveryStatus(`${data.sender || "WhatsApp"} ? ${data.recipient || selectedChat.name} ? ${data.messageId}`);
         setMessageInput("");
         onSendMessage?.(selectedChat.name, messageInput.trim());
         fetchChats();
       } else {
+        setDeliveryStatus(data.error || "Delivery unconfirmed");
         if (panelRef.current) {
           createShakeAnimation(panelRef.current);
         }
       }
     } catch (error) {
-      console.error("[WhatsApp] Send failed:", error);
+      setDeliveryStatus("Delivery unconfirmed. Check this chat before sending again.");
       if (panelRef.current) {
         createShakeAnimation(panelRef.current);
       }
@@ -366,6 +375,7 @@ export default function WhatsAppPanel({
               </div>
             </div>
 
+            {deliveryStatus && <p role="status" className="text-xs break-words">{deliveryStatus}</p>}
             {/* Message Input */}
             <div className="flex gap-2">
               <input

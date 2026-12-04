@@ -20,9 +20,6 @@ interface TimerPanelProps {
 export default function TimerPanel({ onTimerComplete }: TimerPanelProps) {
   const [timers, setTimers] = useState<TimerData[]>([]);
 
-  // Already-announced completions live in a ref: as state it was a dependency of
-  // the polling effect, so every alarm re-subscribed the loop.
-  const announced = useRef<Set<string>>(new Set());
   const onTimerCompleteRef = useRef(onTimerComplete);
   useEffect(() => {
     onTimerCompleteRef.current = onTimerComplete;
@@ -95,10 +92,12 @@ export default function TimerPanel({ onTimerComplete }: TimerPanelProps) {
         });
         const data = await response.json();
         if (cancelled || !data?.success || !Array.isArray(data.triggered)) return;
-        for (const label of data.triggered as string[]) {
-          if (announced.current.has(label)) continue;
-          announced.current.add(label);
-          onTimerCompleteRef.current?.(label);
+        for (const [index, label] of data.triggered.entries()) {
+          const receipt = data.due?.[index];
+          const minutesLate = Math.floor((receipt?.lateBySeconds ?? 0) / 60);
+          onTimerCompleteRef.current?.(minutesLate > 0
+            ? `${label} (due at ${new Date(receipt.dueAt).toLocaleTimeString()}, ${minutesLate} min overdue)`
+            : label);
         }
       } catch (error) {
         console.error("[TimerPanel] Failed to check timers:", error);

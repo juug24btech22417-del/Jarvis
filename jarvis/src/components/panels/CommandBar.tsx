@@ -306,6 +306,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     endStreamingSpeak,
     stopSpeaking,
     lastCommand,
+    startListening,
     stopListening,
     hasSpokenRef,
     resetMic,
@@ -394,7 +395,8 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
   const [showCaptureModal, setShowCaptureModal] = useState(false);
 
   // Track processed commands to avoid duplicates
-  const processedCommandRef = useRef("");
+  const processedCommandRef = useRef<typeof lastCommand>(null);
+  const reviewDictationRef = useRef(false);
 
   // Screen capture function
   const captureScreenshot = async () => {
@@ -477,12 +479,26 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     }
   }, [interimTranscript, isActivelyListening]);
 
+  useEffect(() => {
+    if ((state === "idle" || state === "sleep") && reviewDictationRef.current) {
+      reviewDictationRef.current = false;
+      if (!alwaysListening || isMuted) stopListening();
+    }
+  }, [state, alwaysListening, isMuted, stopListening]);
+
   // Process voice command when lastCommand changes
   useEffect(() => {
     if (lastCommand && lastCommand !== processedCommandRef.current) {
       processedCommandRef.current = lastCommand;
-      setInput(lastCommand);
-      handleSubmit(lastCommand);
+      setInput(lastCommand.text);
+      if (reviewDictationRef.current) {
+        reviewDictationRef.current = false;
+        if (!alwaysListening || isMuted) stopListening();
+        setState("idle");
+        requestAnimationFrame(() => inputRef.current?.focus());
+      } else {
+        handleSubmit(lastCommand.text);
+      }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastCommand]);
@@ -814,12 +830,13 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
         const data = await res.json();
         if (data.success && data.profile) {
           const p = data.profile;
+          if (!p.fullName && !p.email && !p.phone) return "Add your profile details in jarvis/.env.local to use autofill.";
           return `👤 Profile Loaded, Boss: ${p.fullName} (${p.email}, ${p.phone}). Location: ${p.city}, ${p.country}. All fields primed for Ghost Protocol form filling.`;
         }
       } catch (e) {
         console.error("Fetch profile failed:", e);
       }
-      return "Profile loaded: Dhruv Bijapur (dhruvbijapur@gmail.com, 9606571200). Ready to autofill.";
+      return "Your autofill profile could not be loaded.";
     }
 
     // Ghost Protocol: Copy Bookmarklet - "copy bookmarklet" / "ghost bookmarklet"
@@ -4252,10 +4269,13 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
   const handleVoiceToggle = () => {
     console.log("[CommandBar] Mic button clicked, current state:", state);
     if (state === "listening") {
+      reviewDictationRef.current = false;
       // Stop listening - go back to idle
-      stopListening();
+      if (!alwaysListening || isMuted) stopListening();
       setState("idle");
     } else {
+      reviewDictationRef.current = true;
+      startListening();
       // Start listening manually - this activates mic without wake word
       // Also stop any ongoing speech
       console.log("[CommandBar] Manually activating listening mode");
@@ -4264,7 +4284,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
       }
       stopSpeaking();
       setInput("");
-      hasSpokenRef.current = false; // Reset so we get "Yes, Boss?"
+      hasSpokenRef.current = true; // Manual dictation starts without a spoken prompt.
       setState("listening");
     }
   };
@@ -4820,11 +4840,11 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
               title={
                 isActivelyListening
                   ? input.trim()
-                    ? "Send voice command"
+                    ? "Finish dictation and edit"
                     : "Stop listening"
                   : alwaysListening
                     ? "Always-On Active (say 'Hey JARVIS')"
-                    : "Start voice input"
+                    : "Dictate a command to edit before sending"
               }
             >
               {isActivelyListening ? (

@@ -15,6 +15,12 @@ export async function GET(req: NextRequest) {
   const limit = Math.min(Math.max(Number(req.nextUrl.searchParams.get("limit")) || 1200, 50), 3000);
 
   try {
+    const entityId = req.nextUrl.searchParams.get("evidence");
+    if (entityId) {
+      const records = await prisma.memory.findMany({ where: { linkedEntityId: entityId },
+        select: { content: true, source: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 10 });
+      return NextResponse.json({ records }, { headers: { "Cache-Control": "no-store" } });
+    }
     const entities = await prisma.entity.findMany({
       where: includeArchived ? {} : { archived: false },
       select: {
@@ -25,6 +31,8 @@ export async function GET(req: NextRequest) {
         strength: true,
         pinned: true,
         archived: true,
+        cue: true,
+        lastAccessed: true,
         accessCount: true,
         createdAt: true,
       },
@@ -58,6 +66,8 @@ export async function GET(req: NextRequest) {
         strength: e.strength,
         pinned: e.pinned,
         archived: e.archived,
+        cue: e.cue,
+        lastAccessed: e.lastAccessed?.getTime() ?? null,
         accessCount: e.accessCount,
         createdAt: e.createdAt.getTime(),
       })),

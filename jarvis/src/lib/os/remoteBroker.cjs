@@ -14,17 +14,89 @@ const input = require("./input.cjs");
 const { APPS } = require("./apps.cjs");
 
 const PORT = 3311;
+const { randomBytes, randomUUID } = require("node:crypto");
+const invitations = new Map();
+const devices = new Map();
+function invite(scope) {
+  const now = Date.now();
+  for (const [key, entry] of invitations) if (entry.until <= now) invitations.delete(key);
+  const key = randomBytes(32).toString("hex");
+  invitations.set(key, { scope, until: now + 300000 });
+  return key;
+}
+function pair(req, res, scope) {
+  const key = req.path.split("/")[2];
+  const invitation = invitations.get(key);
+  if (!invitation || invitation.scope !== scope || invitation.until <= Date.now()) return false;
+  invitations.delete(key);
+  const token = randomBytes(32).toString("hex");
+  devices.set(token, { id: randomUUID(), scope, address: req.socket.remoteAddress, pairedAt: new Date().toISOString() });
+  res.cookie("jarvis_" + scope, token, { httpOnly: true, sameSite: "strict", path: "/" });
+  return true;
+}
+function hasDevice(req, scope) {
+  const token = (req.headers.cookie || "").split(/;\s*/).find(c => c.startsWith("jarvis_" + scope + "="))?.split("=")[1];
+  return devices.get(token)?.scope === scope;
+}
+function listDevices() { return [...devices.values()]; }
+function revokeDevice(id) {
+  for (const [token, device] of devices) if (device.id === id) return devices.delete(token);
+  return false;
+}
+let desktopPort;
+function teleportUrl(port, id, scanner) {
+  desktopPort = port;
+  const url = new URL(`http://${lanIP()}:${PORT}/beam/${invite("beam")}`);
+  if (id) url.searchParams.set("id", id);
+  if (scanner) url.searchParams.set("tab", "scanner");
+  return url.href;
+}
+const pairingUrl = () => `http://${lanIP()}:${PORT}/pair/${invite("remote")}`;
 const app = express();
-app.use(express.json());
-
-// The phone is on the LAN; allow the control page to call us.
 app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-  if (req.method === "OPTIONS") return res.sendStatus(204);
+  const host = req.headers.host;
+  const localHost = [`localhost:${PORT}`, `127.0.0.1:${PORT}`, `[::1]:${PORT}`].includes(host);
+  if (!localHost && host !== `${lanIP()}:${PORT}`) return res.sendStatus(403);
+  res.set("Cache-Control", "no-store");
+  res.set("Referrer-Policy", "no-referrer");
+  if (req.headers.origin && req.headers.origin !== `http://${host}`) return res.sendStatus(403);
+  if (req.method === "GET" && req.path.startsWith("/beam/")) {
+    if (!pair(req, res, "beam")) return res.status(403).send("Open a fresh pairing QR on the desktop.");
+    const params = new URLSearchParams();
+    if (typeof req.query.id === "string") params.set("id", req.query.id);
+    if (req.query.tab === "scanner") params.set("tab", "scanner");
+    return res.redirect("/teleport?" + params);
+  }
+  const beamApi = req.path === "/api/teleport" || req.path === "/api/room-scanner";
+  const beamAsset = req.path === "/teleport" || /^\/_next\/static\/[A-Za-z0-9_./-]+$/.test(req.path);
+  if ((beamAsset && req.method === "GET") || (beamApi && ["GET", "POST"].includes(req.method))) {
+    if (!desktopPort || !hasDevice(req, "beam") || req.path.split("/").includes("..")) return res.sendStatus(403);
+    const upstream = require("node:http").request({
+      hostname: "127.0.0.1", port: desktopPort, path: req.originalUrl, method: req.method,
+      headers: { "content-type": req.get("content-type") || "application/octet-stream" },
+    }, incoming => {
+      res.status(incoming.statusCode || 502);
+      for (const name of ["content-type", "content-encoding", "content-security-policy"]) {
+        if (incoming.headers[name]) res.set(name, incoming.headers[name]);
+      }
+      incoming.pipe(res);
+    });
+    upstream.on("error", () => { if (!res.headersSent) res.sendStatus(502); else res.end(); });
+    res.on("close", () => upstream.destroy());
+    req.pipe(upstream);
+    return;
+  }
+  if (req.method === "GET" && req.path.startsWith("/pair/")) {
+    if (!pair(req, res, "remote")) return res.status(403).send("Open a fresh pairing QR on the desktop.");
+    return res.redirect("/remote");
+  }
+  const paired = hasDevice(req, "remote");
+  if (!paired && !(isLocal(req) && localHost && !req.headers.origin && !req.headers["sec-fetch-site"])) {
+    return res.status(403).send("Scan the pairing QR in the JARVIS Phone Remote panel.");
+  }
   next();
 });
+app.use(express.json());
 
 function lanIP() {
   const ifs = os.networkInterfaces();
@@ -809,20 +881,24 @@ app.get("/remote", (req, res) => {
 </body></html>`);
 });
 
+let startup;
 function startBroker() {
-  return new Promise((resolve) => {
+  if (startup) return startup;
+  startup = new Promise((resolve) => {
     const server = app.listen(PORT, "0.0.0.0", () => {
       console.log(`[RemoteBroker] listening on ${lanIP()}:${PORT}`);
       resolve({ port: PORT, ip: lanIP() });
     });
     server.on("error", (e) => {
+      startup = undefined;
       console.error("[RemoteBroker] failed:", e.message);
       resolve(null);
     });
   });
+  return startup;
 }
 
-module.exports = { startBroker, lanIP, PORT };
+module.exports = { startBroker, pairingUrl, teleportUrl, listDevices, revokeDevice, lanIP, PORT };
 
 if (require.main === module) {
   startBroker();

@@ -8,7 +8,7 @@
 
 import { useEffect, useRef } from "react";
 import { useJarvisStore } from "@/store/jarvis.store";
-import { useJarvisVoice } from "@/hooks/useVoice";
+import { useTextToSpeech } from "@/hooks/useVoice";
 
 const CHECK_INTERVAL_MS = 35_000; // Check every 35s
 
@@ -18,7 +18,7 @@ export function useProactiveCompanion() {
   const isMuted = useJarvisStore((s) => s.isMuted);
   const isSpeaking = useJarvisStore((s) => s.isSpeaking);
   const isListening = useJarvisStore((s) => s.isListening);
-  const { speak } = useJarvisVoice();
+  const { speak } = useTextToSpeech();
 
   const isSpeakingRef = useRef(isSpeaking);
   isSpeakingRef.current = isSpeaking;

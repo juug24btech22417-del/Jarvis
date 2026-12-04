@@ -47,9 +47,9 @@ export default function MeetingBotPanel() {
     url: "",
     id: "",
     password: "",
-    name: "Dhruv",
-    email: "dhruvbijapur@gmail.com",
-    phone: "9606571200",
+    name: "",
+    email: "",
+    phone: "",
   });
   const [showUserDetails, setShowUserDetails] = useState(false);
   const [chatMessage, setChatMessage] = useState("");
@@ -296,9 +296,9 @@ export default function MeetingBotPanel() {
           credentials: {
             id: cleanId,
             password: cleanPassword,
-            name: formData.name.trim() || 'Dhruv',
-            email: formData.email.trim() || 'dhruvbijapur@gmail.com',
-            phone: formData.phone.trim() || '9606571200',
+            name: formData.name.trim() || 'Guest',
+            email: formData.email.trim() || '',
+            phone: formData.phone.trim() || '',
           },
         }),
       });
@@ -837,7 +837,7 @@ export default function MeetingBotPanel() {
                 Google blocks sign-in when automated browser tools are detected. To avoid this, JARVIS has launched a <strong className="text-white">secure, clean native Chrome window</strong> (no automation flags).
               </p>
               <p className="text-xs text-amber-300/70 leading-relaxed">
-                Sign in with <span className="font-mono text-amber-200 font-bold">dhruvbijapur67@gmail.com</span> in that window. Once done, click the button below to join the meeting immediately!
+                Sign in with <span className="font-mono text-amber-200 font-bold">your Google account</span> in that window. Once done, click the button below to join the meeting immediately!
               </p>
             </div>
           </div>
@@ -982,7 +982,7 @@ export default function MeetingBotPanel() {
                       type="text"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      placeholder="Dhruv"
+                      placeholder=""
                       className="w-full pl-8 pr-3 py-2 bg-black/20 border border-white/10 rounded-xl text-white placeholder-white/30 focus:border-cyan-500/50 focus:outline-none text-xs transition-all"
                     />
                   </div>
@@ -996,7 +996,7 @@ export default function MeetingBotPanel() {
                       type="email"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      placeholder="dhruvbijapur@gmail.com"
+                      placeholder=""
                       className="w-full pl-8 pr-3 py-2 bg-black/20 border border-white/10 rounded-xl text-white placeholder-white/30 focus:border-cyan-500/50 focus:outline-none text-xs transition-all"
                     />
                   </div>
@@ -1010,7 +1010,7 @@ export default function MeetingBotPanel() {
                       type="tel"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      placeholder="9606571200"
+                      placeholder=""
                       className="w-full pl-8 pr-3 py-2 bg-black/20 border border-white/10 rounded-xl text-white placeholder-white/30 focus:border-cyan-500/50 focus:outline-none text-xs transition-all"
                     />
                   </div>

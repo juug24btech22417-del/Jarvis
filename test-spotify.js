@@ -1,8 +1,9 @@
 const https = require('https');
 
-const CLIENT_ID = '5a1dc5e522c54a87a530937002a35f4b';
-const CLIENT_SECRET = '05a8911c4c5348a5960d3fb4fd8393c7';
-const REFRESH_TOKEN = 'AQCI_Hwr2IcWLEG-glVOkMEGJ_n6gioGkjlhw9ydfOX2h8J-G7lxv4L0_0PkZz53yROjbUhNJ6dsWHLC0wxjPObUKzN2Mh06HvGbv84ZwY05CXuEdKV9dUiwhqRkqwPOLTU';
+process.loadEnvFile(require('node:path').join(__dirname, 'jarvis', '.env.local'));
+const CLIENT_ID = process.env.SPOTIFY_CLIENT_ID;
+const CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET;
+const REFRESH_TOKEN = process.env.SPOTIFY_REFRESH_TOKEN;
 
 function testTokenRefresh() {
   return new Promise((resolve, reject) => {
@@ -11,8 +12,6 @@ function testTokenRefresh() {
     const postData = `grant_type=refresh_token&refresh_token=${encodeURIComponent(REFRESH_TOKEN)}`;
 
     console.log('Testing token refresh...');
-    console.log('Auth string:', authString.slice(0, 20) + '...');
-    console.log('Refresh token length:', REFRESH_TOKEN.length);
 
     const options = {
       hostname: 'accounts.spotify.com',
@@ -35,11 +34,10 @@ function testTokenRefresh() {
       });
 
       res.on('end', () => {
-        console.log('Response:', data);
         try {
           const response = JSON.parse(data);
           if (response.access_token) {
-            console.log('\n✅ SUCCESS! Got access token:', response.access_token.slice(0, 20) + '...');
+            console.log('Spotify token refresh succeeded.');
             console.log('Expires in:', response.expires_in, 'seconds');
             resolve(response);
           } else {

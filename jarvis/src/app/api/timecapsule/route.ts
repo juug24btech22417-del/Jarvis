@@ -1,3 +1,4 @@
+import { prisma } from "@/lib/db/queries";
 import { NextRequest, NextResponse } from 'next/server';
 
 interface TimeCapsuleEntry {
@@ -12,8 +13,7 @@ interface TimeCapsuleEntry {
   resurfacedAt?: number;
 }
 
-// In-memory storage (use a database in production)
-let entries: TimeCapsuleEntry[] = [];
+
 
 // Moods for tracking
 const MOODS = ['happy', 'sad', 'anxious', 'excited', 'tired', 'motivated', 'stressed', 'calm', 'angry', 'neutral'];
@@ -24,6 +24,13 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const action = searchParams.get('action');
 
+    const records = await prisma.capsuleMoment.findMany({ orderBy: { createdAt: "desc" } });
+    const entries = records.map(row => JSON.parse(row.payload) as TimeCapsuleEntry);
+    if (action === "export") {
+      return NextResponse.json({ version: 1, entries }, { headers: {
+        "Content-Disposition": 'attachment; filename="jarvis-time-capsule.json"', "Cache-Control": "no-store",
+      } });
+    }
     // Get all entries
     if (!action || action === 'list') {
       const limit = parseInt(searchParams.get('limit') || '50');
@@ -43,7 +50,7 @@ export async function GET(req: NextRequest) {
 
       const onThisDay = entries.filter(entry => {
         const entryDate = new Date(entry.createdAt);
-        return entryDate.getMonth() === month && entryDate.getDate() === date;
+        return entryDate.getFullYear() < today.getFullYear() && entryDate.getMonth() === month && entryDate.getDate() === date;
       });
 
       return NextResponse.json({
@@ -126,7 +133,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { type, content, mood, weather, location, tags } = body;
 
-    if (!content) {
+    if (typeof content !== "string" || !content.trim() || (tags !== undefined && (!Array.isArray(tags) || !tags.every(tag => typeof tag === "string")))) {
       return NextResponse.json(
         { success: false, error: 'Content is required' },
         { status: 400 }
@@ -134,7 +141,7 @@ export async function POST(req: NextRequest) {
     }
 
     const entry: TimeCapsuleEntry = {
-      id: Math.random().toString(36).substring(7),
+      id: crypto.randomUUID(),
       type: type || 'text',
       content,
       mood: mood || undefined,
@@ -144,10 +151,10 @@ export async function POST(req: NextRequest) {
       createdAt: Date.now(),
     };
 
-    entries.unshift(entry);
+    await prisma.capsuleMoment.create({ data: { id: entry.id, createdAt: new Date(entry.createdAt), payload: JSON.stringify(entry) } });
 
     // Generate insight
-    const entryCount = entries.length;
+    const entryCount = await prisma.capsuleMoment.count();
     const insight = entryCount % 10 === 0
       ? `You've captured ${entryCount} moments. Time is passing, Boss.`
       : entryCount === 1
@@ -181,7 +188,7 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    entries = entries.filter(e => e.id !== entryId);
+    await prisma.capsuleMoment.deleteMany({ where: { id: entryId } });
 
     return NextResponse.json({
       success: true,

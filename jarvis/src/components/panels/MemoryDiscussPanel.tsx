@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Brain, Send, X, Pin, PinOff } from "lucide-react";
-import { useJarvisVoice } from "@/hooks/useVoice";
+import { useTextToSpeech } from "@/hooks/useVoice";
 import { strengthToOpacity, decayLabel } from "@/lib/memory/decay";
 
 interface DiscussTurn {
@@ -71,7 +71,7 @@ export default function MemoryDiscussPanel({ isOpen, onClose, entity }: DiscussP
     return () => window.removeEventListener("keydown", onKey);
   }, [isOpen, onClose]);
 
-  const { speak, isSpeaking } = useJarvisVoice();
+  const { speak, isSpeaking } = useTextToSpeech();
 
   const ask = async () => {
     const trimmed = question.trim();

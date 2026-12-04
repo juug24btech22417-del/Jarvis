@@ -437,7 +437,7 @@ const PROXY_PORT = Number(process.env.JARVIS_PROXY_PORT) || 8080;
 const CERT_DIR = path.join(process.cwd(), ".certificates");
 
 /** True when nothing is listening on the port yet. */
-function isPortAvailable(port: number, host = "0.0.0.0"): Promise<boolean> {
+function isPortAvailable(port: number, host = "127.0.0.1"): Promise<boolean> {
   return new Promise((resolve) => {
     const net = require("net");
     const probe = net.createServer();
@@ -746,7 +746,7 @@ export async function startProxyServer(): Promise<boolean> {
       const timer = setTimeout(() => settle(true), 15000);
 
       proxyInstance.listen(
-        { port: PROXY_PORT, host: "0.0.0.0", sslCaDir: CERT_DIR },
+        { port: PROXY_PORT, host: "127.0.0.1", sslCaDir: CERT_DIR },
         (err: any) => {
           clearTimeout(timer);
           if (err) {

@@ -1,5 +1,7 @@
 "use client";
 
+import { useDeliveryDraft } from "@/hooks/useDeliveryDraft";
+
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageSquare, X, Wifi, WifiOff, Send, Users, Phone, MessageCircle } from "lucide-react";
@@ -36,6 +38,8 @@ export default function CommunicationHub({
   const [selectedPlatform, setSelectedPlatform] = useState<Platform>("all");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  const draft = useDeliveryDraft();
+  const [deliveryStatus, setDeliveryStatus] = useState("");
   const [messageInput, setMessageInput] = useState("");
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -162,22 +166,27 @@ export default function CommunicationHub({
   const handleSendMessage = async () => {
     if (!selectedConversation || !messageInput.trim()) return;
 
+    if (sending) return;
     setSending(true);
+    setDeliveryStatus("");
     try {
-      const [platform, recipientId] = selectedConversation.id.split("-");
-      const number = recipientId.split("@")[0];
+      const platform = selectedConversation.platform === "whatsapp" ? "wa" : "tg";
+      const recipientId = selectedConversation.id.slice(3);
+      const number = recipientId;
 
       if (platform === "wa") {
         const res = await fetch("/api/whatsapp/send", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "Idempotency-Key": draft.keyFor(number, messageInput.trim()) },
           body: JSON.stringify({
             number,
             message: messageInput.trim(),
           }),
         });
         const data = await res.json();
+        if (!data.success) throw new Error(data.error || "Delivery unconfirmed");
         if (data.success) {
+          setDeliveryStatus(`${data.sender || "WhatsApp"} ? ${data.recipient || number} ? ${data.messageId}`);
           onSendMessage?.("WhatsApp", selectedConversation.name, messageInput.trim());
         }
       } else if (platform === "tg") {
@@ -191,15 +200,17 @@ export default function CommunicationHub({
           }),
         });
         const data = await res.json();
+        if (!data.success) throw new Error(data.error || "Delivery unconfirmed");
         if (data.success) {
           onSendMessage?.("Telegram", selectedConversation.name, messageInput.trim());
         }
       }
 
+      draft.clear();
       setMessageInput("");
       fetchConversations();
     } catch (error) {
-      console.error("[CommHub] Send failed:", error);
+      setDeliveryStatus(error instanceof Error ? error.message : "Delivery unconfirmed");
     } finally {
       setSending(false);
     }
@@ -393,6 +404,7 @@ export default function CommunicationHub({
               {/* Message Input */}
               <div className="p-3 border-t border-panel-border">
                 <div className="flex items-center gap-2">
+            {deliveryStatus && <p role="status" className="text-xs break-words">{deliveryStatus}</p>}
                   <input
                     type="text"
                     value={messageInput}

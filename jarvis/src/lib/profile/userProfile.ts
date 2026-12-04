@@ -29,31 +29,17 @@ export interface UserProfile {
 }
 
 export const DEFAULT_USER_PROFILE: UserProfile = {
-  fullName: "Dhruv Bijapur",
-  firstName: "Dhruv",
-  lastName: "Bijapur",
-  email: "dhruvbijapur@gmail.com",
-  altEmail: "dhruvbijapur67@gmail.com",
-  collegeEmail: "juug24btech22417@jainuniversity.ac.in",
-  phone: "9606571200",
-  countryCode: "+91",
-  // Current / mailing address
-  address1: "Saraf Bazar",
-  address2: "Guledgudd",
-  city: "Bagalkot",
-  state: "Karnataka",
-  postalCode: "587203",
-  country: "India",
-  // Home / permanent address
-  homeAddress: "Saraf Bazar, Guledgudd",
-  homeCity: "Bagalkot",
-  homeState: "Karnataka",
-  homePinCode: "587203",
-  // Academic
-  usn: "24BTRCA059",
-  company: "Personal Projects",
-  jobTitle: "Software Developer & AI Engineer",
-  bio: "Building JARVIS autonomous systems.",
+  fullName: process.env.JARVIS_PROFILE_NAME || "",
+  firstName: process.env.JARVIS_PROFILE_NAME?.trim().split(/\s+/)[0] || "",
+  lastName: process.env.JARVIS_PROFILE_NAME?.trim().split(/\s+/).slice(1).join(" ") || "",
+  email: process.env.JARVIS_PROFILE_EMAIL || "",
+  phone: process.env.JARVIS_PROFILE_PHONE || "",
+  countryCode: "",
+  address1: process.env.JARVIS_PROFILE_ADDRESS || "",
+  city: process.env.JARVIS_PROFILE_CITY || "",
+  state: process.env.JARVIS_PROFILE_STATE || "",
+  postalCode: process.env.JARVIS_PROFILE_PINCODE || "",
+  country: "",
 };
 
 const PROFILE_FILE_PATH = path.join(process.cwd(), ".jarvis_profile.json");

@@ -210,7 +210,7 @@ export function useTextToSpeech() {
 
 // Combined voice hook for JARVIS
 export function useJarvisVoice() {
-  const [lastCommand, setLastCommand] = useState("");
+  const [lastCommand, setLastCommand] = useState<{ text: string } | null>(null);
   const { state, setState } = useJarvisStore();
   const {
     speak,
@@ -258,7 +258,7 @@ export function useJarvisVoice() {
   // Submit final transcript
   useEffect(() => {
     if (finalTranscript && state === "listening") {
-      setLastCommand(finalTranscript);
+      setLastCommand({ text: finalTranscript });
       setFinalTranscript("");
       setState("thinking");
       if (listeningTimeoutRef.current) clearTimeout(listeningTimeoutRef.current);

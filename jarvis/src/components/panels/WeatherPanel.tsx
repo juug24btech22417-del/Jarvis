@@ -31,6 +31,7 @@ interface WeatherData {
   windSpeed: number;
   visibility: number;
   localTime: string;
+  observedAt?: string;
 }
 
 interface ForecastDay {
@@ -90,22 +91,14 @@ export default function WeatherPanel({ isOpen, onClose }: WeatherPanelProps) {
       setWeather(data);
       setCurrentCity(cityName);
 
-      // Generate mock forecast based on current weather
-      const mockForecast: ForecastDay[] = [];
-      const conditions = ["Sunny", "Partly Cloudy", "Cloudy", "Light Rain", "Clear"];
-      for (let i = 1; i <= 5; i++) {
-        const date = new Date();
-        date.setDate(date.getDate() + i);
-        mockForecast.push({
-          date: date.toLocaleDateString("en-US", { weekday: "short" }),
-          temp: Math.round(data.temperature + (Math.random() * 10 - 5)),
-          condition: conditions[Math.floor(Math.random() * conditions.length)],
-          icon: "",
-        });
-      }
-      setForecast(mockForecast);
+      setForecast(data.forecast || []);
+      try { localStorage.setItem("jarvis.weather.last", JSON.stringify(data)); } catch {}
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch weather");
+      setError(`Could not refresh ${cityName}. Showing the last available observation if present.`);
+      try {
+        const cached = JSON.parse(localStorage.getItem("jarvis.weather.last") || "null");
+        if (cached?.city) { setWeather(cached); setForecast(cached.forecast || []); }
+      } catch {}
     } finally {
       setLoading(false);
     }
@@ -212,6 +205,7 @@ export default function WeatherPanel({ isOpen, onClose }: WeatherPanelProps) {
             </form>
 
             {/* Error */}
+            {weather && <p className="text-xs">WeatherAPI.com ? {weather.city} ? {weather.observedAt ? new Date(weather.observedAt).toLocaleString() : weather.localTime}</p>}
             {error && (
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
@@ -303,11 +297,11 @@ export default function WeatherPanel({ isOpen, onClose }: WeatherPanelProps) {
                   </div>
                 </div>
 
-                {/* 5-Day Forecast */}
+                {/* Forecast */}
                 <div className="bg-panel-glass/30 p-4 rounded-xl border border-panel-border">
                   <h4 className="font-orbitron text-sm text-reactor-core mb-4 flex items-center gap-2">
                     <Navigation className="w-4 h-4" />
-                    5-DAY FORECAST
+                    FORECAST
                   </h4>
                   <div className="grid grid-cols-5 gap-2">
                     {forecast.map((day, index) => (

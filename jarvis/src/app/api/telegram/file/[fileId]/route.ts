@@ -7,9 +7,9 @@ import { downloadTelegramFile, getFileMeta } from "@/lib/telegram/media";
 
 export async function GET(
   req: NextRequest,
-  ctx: { params: { fileId: string } }
+  ctx: { params: Promise<{ fileId: string }> }
 ) {
-  const fileId = ctx.params.fileId;
+  const fileId = (await ctx.params).fileId;
   const wantMeta = req.nextUrl.searchParams.get("meta") === "1";
 
   const token = process.env.TELEGRAM_BOT_TOKEN;

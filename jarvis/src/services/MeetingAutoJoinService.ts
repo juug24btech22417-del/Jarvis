@@ -157,8 +157,8 @@ loadFromDisk();
 
 function participantDetails() {
   return {
-    name: process.env.MEETING_BOT_NAME || "Dhruv",
-    email: process.env.JARVIS_PROFILE_EMAIL || process.env.MEETING_BOT_EMAIL || "dhruvbijapur@gmail.com",
+    name: process.env.MEETING_BOT_NAME || process.env.JARVIS_PROFILE_NAME || "Guest",
+    email: process.env.JARVIS_PROFILE_EMAIL || process.env.MEETING_BOT_EMAIL || "",
     phone: process.env.JARVIS_PROFILE_PHONE || "",
   };
 }
