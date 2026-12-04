@@ -18,7 +18,6 @@ import {
   clickAt,
   focusWindow,
   getDesktopContext,
-  highlightRect,
   keyChord,
   launchApp,
   openPath,
@@ -40,6 +39,7 @@ import {
 } from "./vision";
 import { findElementOffline, listElements, matchElement, type OfflineMatch } from "./uia";
 import { ocrElements } from "./ocr";
+import { startWalkthrough, type RingPoint } from "./rings";
 
 export interface GuideResult {
   ok: boolean;
@@ -54,21 +54,6 @@ export interface PerformResult {
   ok: boolean;
   reply: string;
   actions: string[];
-}
-
-/**
- * Point at each control for `holdMs`, one after another, without blocking the
- * reply. Timers are server-side; the rings live in their own processes.
- */
-function scheduleHighlights(
-  frames: Array<{ rect: { x: number; y: number; w: number; h: number }; label: string }>,
-  holdMs: number
-): void {
-  frames.forEach((f, i) => {
-    setTimeout(() => {
-      highlightRect(f.rect, f.label, holdMs, "#6EE7A8");
-    }, i * holdMs);
-  });
 }
 
 /**
@@ -350,7 +335,7 @@ export async function runGuide(goal: string): Promise<GuideResult> {
   }
 
   // 4. Ground every step that names a target, offline first.
-  const points: Array<{ rect: { x: number; y: number; w: number; h: number }; label: string }> = [];
+  const points: RingPoint[] = [];
   const groundPlan = async () => {
     for (const step of plan!.steps) {
       if (!step.target) continue;
@@ -362,7 +347,9 @@ export async function runGuide(goal: string): Promise<GuideResult> {
       // like one failing ring, so keep each rectangle once.
       const key = `${hit.rect.x},${hit.rect.y},${hit.rect.w},${hit.rect.h}`;
       if (points.some((p) => `${p.rect.x},${p.rect.y},${p.rect.w},${p.rect.h}` === key)) continue;
-      points.push({ rect: hit.rect, label: hit.label.slice(0, 40) });
+      // The instruction travels with the control so a later "click 2" can
+      // repeat the step, not just the ring.
+      points.push({ rect: hit.rect, label: hit.label.slice(0, 40), instruction: step.instruction });
     }
   };
   await groundPlan();
@@ -398,7 +385,7 @@ export async function runGuide(goal: string): Promise<GuideResult> {
     }
   }
 
-  const holdMs = 4200;
+  const holdMs = 5200;
   if (process.env.JARVIS_COMPUTER_DEBUG) {
     console.log(
       `[guide] rings: ${
@@ -406,17 +393,24 @@ export async function runGuide(goal: string): Promise<GuideResult> {
       }`
     );
   }
-  if (points.length) scheduleHighlights(points, holdMs);
+  if (points.length) {
+    startWalkthrough({
+      goal,
+      points,
+      windowTitle: (await getDesktopContext().catch(() => null))?.foregroundTitle ?? "",
+      holdMs,
+    });
+  }
 
   const lines = plan.steps.map((s, i) => `${i + 1}. ${s.instruction}`).join("\n");
   const ringLine = points.length
     ? fromScreen
-      ? `${ocrUsed ? "Windows' built-in OCR read this window " : ""}I'm ringing ${points.length} real controls on that window now, one at a time for ~${Math.round(
+      ? `${ocrUsed ? "Windows' built-in OCR read this window " : ""}I'm ringing ${points.length} real controls on that window now, numbered ${points.length === 1 ? "1 of 1" : `1 of ${points.length}`}, one at a time for ~${Math.round(
           holdMs / 1000
         )}s each — start with the first.`
       : `I'm ringing ${points.length} of those controls on your screen now, one at a time for ~${Math.round(
           holdMs / 1000
-        )}s each. Do the step, then follow the next ring.`
+        )}s each. Do the step, then follow the next ring — or say “click 2” / “next” and I'll point at that one again.`
     : elements.length === 0
       ? `I couldn't ring the controls: this window exposes no named controls to Windows, and no vision provider would look at the screen right now (${visionFailureNote()}). The numbered steps above come from the live window — nothing on your machine was changed.`
       : `I couldn't ring the controls: none of the steps' targets matched a control on this window, and vision couldn't place them (${visionFailureNote()}). The numbered steps above come from the live window — nothing on your machine was changed.`;

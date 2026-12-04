@@ -118,15 +118,15 @@ export function LevelMeter({
   tone = "accent",
 }: {
   label: string;
-  barRef?: React.RefObject<HTMLDivElement>;
-  dotRef?: React.RefObject<HTMLSpanElement>;
+  barRef?: React.RefObject<HTMLDivElement | null>;
+  dotRef?: React.RefObject<HTMLSpanElement | null>;
   tone?: "accent" | "danger" | "success";
 }) {
   const colour = tone === "danger" ? "bg-accent-red" : tone === "success" ? "bg-accent-green" : "bg-reactor-core";
   return (
     <div className={`${NO_DRAG} flex items-center gap-1.5`}>
       <span
-        ref={dotRef}
+        ref={dotRef as React.Ref<HTMLSpanElement>}
         className="w-1.5 h-1.5 rounded-full bg-white/25 transition-colors duration-150"
         data-vad="idle"
       />
@@ -135,7 +135,7 @@ export function LevelMeter({
       </span>
       <span className="relative block w-14 h-1 rounded-full bg-white/10 overflow-hidden">
         <span
-          ref={barRef}
+          ref={barRef as React.Ref<HTMLSpanElement>}
           className={`absolute inset-y-0 left-0 w-full origin-left ${colour} rounded-full`}
           style={{ transform: "scaleX(0)", transition: "transform 90ms linear" }}
         />

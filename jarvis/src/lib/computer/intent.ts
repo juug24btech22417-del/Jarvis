@@ -78,6 +78,28 @@ function looksLikePipeline(t: string): boolean {
   return DATA_FROM.test(t) || DATA_DOC.test(t);
 }
 
+// ── The other direction: data OUT of a sheet, into words ────────────────────
+
+/**
+ * "take the totals from this spreadsheet and write a one-page summary / email
+ * it to me". Same cross-app family as the extraction pipeline, opposite
+ * direction: the source is the sheet and the destination is a document, a
+ * summary or the user's inbox.
+ */
+const REPORT_WORD = /\b(summari[sz]e|summary|summarise|summarize|write[- ]?up|one[- ]?pager|one[- ]?page|brief|recap|digest|highlights?|insights?)\b/i;
+const REPORT_SUBJECT = /\b(spreadsheet|sheet|excel|xlsx|xls|workbook|csv|numbers|invoice|invoices|statement|report|pdf|document|table|totals?|data)\b/i;
+// A destination can be a document, an inbox, or simply the act of writing one
+// ("write a one-page summary" has no other noun pointing at the output).
+const REPORT_DEST = /\b(email|e-mail|mail|send|inbox|doc|document|word|google doc|note|write|writing|draft|produce|one[- ]?page|one[- ]?pager|summary)\b/i;
+
+export function looksLikeReportPipeline(t: string): boolean {
+  if (!REPORT_WORD.test(t)) return false;
+  if (!REPORT_SUBJECT.test(t)) return false;
+  // "summarize this and drop it into my spreadsheet" is the extract direction.
+  if (DATA_TARGET.test(t)) return false;
+  return REPORT_DEST.test(t);
+}
+
 /** Something currently broken that lives on the screen. */
 const STUCK =
   /\b(i'?m stuck|stuck on|not working|isn'?t working|doesn'?t work|broken|error|failing|won'?t run|won'?t start|crash(ed|ing)?|debug)\b/i;
@@ -96,7 +118,7 @@ export function looksLikeComputerRequest(text: string): boolean {
 
   const wantsTeach = TEACH.test(t) || DO_IT.test(t);
   const wantsProduce = PRODUCE_VERB.test(t) && ARTIFACT.test(t);
-  if (looksLikePipeline(t)) return true;
+  if (looksLikePipeline(t) || looksLikeReportPipeline(t)) return true;
   const targetsEditor = EDITOR_TARGET.test(t) && (PRODUCE_VERB.test(t) || STUCK.test(t));
   const explicitEditor =
     /\b(in|into|inside|to)\s+(my\s+)?(code\s+)?(editor|ide|vs ?code|vscode|notepad|buffer|file|project|workspace)\b/i.test(t) ||
@@ -117,11 +139,16 @@ Return STRICT JSON only:
   "path": "filesystem path if the user named one, else \\"\\"" }
 
 Modes:
-- "pipeline"— the user wants data taken OUT of a document (PDF, CSV, invoice,
-              report) and put INTO a spreadsheet, then maybe charted: one
-              instruction that spans two applications. Examples: "pull the
-              invoice totals from this pdf into my spreadsheet and chart them",
-              "extract the table from the report into excel".
+- "pipeline"— ONE instruction that spans two applications with data:
+              (a) data taken OUT of a document (PDF, CSV, invoice, report) and
+                  put INTO a spreadsheet, then maybe charted. Examples: "pull
+                  the invoice totals from this pdf into my spreadsheet and
+                  chart them", "extract the table from the report into excel".
+              (b) the reverse: data taken OUT of a spreadsheet/report/document
+                  and written INTO words — a summary, a one-pager, a doc, or an
+                  email. Examples: "take the totals from this spreadsheet and
+                  write a one-page summary", "summarize my expenses sheet and
+                  email it to me".
 - "code"    — the user wants real code produced and put into their editor/file
               (typed in, saved), not pasted into the chat. Examples: "write this
               in vs code", "type a python script into my editor", "i'm stuck on
@@ -150,7 +177,7 @@ machine. Never invent an app, language or path that the user did not imply.`;
  */
 function guessTask(t: string): ComputerTask {
   const goal = t.slice(0, 600);
-  if (looksLikePipeline(t)) return { mode: "pipeline", goal };
+  if (looksLikePipeline(t) || looksLikeReportPipeline(t)) return { mode: "pipeline", goal };
 
 
   const inEditor =
@@ -192,9 +219,9 @@ export async function detectComputerTask(text: string): Promise<ComputerTask> {
   }
 
   const mode = String(raw.mode ?? "none").toLowerCase().trim();
-  // The document → spreadsheet shape is unambiguous; a model that answered
-  // "none" for it was being over-cautious, not right.
-  if (looksLikePipeline(t)) {
+  // The document ↔ spreadsheet shapes are unambiguous; a model that answered
+  // "none" for them was being over-cautious, not right.
+  if (looksLikePipeline(t) || looksLikeReportPipeline(t)) {
     // The original sentence, not the classifier's paraphrase: it carries the
     // file path or document name the extraction has to read.
     return { mode: "pipeline", goal: t.slice(0, 600) };
@@ -203,7 +230,7 @@ export async function detectComputerTask(text: string): Promise<ComputerTask> {
   // The pipeline lane needs the data/move shape regardless of what the
   // classifier felt like: it writes files and opens apps, so it must never fire
   // on a chat sentence that merely mentions a spreadsheet.
-  if (mode === "pipeline" && !looksLikePipeline(t)) return NONE;
+  if (mode === "pipeline" && !looksLikePipeline(t) && !looksLikeReportPipeline(t)) return NONE;
 
   const clean = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const goal = clean(raw.goal) || t;

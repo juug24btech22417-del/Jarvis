@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { detectComputerTask, runComputerTask, type ComputerMode } from "@/lib/computer";
+import { handleRingCommand } from "@/lib/computer/rings";
 
 export const maxDuration = 120;
 
@@ -18,6 +19,20 @@ export async function POST(req: NextRequest) {
 
   if (!forcedMode && !text.trim()) {
     return NextResponse.json({ ok: false, error: "text is required" }, { status: 400 });
+  }
+
+  if (!forcedMode) {
+    // "click 2" / "next" refers to the walkthrough already on screen.
+    const ring = await handleRingCommand(text);
+    if (ring) {
+      return NextResponse.json({
+        ok: true,
+        mode: "guide",
+        task: { mode: "guide", goal: text },
+        reply: ring.reply,
+        detail: { ring: { index: ring.index, total: ring.total } },
+      });
+    }
   }
 
   const task = forcedMode

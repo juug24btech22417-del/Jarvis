@@ -1,5 +1,39 @@
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+// Works on Next 14 and 15: the external-package and tracing-root options were
+// renamed between them, and an unknown key is silently ignored — which is how
+// koffi ended up inside the webpack bundle and every API route started
+// answering 500. Read the installed major and emit the key that version knows.
+const require = createRequire(import.meta.url);
+const nextMajor = Number(require('next/package.json').version.split('.')[0]);
+const externalPackages = [
+  'puppeteer-extra-plugin-stealth',
+  'playwright-extra',
+  'playwright',
+  'edge-tts',
+  'pdf-parse',
+  'mammoth',
+  'form-data',
+  'koffi',
+  'screenshot-desktop',
+  '@duckdb/node-api',
+  '@duckdb/node-bindings',
+  '@modelcontextprotocol/sdk',
+  'chrome-devtools-mcp',
+];
+const tracingRoot = fileURLToPath(new URL('../', import.meta.url));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(nextMajor >= 15
+    ? { outputFileTracingRoot: tracingRoot, serverExternalPackages: externalPackages }
+    : {
+        experimental: {
+          outputFileTracingRoot: tracingRoot,
+          serverComponentsExternalPackages: externalPackages,
+        },
+      }),
   // `ws` (used by Playwright for the Chrome DevTools socket) swaps its pure-JS
   // buffer codec for the optional NATIVE `bufferutil` binding, deciding with a
   // try/catch around require(). Webpack resolves that optional native module to
@@ -12,30 +46,12 @@ const nextConfig = {
   env: {
     WS_NO_BUFFER_UTIL: "1",
   },
-  experimental: {
-    instrumentationHook: true, // enables src/instrumentation.ts (watcher heartbeat)
-    // Each of these must stay OUTSIDE the webpack bundle:
-    //   @duckdb/node-api            — native .node bindings, resolved at runtime
-    //   @modelcontextprotocol/sdk    — subclasses/`require`s to spawn stdio servers
-    //   chrome-devtools-mcp          — a spawned child process, not a library
-    // Bundling any of them rewrites their module paths and the spawn/load fails
-    // at runtime with an opaque error instead of at build time.
-    serverComponentsExternalPackages: [
-      'puppeteer-extra-plugin-stealth',
-      'playwright-extra',
-      'playwright',
-      'edge-tts',
-      'pdf-parse',
-      'mammoth',
-      'form-data',
-      'koffi',
-      'screenshot-desktop',
-      '@duckdb/node-api',
-      '@duckdb/node-bindings',
-      '@modelcontextprotocol/sdk',
-      'chrome-devtools-mcp',
-    ],
-  },
+  // Each of these must stay OUTSIDE the webpack bundle:
+  //   @duckdb/node-api            — native .node bindings, resolved at runtime
+  //   @modelcontextprotocol/sdk    — subclasses/`require`s to spawn stdio servers
+  //   chrome-devtools-mcp          — a spawned child process, not a library
+  // Bundling any of them rewrites their module paths and the spawn/load fails
+  // at runtime with an opaque error instead of at build time.
   reactStrictMode: true,
   // Build output directory. Overridable so an ISOLATED dev server can run
   // alongside the normal one: two `next dev` processes sharing `.next` race on

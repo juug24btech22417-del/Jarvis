@@ -20,6 +20,7 @@ import {
   X,
   Check,
   Copy,
+  History,
   Sparkles,
   Upload,
   Trash2,
@@ -35,7 +36,7 @@ import {
 } from "lucide-react";
 import CommandBar from "@/components/panels/CommandBar";
 import OrbCore, { ORB_TONES, type Gaze } from "@/components/orb/OrbCore";
-import { useJarvisStore, type StashedClip, type GhostWorker } from "@/store/jarvis.store";
+import { useJarvisStore, type Message, type StashedClip, type GhostWorker } from "@/store/jarvis.store";
 
 type DevourTarget = {
   title: string;
@@ -168,6 +169,9 @@ export default function OrbPage() {
     clearMessages();
     useJarvisStore.getState().setStreamingMessage("");
     setBubbleOpen(false);
+    setShowHistory(false);
+    setHistoryView(null);
+    setHistoryQuery("");
     notify("Conversation cleared");
   };
 
@@ -241,6 +245,13 @@ export default function OrbPage() {
   const copilotInputRef = useRef<HTMLInputElement>(null);
   const [inputOpen, setInputOpen] = useState(false);
   const [bubbleOpen, setBubbleOpen] = useState(false);
+  // Copy + conversation history. The orb shows one reply at a time, so both
+  // act on whatever is currently displayed: the latest reply, or an older one
+  // the user picked out of the searchable log.
+  const [copied, setCopied] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [historyView, setHistoryView] = useState<Message | null>(null);
   // The feature dock lives behind one button next to the composer — nothing
   // hangs under the orb until it is asked for.
   const [showFeatures, setShowFeatures] = useState(false);
@@ -283,6 +294,64 @@ export default function OrbPage() {
     setStatusNotification(msg);
     setTimeout(() => setStatusNotification(null), 3600);
   };
+
+  /** One tap copies the reply exactly as written — steps, paths and all. */
+  const copyReply = async (text: string) => {
+    const value = (text || "").trim();
+    if (!value) return;
+    try {
+      let copiedOk = false;
+      if (navigator.clipboard?.writeText) {
+        // The async clipboard API rejects when the window is not focused —
+        // which is normal for an always-on-top orb. Fall through, don't fail.
+        try {
+          await navigator.clipboard.writeText(value);
+          copiedOk = true;
+        } catch {
+          copiedOk = false;
+        }
+      }
+      if (!copiedOk) {
+        const ta = document.createElement("textarea");
+        ta.value = value;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        // In Electron an unfocused window makes execCommand report false while
+        // the OS clipboard is in fact updated (verified over CDP: the reply was
+        // on the clipboard, the button still said "Copy"). Read back before
+        // believing the boolean.
+        if (!ok && navigator.clipboard?.readText) {
+          try {
+            copiedOk = (await navigator.clipboard.readText()).trim() === value;
+          } catch {
+            copiedOk = true; // copied, just not verifiable without focus
+          }
+        } else {
+          copiedOk = ok;
+        }
+        if (!copiedOk) throw new Error("copy refused");
+      }
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+      notify("Reply copied");
+    } catch {
+      notify("Couldn't copy — select the text and press Ctrl+C");
+    }
+  };
+
+  /** Newest first, filtered by whatever is typed. */
+  const historyHits = useMemo(() => {
+    const q = historyQuery.trim().toLowerCase();
+    return messages
+      .filter((m) => (q ? m.content.toLowerCase().includes(q) : true))
+      .slice()
+      .reverse()
+      .slice(0, 40);
+  }, [messages, historyQuery]);
 
   const lastAssistant = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) {
@@ -1230,6 +1299,8 @@ export default function OrbPage() {
     showFeatures ||
     inputOpen ||
     bubbleOpen ||
+    showHistory ||
+    !!historyView ||
     showStash ||
     showReticle ||
     showGhost ||
@@ -1279,6 +1350,9 @@ export default function OrbPage() {
   } else if (state === "listening") {
     content = <span className="text-white/40">Listening…</span>;
   }
+
+  // An older reply, opened from History, takes over the bubble until closed.
+  if (historyView) content = formatOrbContent(historyView.content);
 
   return (
     <main
@@ -1973,31 +2047,125 @@ export default function OrbPage() {
                   <span className="font-semibold uppercase tracking-wider text-[7.5px] text-cyan-400/80">
                     JARVIS
                   </span>
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => void copyReply(historyView?.content || bubbleText)}
+                      disabled={!(historyView?.content || bubbleText)}
+                      className="flex items-center gap-0.5 rounded px-1 py-0.5 text-[8px] text-white/40 transition-colors hover:bg-cyan-500/10 hover:text-cyan-300 disabled:opacity-30"
+                      title="Copy this reply to the clipboard"
+                      data-orb-copy
+                    >
+                      {copied ? (
+                        <Check className="h-2.5 w-2.5 text-emerald-300" />
+                      ) : (
+                        <Copy className="h-2.5 w-2.5" />
+                      )}
+                      <span>{copied ? "Copied" : "Copy"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowHistory((v) => !v);
+                        setHistoryView(null);
+                      }}
+                      className={`flex items-center gap-0.5 rounded px-1 py-0.5 text-[8px] transition-colors ${
+                        showHistory
+                          ? "bg-cyan-500/20 text-cyan-300"
+                          : "text-white/40 hover:bg-white/5 hover:text-white/80"
+                      }`}
+                      title="Search this conversation"
+                      data-orb-history
+                    >
+                      <History className="h-2.5 w-2.5" />
+                      <span>History</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearConvo}
+                      className="flex items-center gap-0.5 rounded px-1 py-0.5 text-[8px] text-white/40 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
+                      title="Clear conversation"
+                    >
+                      <Trash2 className="h-2.5 w-2.5" />
+                      <span>Clear</span>
+                    </button>
+                  </div>
+                </div>
+
+                {historyView && !showHistory && (
                   <button
                     type="button"
-                    onClick={handleClearConvo}
-                    className="flex items-center gap-0.5 rounded px-1 py-0.5 text-[8px] text-white/40 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
-                    title="Clear conversation"
+                    onClick={() => setHistoryView(null)}
+                    className="mb-1 flex items-center gap-0.5 self-start rounded bg-white/5 px-1.5 py-0.5 text-[8px] text-cyan-300/80 transition-colors hover:bg-white/10"
                   >
-                    <Trash2 className="h-2.5 w-2.5" />
-                    <span>Clear</span>
+                    ← Back to the latest reply
                   </button>
-                </div>
-                {/* The reply must be selectable: it is often a list of steps or
-                    a file path the user wants to copy somewhere else. It also
-                    needs data-orb-hit — the orb window is click-through until
-                    the element under the cursor carries it, so without that
-                    attribute mouse-down is forwarded to the app behind and
-                    nothing can be selected. */}
-                <div
-                  data-orb-selectable
-                  data-orb-hit
-                  className={`no-scrollbar overflow-y-auto text-[11px] leading-[1.55] text-white/[0.82] whitespace-pre-wrap select-text cursor-text ${
-                    showFeatures ? "max-h-[88px]" : "max-h-[140px]"
-                  }`}
-                >
-                  {content}
-                </div>
+                )}
+
+                {showHistory ? (
+                  <div data-orb-hit className="mb-1">
+                    <input
+                      value={historyQuery}
+                      onChange={(e) => setHistoryQuery(e.target.value)}
+                      placeholder="Search this conversation…"
+                      autoFocus
+                      className="mb-1 w-full rounded border border-white/10 bg-black/40 px-1.5 py-1 text-[10px] text-white/90 outline-none placeholder:text-white/25 focus:border-cyan-400/40"
+                    />
+                    <div className="no-scrollbar max-h-[128px] overflow-y-auto">
+                      {historyHits.length === 0 ? (
+                        <div className="px-1 py-2 text-[9.5px] text-white/35">
+                          {messages.length ? "Nothing matches that." : "No conversation yet."}
+                        </div>
+                      ) : (
+                        historyHits.map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => {
+                              setHistoryView(m);
+                              setShowHistory(false);
+                              setBubbleOpen(true);
+                            }}
+                            className={`mb-0.5 flex w-full flex-col items-start gap-0.5 rounded px-1.5 py-1 text-left transition-colors hover:bg-cyan-500/10 ${
+                              historyView?.id === m.id ? "bg-cyan-500/15" : "bg-white/[0.02]"
+                            }`}
+                          >
+                            <span className="flex w-full items-center justify-between text-[7.5px] uppercase tracking-wider">
+                              <span className={m.role === "user" ? "text-cyan-300/70" : "text-emerald-300/70"}>
+                                {m.role === "user" ? "You" : "JARVIS"}
+                              </span>
+                              <span className="text-white/25">
+                                {new Date(m.timestamp).toLocaleTimeString([], {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </span>
+                            </span>
+                            <span className="line-clamp-2 text-[9.5px] leading-snug text-white/75">
+                              {m.content.replace(/\s+/g, " ").slice(0, 160)}
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  /* The reply must be selectable: it is often a list of steps or
+                     a file path the user wants to copy somewhere else. It also
+                     needs data-orb-hit — the orb window is click-through until
+                     the element under the cursor carries it, so without that
+                     attribute mouse-down is forwarded to the app behind and
+                     nothing can be selected. */
+                  <div
+                    data-orb-selectable
+                    data-orb-hit
+                    className={`no-scrollbar overflow-y-auto text-[11px] leading-[1.55] text-white/[0.82] whitespace-pre-wrap select-text cursor-text ${
+                      showFeatures ? "max-h-[88px]" : "max-h-[140px]"
+                    }`}
+                  >
+                    {content}
+                  </div>
+                )}
               </div>
             )}
 

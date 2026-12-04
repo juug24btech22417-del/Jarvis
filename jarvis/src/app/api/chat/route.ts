@@ -7,6 +7,7 @@ import path from "path";
 import { parseCommand, JARVISContext, buildSystemPrompt, parseIntentWithLLM, PERSONALITY_WRAPPER_PROMPT } from "@/lib/jarvis/personality";
 import { detectMcq, mcqChatDirective } from "@/lib/agent/mcq";
 import { detectComputerTask, runComputerTask, type ComputerTask } from "@/lib/computer";
+import { handleRingCommand } from "@/lib/computer/rings";
 
 const execAsync = promisify(exec);
 import { retrieveRelevantMemories, formatMemoryContextAsPrompt } from "@/lib/memory/retriever";
@@ -1254,6 +1255,14 @@ export async function POST(request: Request) {
     // detector is conservative and returns none for ordinary conversation, in
     // which case nothing below changes. No toggle, no slash command.
     try {
+      // A follow-up to the walkthrough that is already on screen ("click 2",
+      // "next", "show all") is answered from the ring session, not by asking a
+      // model to look at the desktop again. Returns null for ordinary text.
+      const ring = await handleRingCommand(lastUserMessage);
+      if (ring) {
+        return NextResponse.json({ content: ring.reply, ring: { index: ring.index, total: ring.total } });
+      }
+
       const task = await detectComputerTask(lastUserMessage);
       if (task.mode !== "none") {
         return streamComputerTask(task);
@@ -1853,9 +1862,7 @@ const nvidiaApiKey = process.env.NVIDIA_API_KEY;
         const scriptPath = path.join(scratchDir, "spotify_play.py");
         fs.writeFileSync(scriptPath, pythonScript);
  
-        const pythonExe = fs.existsSync("C:\\Users\\dhruv\\AppData\\Local\\Programs\\Python\\Python311\\python.exe")
-          ? "C:\\Users\\dhruv\\AppData\\Local\\Programs\\Python\\Python311\\python.exe"
-          : "python";
+        const pythonExe = "python";
  
         execAsync(`"${pythonExe}" -u "${scriptPath}" > "${path.join(scratchDir, "spotify_debug.log")}" 2>&1`).then(() => {
           try { fs.unlinkSync(scriptPath); } catch {}
@@ -1928,9 +1935,7 @@ const nvidiaApiKey = process.env.NVIDIA_API_KEY;
         const scriptPath = path.join(scratchDir, "youtube_play.py");
         fs.writeFileSync(scriptPath, pythonScript);
 
-        const pythonExe = fs.existsSync("C:\\Users\\dhruv\\AppData\\Local\\Programs\\Python\\Python311\\python.exe")
-          ? "C:\\Users\\dhruv\\AppData\\Local\\Programs\\Python\\Python311\\python.exe"
-          : "python";
+        const pythonExe = "python";
 
         execAsync(`"${pythonExe}" -u "${scriptPath}" > "${path.join(scratchDir, "youtube_debug.log")}" 2>&1`).then(() => {
           try { fs.unlinkSync(scriptPath); } catch {}
