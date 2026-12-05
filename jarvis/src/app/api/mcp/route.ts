@@ -800,9 +800,20 @@ async function searchPlacesReal(
   return null;
 }
 
-async function getDirectionsReal(origin: string, destination: string) {
-  const o = await geocode(origin);
-  const d = await geocode(destination);
+async function getDirectionsReal(
+  origin: string,
+  destination: string,
+  originCoords?: { lat: number; lng: number },
+  destCoords?: { lat: number; lng: number }
+) {
+  // Coordinates win over name geocoding: "Café X, 1st Cross" can resolve to a
+  // same-named place on another continent, the map pin cannot.
+  const o = originCoords
+    ? { lat: originCoords.lat, lng: originCoords.lng, display: origin || `${originCoords.lat},${originCoords.lng}` }
+    : await geocode(origin);
+  const d = destCoords
+    ? { lat: destCoords.lat, lng: destCoords.lng, display: destination || `${destCoords.lat},${destCoords.lng}` }
+    : await geocode(destination);
   if (!o || !d) {
     return null;
   }
@@ -830,7 +841,11 @@ async function getDirectionsReal(origin: string, destination: string) {
       distanceKm: Math.round(route.distance / 100) / 10,
       durationMin: Math.round(route.duration / 60),
       steps: steps.slice(0, 40),
-      mapsUrl: `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(o.display)}&destination=${encodeURIComponent(d.display)}`,
+      // Coordinates keep the link pointing at the real place — a name-only URL
+      // can open a same-named cafe in another country.
+      mapsUrl: `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
+        originCoords ? `${originCoords.lat},${originCoords.lng}` : o.display
+      )}&destination=${encodeURIComponent(destCoords ? `${destCoords.lat},${destCoords.lng}` : d.display)}`,
       source: "OSRM / OpenStreetMap",
     };
   } catch {
@@ -1012,13 +1027,29 @@ export async function POST(req: NextRequest) {
         if (action === "get_directions") {
           let origin = String(params?.origin || "").trim();
           const destination = String(params?.destination || params?.to || "").trim();
+          const num = (v: unknown): number | undefined => {
+            const n = Number(v);
+            return v != null && v !== "" && Number.isFinite(n) ? n : undefined;
+          };
+          const originLat = num(params?.originLat ?? params?.fromLat);
+          const originLng = num(params?.originLng ?? params?.fromLng);
+          const destLat = num(params?.destinationLat ?? params?.destLat ?? params?.toLat);
+          const destLng = num(params?.destinationLng ?? params?.destLng ?? params?.toLng);
+          const originCoords =
+            originLat != null && originLng != null ? { lat: originLat, lng: originLng } : undefined;
           // Origin may be the user's live location instead of a place name.
-          if (!origin && params?.lat != null && params?.lng != null) {
+          if (!origin && !originCoords && params?.lat != null && params?.lng != null) {
             const rev = await reverseGeocode(Number(params.lat), Number(params.lng));
             origin = rev?.short || rev?.address || "";
           }
-          if (!origin || !destination) return fail("origin and destination are required", 400);
-          const dir = await getDirectionsReal(origin, destination);
+          if (!origin && !originCoords) return fail("origin is required (or pass originLat/originLng)", 400);
+          if (!destination && !(destLat != null && destLng != null)) return fail("destination is required", 400);
+          const dir = await getDirectionsReal(
+            origin,
+            destination,
+            originCoords,
+            destLat != null && destLng != null ? { lat: destLat, lng: destLng } : undefined
+          );
           if (!dir) return fail("Could not resolve a route between those locations.", 502);
           return ok("googlemaps", action, dir, { source: dir.source });
         }

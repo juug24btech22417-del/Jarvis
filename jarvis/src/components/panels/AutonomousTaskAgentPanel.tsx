@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Markdown from "@/components/panels/Markdown";
 import {
   Bot,
   Play,
@@ -325,7 +326,7 @@ export default function AutonomousTaskAgentPanel() {
                 {final.ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
                 {final.ok ? "Reported complete" : "Needs your attention"}
               </div>
-              <p className="text-sm text-white/85">{final.summary}</p>
+              <Markdown content={final.summary} className="text-sm text-white/85" />
             </motion.div>
           )}
         </div>
