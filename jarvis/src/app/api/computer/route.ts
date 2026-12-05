@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { detectComputerTask, runComputerTask, type ComputerMode } from "@/lib/computer";
-import { handleRingCommand } from "@/lib/computer/rings";
+import { currentWalkthrough, handleRingCommand } from "@/lib/computer/rings";
 
 export const maxDuration = 120;
 
@@ -70,6 +70,11 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  // ?rings=1 — the live walkthrough (numbers, rectangles, which one is up).
+  // Used by the auto-advance test and handy when debugging a ring by hand.
+  if (req.nextUrl.searchParams.get("rings") === "1") {
+    return NextResponse.json({ ok: true, rings: currentWalkthrough() });
+  }
   const text = req.nextUrl.searchParams.get("text") ?? "";
   const task = await detectComputerTask(text);
   return NextResponse.json({ ok: true, task });

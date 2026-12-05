@@ -15,7 +15,8 @@
 // the ring is only as current as the plan was — which is why every reply says
 // how many rings there are and names the control.
 
-import { focusWindow, highlightRect } from "./desktop";
+import { focusWindow, getDesktopContext, highlightRect } from "./desktop";
+import { listElements } from "./uia";
 
 export interface RingPoint {
   rect: { x: number; y: number; w: number; h: number };
@@ -33,6 +34,22 @@ interface RingSession {
   cursor: number;
   at: number;
   timers: NodeJS.Timeout[];
+  /** How long a ring is shown before moving on if nothing is detected. */
+  holdMs: number;
+  /** Detect the step being done and advance early. */
+  auto: boolean;
+  /** When the current ring went up. */
+  shownAt: number;
+  /** Screen fingerprint from just before the ring went up. */
+  baseline?: ScreenSignal;
+  /** A one-off different reading, waiting to be confirmed by the next poll. */
+  pending?: ScreenSignal;
+  busy?: boolean;
+  pollTick?: number;
+  watcher?: NodeJS.Timeout;
+  stepTimer?: NodeJS.Timeout;
+  /** Why the walkthrough last moved: the user, or the fallback clock. */
+  lastAdvance?: "timer" | "change";
 }
 
 /** A walkthrough is worth re-ringing for this long after it was built. */
@@ -56,41 +73,71 @@ function setSession(next: RingSession | null): void {
 export function clearWalkthrough(): void {
   const session = getSession();
   if (!session) return;
+  if (session.watcher) clearInterval(session.watcher);
+  if (session.stepTimer) clearTimeout(session.stepTimer);
   for (const t of session.timers) clearTimeout(t);
   setSession(null);
+}
+
+export interface ScreenSignal {
+  /** `process::title` of the foreground window. */
+  foreground: string;
+  /** Type:name for the controls Windows publishes. */
+  controls: string;
+  count: number;
+}
+
+/**
+ * What "the user did the step" looks like from outside the app: the foreground
+ * window changed, or the set of controls Windows publishes changed. Names only
+ * — rectangles jitter on animated pages and would look like a change every
+ * second.
+ */
+async function screenSignal(): Promise<ScreenSignal> {
+  const [ctx, els] = await Promise.all([
+    getDesktopContext().catch(() => null),
+    listElements().catch(() => []),
+  ]);
+  return {
+    foreground: `${ctx?.foregroundProcess ?? ""}::${ctx?.foregroundTitle ?? ""}`,
+    controls: els
+      .slice(0, 90)
+      .map((e) => `${e.type}:${e.name}`)
+      .join("|"),
+    count: els.length,
+  };
+}
+
+/**
+ * Decide whether the screen says the step was done.
+ *
+ * A new foreground window/title is unambiguous and advances immediately — that
+ * is every navigation, dialog and app switch. A changed control tree is only
+ * trusted when it persists across two polls (menus fade in, lists animate) and
+ * only when both readings actually have controls: Chrome drops its whole
+ * accessibility tree when it goes idle, and "no controls" is not evidence that
+ * anything happened.
+ */
+export function signalMoved(
+  seen: ScreenSignal,
+  baseline: ScreenSignal,
+  pending: ScreenSignal | null
+): { advance: boolean; pending: ScreenSignal | null; reason: "foreground" | "controls" | null } {
+  if (seen.foreground !== baseline.foreground) {
+    return { advance: true, pending: null, reason: "foreground" };
+  }
+  if (!seen.count || !baseline.count) return { advance: false, pending: null, reason: null };
+  if (seen.controls === baseline.controls) return { advance: false, pending: null, reason: null };
+  if (pending && pending.foreground === seen.foreground && pending.controls === seen.controls) {
+    return { advance: true, pending: null, reason: "controls" };
+  }
+  return { advance: false, pending: seen, reason: null };
 }
 
 /** "2 of 3 · Search" — the number is the point of the ring. */
 export function ringLabel(index: number, total: number, label: string): string {
   return `${index + 1} of ${total} · ${label}`.slice(0, 60);
 }
-
-/**
- * Show every control in order, numbering them, and remember the session so the
- * user can ask for one of them again. Returns immediately; the rings run on
- * their own timers.
- */
-export function startWalkthrough(input: {
-  goal: string;
-  points: RingPoint[];
-  windowTitle?: string;
-  holdMs?: number;
-}): RingSession | null {
-  clearWalkthrough();
-  if (!input.points.length) return null;
-
-  const holdMs = Math.max(1500, input.holdMs ?? 5200);
-  const total = input.points.length;
-  const timers: NodeJS.Timeout[] = [];
-  const s: RingSession = {
-    goal: input.goal,
-    points: input.points,
-    windowTitle: (input.windowTitle ?? "").trim(),
-    cursor: -1,
-    at: Date.now(),
-    timers,
-  };
-  setSession(s);
 
 /** A timer that never keeps the process alive (tests import this module too). */
 function later(fn: () => void, ms: number): NodeJS.Timeout {
@@ -99,15 +146,138 @@ function later(fn: () => void, ms: number): NodeJS.Timeout {
   return timer;
 }
 
-  input.points.forEach((p, i) => {
-    timers.push(
-      later(() => {
-        if (getSession() !== s) return;
-        s.cursor = i;
-        highlightRect(p.rect, ringLabel(i, total, p.label), holdMs, "#6EE7A8");
-      }, i * holdMs)
-    );
-  });
+function stopWatcher(s: RingSession) {
+  if (s.watcher) clearInterval(s.watcher);
+  s.watcher = undefined;
+}
+
+/**
+ * Ring `i`.
+ *
+ * The baseline is read BEFORE the ring goes up, and awaited: reading it after
+ * the ring meant a user who acted quickly (or even the test's own click) was
+ * baked into the baseline, so the change could never be seen. The overlay is a
+ * separate topmost window and is not part of the foreground window's control
+ * tree, so showing it does not disturb the signal.
+ */
+async function present(s: RingSession, i: number) {
+  if (getSession() !== s) return;
+  s.cursor = i;
+  s.shownAt = Date.now();
+  s.pending = undefined;
+  s.baseline = s.auto ? await screenSignal() : undefined;
+  if (getSession() !== s || s.cursor !== i) return;
+
+  const p = s.points[i];
+  highlightRect(p.rect, ringLabel(i, s.points.length, p.label), s.holdMs, "#6EE7A8");
+
+  if (s.stepTimer) clearTimeout(s.stepTimer);
+  s.stepTimer = later(() => advance(s, "timer"), s.holdMs);
+}
+
+/** Move to the next ring, or settle on the last one. */
+function advance(s: RingSession, why: "timer" | "change") {
+  if (getSession() !== s) return;
+  if (s.stepTimer) {
+    clearTimeout(s.stepTimer);
+    s.stepTimer = undefined;
+  }
+  s.lastAdvance = why;
+  if (process.env.JARVIS_COMPUTER_DEBUG) {
+    console.log(`[rings] step ${s.cursor + 1}/${s.points.length} → ${why === "change" ? "user moved on" : "timer"}`);
+  }
+  if (s.cursor + 1 < s.points.length) {
+    void present(s, s.cursor + 1);
+  } else {
+    stopWatcher(s);
+  }
+}
+
+async function pollStep(s: RingSession) {
+  if (getSession() !== s || s.busy || s.baseline === undefined) return;
+  if (Date.now() - s.shownAt < 1400) return;
+  s.busy = true;
+  try {
+    // Foreground first: it is the cheap read and it covers navigation, dialogs
+    // and app switches — the things a step actually does. Reading the control
+    // tree on every tick took ~3s under a busy browser, which is slower than
+    // the fallback it is meant to beat.
+    const ctx = await getDesktopContext().catch(() => null);
+    if (getSession() !== s || s.baseline === undefined) return;
+    const foreground = `${ctx?.foregroundProcess ?? ""}::${ctx?.foregroundTitle ?? ""}`;
+    if (foreground !== s.baseline.foreground) {
+      if (process.env.JARVIS_COMPUTER_DEBUG) {
+        console.log(`[rings] foreground changed → "${foreground}"`);
+      }
+      advance(s, "change");
+      return;
+    }
+
+    // In-page changes (a menu, a toggled button) have to come from the control
+    // tree; check it every third tick so the fast check stays fast.
+    s.pollTick = (s.pollTick ?? 0) + 1;
+    if (s.pollTick % 3 !== 0) return;
+
+    const els = await listElements().catch(() => []);
+    if (getSession() !== s || s.baseline === undefined) return;
+    const seen: ScreenSignal = {
+      foreground,
+      controls: els
+        .slice(0, 90)
+        .map((e) => `${e.type}:${e.name}`)
+        .join("|"),
+      count: els.length,
+    };
+    const verdict = signalMoved(seen, s.baseline, s.pending ?? null);
+    s.pending = verdict.pending ?? undefined;
+    if (process.env.JARVIS_COMPUTER_DEBUG) {
+      console.log(
+        `[rings] controls ${seen.count} vs ${s.baseline.count} advance=${verdict.advance}`
+      );
+    }
+    if (verdict.advance) advance(s, "change");
+  } finally {
+    s.busy = false;
+  }
+}
+
+/**
+ * Show every control in order, numbering them, and remember the session so the
+ * user can ask for one of them again.
+ *
+ * Rings advance on their own when the screen actually changes (the user did the
+ * step), and fall back to the timer if it doesn't. Nothing here asks a model
+ * anything: the signal is the live foreground window and the controls Windows
+ * already publishes.
+ */
+export function startWalkthrough(input: {
+  goal: string;
+  points: RingPoint[];
+  windowTitle?: string;
+  holdMs?: number;
+  auto?: boolean;
+}): RingSession | null {
+  clearWalkthrough();
+  if (!input.points.length) return null;
+
+  const timers: NodeJS.Timeout[] = [];
+  const s: RingSession = {
+    goal: input.goal,
+    points: input.points,
+    windowTitle: (input.windowTitle ?? "").trim(),
+    cursor: -1,
+    at: Date.now(),
+    timers,
+    holdMs: Math.max(1500, input.holdMs ?? 5200),
+    auto: input.auto ?? true,
+    shownAt: Date.now(),
+  };
+  setSession(s);
+
+  if (s.auto) {
+    s.watcher = setInterval(() => void pollStep(s), 1200);
+    s.watcher.unref?.();
+  }
 
   // The session deliberately outlives its rings: "click 2" is still useful
   // after the last ring has faded. Unref'd so importing this module never pins
@@ -119,6 +289,7 @@ function later(fn: () => void, ms: number): NodeJS.Timeout {
     }, SESSION_TTL_MS)
   );
 
+  void present(s, 0);
   return s;
 }
 
@@ -127,6 +298,11 @@ export function currentWalkthrough(): {
   total: number;
   cursor: number;
   points: RingPoint[];
+  /** Why it last moved — the user acting, or the fallback clock. */
+  lastAdvance?: "timer" | "change";
+  watching: boolean;
+  /** The pre-ring fingerprint is captured; detection is armed. */
+  baselineReady: boolean;
 } | null {
   const session = getSession();
   if (!session) return null;
@@ -135,6 +311,9 @@ export function currentWalkthrough(): {
     total: session.points.length,
     cursor: session.cursor,
     points: session.points,
+    lastAdvance: session.lastAdvance,
+    watching: Boolean(session.watcher),
+    baselineReady: session.baseline !== undefined,
   };
 }
 
@@ -219,9 +398,22 @@ export interface RingCommandResult {
   total?: number;
 }
 
-function paint(s: RingSession, index: number, holdMs = 9000): RingPoint {
+/**
+ * Re-ring one control on request. No clock is started — the user asked to stop
+ * here — but the watcher is re-armed, so doing that step still carries the
+ * walkthrough on to the next ring.
+ */
+async function paint(s: RingSession, index: number, holdMs = 9000): Promise<RingPoint> {
   const p = s.points[index];
   s.cursor = index;
+  s.shownAt = Date.now();
+  s.pending = undefined;
+  if (s.stepTimer) {
+    clearTimeout(s.stepTimer);
+    s.stepTimer = undefined;
+  }
+  s.baseline = s.auto ? await screenSignal() : undefined;
+  if (getSession() !== s || s.cursor !== index) return p;
   highlightRect(p.rect, ringLabel(index, s.points.length, p.label), holdMs, "#8DE3FF");
   return p;
 }
@@ -259,7 +451,13 @@ export async function handleRingCommand(text: string): Promise<RingCommandResult
 
   if (cmd.kind === "all") {
     // Re-run the sequence from the top, same rectangles, same numbering.
-    startWalkthrough({ goal: s.goal, points: s.points, windowTitle: s.windowTitle });
+    startWalkthrough({
+      goal: s.goal,
+      points: s.points,
+      windowTitle: s.windowTitle,
+      holdMs: s.holdMs,
+      auto: s.auto,
+    });
     return {
       reply: `Ringing all ${total} again, one at a time.\n\n${list}`,
       index: 0,
@@ -284,7 +482,7 @@ export async function handleRingCommand(text: string): Promise<RingCommandResult
   // is visible, not hidden behind whatever the user switched to.
   if (s.windowTitle) await focusWindow(s.windowTitle).catch(() => null);
 
-  const p = paint(s, index);
+  const p = await paint(s, index);
   const step = p.instruction ? `\n\n${p.instruction}` : "";
   const after =
     index < total - 1

@@ -408,9 +408,9 @@ export async function runGuide(goal: string): Promise<GuideResult> {
       ? `${ocrUsed ? "Windows' built-in OCR read this window " : ""}I'm ringing ${points.length} real controls on that window now, numbered ${points.length === 1 ? "1 of 1" : `1 of ${points.length}`}, one at a time for ~${Math.round(
           holdMs / 1000
         )}s each — start with the first.`
-      : `I'm ringing ${points.length} of those controls on your screen now, one at a time for ~${Math.round(
+      : `I'm ringing ${points.length} of those controls on your screen now, numbered 1 to ${points.length}. Do the step and I'll move the ring on as soon as the screen changes (about ${Math.round(
           holdMs / 1000
-        )}s each. Do the step, then follow the next ring — or say “click 2” / “next” and I'll point at that one again.`
+        )}s if nothing does) — or say “click 2” / “next” to jump.`
     : elements.length === 0
       ? `I couldn't ring the controls: this window exposes no named controls to Windows, and no vision provider would look at the screen right now (${visionFailureNote()}). The numbered steps above come from the live window — nothing on your machine was changed.`
       : `I couldn't ring the controls: none of the steps' targets matched a control on this window, and vision couldn't place them (${visionFailureNote()}). The numbered steps above come from the live window — nothing on your machine was changed.`;

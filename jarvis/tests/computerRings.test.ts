@@ -26,6 +26,7 @@ async function main() {
     currentWalkthrough,
     handleRingCommand,
     clearWalkthrough,
+    signalMoved,
   } = await import("../src/lib/computer/rings");
 
   console.log("\n1. Follow-ups parse, ordinary sentences do not");
@@ -65,13 +66,33 @@ async function main() {
   check("plain chat is not consumed", (await handleRingCommand("write me a poem")) === null);
   check("no session is remembered", currentWalkthrough() === null);
 
+  console.log("\n3b. Auto-advance: a foreground change is immediate, a tree change needs two polls");
+  const base = { foreground: "chrome::YouTube", controls: "Button:Home|Link:Shorts", count: 2 };
+  const changedTree = { ...base, controls: "Button:Home|Link:Shorts|Link:History", count: 3 };
+  check("no change → no advance", !signalMoved(base, base, null).advance);
+  const nav = signalMoved({ ...base, foreground: "chrome::Shorts" }, base, null);
+  check("a new foreground window advances immediately", nav.advance && nav.reason === "foreground");
+  check(
+    "no published controls is not evidence (Chrome drops its tree when idle)",
+    !signalMoved({ ...base, controls: "", count: 0 }, base, null).advance
+  );
+  const one = signalMoved(changedTree, base, null);
+  check("one different control reading is not enough", !one.advance);
+  check("but it is remembered", one.pending !== null);
+  const two = signalMoved(changedTree, base, one.pending);
+  check("the same reading twice → advance", two.advance && two.reason === "controls");
+  check("advance clears the pending reading", two.pending === null);
+  check("a reading that returns to baseline resets", signalMoved(base, base, one.pending).pending === null);
+
   console.log("\n4. A real session: the right control is re-ringed");
   const points = [
     { rect: { x: 300, y: 300, w: 160, h: 34 }, label: "Search", instruction: "Click the search box." },
     { rect: { x: 520, y: 300, w: 140, h: 34 }, label: "Sign In", instruction: "Click Sign In." },
     { rect: { x: 700, y: 300, w: 120, h: 34 }, label: "Menu", instruction: "Open the menu." },
   ];
-  startWalkthrough({ goal: "teach me how to search", points, holdMs: 250 });
+  // auto:false — this half of the test drives the rings by hand; the live
+  // auto-advance is proven screen-by-screen in computerRingsLive.test.ts.
+  startWalkthrough({ goal: "teach me how to search", points, holdMs: 250, auto: false });
   const session = currentWalkthrough();
   check("session remembers all three rings", session?.total === 3, JSON.stringify(session));
 
