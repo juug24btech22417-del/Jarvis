@@ -69,11 +69,10 @@ export async function agentLlm(opts: AgentLlmOptions): Promise<string> {
       {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", ...extraHeaders },
-        body: JSON.stringify({
-          model,
-          ...payload,
-          ...(opts.json ? { response_format: { type: "json_object" } } : {}),
-        }),
+        // No response_format: Groq's gpt-oss models 400 on it, and the callers
+        // parse loose JSON anyway. Sending it turned every Groq attempt into a
+        // failure even when the model worked.
+        body: JSON.stringify({ model, ...payload }),
       },
       timeoutMs
     );

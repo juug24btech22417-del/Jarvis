@@ -283,13 +283,16 @@ export const MISSION_CREDIT_CAP = 12;
  *  - Groq: https://api.groq.com/openai/v1/models
  *  - Gemini: error bodies name the replacement slug when a model is retired
  */
+// Free models come and go; these were the ones actually answering on this
+// account when the previous ids started 404ing (cohere/north-mini-code,
+// poolside/laguna-s were both retired server-side).
 export const OPENROUTER_PLANNER_MODELS = [
-  process.env.OPENROUTER_MODEL || "nvidia/nemotron-3.5-lightning:free",
-  "cohere/north-mini-code:free",
-  "poolside/laguna-s-2.1:free",
+  process.env.OPENROUTER_MODEL || "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "nvidia/nemotron-3.5-lightning:free",
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
 ];
 
-export const GROQ_PLANNER_MODELS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b"];
+export const GROQ_PLANNER_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
 
 export const GEMINI_PLANNER_MODEL = "gemini-3.6-flash";
 

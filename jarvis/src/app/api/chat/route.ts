@@ -5,6 +5,7 @@ import { promisify } from "util";
 import fs from "fs";
 import path from "path";
 import { parseCommand, JARVISContext, buildSystemPrompt, parseIntentWithLLM, PERSONALITY_WRAPPER_PROMPT } from "@/lib/jarvis/personality";
+import { namedSiteUrl } from "@/lib/jarvis/commandRouting";
 import { detectMcq, mcqChatDirective } from "@/lib/agent/mcq";
 import { detectComputerTask, runComputerTask, type ComputerTask } from "@/lib/computer";
 import { handleRingCommand } from "@/lib/computer/rings";
@@ -19,6 +20,17 @@ const execAsync = promisify(exec);
  * died on ModuleNotFoundError while its reply still said "success". Probe the
  * candidates once (a few hundred ms) and remember the winner.
  */
+/**
+ * Sites where "order X" really means buying something. Kept as a set so
+ * "order an umbrella from amazon" goes to the shop, while "order a pizza in
+ * Italy" (no site) stays with conversation. Any dotted host is accepted too.
+ */
+const COMMERCE_SITES = [
+  "amazon", "amazon.in", "amazon.com", "flipkart", "myntra", "ajio", "meesho", "snapdeal",
+  "ebay", "croma", "nykaa", "tatacliq", "reliancedigital", "jiomart",
+  "swiggy", "zomato", "blinkit", "zepto", "zeptonow", "bigbasket", "instamart", "eatsure",
+];
+
 let guiPythonCache: string | null | undefined;
 function guiPython(): string | null {
   if (guiPythonCache !== undefined) return guiPythonCache;
@@ -2025,33 +2037,44 @@ const nvidiaApiKey = process.env.NVIDIA_API_KEY;
       }
     }
 
-    // AUTO CHECKOUT AUTOMATION
-    const checkoutPattern = /(?:buy|checkout|purchase|order|shop\s*for)\s+(.+?)\s+(?:on|from)\s+(amazon|bestbuy|target|walmart)/i;
-    const openAndOrderPattern = /open\s+(amazon|bestbuy|target|walmart)\s+and\s+(?:order|buy|checkout|purchase|search\s*for)\s+(.+)/i;
-    const checkoutMatch = lastMessage.match(checkoutPattern) || lastMessage.match(openAndOrderPattern);
+    // SHOPPING — one generic browser agent for any store (Amazon, Flipkart,
+    // Myntra, the next shop nobody wrote code for). The old per-site methods
+    // hard-coded Amazon selectors, answered "done" before the browser even
+    // opened, and had no idea Flipkart or Myntra existed.
+    const orderOnPattern = /(?:order|buy|purchase|shop\s*for|get)\s+(.+?)\s+(?:on|from)\s+([a-z][\w.-]*)\b([\s\S]*)$/i;
+    const openAndOrderPattern = /open\s+([a-z][\w.-]*)\s+and\s+(?:order|buy|purchase|get|shop\s*for)\s+(.+?)(?:\s+(?:to|for|at)\s+([\s\S]+))?$/i;
+    const orderMatch = lastMessage.match(orderOnPattern) || lastMessage.match(openAndOrderPattern);
 
-    if (checkoutMatch) {
-      const isOpenAndOrder = lastMessage.match(openAndOrderPattern);
-      const product = isOpenAndOrder ? checkoutMatch[2].trim() : checkoutMatch[1].trim();
-      const store = isOpenAndOrder ? checkoutMatch[1].toLowerCase() : checkoutMatch[2].toLowerCase();
-      
-      try {
-        console.log(`[Chat] Triggering Playwright auto-checkout for ${product} on ${store}...`);
-        const { playwrightService } = await import('@/services/PlaywrightService');
-        
-        let url = `https://www.${store}.com/s?k=${encodeURIComponent(product)}`;
-        if (store === 'amazon') {
-          url = `https://www.amazon.in/s?k=${encodeURIComponent(product)}`;
+    if (orderMatch) {
+      const openForm = /^open\s/i.test(lastMessage) && lastMessage.match(openAndOrderPattern);
+      const product = (openForm ? orderMatch[2] : orderMatch[1]).trim().replace(/\s+to\s+my\s+(?:loc|location|address|place)$/i, "");
+      const site = (openForm ? orderMatch[1] : orderMatch[2]).toLowerCase().replace(/^www\./, "");
+      const siteUrl = namedSiteUrl(site) ?? (site.includes(".") ? `https://${site}` : `https://www.${site}.com`);
+      const shoppingSite = COMMERCE_SITES.some((s) => site === s || site.startsWith(`${s}.`));
+
+      if (product && shoppingSite) {
+        try {
+          console.log(`[Chat] Shopping via browser agent: "${product}" on ${site} (${siteUrl})`);
+          const { browserShop } = await import("@/services/BrowserAgentService");
+          // One path for every store: search -> first product -> add to cart.
+          const shop = await browserShop({
+            siteUrl,
+            product,
+            session: "shopping",
+            log: (m) => console.log("[shopping]", m),
+          });
+          return NextResponse.json({
+            content:
+              `${shop.detail}${shop.price ? ` I saw ${shop.price} on the page.` : ""}` +
+              (shop.finalUrl ? ` Page: ${shop.finalUrl}` : ""),
+            playwrightAction: true,
+          });
+        } catch (error) {
+          console.error("Shopping browser run failed:", error);
+          return NextResponse.json({
+            content: `I couldn't drive ${site} for "${product}", Boss — the browser agent failed: ${error instanceof Error ? error.message : String(error)}`,
+          });
         }
-        
-        playwrightService.automateCheckout(url, 'button, .a-button-text').catch(console.error);
-        
-        return NextResponse.json({
-          content: `Initiating auto-checkout protocol for ${product} on ${store.charAt(0).toUpperCase() + store.slice(1)}, Boss. I'm spinning up the browser now.`,
-          playwrightAction: true
-        });
-      } catch (error) {
-        console.error("Checkout trigger error:", error);
       }
     }
 
@@ -2078,25 +2101,36 @@ const nvidiaApiKey = process.env.NVIDIA_API_KEY;
       }
     }
 
-    // FOOD ORDERING AUTOMATION
-    const foodPattern = /(?:order|find|search|get)\s+(.+?)\s+(?:on|from)\s+(zomato|swiggy)/i;
-    const openAndFoodPattern = /open\s+(zomato|swiggy)\s+and\s+(?:order|find|search|get)\s+(.+)/i;
+    // FOOD DELIVERY — same generic agent, so Swiggy/Zomato/Blinkit/whatever
+    // all work through one path. It fills the cart and stops at payment.
+    const foodPattern = /(?:order|find|search|get|bring)\s+(.+?)\s+(?:on|from)\s+(zomato|swiggy|blinkit|zepto|bigbasket|jiomart|instamart)\b/i;
+    const openAndFoodPattern = /open\s+(zomato|swiggy|blinkit|zepto|bigbasket|jiomart|instamart)\s+and\s+(?:order|find|search|get|bring)\s+(.+)/i;
     const foodMatch = lastMessage.match(foodPattern) || lastMessage.match(openAndFoodPattern);
-    
+
     if (foodMatch) {
-      const isOpenAndFood = lastMessage.match(openAndFoodPattern);
-      const query = isOpenAndFood ? foodMatch[2].trim() : foodMatch[1].trim();
-      const platform = (isOpenAndFood ? foodMatch[1].toLowerCase() : foodMatch[2].toLowerCase()) as 'zomato' | 'swiggy';
+      const openForm = /^open\s/i.test(lastMessage) && lastMessage.match(openAndFoodPattern);
+      const item = (openForm ? foodMatch[2] : foodMatch[1]).trim().replace(/\s+to\s+my\s+(?:loc|location|address|place)$/i, "");
+      const platform = (openForm ? foodMatch[1] : foodMatch[2]).toLowerCase();
+      const platformUrl = namedSiteUrl(platform) ?? `https://www.${platform}.com`;
       try {
-        console.log(`[Chat] Triggering food search: "${query}" on ${platform}`);
-        const { playwrightService } = await import('@/services/PlaywrightService');
-        playwrightService.searchFood(query, platform).catch(console.error);
+        console.log(`[Chat] Food delivery via browser agent: "${item}" on ${platform}`);
+        const { browserShop } = await import("@/services/BrowserAgentService");
+        const shop = await browserShop({
+          siteUrl: platformUrl,
+          product: item,
+          session: "food",
+          log: (m) => console.log("[food]", m),
+        });
         return NextResponse.json({
-          content: `🍔 Opening ${platform.charAt(0).toUpperCase() + platform.slice(1)} to find "${query}" for you, Boss. The browser will stay open so you can place your order.`,
-          playwrightAction: true
+          content: `${shop.detail}${shop.price ? ` I saw ${shop.price} on the page.` : ""}` +
+            (shop.finalUrl ? ` Page: ${shop.finalUrl}` : ""),
+          playwrightAction: true,
         });
       } catch (error) {
-        console.error("Food search trigger error:", error);
+        console.error("Food browser run failed:", error);
+        return NextResponse.json({
+          content: `I couldn't drive ${platform} for "${item}", Boss — the browser agent failed: ${error instanceof Error ? error.message : String(error)}`,
+        });
       }
     }
 

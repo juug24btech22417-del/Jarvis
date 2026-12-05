@@ -751,12 +751,69 @@ const SNAPSHOT_SCRIPT = `
     // Readable page text — prices, colors, specs live here, not in
     // interactive elements. The agent must SEE the page to answer from it.
     // Capped tight: every char here is prompt tokens on every turn.
-    const text = (document.body.innerText || "")
+    // body is null on about:blank and while a navigation is swapping the
+    // document; the whole snapshot used to throw there instead of returning an
+    // empty page, which aborted the run at the first redirect.
+    const text = (document.body?.innerText || "")
       .replace(/\\n{2,}/g, "\\n")
       .slice(0, 2000);
     return JSON.stringify({ url: location.href, title: document.title, text, els: out });
   })()
 `;
+
+/**
+ * Click a stamped element, surviving a re-render between snapshot and click.
+ *
+ * Shopping results re-render as you scroll (Amazon swaps its whole grid), and
+ * the plain `page.click` then times out on an element that no longer exists —
+ * the agent repeats the same ref forever. Fall back to the live DOM, scroll it
+ * into view and click it directly; a JS click still follows a link when
+ * Playwright's hit-testing refuses a covered element.
+ */
+async function clickStamped(page: Page, i: number, timeout: number): Promise<void> {
+  const sel = `[data-jv="${i}"]`;
+  try {
+    await page.locator(sel).first().scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+    await page.click(sel, { timeout });
+    return;
+  } catch {
+    const clicked = await page
+      .evaluate((s) => {
+        const el = document.querySelector(s) as HTMLElement | null;
+        if (!el) return false;
+        el.scrollIntoView({ block: "center" });
+        el.click();
+        return true;
+      }, sel)
+      .catch(() => false);
+    if (!clicked) throw new Error(`element [${i}] is no longer on the page — take a fresh look`);
+  }
+}
+
+/** Fill a stamped field, with the same re-render fallback as clickStamped. */
+async function fillStamped(page: Page, i: number, value: string, timeout: number): Promise<void> {
+  const sel = `[data-jv="${i}"]`;
+  try {
+    await page.fill(sel, value, { timeout });
+    return;
+  } catch {
+    const filled = await page
+      .evaluate(
+        (args) => {
+          const el = document.querySelector(args.s) as HTMLInputElement | HTMLTextAreaElement | null;
+          if (!el) return false;
+          el.focus();
+          el.value = args.v;
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+          return true;
+        },
+        { s: sel, v: value }
+      )
+      .catch(() => false);
+    if (!filled) throw new Error(`field [${i}] is no longer on the page — take a fresh look`);
+  }
+}
 
 export async function createAgentSession(opts: SessionOptions = {}): Promise<AgentSession> {
   // Real browser first: no stealth patch beats being genuinely signed in.
@@ -802,12 +859,12 @@ export async function createAgentSession(opts: SessionOptions = {}): Promise<Age
       this.page = page;
     },
     async clickRef(i) {
-      await page.click(`[data-jv="${i}"]`, { timeout: 8_000 });
+      await clickStamped(page, i, 8_000);
       await page.waitForLoadState("load", { timeout: 6_000 }).catch(() => {});
       await page.waitForTimeout(250);
     },
     async fillRef(i, value) {
-      await page.fill(`[data-jv="${i}"]`, value, { timeout: 8_000 });
+      await fillStamped(page, i, value, 8_000);
     },
     async pressKey(key) {
       await page.keyboard.press(key);
@@ -886,11 +943,11 @@ async function createRealBrowserSession(opts: SessionOptions): Promise<AgentSess
       /* no-op on a real browser */
     },
     async clickRef(i) {
-      await page.click(`[data-jv="${i}"]`, { timeout: 10_000 });
+      await clickStamped(page, i, 10_000);
       await page.waitForTimeout(300);
     },
     async fillRef(i, value) {
-      await page.fill(`[data-jv="${i}"]`, value, { timeout: 10_000 });
+      await fillStamped(page, i, value, 10_000);
     },
     async pressKey(key) {
       await page.keyboard.press(key);

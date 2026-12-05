@@ -13,7 +13,7 @@
 import path from "path";
 import fs from "fs";
 import { createAgentSession, type AgentSession, type PageElementRef } from "@/lib/browser/engine";
-import { agentLlm, parseJsonLoose } from "@/lib/agent/llm";
+import { callJsonLlm, llmStatusSummary } from "@/lib/llm/fastJson";
 import { saveArtifact } from "@/lib/agent/artifacts";
 import { isLiveViewEnabled, publishLiveFrame, setLiveViewEnabled, clearLiveView } from "@/lib/agent/liveView";
 import { feedScrollIntent, feedTargetForSite } from "@/lib/jarvis/commandRouting";
@@ -587,30 +587,51 @@ export async function browserAct(opts: {
       }
 
       const snap = await session_obj.snapshot();
-      const history = actions.length
-        ? actions.map((a, i) => `${i + 1}. ${a.type} ${a.detail}`).join("\n")
+      // Keep the prompt small. Free-tier planners are rate-limited per MINUTE,
+      // so every extra hundred tokens of page text costs a step: the old
+      // 90-element / 1500-char prompt ran out of quota after 2-3 actions.
+      const recent = actions.slice(-8);
+      const history = recent.length
+        ? recent.map((a, i) => `${i + 1}. ${a.type} ${a.detail}`).join("\n")
         : "(nothing yet)";
       const prompt = [
         `TASK: ${opts.task}`,
         `CURRENT URL: ${snap.url}`,
         `PAGE TITLE: ${snap.title}`,
-        `\nACTIONS SO FAR:\n${history}`,
-        `\nINTERACTIVE ELEMENTS:\n${elementListing(snap.els)}`,
-        `\nPAGE TEXT (trimmed):\n${snap.text.slice(0, 1500)}`,
+        `\nACTIONS SO FAR (an entry marked FAILED did not work — do not repeat it):\n${history}`,
+        `\nINTERACTIVE ELEMENTS:\n${elementListing(snap.els.slice(0, 38))}`,
+        `\nPAGE TEXT (trimmed):\n${snap.text.slice(0, 800)}`,
         `\nWhat is the ONE next action? Return JSON only.`,
       ].join("\n");
 
-      let raw: string;
-      try {
-        raw = await agentLlm({ system: BROWSER_AGENT_SYSTEM, user: prompt, maxTokens: 500, temperature: 0.2, label: "browser-agent", json: true });
-      } catch (e) {
-        log(`Browser agent LLM unavailable (${String((e as Error).message).slice(0, 60)}) — returning what the page shows`);
+      // Use the same racing helper the chat replies use (Groq qwen first).
+      // agentLlm kept losing every run to providers whose model ids had been
+      // retired, so the browser would stop after one step and answer with raw
+      // page text.
+      const ask = () =>
+        callJsonLlm<{ thought?: string; action?: AgentAction }>({
+          system: BROWSER_AGENT_SYSTEM,
+          user: prompt,
+          maxTokens: 500,
+          temperature: 0.2,
+          label: "browser-agent",
+          timeoutMs: 15_000,
+        });
+      let parsed = await ask();
+      if (!parsed) {
+        // Free tiers are per-minute: pausing once usually clears the window.
+        // Giving up on the first 429 stranded the run on the search page.
+        log(`Planner throttled (${llmStatusSummary()}) — waiting 9s and retrying once`);
+        await new Promise((r) => setTimeout(r, 9000));
+        parsed = await ask();
+      }
+      if (!parsed) {
+        log(`Browser agent LLM unavailable (${llmStatusSummary()}) — returning what the page shows`);
         answer = await fallbackAnswer(session_obj);
         break;
       }
 
-      const parsed = parseJsonLoose<{ thought?: string; action?: AgentAction }>(raw);
-      const action = parsed?.action;
+      const action = parsed.action;
       if (!action || !action.type) {
         log("Browser agent produced no usable action — stopping");
         break;
@@ -679,7 +700,12 @@ export async function browserAct(opts: {
             log(`Browser agent asked for unknown action "${action.type}"`);
         }
       } catch (e) {
-        log(`Browser action failed: ${String((e as Error).message).slice(0, 70)}`);
+        // Record failures in the history. Without this the model saw no action
+        // for its attempt, assumed nothing happened, and repeated the exact
+        // same click until the repeat guard aborted the run.
+        const why = String((e as Error).message).slice(0, 70);
+        actions.push({ type: action.type, detail: `[${action.ref ?? ""}] FAILED — ${why}` });
+        log(`Browser action failed: ${why}`);
       }
       if (step === 0) await capture("start");
       // Publish after every action so the panel's live view tracks the run
@@ -709,6 +735,200 @@ export async function browserAct(opts: {
   } finally {
     await session_obj.close().catch(() => {});
   }
+}
+
+/* ------------------------------ SHOPPING ------------------------------ */
+//
+// "Order an umbrella from Amazon" is three moves: search, open the first
+// product, press Add to Cart. Handing that to a 14-step LLM loop burned the
+// whole run on scrolling. These three moves are the same on every store, so
+// they are matched by BEHAVIOUR (an input that looks like search, a link to a
+// product page, a button that says add to cart/bag) rather than a per-site
+// table of selectors. Anything unexpected is reported, never guessed at, and
+// the payment step is deliberately left to the human.
+
+export interface ShopResult {
+  ok: boolean;
+  stage: "search" | "product" | "cart" | "done";
+  detail: string;
+  finalUrl: string;
+  /** Product title as shown on the page, when we got that far. */
+  product?: string;
+  /** Price text, when it was visible. */
+  price?: string;
+}
+
+const IN_CART = /(?:added\s+to\s+(?:cart|bag|basket)|go\s+to\s+(?:cart|bag)|\b1\s+item\b|item\s+added)/i;
+
+/**
+ * Drive one store: search the product, open the first sensible result, add it
+ * to the cart. Leaves the window on that page for the user to confirm.
+ */
+export async function browserShop(opts: {
+  siteUrl: string;
+  product: string;
+  session?: string;
+  log?: Logger;
+}): Promise<ShopResult> {
+  const log = opts.log ?? (() => {});
+
+  // Same visible Chromium the old checkout flow used, freshly launched per
+  // run: it already drives search, product and cart correctly. A reused
+  // profile kept a stale, half-blocked page around, which read as "no search
+  // box" on the next request.
+  const session_obj = await createAgentSession({ headed: true });
+
+  const fail = (stage: ShopResult["stage"], detail: string): ShopResult => ({
+    ok: false,
+    stage,
+    detail,
+    finalUrl: session_obj.url(),
+  });
+
+  const page = session_obj.page;
+
+  try {
+    log(`Opening ${opts.siteUrl}`);
+    await session_obj.goto(opts.siteUrl);
+    await page.waitForTimeout(800);
+
+    // 1. Search. Direct DOM lookup rather than the stamped snapshot: that
+    //    snapshot is capped at 90 controls, and a shop's header alone can fill
+    //    it before the search box appears, so the box was simply never in it.
+    // The page is still painting for the first second (Amazon's header alone is
+    // async), so POLL for the box instead of assuming it is already there. One
+    // fixed check is why the same request sometimes worked and sometimes
+    // answered "I couldn't find a search box".
+    let marked: string | null = null;
+    for (let attempt = 0; attempt < 16 && !marked; attempt++) {
+      marked = await (page as any)
+        .evaluate(`(() => {
+        const inputs = Array.from(document.querySelectorAll("input"));
+        const el = inputs.find((i) => /search/i.test([i.placeholder, i.name, i.id, i.getAttribute("aria-label")].join(" ")))
+          || inputs.find((i) => (i.type || "").toLowerCase() === "search")
+          || inputs.find((i) => (i.type || "").toLowerCase() === "text" && i.offsetParent !== null);
+        if (!el) return null;
+        el.setAttribute("data-jv-shop", "search");
+        return el.getAttribute("placeholder") || el.id || "search";
+      })()`)
+        .catch(() => null);
+      if (!marked) await page.waitForTimeout(500);
+    }
+    if (!marked) {
+      return fail("search", `I couldn't find a search box on that page (${session_obj.url()}).`);
+    }
+    // Food apps put the delivery address in that same box. Saying so beats
+    // typing a dish into an address field.
+    if (/location|delivery|area|pincode|pin code/i.test(String(marked))) {
+      return fail(
+        "search",
+        `It wants your delivery location first ("${marked}"). Set it once in the window — it stays saved — then ask me again.`
+      );
+    }
+    log(`Searching for "${opts.product}" via "${marked}"`);
+    await page.fill('[data-jv-shop="search"]', opts.product, { timeout: 8000 });
+    await page.keyboard.press("Enter");
+    await page.waitForLoadState("domcontentloaded", { timeout: 12_000 }).catch(() => {});
+    await page.waitForTimeout(3000);
+    log(`Results page: ${session_obj.url().slice(0, 90)}`);
+
+    // 2. Open the first real product result. Read every href on the page and
+    //    follow the first product path; a JS-only card without an href is
+    //    skipped rather than guessed at.
+    let picked: { href: string; title: string } | null = null;
+    for (let attempt = 0; attempt < 16 && !picked; attempt++) {
+      picked = await (page as any)
+        .evaluate(`(() => {
+        const links = Array.from(document.querySelectorAll("a[href]"));
+        const product = (h) => /\\/(dp|p|product|buy|item|restaurants?)\\//i.test(h || "");
+        const hit = links.find((a) => product(a.getAttribute("href")) && (a.textContent || "").trim().length > 8);
+        if (!hit) return null;
+        return { href: hit.href, title: (hit.textContent || "").trim().slice(0, 140) };
+      })()`)
+        .catch(() => null);
+      if (!picked) await page.waitForTimeout(500);
+    }
+    if (!picked || !picked.href) {
+      return fail("product", `The search results at ${session_obj.url()} didn't expose a product link I could open.`);
+    }
+    log(`Opening product: ${picked.title.slice(0, 50)}`);
+    const title: string = picked.title;
+    await page.goto(picked.href, { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => {});
+    await page.waitForTimeout(2500);
+
+    // 3. Add to cart. Behaviour, not selectors: any button/link whose label
+    //    says add to cart/bag/basket/trolley.
+    const addResult = await (page as any).evaluate(`(() => {
+      const RE = /add\\s+to\\s+(cart|bag|basket|trolley)/i;
+      const cands = Array.from(document.querySelectorAll("button, a, input[type=submit], input[type=button]"))
+        .map((el) => ({ el, label: (el.value || el.textContent || el.getAttribute("aria-label") || "").replace(/\\s+/g, " ").trim() }))
+        // "Add to cart  shift + alt + K" is Amazon's keyboard-shortcut hint,
+        // not a button — clicking it does nothing.
+        .filter((c) => RE.test(c.label) && !/shift|ctrl|alt/i.test(c.label) && c.el.offsetParent !== null);
+      if (!cands.length) return { ok: false, label: null };
+      const best = cands.find((c) => /add[-_]?to[-_]?(cart|bag|basket)/i.test((c.el.id || "") + " " + (c.el.name || "")))
+        || cands.slice().sort((a, b) => a.label.length - b.label.length)[0];
+      best.el.setAttribute("data-jv-shop", "add");
+      return { ok: true, label: best.label.slice(0, 40) };
+    })()`);
+    if (!addResult?.ok) {
+      const needsVariant = await (page as any)
+        .evaluate(`(() => /select\\s+(size|colour|color|variant|flavour)/i.test(document.body ? document.body.innerText : ""))()`)
+        .catch(() => false);
+      return fail(
+        "cart",
+        needsVariant
+          ? "The product page wants a size or variant chosen first — pick one in the window and ask me again."
+          : "I didn't find an add-to-cart / add-to-bag button on the product page."
+      );
+    }
+    log(`Pressed "${addResult.label}"`);
+    // A real mouse click, not el.click(): storefronts attach handlers that only
+    // fire on trusted events, and a synthetic click silently does nothing.
+    await page.locator('[data-jv-shop="add"]').first().click({ timeout: 8000 }).catch(async () => {
+      await page.click('[data-jv-shop="add"]', { force: true }).catch(() => {});
+    });
+    await page.waitForTimeout(3500);
+
+    const bodyText = await (page as any)
+      .evaluate(`(() => document.body ? document.body.innerText.slice(0, 4000) : "")()`)
+      .catch(() => "");
+    const titleNow = await page.title().catch(() => "");
+    // The cart badge / cart URL is the honest signal: "Added to cart" toasts
+    // are easy to catch from a previous action, a badge going up is not. Give
+    // the side sheet a few seconds — it animates in after the click.
+    let added = IN_CART.test(bodyText) || IN_CART.test(titleNow) || /\/cart/i.test(session_obj.url());
+    for (let attempt = 0; attempt < 8 && !added; attempt++) {
+      await page.waitForTimeout(500);
+      const cartBadge = await (page as any)
+        .evaluate(`(() => {
+          const el = document.querySelector("#nav-cart-count, [data-testid*=cart-count], [class*=cart-count]");
+          return el ? (el.textContent || "").trim() : "";
+        })()`)
+        .catch(() => "");
+      added = (!!cartBadge && cartBadge !== "0") || /\/cart/i.test(session_obj.url());
+    }
+    const priceMatch = String(bodyText).match(/(?:₹|rs\.?|inr)\s?[\d,]{2,}/i);
+    return {
+      ok: added,
+      stage: added ? "done" : "cart",
+      detail: added
+        ? `Added "${title.slice(0, 80)}" to the cart. I stopped before payment — confirm it in the window.`
+        : `I pressed "${addResult.label}" but the page didn't confirm the cart. Check the window; it may need a login or a size first.`,
+      finalUrl: session_obj.url(),
+      product: title.slice(0, 120),
+      price: priceMatch?.[0],
+    };
+  } catch (e) {
+    return {
+      ok: false,
+      stage: "product",
+      detail: `Stopped early: ${String((e as Error).message).slice(0, 160)}`,
+      finalUrl: session_obj.url(),
+    };
+  }
+  // Deliberately not closing the page: the user finishes checkout in the
+  // window we just drove, exactly where they left off.
 }
 
 /** Last-resort answer: the visible page text, condensed. */
