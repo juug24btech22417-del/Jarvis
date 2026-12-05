@@ -748,18 +748,25 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     const spotifyOpenPlayPattern = /open\s+spotify\s+and\s+play\s+(.+)/i;
     const spotifyDesktopMatch = text.match(spotifyDesktopPattern) || text.match(spotifyOpenPlayPattern);
     if (spotifyDesktopMatch) {
-      // Fire the server-side PyAutoGUI automation in the BACKGROUND and answer
-      // instantly. Awaiting this round-trip (and parsing an SSE body as JSON)
-      // used to add tens of seconds before the user saw anything.
-      fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: [{ role: "user", content: text }],
-          systemPrompt: "You are JARVIS.",
-        }),
-      }).catch((e) => console.error("Spotify PyAutoGUI trigger failed:", e));
-      return `Launching Spotify and playing "${spotifyDesktopMatch[1].trim()}", Boss.`;
+      // Wait for the app automation and repeat what it actually did. Replying
+      // "playing it" up front is how a failed run still looked like success.
+      const song = spotifyDesktopMatch[1].trim();
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messages: [{ role: "user", content: text }],
+            systemPrompt: "You are JARVIS.",
+          }),
+        });
+        const data = await res.json();
+        if (typeof data?.content === "string" && data.content.trim()) return data.content;
+        return `I couldn't start "${song}" on Spotify, Boss.`;
+      } catch (e) {
+        console.error("Spotify PyAutoGUI trigger failed:", e);
+        return `I couldn't reach the Spotify automation, Boss.`;
+      }
     }
     // ─────────────────────────────────────────────────────────────────────────
 

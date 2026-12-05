@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import si from "systeminformation";
-import { exec } from "child_process";
+import { exec, spawnSync } from "child_process";
 import { promisify } from "util";
 import fs from "fs";
 import path from "path";
@@ -10,6 +10,49 @@ import { detectComputerTask, runComputerTask, type ComputerTask } from "@/lib/co
 import { handleRingCommand } from "@/lib/computer/rings";
 
 const execAsync = promisify(exec);
+
+/**
+ * The Python that actually has PyAutoGUI + pywin32 installed.
+ *
+ * `python` on PATH is not stable on this machine: a 3.14 install shadows the
+ * 3.11 one that carries the desktop-automation packages, so the Spotify lane
+ * died on ModuleNotFoundError while its reply still said "success". Probe the
+ * candidates once (a few hundred ms) and remember the winner.
+ */
+let guiPythonCache: string | null | undefined;
+function guiPython(): string | null {
+  if (guiPythonCache !== undefined) return guiPythonCache;
+  const candidates: string[] = [];
+  if (process.env.JARVIS_PYTHON) candidates.push(process.env.JARVIS_PYTHON);
+  candidates.push("python", "py");
+  for (const root of [process.env.LOCALAPPDATA, process.env.PROGRAMFILES].filter(Boolean) as string[]) {
+    const dir = path.join(root, "Programs", "Python");
+    try {
+      for (const entry of fs.readdirSync(dir)) {
+        const exe = path.join(dir, entry, "python.exe");
+        if (fs.existsSync(exe)) candidates.push(exe);
+      }
+    } catch {
+      /* that root has no Python installs */
+    }
+  }
+  for (const exe of candidates) {
+    try {
+      const probe = spawnSync(exe, ["-c", "import pyautogui, win32gui"], {
+        timeout: 20_000,
+        windowsHide: true,
+      });
+      if (probe.status === 0) {
+        guiPythonCache = exe;
+        return exe;
+      }
+    } catch {
+      /* try the next candidate */
+    }
+  }
+  guiPythonCache = null;
+  return null;
+}
 import { retrieveRelevantMemories, formatMemoryContextAsPrompt } from "@/lib/memory/retriever";
 import { extractAndStoreMemories } from "@/lib/memory/extractor";
 import { bumpUsage, listEntityNames } from "@/lib/memory/graph";
@@ -1862,18 +1905,47 @@ const nvidiaApiKey = process.env.NVIDIA_API_KEY;
         const scriptPath = path.join(scratchDir, "spotify_play.py");
         fs.writeFileSync(scriptPath, pythonScript);
  
-        const pythonExe = "python";
- 
-        execAsync(`"${pythonExe}" -u "${scriptPath}" > "${path.join(scratchDir, "spotify_debug.log")}" 2>&1`).then(() => {
-          try { fs.unlinkSync(scriptPath); } catch {}
-        }).catch(err => {
-          console.error("Spotify PyAutoGUI execution failed:", err);
-          fs.writeFileSync(path.join(scratchDir, "spotify_error.log"), err.stack || String(err));
-        });
- 
+        const pythonExe = guiPython();
+        if (!pythonExe) {
+          console.error("[Spotify] No Python install has pyautogui + win32gui");
+          return NextResponse.json({
+            content:
+              "I can't drive the Spotify app on this machine, Boss — none of the Python installs has PyAutoGUI and pywin32 (the packages I use for mouse and window control). Install both for one Python (I'll use it automatically), or reconnect Spotify so I can use its Web API instead.",
+          });
+        }
+        console.log(`[Spotify] Driving the app with ${pythonExe}`);
+
+        // Run it to completion and answer from what the script actually did.
+        // Firing it in the background is what let a failed run still report
+        // success: nothing ever read the result.
+        let scriptOutput = "";
+        try {
+          const run = await execAsync(`"${pythonExe}" -u "${scriptPath}"`, { timeout: 90_000 });
+          scriptOutput = `${run.stdout ?? ""}${run.stderr ?? ""}`.trim();
+        } catch (err) {
+          const e = err as { stdout?: string; stderr?: string; message?: string };
+          scriptOutput = `${e.stdout ?? ""}${e.stderr ?? ""}`.trim() || e.message || "";
+          fs.writeFileSync(path.join(scratchDir, "spotify_error.log"), scriptOutput);
+        }
+        try { fs.unlinkSync(scriptPath); } catch {}
+        fs.writeFileSync(path.join(scratchDir, "spotify_debug.log"), scriptOutput);
+        console.log(`[Spotify] script output: ${scriptOutput.slice(0, 300)}`);
+
+        if (/SUCCESS/.test(scriptOutput)) {
+          return NextResponse.json({
+            content: `Playing "${songName}" on Spotify, Boss. 🎵`,
+            playwrightAction: true,
+          });
+        }
+        if (/window not found/i.test(scriptOutput)) {
+          return NextResponse.json({
+            content:
+              "Spotify opened but I couldn't find its window to search in, Boss. If it's showing a login or update screen, finish that once and ask me again.",
+          });
+        }
+        const detail = scriptOutput.split(/\r?\n/).filter(Boolean).slice(-1)[0] ?? "no output";
         return NextResponse.json({
-          content: `Right away, Boss! 🎵 I am launching Spotify now. Please **do not click anything or switch windows** for the next 5 seconds so I can search and start playing "${songName}" perfectly!`,
-          playwrightAction: true
+          content: `I couldn't start "${songName}" on Spotify, Boss. The app automation reported: ${detail}`,
         });
       } catch (error) {
         console.error("Spotify trigger error:", error);
