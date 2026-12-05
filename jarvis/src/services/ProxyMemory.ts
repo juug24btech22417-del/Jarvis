@@ -22,7 +22,6 @@ import path from "path";
 const MEMORY_PATHS = [
   path.join(process.cwd(), ".jarvis-memory.json"),
   path.join(process.cwd(), "jarvis", ".jarvis-memory.json"),
-  "c:\\Users\\dhruv\\Desktop\\Jarvis\\jarvis\\.jarvis-memory.json",
 ];
 
 export interface MemoryStore {

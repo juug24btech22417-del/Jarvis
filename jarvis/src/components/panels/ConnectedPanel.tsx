@@ -9,6 +9,7 @@
 // can mount/unmount it without modification.
 
 import { useEffect, useState, useRef, useLayoutEffect } from "react";
+import AudioCheck from "./AudioCheck";
 import { motion } from "framer-motion";
 import {
   X,
@@ -229,6 +230,7 @@ export default function ConnectedPanel({ onClose }: { onClose: () => void }) {
         <button className="underline" onClick={checkCapabilities} disabled={checking}>{checking ? "Checking?" : "Check what works on this laptop"}</button>
         <ul aria-live="polite">{capabilities.map(c => <li key={c.label}><strong>{c.label}</strong> ? {c.detail}</li>)}</ul>
       </section>
+      <AudioCheck />
       {!configured && (
         <div className="mb-4 p-3 rounded border border-yellow-500/40 bg-yellow-500/10 text-yellow-200 text-sm">
           <div className="flex items-center gap-2 font-medium">

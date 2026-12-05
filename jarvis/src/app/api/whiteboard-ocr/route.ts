@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     if (activeKey) {
       try {
         const candidateModels = ["gemini-2.5-flash", "gemini-3.6-flash", "gemini-flash-latest"];
-        let lastErrorText = "";
+        let lastStatus = 502;
         let succeeded = false;
 
         const modePrompts: Record<string, string> = {
@@ -69,10 +69,11 @@ Return STRICTLY valid JSON (no markdown fences, no extra text):
         const prompt = modePrompts[mode] || modePrompts.full;
 
         for (const model of candidateModels) {
-          const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${activeKey}`;
+          const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
           const res = await fetch(geminiUrl, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "x-goog-api-key": activeKey },
+            signal: AbortSignal.timeout(30000),
             body: JSON.stringify({
               contents: [
                 {
@@ -110,15 +111,17 @@ Return STRICTLY valid JSON (no markdown fences, no extra text):
               break;
             }
           } else {
-            lastErrorText = await res.text();
-            console.warn(`[WhiteboardOCR] ${model} returned HTTP ${res.status}:`, lastErrorText.slice(0, 100));
+            lastStatus = res.status;
+            if (lastStatus === 401 || lastStatus === 403) {
+              return NextResponse.json({ success: false, error: "Gemini rejected the configured account. Check the Google project and replace GEMINI_API_KEY in jarvis/.env.local, then restart Jarvis." }, { status: 503 });
+            }
           }
         }
 
         if (!succeeded) {
           return NextResponse.json(
-            { success: false, error: `Vision API error: ${lastErrorText || "Model unavailable"}` },
-            { status: 502 }
+            { success: false, error: lastStatus === 429 ? "Gemini quota reached. Check the project quota before retrying." : "Vision model unavailable. Check Gemini access for this project." },
+            { status: lastStatus === 429 ? 429 : 502 }
           );
         }
       } catch (geminiError) {

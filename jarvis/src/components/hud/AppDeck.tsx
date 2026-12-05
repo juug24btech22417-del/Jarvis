@@ -88,6 +88,8 @@ const LIVE_LABEL: Record<string, { label: string; tone: "ok" | "warn" | "bad" | 
 
 export default function AppDeck({ onLaunch }: { onLaunch: (id: DeckId) => void }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const launcher = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState(0);
   // 0 = barely frosted, 100 = heavy glass. Real: it drives the panel's own
   // background alpha and backdrop blur.
@@ -249,7 +251,22 @@ export default function AppDeck({ onLaunch }: { onLaunch: (id: DeckId) => void }
     [armed, liveState, memories.length, openTasks, tasks.length]
   );
 
-  const current = entries[Math.min(selected, entries.length - 1)];
+  const matches = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return entries.filter(entry => [entry.label, entry.description, ...entry.caps].some(value => value.toLowerCase().includes(term)));
+  }, [entries, query]);
+  const current = matches[Math.min(selected, matches.length - 1)];
+  const openDeck = () => { setSelected(0); setQuery(""); setOpen(true); };
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        openDeck();
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   const selectedRef = useRef(0);
   selectedRef.current = selected;
 
@@ -270,23 +287,29 @@ export default function AppDeck({ onLaunch }: { onLaunch: (id: DeckId) => void }
         e.preventDefault();
         e.stopPropagation();
         setOpen(false);
+        launcher.current?.focus();
+      } else if (e.target instanceof HTMLInputElement && (e.target.type === "range" || e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        return;
+      } else if (!matches.length) {
+        return;
       } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
         e.preventDefault();
         e.stopPropagation();
-        setSelected((s) => (s + 1) % entries.length);
+        setSelected((s) => (s + 1) % matches.length);
       } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
         e.preventDefault();
         e.stopPropagation();
-        setSelected((s) => (s - 1 + entries.length) % entries.length);
+        setSelected((s) => (s - 1 + matches.length) % matches.length);
       } else if (e.key === "Enter") {
+        if (e.target instanceof HTMLButtonElement) return;
         e.preventDefault();
         e.stopPropagation();
-        launch(entries[selectedRef.current].id);
+        launch(matches[selectedRef.current].id);
       }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [open, entries, launch]);
+  }, [open, matches, launch]);
 
   // Frosted glass: the slider drives both the white sheen and the blur.
   const g = glass / 100;
@@ -302,7 +325,9 @@ export default function AppDeck({ onLaunch }: { onLaunch: (id: DeckId) => void }
       <motion.button
         whileHover={{ scale: 1.06, y: -1 }}
         whileTap={{ scale: 0.95 }}
-        onClick={() => setOpen(true)}
+        ref={launcher}
+        aria-keyshortcuts="Control+Shift+K Meta+Shift+K"
+        onClick={openDeck}
         title="App Deck — every tool in one glass panel"
         aria-label="Open the App Deck"
         aria-haspopup="dialog"
@@ -404,7 +429,10 @@ export default function AppDeck({ onLaunch }: { onLaunch: (id: DeckId) => void }
               <div className="relative flex flex-1 min-h-0">
                 {/* Rail */}
                 <div className="w-[168px] sm:w-[218px] shrink-0 border-r border-white/10 overflow-y-auto py-2.5 px-1.5 sm:px-2 space-y-0.5 custom-scrollbar">
-                  {entries.map((entry, i) => {
+                  <input autoFocus aria-label="Search tools" type="search" value={query}
+                    onChange={e => { setSelected(0); setQuery(e.target.value); }}
+                    placeholder="Search tools" className="mb-2 w-full rounded-lg border border-white/20 bg-black/40 px-2 py-1.5 text-sm" />
+                  {matches.map((entry, i) => {
                     const active = i === selected;
                     return (
                       <button
@@ -443,7 +471,9 @@ export default function AppDeck({ onLaunch }: { onLaunch: (id: DeckId) => void }
 
                 {/* Page */}
                 <div className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-6 py-5 custom-scrollbar">
+                  {!current && <p role="status">No tools match this search.</p>}
                   <AnimatePresence mode="wait">
+                    {current && (
                     <motion.div
                       key={current.id}
                       initial={{ opacity: 0, x: 8 }}
@@ -521,7 +551,7 @@ export default function AppDeck({ onLaunch }: { onLaunch: (id: DeckId) => void }
                           <ChevronRight className="w-4 h-4" style={{ color: current.accent }} />
                         </span>
                       </button>
-                    </motion.div>
+                    </motion.div>)}
                   </AnimatePresence>
                 </div>
               </div>
@@ -537,6 +567,8 @@ export default function AppDeck({ onLaunch }: { onLaunch: (id: DeckId) => void }
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Kbd>ESC</Kbd> Close
+                </span>
+                <span>Ctrl / Cmd + Shift + K to open
                 </span>
               </div>
             </motion.div>

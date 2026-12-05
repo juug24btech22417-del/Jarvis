@@ -441,7 +441,7 @@ export default function SecondBrainPanel({ isOpen, onClose }: SecondBrainPanelPr
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.98 }}
           transition={{ type: "spring", stiffness: 300, damping: 30, mass: 0.7 }}
-          className="fixed inset-0 z-50 bg-black"
+          className="absolute inset-0 bg-black"
         >
           <div className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(0,243,255,0.10),transparent_60%),radial-gradient(45%_45%_at_85%_90%,rgba(124,92,255,0.14),transparent_65%),radial-gradient(120%_90%_at_50%_50%,#050a16_0%,#02040a_70%)]" />
           <div className="absolute inset-0 pointer-events-none opacity-[0.07] bg-[linear-gradient(rgba(0,243,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(0,243,255,0.5)_1px,transparent_1px)] bg-[size:64px_64px]" />

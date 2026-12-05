@@ -12,7 +12,6 @@ function getAPIKey(keyName: string): string | undefined {
   const potentialPaths = [
     path.join(process.cwd(), ".env.local"),
     path.join(process.cwd(), "jarvis", ".env.local"),
-    "c:\\Users\\dhruv\\Desktop\\Jarvis\\jarvis\\.env.local"
   ];
   for (const envPath of potentialPaths) {
     try {
