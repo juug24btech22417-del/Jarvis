@@ -13,6 +13,28 @@ import { handleRingCommand } from "@/lib/computer/rings";
 const execAsync = promisify(exec);
 
 /**
+ * Resolve a YouTube query and start it in the user's browser.
+ *
+ * The old lane scraped the results page, took the first id and pressed "f" via
+ * PyAutoGUI — which lives in a different Python than `python` on PATH, so it
+ * silently did nothing. Resolution now happens through the ranked API helper
+ * and playback is a plain OS-level URL open.
+ */
+async function playYouTubeQuery(query: string): Promise<{ ok: boolean; content: string }> {
+  const { resolveYouTube } = await import("@/lib/youtube/search");
+  const videos = await resolveYouTube(query, { max: 8, embeddableOnly: false });
+  const video = videos[0];
+  if (!video) return { ok: false, content: `I couldn't find \"${query}\" on YouTube, Boss.` };
+  if (process.platform === "win32") {
+    execAsync(`cmd.exe /c start "" "${video.url}"`).catch((e) => console.warn("[YouTube] open failed:", e?.message));
+  }
+  return {
+    ok: true,
+    content: `\u25b6\ufe0f Playing \"${video.title}\" by ${video.channel} on YouTube.\n${video.url}`,
+  };
+}
+
+/**
  * The Python that actually has PyAutoGUI + pywin32 installed.
  *
  * `python` on PATH is not stable on this machine: a 3.14 install shadows the
@@ -1971,67 +1993,10 @@ const nvidiaApiKey = process.env.NVIDIA_API_KEY;
 
     if (youtubeMediaMatch && !spotifyPlayMatch) {
       const query = youtubeMediaMatch[1].trim();
-      
       try {
-        console.log(`[Chat] Triggering YouTube playback script for: "${query}"`);
-        const escapedQuery = query.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-        
-        const pythonScript = [
-          "import pyautogui",
-          "import time",
-          "import subprocess",
-          "import urllib.parse",
-          "import urllib.request",
-          "import re",
-          "",
-          "try:",
-          `    query = "${escapedQuery}"`,
-          "    encoded_query = urllib.parse.quote(query)",
-          "    search_url = f'https://www.youtube.com/results?search_query={encoded_query}'",
-          "    ",
-          "    print(f'Fetching search results for: {query}')",
-          "    req = urllib.request.Request(search_url, headers={'User-Agent': 'Mozilla/5.0'})",
-          "    html = urllib.request.urlopen(req).read().decode('utf-8')",
-          "    video_ids = re.findall(r\"watch\\?v=(\\S{11})\", html)",
-          "    ",
-          "    if video_ids:",
-          "        video_url = f'https://www.youtube.com/watch?v={video_ids[0]}'",
-          "        print(f'Found first video: {video_url}')",
-          "        subprocess.Popen(f'start \"\" \"{video_url}\"', shell=True)",
-          "        ",
-          "        print('Waiting 5.0 seconds for video to load...')",
-          "        time.sleep(5.0)",
-          "        ",
-          "        print('Entering fullscreen (f)')",
-          "        pyautogui.press('f')",
-          "        print('SUCCESS')",
-          "    else:",
-          "        print('No video found in search results.')",
-          "        subprocess.Popen(f'start \"\" \"{search_url}\"', shell=True)",
-          "except Exception as e:",
-          "    print(f'Error: {e}')"
-        ].join("\n");
-
-        const scratchDir = path.join(process.cwd(), "scratch");
-        if (!fs.existsSync(scratchDir)) {
-          fs.mkdirSync(scratchDir, { recursive: true });
-        }
-        const scriptPath = path.join(scratchDir, "youtube_play.py");
-        fs.writeFileSync(scriptPath, pythonScript);
-
-        const pythonExe = "python";
-
-        execAsync(`"${pythonExe}" -u "${scriptPath}" > "${path.join(scratchDir, "youtube_debug.log")}" 2>&1`).then(() => {
-          try { fs.unlinkSync(scriptPath); } catch {}
-        }).catch(err => {
-          console.error("YouTube PyAutoGUI execution failed:", err);
-          fs.writeFileSync(path.join(scratchDir, "youtube_error.log"), err.stack || String(err));
-        });
-
-        return NextResponse.json({
-          content: `Right away, Boss! 🎬 Opening YouTube and searching for "${query}". Please give me a few seconds to load the page and click the first video.`,
-          playwrightAction: true
-        });
+        console.log(`[Chat] YouTube playback for: "${query}"`);
+        const r = await playYouTubeQuery(query);
+        return NextResponse.json({ content: r.content, playwrightAction: r.ok });
       } catch (error) {
         console.error("YouTube trigger error:", error);
       }
@@ -2232,13 +2197,9 @@ const nvidiaApiKey = process.env.NVIDIA_API_KEY;
     if (youtubeMatch) {
       const query = youtubeMatch[1].trim();
       try {
-        console.log(`[Chat] Triggering YouTube play for "${query}"`);
-        const { playwrightService } = await import('@/services/PlaywrightService');
-        playwrightService.playYouTube(query).catch(console.error);
-        return NextResponse.json({
-          content: `▶️ Searching and playing "${query}" on YouTube, Boss. Sit back and enjoy.`,
-          playwrightAction: true
-        });
+        console.log(`[Chat] YouTube play for "${query}"`);
+        const r = await playYouTubeQuery(query);
+        return NextResponse.json({ content: r.content, playwrightAction: r.ok });
       } catch (error) {
         console.error("YouTube trigger error:", error);
       }

@@ -8,6 +8,12 @@ import { useJarvisStore } from "@/store/jarvis.store";
 export default function VideoPlayer() {
   const { currentVideo, clearCurrentVideo } = useJarvisStore();
   const [hasActivated, setHasActivated] = useState(false);
+  const watchUrl = currentVideo ? `https://www.youtube.com/watch?v=${currentVideo.id}` : "https://www.youtube.com";
+  const embedSrc = currentVideo
+    ? `${currentVideo.embedUrl}?autoplay=1&enablejsapi=1&origin=${encodeURIComponent(
+        typeof window !== "undefined" ? window.location.origin : ""
+      )}`
+    : "";
 
   if (!currentVideo) return null;
 
@@ -55,13 +61,27 @@ export default function VideoPlayer() {
           <iframe
             width="400"
             height="225"
-            src={hasActivated ? `${currentVideo.embedUrl}?autoplay=1&enablejsapi=1` : ""}
+            src={hasActivated ? embedSrc : ""}
             title={currentVideo.title}
             frameBorder="0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
             className="bg-black"
           />
+        </div>
+
+        {/* Some labels block embeds outright. Never leave the user staring at a
+            white box: offer the real page instead. */}
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-t border-cyan-500/15 bg-slate-900/70">
+          <span className="text-[10px] text-cyan-400/50">Blocked by the label?</span>
+          <a
+            href={watchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[10px] font-medium text-cyan-300 hover:text-cyan-200 underline decoration-cyan-500/40"
+          >
+            Open on YouTube
+          </a>
         </div>
 
         {/* Glow effect */}
