@@ -86,7 +86,10 @@ const nextConfig = {
           // silently stops tracking the moment you switch to Word or a game.
           // Without this directive Chrome refuses the worker and the ticker
           // quietly falls back to throttled timers.
-          value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https: ws: wss:; worker-src 'self' blob:;",
+          // frame-src is load-bearing for the in-app video player: without it
+          // `default-src 'self'` blocks the youtube-nocookie iframe outright, so
+          // the panel showed a black box no matter which video was picked.
+          value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https: ws: wss:; worker-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com;",
         },
       ],
     },
