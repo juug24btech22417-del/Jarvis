@@ -272,6 +272,23 @@ interface CommandBarProps {
   onOpenMcpHub?: () => void;
 }
 
+/** Live coordinates for location-aware requests, cached for 5 minutes. */
+let cachedChatGeo: { lat: number; lng: number } | null = null;
+function liveLocationForChat(): Promise<{ lat: number; lng: number } | null> {
+  if (cachedChatGeo) return Promise.resolve(cachedChatGeo);
+  return new Promise((resolve) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        cachedChatGeo = { lat: p.coords.latitude, lng: p.coords.longitude };
+        resolve(cachedChatGeo);
+      },
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 5000, maximumAge: 300000 }
+    );
+  });
+}
+
 export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRemote, onOpenTelegram, onOpenCommHub, onOpenSecurity, onOpenVault, onOpenDungeon, onOpenHabits, onOpenVoiceNotes, onOpenWeather, onOpenSpotify, onOpenNews, onOpenCalendar, onOpenAutomation, onOpenMcpHub }: CommandBarProps = {}) {
   const [input, setInput] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -4360,7 +4377,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
       // One attempt = a fresh controller plus its own stall watchdog. Note the
       // old code attached clientCtrl to the fetch ONLY when no external signal
       // was passed, so the ceiling silently governed nothing.
-      const openStream = (): Promise<Response> => {
+      const openStream = async (): Promise<Response> => {
         const ctrl = new AbortController();
         activeCtrl = ctrl;
         if (signal) {
@@ -4372,12 +4389,20 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
           watchdog = setTimeout(() => ctrl.abort(), STALL_MS);
         };
         feedWatchdog();
+        // Location-aware asks ("near me", movie tickets, directions) carry real
+        // coordinates; everything else skips the permission prompt and the wait.
+        const needsGeo =
+          /\b(near me|nearby|near my|my location|my loc|movie|movies|ticket|tickets|cinema|bookmyshow|plumber|cafe|restaurant|dentist|directions|navigate)\b/i.test(
+            userMessage
+          );
+        const geo = needsGeo ? await liveLocationForChat() : null;
         return fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             messages: [...messages, { role: "user", content: userMessage }],
             systemPrompt,
+            location: geo || undefined,
           }),
           signal: ctrl.signal,
         });

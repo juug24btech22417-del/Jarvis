@@ -2403,23 +2403,27 @@ const emailProgrammaticMatch =
       }
     }
 
-    // BOOKMYSHOW MOVIES
-    const moviePattern = /(?:search|find|book|show)\s+(?:movie|movies|film|tickets?\s+for)\s+(.+?)(?:\s+in\s+(.+))?$/i;
-    const movieMatch = lastMessage.match(moviePattern);
-
-    if (movieMatch) {
-      const query = movieMatch[1].trim();
-      const city = movieMatch[2]?.trim() || 'mumbai';
-      try {
-        console.log(`[Chat] Triggering movie search: "${query}" in ${city}`);
-        const { playwrightService } = await import('@/services/PlaywrightService');
-        playwrightService.searchMovies(query, city).catch(console.error);
-        return NextResponse.json({
-          content: `🎬 Opening BookMyShow for "${query}" in ${city}, Boss. Browser is open for booking.`,
-          playwrightAction: true
+    // MOVIE TICKETS — the same BookMyShow path the task agent uses.
+    // Any phrasing works ("book doomsday", "get a ticket for doomsday near
+    // me", "avengers tickets in bengaluru"); the reply waits for the real run
+    // instead of claiming success up front.
+    {
+      const { parseMovieGoal, bookMovieTickets } = await import("@/services/MovieBookingService");
+      const movieAsk = parseMovieGoal(lastUserMessage);
+      if (movieAsk) {
+        const locIn = body?.location;
+        const lat = Number(locIn?.lat);
+        const lng = Number(locIn?.lng);
+        console.log(
+          `[Chat] Movie booking: "${movieAsk.movie}"${movieAsk.city ? ` in ${movieAsk.city}` : " near live location"}`
+        );
+        const result = await bookMovieTickets({
+          movie: movieAsk.movie,
+          city: movieAsk.city,
+          lat: Number.isFinite(lat) ? lat : undefined,
+          lng: Number.isFinite(lng) ? lng : undefined,
         });
-      } catch (error) {
-        console.error("Movie search trigger error:", error);
+        return NextResponse.json({ content: result.message, playwrightAction: true });
       }
     }
 

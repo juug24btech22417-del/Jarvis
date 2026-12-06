@@ -99,6 +99,14 @@ export interface SessionOptions {
    * the user is not signed in there anyway. A real Chrome has their session.
    */
   realBrowser?: boolean;
+  /**
+   * Launch a browser dedicated to this session instead of reusing the shared
+   * singleton. The singleton cannot change headed/headless once it exists, so
+   * a flow that needs a visible window (site walls key on headless) would
+   * silently inherit a background browser. Isolated sessions close their own
+   * browser when they end.
+   */
+  isolated?: boolean;
 }
 
 export async function newContext(browser: Browser, opts: SessionOptions = {}): Promise<BrowserContext> {
@@ -169,6 +177,22 @@ async function applyStealthInitScript(context: BrowserContext): Promise<void> {
 
 function headed(opts: SessionOptions): boolean {
   return !!opts.headed;
+}
+
+/** A browser this session owns, with the same hardened flags as the singleton. */
+async function launchIsolated(showWindow: boolean): Promise<Browser> {
+  return (showWindow ? chromium : chromiumExtra).launch({
+    headless: !showWindow,
+    args: [
+      "--disable-blink-features=AutomationControlled",
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--disable-infobars",
+      "--window-size=1536,864",
+      "--lang=en-IN",
+    ],
+    ignoreDefaultArgs: ["--enable-automation"],
+  });
 }
 
 // Attach context to page for paired cleanup.
@@ -818,7 +842,10 @@ async function fillStamped(page: Page, i: number, value: string, timeout: number
 export async function createAgentSession(opts: SessionOptions = {}): Promise<AgentSession> {
   // Real browser first: no stealth patch beats being genuinely signed in.
   if (opts.realBrowser) return createRealBrowserSession(opts);
-  const browser = await getBrowser(opts.headed);
+  // Isolated sessions own their browser so a headed flow cannot inherit the
+  // shared singleton's mode (or another feature's tabs).
+  const ownBrowser = opts.isolated ? await launchIsolated(opts.headed === true) : null;
+  const browser = ownBrowser ?? (await getBrowser(opts.headed));
   // let (not const): freshen() swaps these when a bot wall appears.
   let context = await newContext(browser, opts);
   let page = await context.newPage();
@@ -880,6 +907,7 @@ export async function createAgentSession(opts: SessionOptions = {}): Promise<Age
     },
     async close() {
       await closePage(page);
+      if (ownBrowser) await ownBrowser.close().catch(() => {});
     },
   };
 

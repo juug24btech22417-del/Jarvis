@@ -602,7 +602,7 @@ async function geocode(query: string): Promise<{ lat: number; lng: number; displ
 }
 
 /** Turn coordinates into a human address (used for live "my location"). */
-async function reverseGeocode(lat: number, lng: number): Promise<{ address: string; short: string } | null> {
+async function reverseGeocode(lat: number, lng: number): Promise<{ address: string; short: string; city: string } | null> {
   try {
     const res = await jsonFetch(
       `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=jsonv2&addressdetails=1&zoom=18`,
@@ -612,10 +612,11 @@ async function reverseGeocode(lat: number, lng: number): Promise<{ address: stri
     if (!res.ok) return null;
     const d = await res.json();
     const a = d.address || {};
-    const short = [a.road || a.neighbourhood || a.suburb, a.city || a.town || a.village, a.state, a.postcode, a.country]
+    const city = a.city || a.town || a.village || a.municipality || a.county || "";
+    const short = [a.road || a.neighbourhood || a.suburb, city, a.state, a.postcode, a.country]
       .filter(Boolean)
       .join(", ");
-    return { address: d.display_name || short, short };
+    return { address: d.display_name || short, short, city };
   } catch {
     return null;
   }

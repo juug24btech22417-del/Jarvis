@@ -732,6 +732,13 @@ class PlaywrightService {
    * Search movies on BookMyShow — actively selects city, types search, clicks movie
    */
   async searchMovies(query: string, city: string = 'mumbai'): Promise<PlaywrightResponse> {
+    // One movie path only: the shared service handles the region sheet, the
+    // search overlay and the honest result. The old inline flow here is kept
+    // below for reference but is no longer reached.
+    const { bookMovieTickets } = await import('./MovieBookingService');
+    const r = await bookMovieTickets({ movie: query, city });
+    return { content: r.message };
+    // eslint-disable-next-line no-unreachable
     let browser;
     try {
       console.log(`[Playwright] Searching BookMyShow for "${query}" in ${city}...`);

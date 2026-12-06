@@ -7,6 +7,7 @@ import { exec } from "child_process";
 import { callJsonLlm } from "@/lib/llm/fastJson";
 import { searchWebWithFallback } from "@/services/WebSearchFallback";
 import { browserAct } from "@/services/BrowserAgentService";
+import { bookMovieTickets, parseMovieGoal } from "@/services/MovieBookingService";
 import { agentLlm } from "./llm";
 
 const BASE =
@@ -430,6 +431,21 @@ async function executeTool(
 
     case "browser.act": {
       const baseTask = args.task || String(args.goal || "accomplish the user's goal");
+      // Cinema booking has a real flow of its own (region sheet + search
+      // overlay). Reusing it here keeps the task agent and the command bar
+      // behaving identically instead of letting a generic agent flail at a
+      // modal it cannot see past.
+      const movieAsk = parseMovieGoal(ctx.goal) || parseMovieGoal(baseTask);
+      if (movieAsk) {
+        emit({ type: "status", message: "Opening BookMyShow and looking up the show…" });
+        const m = await bookMovieTickets({
+          movie: movieAsk.movie,
+          city: movieAsk.city,
+          lat: loc?.lat,
+          lng: loc?.lng,
+        });
+        return { ok: m.ok, output: m.message };
+      }
       const task = loc ? `${baseTask}\n\n(User's current live location: ${loc.lat},${loc.lng}${loc.address ? ` — ${loc.address}` : ""}. Use it as the delivery/booking address where relevant.)` : baseTask;
       emit({ type: "status", message: "Opening a visible browser to carry this out…" });
       try {
@@ -536,6 +552,25 @@ export async function runAutonomousTask(
   const startedAt = Date.now();
   let nudged = false;
   let repeats = 0;
+
+  // Cinema booking is a real flow with its own recovery (region sheet, search
+  // URL, showtime/seat pages). Run it before the planner so the task agent and
+  // the command bar cannot drift apart.
+  const movieAsk = parseMovieGoal(goal);
+  if (movieAsk) {
+    emit({
+      type: "status",
+      message: `Opening BookMyShow for “${movieAsk.movie}”${movieAsk.city ? ` in ${movieAsk.city}` : " near you"}…`,
+    });
+    const m = await bookMovieTickets({
+      movie: movieAsk.movie,
+      city: movieAsk.city,
+      lat: ctx.userLocation?.lat,
+      lng: ctx.userLocation?.lng,
+    });
+    emit({ type: "final", summary: m.message, ok: m.ok });
+    return { ok: m.ok, summary: m.message, steps: [{ tool: "movie.booking", detail: movieAsk.movie, output: m.message, ok: m.ok }] };
+  }
 
   emit({
     type: "status",
