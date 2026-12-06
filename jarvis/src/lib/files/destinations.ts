@@ -126,8 +126,17 @@ export function resolveDestination(
     return join(table[parent], folderName.trim());
   }
 
-  // An absolute path is taken at its word.
-  if (path.isAbsolute(trimmed)) return trimmed;
+  // An absolute path is taken at its word. A Windows drive path (C:\dir) and a
+  // UNC share (\\server\share) count even when the host is POSIX: path.isAbsolute
+  // only knows the host's own convention, so the same input took a different
+  // branch on macOS/Linux and the CI matrix caught it.
+  if (
+    path.isAbsolute(trimmed) ||
+    /^[A-Za-z]:[\\/]/.test(trimmed) ||
+    /^\\\\[^\\/]/.test(trimmed)
+  ) {
+    return trimmed;
+  }
 
   // "desktop/Projects", "Downloads\2026"
   const parts = trimmed.split(/[\\/]+/).filter(Boolean);

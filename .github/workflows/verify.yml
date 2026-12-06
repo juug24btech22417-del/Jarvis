@@ -7,7 +7,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        # Pinned rather than `ubuntu-latest`: latest is 26.04 now, and Playwright
+        # 1.59 refuses it ("Playwright does not support chromium on
+        # ubuntu26.04-x64"), which failed the job before any test ran.
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -33,4 +36,10 @@ jobs:
       - if: runner.os != 'Windows'
         run: npm --prefix jarvis run db:setup
       - run: npm test
-      - run: npm --prefix jarvis run build
+      # Checked once, on Linux. On the GitHub Windows runner `next build` dies
+      # with `EPERM: scandir 'C:\Users\runneradmin\Documents\My Videos'`: Next's
+      # build-time glob walks the runner's user profile, and that image's legacy
+      # junction folders cannot be listed. The same build compiles on an ordinary
+      # Windows machine, and Windows still runs the whole test suite above.
+      - if: runner.os == 'Linux'
+        run: npm --prefix jarvis run build
