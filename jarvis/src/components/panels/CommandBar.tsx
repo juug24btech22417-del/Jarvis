@@ -15,6 +15,7 @@ import PersonaSwitcher from "@/components/ui/PersonaSwitcher";
 import type { Macro } from "@/lib/ghost/macroTypes";
 import { startAssemble } from "@/lib/cinematic/assembleStore";
 import { isMissionFollowup } from "@/lib/agent/followupRefs";
+import { handleVideoTransport } from "@/lib/jarvis/videoTransport";
 import {
   allowsSpotifyTransport,
   feedScrollIntent,
@@ -598,6 +599,13 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
       startAssemble();
       return "Avengers… assemble.";
     }
+
+    // ─── VIDEO TRANSPORT ──────────────────────────────────────────────────
+    // Seek / chapters / lyrics / "main part" must be answered before the
+    // Spotify and browser lanes, which otherwise claim "skip to…" for
+    // themselves. It returns null when no video is open.
+    const videoReply = await handleVideoTransport(lower);
+    if (videoReply) return videoReply;
 
     // ─── FILE EXPLORER OPERATING SYSTEM CONTROL ─────────────────────────────
     // Universal file control: rename, delete, move, copy, create folders, reveal

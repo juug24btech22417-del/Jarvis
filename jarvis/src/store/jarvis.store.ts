@@ -269,6 +269,12 @@ interface JarvisStore {
   currentVideo: { id: string; title: string; channel: string; embedUrl: string } | null;
   setCurrentVideo: (video: JarvisStore["currentVideo"]) => void;
   clearCurrentVideo: () => void;
+  /** Seek request from the command bar; the nonce lets the same time fire twice. */
+  videoSeek: { seconds: number; nonce: number } | null;
+  requestVideoSeek: (seconds: number) => void;
+  /** Whether the video panel should show its lyrics overlay. */
+  videoLyrics: boolean;
+  setVideoLyrics: (show: boolean) => void;
 
   // Generated Code (Code Forge)
   generatedCode: GeneratedCodeArtifact | null;
@@ -505,6 +511,16 @@ export const useJarvisStore = create<JarvisStore>((set) => ({
   currentVideo: null,
   setCurrentVideo: (currentVideo) => set({ currentVideo }),
   clearCurrentVideo: () => set({ currentVideo: null }),
+  videoSeek: null,
+  requestVideoSeek: (seconds) =>
+    set((state) => ({
+      videoSeek: {
+        seconds: Math.max(0, seconds),
+        nonce: (state.videoSeek?.nonce ?? 0) + 1,
+      },
+    })),
+  videoLyrics: false,
+  setVideoLyrics: (videoLyrics) => set({ videoLyrics }),
 
   // Generated Code (Code Forge)
   generatedCode: null,

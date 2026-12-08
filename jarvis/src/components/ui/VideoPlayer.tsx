@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Play, Maximize2, Minimize2 } from "lucide-react";
+import { X, Play, Maximize2, Minimize2, Captions, Loader2 } from "lucide-react";
 import { useJarvisStore } from "@/store/jarvis.store";
+import { formatTime } from "@/lib/youtube/chapters";
+import type { Chapter } from "@/lib/youtube/chapters";
+import type { LyricLine } from "@/lib/media/lyrics";
+import { DEFAULT_PALETTE, extractPalette } from "@/lib/media/palette";
+import type { ArtworkPalette } from "@/lib/media/palette";
+import MediaWaveform from "@/components/ui/MediaWaveform";
 
 const STORAGE_KEY = "jarvis.videoPlayer.layout";
 const DEFAULT_SIZE = { w: 400, h: 225 };
@@ -11,29 +17,80 @@ const MIN_SIZE = { w: 280, h: 158 };
 
 type Layout = { x: number; y: number; w: number; h: number };
 
+type LyricsState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "ready"; artist: string; track: string; synced: boolean; lines: LyricLine[] }
+  | { status: "empty"; message: string };
+
 /** Keep the panel on screen: at least part of the header stays reachable. */
 function clampToViewport(l: Layout): Layout {
   const w = Math.min(Math.max(l.w, MIN_SIZE.w), Math.max(MIN_SIZE.w, window.innerWidth - 32));
   const h = Math.min(Math.max(l.h, MIN_SIZE.h), Math.max(MIN_SIZE.h, window.innerHeight - 32));
-  const x = Math.min(Math.max(l.x, 96 - w), window.innerWidth - 96);
-  const y = Math.min(Math.max(l.y, 8), window.innerHeight - 56);
+  // Keep the whole panel reachable: a theater window dragged half off screen
+  // cannot be grabbed back, and its header is the only drag handle.
+  const maxX = Math.max(8, window.innerWidth - w - 8);
+  const x = Math.min(Math.max(l.x, 8), maxX);
+  const y = Math.min(Math.max(l.y, 8), Math.max(8, window.innerHeight - 56));
   return { x, y, w, h };
 }
 
 export default function VideoPlayer() {
-  const { currentVideo, clearCurrentVideo } = useJarvisStore();
-  const [hasActivated, setHasActivated] = useState(false);
+  const { currentVideo, clearCurrentVideo, videoSeek, videoLyrics, setVideoLyrics } = useJarvisStore();
   const [layout, setLayout] = useState<Layout | null>(null);
   const [theater, setTheater] = useState(false);
   const beforeTheater = useRef<Layout | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  // Playback state, mirrored from the embed's postMessage updates.
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [playerLoaded, setPlayerLoaded] = useState(false);
+  const [pendingSeek, setPendingSeek] = useState<number | null>(null);
+  const [scrubTime, setScrubTime] = useState<number | null>(null);
+  const [blocked, setBlocked] = useState(false);
+  const [resizing, setResizing] = useState(false);
+  const [palette, setPalette] = useState<ArtworkPalette>(DEFAULT_PALETTE);
+  const [lyrics, setLyrics] = useState<LyricsState>({ status: "idle" });
+  const lyricsFetchedFor = useRef<string | null>(null);
+  /** Latest player state, readable from timers without stale closures. */
+  const playbackRef = useRef({ time: 0, playing: false });
 
   const watchUrl = currentVideo ? `https://www.youtube.com/watch?v=${currentVideo.id}` : "https://www.youtube.com";
   const embedSrc = currentVideo
-    ? `${currentVideo.embedUrl}?autoplay=1&enablejsapi=1&origin=${encodeURIComponent(
+    ? `${currentVideo.embedUrl}?autoplay=1&mute=1&enablejsapi=1&playsinline=1&origin=${encodeURIComponent(
         typeof window !== "undefined" ? window.location.origin : ""
       )}`
     : "";
+
+  /** Commands go straight to the iframe — no API script, no CSP script-src. */
+  const sendCommand = useCallback((func: string, args: unknown[] = []) => {
+    iframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: "command", func, args }),
+      "*"
+    );
+  }, []);
+
+  const seekTo = useCallback(
+    (seconds: number) => {
+      const target = Math.max(0, seconds);
+      setCurrentTime(target);
+      if (!playerLoaded) {
+        setPendingSeek(target);
+        return;
+      }
+      sendCommand("seekTo", [target, true]);
+    },
+    [playerLoaded, sendCommand]
+  );
+
+  // A seek request from the command bar ("play the chorus").
+  useEffect(() => {
+    if (!videoSeek) return;
+    seekTo(videoSeek.seconds);
+  }, [videoSeek, seekTo, playerLoaded]);
 
   // Restore the last size/position the user chose.
   useEffect(() => {
@@ -69,13 +126,176 @@ export default function VideoPlayer() {
     return () => window.removeEventListener("resize", onResize);
   }, [layout, theater]);
 
-  // A new video starts paused on the poster again.
+  // The embed reports time/duration/state as it plays; that drives the
+  // scrubber, the karaoke highlight and autoplay-blocked detection.
   useEffect(() => {
-    setHasActivated(false);
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      try {
+        const data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+        const info = data?.info;
+        if (typeof info?.currentTime === "number") {
+          playbackRef.current.time = info.currentTime;
+          setCurrentTime(info.currentTime);
+        }
+        if (typeof info?.duration === "number" && info.duration > 0) setDuration(info.duration);
+        if (typeof info?.playerState === "number") playbackRef.current.playing = info.playerState === 1;
+      } catch {
+        /* not a player message */
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  // New video: reset playback state, then load duration + chapters + palette.
+  useEffect(() => {
+    setCurrentTime(0);
+    setDuration(0);
+    setChapters([]);
+    setPlayerLoaded(false);
+    setPendingSeek(null);
+    setScrubTime(null);
+    setBlocked(false);
+    playbackRef.current = { time: 0, playing: false };
+    setLyrics({ status: "idle" });
+    lyricsFetchedFor.current = null;
+    setPalette(DEFAULT_PALETTE);
+    if (!currentVideo) return;
+
+    let cancelled = false;
+    fetch("/api/youtube", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "chapters", videoId: currentVideo.id }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled || !data?.success) return;
+        if (data.duration > 0) setDuration(data.duration);
+        setChapters(Array.isArray(data.chapters) ? data.chapters : []);
+      })
+      .catch(() => {
+        /* duration/chapters are optional; the scrubber appears once known */
+      });
+
+    extractPalette(`https://img.youtube.com/vi/${currentVideo.id}/mqdefault.jpg`)
+      .then((next) => {
+        if (!cancelled && next) setPalette(next);
+      })
+      .catch(() => {
+        /* keep the HUD cyan */
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [currentVideo?.id]);
 
+  // Apply a seek that arrived before the iframe was ready. One retry because
+  // the player sometimes ignores the first command right after load.
+  useEffect(() => {
+    if (!playerLoaded || pendingSeek === null) return;
+    const target = pendingSeek;
+    const first = window.setTimeout(() => sendCommand("seekTo", [target, true]), 600);
+    const retry = window.setTimeout(() => {
+      sendCommand("seekTo", [target, true]);
+      setPendingSeek(null);
+    }, 1700);
+    return () => {
+      window.clearTimeout(first);
+      window.clearTimeout(retry);
+    };
+  }, [playerLoaded, pendingSeek, sendCommand]);
+
+  // Autoplay watchdog: give the embed a moment, nudge it, and only then admit
+  // the browser blocked it.
+  useEffect(() => {
+    if (!currentVideo || !playerLoaded) return;
+    setBlocked(false);
+    let second = 0;
+    const first = window.setTimeout(() => {
+      if (playbackRef.current.playing || playbackRef.current.time > 0.75) return;
+      sendCommand("playVideo");
+      second = window.setTimeout(() => {
+        if (!playbackRef.current.playing && playbackRef.current.time < 0.75) setBlocked(true);
+      }, 1500);
+    }, 1600);
+    return () => {
+      window.clearTimeout(first);
+      window.clearTimeout(second);
+    };
+  }, [currentVideo?.id, playerLoaded, sendCommand]);
+
+  // While blocked, the user's next click anywhere (or the pill) starts playback
+  // inside a real gesture, which is what browsers require.
+  const resumePlayback = useCallback(() => {
+    sendCommand("playVideo");
+    setBlocked(false);
+  }, [sendCommand]);
+
+  useEffect(() => {
+    if (!blocked) return;
+    const resume = () => resumePlayback();
+    window.addEventListener("pointerdown", resume, { once: true });
+    return () => window.removeEventListener("pointerdown", resume);
+  }, [blocked, resumePlayback]);
+
+  // Load lyrics the first time the overlay is opened for this video.
+  useEffect(() => {
+    if (!currentVideo || !videoLyrics) return;
+    if (lyricsFetchedFor.current === currentVideo.id) return;
+    lyricsFetchedFor.current = currentVideo.id;
+
+    let cancelled = false;
+    setLyrics({ status: "loading" });
+    const params = new URLSearchParams({ title: currentVideo.title, channel: currentVideo.channel });
+    if (duration > 0) params.set("duration", String(Math.round(duration)));
+
+    fetch(`/api/lyrics?${params.toString()}`)
+      .then(async (res) => {
+        const data = await res.json();
+        if (cancelled) return;
+        if (!res.ok || !data?.success) {
+          setLyrics({ status: "empty", message: data?.error ?? "No lyrics found for this video." });
+          return;
+        }
+        setLyrics({
+          status: "ready",
+          artist: data.artist,
+          track: data.track,
+          synced: Boolean(data.synced),
+          lines: data.lines ?? [],
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setLyrics({ status: "empty", message: "Lyrics service unreachable." });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentVideo?.id, videoLyrics, duration]);
+
+  const activeLine = useMemo(() => {
+    if (lyrics.status !== "ready" || !lyrics.synced) return -1;
+    const lines = lyrics.lines;
+    let lo = 0;
+    let hi = lines.length - 1;
+    let found = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if ((lines[mid].time ?? 0) <= currentTime + 0.2) {
+        found = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return found;
+  }, [lyrics, currentTime]);
+
   const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (theater) return;
     if ((e.target as HTMLElement).closest("button, a")) return;
     const panel = panelRef.current?.getBoundingClientRect();
     if (!panel) return;
@@ -96,11 +316,14 @@ export default function VideoPlayer() {
   const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const video = (e.currentTarget.parentElement as HTMLElement | null)?.getBoundingClientRect();
-    if (!video) return;
     const panel = panelRef.current?.getBoundingClientRect();
-    if (!panel) return;
+    if (!video || !panel) return;
     const start = { x: panel.left, y: panel.top, w: video.width, h: video.height };
     const from = { x: e.clientX, y: e.clientY };
+    // A transparent shield goes over the video while resizing: without it the
+    // cursor crosses the cross-origin iframe, which swallows pointermove and
+    // leaves the resize stuck at its first event.
+    setResizing(true);
     const onMove = (ev: PointerEvent) => {
       setLayout(
         clampToViewport({
@@ -111,8 +334,26 @@ export default function VideoPlayer() {
       );
     };
     const onUp = () => {
+      setResizing(false);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const startScrub = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (duration <= 0) return;
+    const track = e.currentTarget.getBoundingClientRect();
+    const at = (clientX: number) =>
+      Math.min(duration, Math.max(0, ((clientX - track.left) / track.width) * duration));
+    setScrubTime(at(e.clientX));
+    const onMove = (ev: PointerEvent) => setScrubTime(at(ev.clientX));
+    const onUp = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      setScrubTime(null);
+      seekTo(at(ev.clientX));
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
@@ -131,11 +372,15 @@ export default function VideoPlayer() {
   const toggleTheater = () => {
     if (!theater) {
       beforeTheater.current = layout;
-      const w = Math.min(window.innerWidth - 48, 1180);
-      const h = Math.min(Math.round((w * 9) / 16), window.innerHeight - 190);
+      // Header + footer + waveform: keep the whole window on screen, not just
+      // the video, or the transport controls end up below the viewport.
+      const chrome = 150;
+      const available = Math.max(260, window.innerHeight - chrome - 24);
+      const w = Math.min(window.innerWidth - 48, 1180, Math.round((available * 16) / 9));
+      const h = Math.min(Math.round((w * 9) / 16), available);
       setLayout({
         x: Math.round((window.innerWidth - w) / 2),
-        y: Math.round((window.innerHeight - h) / 2 - 16),
+        y: Math.max(8, Math.round((window.innerHeight - (h + chrome)) / 2)),
         w,
         h,
       });
@@ -149,109 +394,236 @@ export default function VideoPlayer() {
   if (!currentVideo) return null;
 
   const size = { w: layout?.w ?? DEFAULT_SIZE.w, h: layout?.h ?? DEFAULT_SIZE.h };
+  const played = scrubTime ?? currentTime;
+  const pct = duration > 0 ? Math.min(100, Math.max(0, (played / duration) * 100)) : 0;
+  const nextLine =
+    lyrics.status === "ready" && activeLine >= 0 ? lyrics.lines[activeLine + 1]?.text : undefined;
 
   return (
     <AnimatePresence>
       <motion.div
         ref={panelRef}
-        initial={{ opacity: 0, scale: 0.9 }}
+        initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.9 }}
+        exit={{ opacity: 0, scale: 0.96 }}
+        transition={{ type: "spring", stiffness: 320, damping: 32, mass: 0.7 }}
         style={
           layout
-            ? { left: layout.x, top: layout.y, width: layout.w }
-            : { right: 16, bottom: 16, width: DEFAULT_SIZE.w }
+            ? {
+                left: layout.x,
+                top: layout.y,
+                width: layout.w,
+                borderColor: palette.border,
+                borderRadius: theater ? 24 : 20,
+                boxShadow: `0 34px 90px -28px ${palette.glow}, 0 0 0 1px ${palette.border}, 0 0 70px -14px ${palette.glow}`,
+                transition: "box-shadow 700ms ease, border-color 700ms ease, border-radius 400ms ease",
+              }
+            : {
+                right: 16,
+                bottom: 16,
+                width: DEFAULT_SIZE.w,
+                borderColor: palette.border,
+                borderRadius: 20,
+                boxShadow: `0 34px 90px -28px ${palette.glow}, 0 0 0 1px ${palette.border}, 0 0 70px -14px ${palette.glow}`,
+                transition: "box-shadow 700ms ease, border-color 700ms ease, border-radius 400ms ease",
+              }
         }
-        className={`fixed ${theater ? "z-[60]" : "z-50"} bg-slate-900/95 border border-cyan-500/30
-                   rounded-lg overflow-hidden shadow-2xl shadow-cyan-500/20`}
+        className={`fixed ${theater ? "z-[60]" : "z-50"} overflow-hidden border bg-slate-950/95`}
       >
         {/* Header — drag handle unless theater mode pins it */}
         <div
           onPointerDown={startDrag}
-          className={`flex items-center justify-between px-3 py-2 bg-slate-800/80 border-b border-cyan-500/20 ${
-            theater ? "" : "cursor-grab active:cursor-grabbing touch-none select-none"
-          }`}
+          className="relative flex cursor-grab touch-none select-none items-center justify-between border-b px-3 py-2 active:cursor-grabbing"
+          style={{ borderColor: palette.border }}
         >
-          <div className="flex-1 min-w-0 mr-2">
-            <p className="text-xs text-cyan-400 font-medium truncate">
-              {currentVideo.title}
-            </p>
-            <p className="text-[10px] text-cyan-400/60 truncate">
-              {currentVideo.channel}
-            </p>
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: `linear-gradient(115deg, ${palette.tintStrong}, ${palette.tintSoft} 58%, rgba(2,6,23,0.35))`,
+              transition: "background 700ms ease",
+            }}
+          />
+          <div className="relative flex-1 min-w-0 mr-2">
+            <p className="truncate text-xs font-medium text-white/90">{currentVideo.title}</p>
+            <p className="truncate text-[10px] text-white/45">{currentVideo.channel}</p>
           </div>
-          <button
-            onClick={toggleTheater}
-            className="p-1 hover:bg-cyan-500/20 rounded transition-colors group mr-0.5"
-            title={theater ? "Exit theater mode" : "Theater mode"}
-          >
-            {theater ? (
-              <Minimize2 className="w-4 h-4 text-cyan-400 group-hover:text-cyan-300" />
-            ) : (
-              <Maximize2 className="w-4 h-4 text-cyan-400 group-hover:text-cyan-300" />
-            )}
-          </button>
-          <button
-            onClick={closePlayer}
-            className="p-1 hover:bg-red-500/20 rounded transition-colors group"
-            title="Close video"
-          >
-            <X className="w-4 h-4 text-cyan-400 group-hover:text-red-400" />
-          </button>
+          <div className="relative flex items-center">
+            <button
+              onClick={() => setVideoLyrics(!videoLyrics)}
+              className={`rounded-lg p-1.5 transition-colors ${
+                videoLyrics ? "bg-white/15" : "hover:bg-white/10"
+              }`}
+              title={videoLyrics ? "Hide lyrics" : "Show lyrics"}
+            >
+              <Captions className={`h-4 w-4 ${videoLyrics ? "text-white" : "text-white/70"}`} />
+            </button>
+            <button
+              onClick={toggleTheater}
+              className="rounded-lg p-1.5 transition-colors hover:bg-white/10"
+              title={theater ? "Exit theater mode" : "Theater mode"}
+            >
+              {theater ? (
+                <Minimize2 className="h-4 w-4 text-white/70" />
+              ) : (
+                <Maximize2 className="h-4 w-4 text-white/70" />
+              )}
+            </button>
+            <button
+              onClick={closePlayer}
+              className="group rounded-lg p-1.5 transition-colors hover:bg-red-500/20"
+              title="Close video"
+            >
+              <X className="h-4 w-4 text-white/70 group-hover:text-red-300" />
+            </button>
+          </div>
         </div>
 
-        {/* Video iframe */}
+        {/* Video */}
         <div className="relative" style={{ height: size.h }}>
-          {!hasActivated && (
-            <div
-              onClick={() => setHasActivated(true)}
-              className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-slate-900/80 backdrop-blur-sm cursor-pointer group transition-all hover:bg-slate-900/60"
-            >
-              <div className="p-4 rounded-full bg-cyan-500/20 group-hover:scale-110 transition-transform">
-                <Play className="w-12 h-12 text-cyan-400 fill-cyan-400" />
-              </div>
-              <p className="mt-4 text-sm font-medium text-cyan-400 animate-pulse">Click to Play Music</p>
-            </div>
-          )}
           <iframe
+            key={currentVideo.id}
+            ref={iframeRef}
             width={size.w}
             height={size.h}
-            src={hasActivated ? embedSrc : ""}
+            src={embedSrc}
             title={currentVideo.title}
             frameBorder="0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
-            className="block w-full h-full bg-black"
+            onLoad={() => {
+              setPlayerLoaded(true);
+              // Muted autoplay is always permitted, so the panel starts by
+              // itself; the handshake is what makes the embed stream time and
+              // state back; unmuting then restores sound without a pause.
+              const frame = iframeRef.current?.contentWindow;
+              frame?.postMessage(
+                JSON.stringify({ event: "listening", id: "jarvis-player", channel: "jarvis" }),
+                "*"
+              );
+              window.setTimeout(() => {
+                sendCommand("unMute");
+                sendCommand("setVolume", [100]);
+              }, 900);
+            }}
+            className="block h-full w-full bg-black"
           />
-          {!theater && (
+          {(
             <div
               onPointerDown={startResize}
               title="Drag to resize"
               className="absolute bottom-0 right-0 z-20 h-4 w-4 cursor-nwse-resize touch-none"
               style={{
                 background:
-                  "linear-gradient(135deg, transparent 50%, rgba(34,211,238,0.55) 50%, rgba(34,211,238,0.55) 60%, transparent 60%, transparent 72%, rgba(34,211,238,0.55) 72%, rgba(34,211,238,0.55) 82%, transparent 82%)",
+                  "linear-gradient(135deg, transparent 50%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0.55) 60%, transparent 60%, transparent 72%, rgba(255,255,255,0.55) 72%, rgba(255,255,255,0.55) 82%, transparent 82%)",
               }}
             />
           )}
+
+          {resizing && <div className="absolute inset-0 z-30 cursor-nwse-resize" />}
+
+          {/* Karaoke overlay: pointer-events-none so YouTube's own controls
+              underneath stay clickable. */}
+          {videoLyrics && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-4 pb-5 pt-10 text-center">
+              {lyrics.status === "loading" && (
+                <p className="flex items-center justify-center gap-2 text-xs text-white/70">
+                  <Loader2 className="h-3 w-3 animate-spin" /> Finding lyrics…
+                </p>
+              )}
+              {lyrics.status === "empty" && (
+                <p className="text-[11px] text-white/60">{lyrics.message}</p>
+              )}
+              {lyrics.status === "ready" && lyrics.synced && (
+                <>
+                  <p className="text-sm font-semibold text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)] sm:text-base">
+                    {activeLine >= 0 ? lyrics.lines[activeLine].text : lyrics.lines[0].text}
+                  </p>
+                  {nextLine && <p className="mt-1 truncate text-[11px] text-white/45">{nextLine}</p>}
+                </>
+              )}
+              {lyrics.status === "ready" && !lyrics.synced && (
+                <div className="space-y-0.5">
+                  {lyrics.lines.slice(0, 3).map((line, i) => (
+                    <p
+                      key={`${line.text}-${i}`}
+                      className={`truncate ${i === 0 ? "text-xs text-white/90" : "text-[10px] text-white/45"}`}
+                    >
+                      {line.text}
+                    </p>
+                  ))}
+                  <p className="pt-1 text-[9px] uppercase tracking-wider text-white/35">
+                    unsynced lyrics
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Browsers can still refuse unmuted autoplay. Rather than a fake
+              "now playing", say so and start on the next real click. */}
+          {blocked && (
+            <button
+              onClick={resumePlayback}
+              className="absolute bottom-3 left-3 z-30 flex items-center gap-2 rounded-full bg-black/75 px-3 py-1.5 text-[11px] font-medium text-white/90 ring-1 ring-white/20 backdrop-blur-md transition hover:bg-black/85"
+            >
+              <Play className="h-3 w-3 fill-current" />
+              Browser paused it — click to start
+            </button>
+          )}
         </div>
 
-        {/* Some labels block embeds outright. Never leave the user staring at a
-            white box: offer the real page instead. */}
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-t border-cyan-500/15 bg-slate-900/70">
-          <span className="text-[10px] text-cyan-400/50">Blocked by the label?</span>
-          <a
-            href={watchUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[10px] font-medium text-cyan-300 hover:text-cyan-200 underline decoration-cyan-500/40"
+        {/* Waveform + transport */}
+        <div
+          className="relative px-3 pb-2 pt-1"
+          style={{
+            background: `linear-gradient(180deg, ${palette.tintSoft}, rgba(2,6,23,0.88) 75%)`,
+            transition: "background 700ms ease",
+          }}
+        >
+          <MediaWaveform palette={palette} height={theater ? 54 : 34} />
+          <div
+            onPointerDown={startScrub}
+            className="relative h-1.5 w-full cursor-pointer rounded-full bg-white/15"
+            title={duration > 0 ? "Click or drag to seek" : "Loading duration…"}
           >
-            Open on YouTube
-          </a>
+            <div
+              className="absolute inset-y-0 left-0 rounded-full"
+              style={{ width: `${pct}%`, background: palette.primary }}
+            />
+            {duration > 0 &&
+              chapters.map((chapter) => (
+                <span
+                  key={`${chapter.seconds}-${chapter.label}`}
+                  title={`${formatTime(chapter.seconds)} · ${chapter.label}`}
+                  className="absolute top-1/2 h-2.5 w-0.5 -translate-y-1/2 bg-white/50"
+                  style={{ left: `${(chapter.seconds / duration) * 100}%` }}
+                />
+              ))}
+          </div>
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <span className="text-[10px] tabular-nums text-white/55">
+              {formatTime(played)} / {duration > 0 ? formatTime(duration) : "--:--"}
+            </span>
+            <div className="flex items-center gap-2">
+              {chapters.length > 0 && (
+                <span
+                  className="text-[10px] text-white/35"
+                  title={chapters.map((c) => c.label).join(" · ")}
+                >
+                  {chapters.length} chapters
+                </span>
+              )}
+              <a
+                href={watchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[10px] font-medium text-white/60 underline decoration-white/25 transition hover:text-white"
+              >
+                Open on YouTube
+              </a>
+            </div>
+          </div>
         </div>
-
-        {/* Glow effect */}
-        <div className="absolute inset-0 pointer-events-none rounded-lg ring-1 ring-cyan-500/20" />
       </motion.div>
     </AnimatePresence>
   );

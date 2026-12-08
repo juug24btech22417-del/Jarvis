@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parseChapters, parseIsoDuration } from "@/lib/youtube/chapters";
+
 
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
 const YOUTUBE_API_BASE = "https://www.googleapis.com/youtube/v3";
@@ -46,6 +48,37 @@ export async function POST(req: NextRequest) {
             embedUrl: `https://www.youtube.com/embed/${item.id}`,
             thumbnail: `https://img.youtube.com/vi/${item.id}/mqdefault.jpg`,
           })) || [],
+        });
+      }
+
+      case "chapters": {
+        if (!videoId) {
+          return NextResponse.json({ error: "Video ID required" }, { status: 400 });
+        }
+
+        // Chapters live in the description; duration in contentDetails. Both
+        // are needed to place chapter ticks and to jump to "the last 30s".
+        const chapterUrl = `${YOUTUBE_API_BASE}/videos?part=snippet,contentDetails&id=${encodeURIComponent(videoId)}&key=${YOUTUBE_API_KEY}`;
+        const response = await fetch(chapterUrl, { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) {
+          return NextResponse.json(
+            { error: data?.error?.message || "Could not read video details" },
+            { status: 502 }
+          );
+        }
+        const item = data.items?.[0];
+        if (!item) {
+          return NextResponse.json({ error: "Video not found" }, { status: 404 });
+        }
+        const duration = parseIsoDuration(item.contentDetails?.duration);
+        const chapters = parseChapters(item.snippet?.description ?? "", duration);
+        return NextResponse.json({
+          success: true,
+          duration,
+          chapters,
+          title: item.snippet?.title,
+          channel: item.snippet?.channelTitle,
         });
       }
 
