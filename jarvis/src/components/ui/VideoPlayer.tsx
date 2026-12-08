@@ -431,8 +431,7 @@ export default function VideoPlayer() {
         {/* Header — drag handle unless theater mode pins it */}
         <div
           onPointerDown={startDrag}
-          className="relative flex cursor-grab touch-none select-none items-center justify-between px-3 py-2 active:cursor-grabbing"
-          style={{ background: `linear-gradient(180deg, ${palette.tintStrong}, ${palette.tintSoft} 55%, transparent)` }}
+          className="relative flex cursor-grab touch-none select-none items-center justify-between bg-transparent px-3 py-2 active:cursor-grabbing"
         >
           <div className="relative flex-1 min-w-0 mr-2">
             <p className="truncate text-xs font-medium text-white/90">{currentVideo.title}</p>
@@ -517,21 +516,31 @@ export default function VideoPlayer() {
           <div
             className="pointer-events-none absolute inset-0 z-10"
             style={{
-              backgroundColor: palette.tintStrong,
-              backgroundImage: currentVideo
-                ? `url(https://img.youtube.com/vi/${currentVideo.id}/mqdefault.jpg)`
-                : undefined,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-              filter: "blur(28px) saturate(1.35) brightness(0.95)",
-              transform: "scale(1.18)",
-              opacity: 0.62,
-              maskImage:
-                "linear-gradient(to right, black 0%, rgba(0,0,0,0.9) 10%, transparent 32%, transparent 68%, rgba(0,0,0,0.9) 90%, black 100%)",
-              WebkitMaskImage:
-                "linear-gradient(to right, black 0%, rgba(0,0,0,0.9) 10%, transparent 32%, transparent 68%, rgba(0,0,0,0.9) 90%, black 100%)",
+              // Fade under the title strip so there is no visible seam
+              // between the black header and the coloured picture area.
+              maskImage: "linear-gradient(to bottom, transparent 0%, black 18%, black 100%)",
+              WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 18%, black 100%)",
             }}
-          />
+          >
+            <div
+              className="absolute inset-0"
+              style={{
+                backgroundColor: palette.tintStrong,
+                backgroundImage: currentVideo
+                  ? `url(https://img.youtube.com/vi/${currentVideo.id}/mqdefault.jpg)`
+                  : undefined,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                filter: "blur(28px) saturate(1.35) brightness(0.95)",
+                transform: "scale(1.18)",
+                opacity: 0.62,
+                maskImage:
+                  "linear-gradient(to right, black 0%, rgba(0,0,0,0.9) 10%, transparent 32%, transparent 68%, rgba(0,0,0,0.9) 90%, black 100%)",
+                WebkitMaskImage:
+                  "linear-gradient(to right, black 0%, rgba(0,0,0,0.9) 10%, transparent 32%, transparent 68%, rgba(0,0,0,0.9) 90%, black 100%)",
+              }}
+            />
+          </div>
 
           {resizing && <div className="absolute inset-0 z-30 cursor-nwse-resize" />}
 
