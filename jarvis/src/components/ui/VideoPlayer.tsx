@@ -9,7 +9,6 @@ import type { Chapter } from "@/lib/youtube/chapters";
 import type { LyricLine } from "@/lib/media/lyrics";
 import { DEFAULT_PALETTE, extractPalette } from "@/lib/media/palette";
 import type { ArtworkPalette } from "@/lib/media/palette";
-import MediaWaveform from "@/components/ui/MediaWaveform";
 
 const STORAGE_KEY = "jarvis.videoPlayer.layout";
 const DEFAULT_SIZE = { w: 400, h: 225 };
@@ -603,7 +602,6 @@ export default function VideoPlayer() {
             transition: "background 700ms ease",
           }}
         >
-          <MediaWaveform height={theater ? 26 : 20} />
           <div
             onPointerDown={startScrub}
             className="relative h-1 w-full cursor-pointer rounded-full bg-white/10"
