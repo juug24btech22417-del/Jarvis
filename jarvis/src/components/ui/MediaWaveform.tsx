@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { useAudioReactivity } from "@/hooks/useAudioReactivity";
-import type { ArtworkPalette } from "@/lib/media/palette";
+
+/** The reactor's cyan — the panel stays in the HUD's colour language. */
+const CYAN = "#22d3ee";
 
 /**
  * Mirrored bar equalizer driven by the machine's real audio.
@@ -20,18 +22,14 @@ import type { ArtworkPalette } from "@/lib/media/palette";
 const WINDOW_MS = 620;
 
 export default function MediaWaveform({
-  palette,
-  height = 36,
+  height = 20,
   className = "",
 }: {
-  palette: ArtworkPalette;
   height?: number;
   className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const audioRef = useAudioReactivity();
-  const paletteRef = useRef(palette);
-  paletteRef.current = palette;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -61,7 +59,7 @@ export default function MediaWaveform({
       canvas.width = Math.max(1, Math.round(w * dpr));
       canvas.height = Math.max(1, Math.round(h * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.max(20, Math.min(64, Math.round(w / 9)));
+      const count = Math.max(12, Math.min(34, Math.round(w / 20)));
       if (bars.length !== count) bars = Array.from({ length: count }, () => ({ value: 0 }));
     };
     resize();
@@ -109,9 +107,8 @@ export default function MediaWaveform({
       const targetGain = Math.min(8, 1 / Math.max(0.05, peak * 0.8));
       gain += (targetGain - gain) * (1 - Math.exp(-dt * 1.6));
 
-      const p = paletteRef.current;
       const mid = h / 2;
-      const maxH = h * 0.42;
+      const maxH = h * 0.26;
       const active = audio.musicPlaying && !reduced;
       const idleAmount = active ? 0 : 1;
 
@@ -120,24 +117,12 @@ export default function MediaWaveform({
 
       ctx.clearRect(0, 0, w, h);
 
-      // Ambient wash.
-      const wash = ctx.createRadialGradient(w / 2, mid, 0, w / 2, mid, Math.max(w, h) / 1.35);
-      wash.addColorStop(0, p.tintStrong);
-      wash.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = wash;
-      ctx.fillRect(0, 0, w, h);
-
-      const gap = Math.max(1.5, (w / n) * 0.38);
-      const barW = Math.max(1.5, w / n - gap);
+      const gap = Math.max(2.5, (w / n) * 0.55);
+      const barW = Math.max(1, w / n - gap);
       const radius = barW / 2;
 
-      const fill = ctx.createLinearGradient(0, 0, w, 0);
-      fill.addColorStop(0, p.secondary);
-      fill.addColorStop(0.55, p.accent);
-      fill.addColorStop(1, p.primary);
-      ctx.fillStyle = fill;
-      ctx.shadowColor = p.glow;
-      ctx.shadowBlur = 12;
+      // Single reactor cyan, low alpha, no glow: a meter, not a light show.
+      ctx.fillStyle = CYAN;
 
       for (let i = 0; i < n; i++) {
         const t = playhead - (n - 1 - i) * step;
@@ -146,15 +131,14 @@ export default function MediaWaveform({
         const k = target > bars[i].value ? 32 : 13;
         bars[i].value += (target - bars[i].value) * (1 - Math.exp(-dt * k));
 
-        const idle = (Math.sin(now * 0.0013 + i * 0.42) * 0.5 + 0.5) * 0.08;
-        const amp = Math.max(0.9, (bars[i].value + idle * idleAmount) * maxH);
+        const idle = (Math.sin(now * 0.0013 + i * 0.42) * 0.5 + 0.5) * 0.03;
+        const amp = Math.max(0.6, (bars[i].value + idle * idleAmount) * maxH);
         const x = i * (barW + gap) + gap / 2;
-        ctx.globalAlpha = 0.45 + Math.min(0.55, bars[i].value * 0.9);
+        ctx.globalAlpha = 0.16 + Math.min(0.28, bars[i].value * 0.36);
         ctx.beginPath();
         ctx.roundRect(x, mid - amp, barW, amp * 2, radius);
         ctx.fill();
       }
-      ctx.shadowBlur = 0;
       ctx.globalAlpha = 1;
     };
 

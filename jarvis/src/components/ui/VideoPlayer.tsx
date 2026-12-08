@@ -413,36 +413,27 @@ export default function VideoPlayer() {
                 left: layout.x,
                 top: layout.y,
                 width: layout.w,
-                borderColor: palette.border,
                 borderRadius: theater ? 24 : 20,
-                boxShadow: `0 34px 90px -28px ${palette.glow}, 0 0 0 1px ${palette.border}, 0 0 70px -14px ${palette.glow}`,
-                transition: "box-shadow 700ms ease, border-color 700ms ease, border-radius 400ms ease",
+                boxShadow: `0 40px 100px -40px rgba(0,0,0,0.95), 0 0 80px -34px ${palette.glow}`,
+                transition: "border-radius 400ms ease, box-shadow 700ms ease",
               }
             : {
                 right: 16,
                 bottom: 16,
                 width: DEFAULT_SIZE.w,
-                borderColor: palette.border,
                 borderRadius: 20,
-                boxShadow: `0 34px 90px -28px ${palette.glow}, 0 0 0 1px ${palette.border}, 0 0 70px -14px ${palette.glow}`,
-                transition: "box-shadow 700ms ease, border-color 700ms ease, border-radius 400ms ease",
+                boxShadow: `0 40px 100px -40px rgba(0,0,0,0.95), 0 0 80px -34px ${palette.glow}`,
+                transition: "border-radius 400ms ease, box-shadow 700ms ease",
               }
         }
-        className={`fixed ${theater ? "z-[60]" : "z-50"} overflow-hidden border bg-slate-950/95`}
+        className={`fixed ${theater ? "z-[60]" : "z-50"} overflow-hidden border border-white/[0.07] bg-black`}
       >
         {/* Header — drag handle unless theater mode pins it */}
         <div
           onPointerDown={startDrag}
-          className="relative flex cursor-grab touch-none select-none items-center justify-between border-b px-3 py-2 active:cursor-grabbing"
-          style={{ borderColor: palette.border }}
+          className="relative flex cursor-grab touch-none select-none items-center justify-between px-3 py-2 active:cursor-grabbing"
+          style={{ background: `linear-gradient(180deg, ${palette.tintStrong}, ${palette.tintSoft} 55%, transparent)` }}
         >
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background: `linear-gradient(115deg, ${palette.tintStrong}, ${palette.tintSoft} 58%, rgba(2,6,23,0.35))`,
-              transition: "background 700ms ease",
-            }}
-          />
           <div className="relative flex-1 min-w-0 mr-2">
             <p className="truncate text-xs font-medium text-white/90">{currentVideo.title}</p>
             <p className="truncate text-[10px] text-white/45">{currentVideo.channel}</p>
@@ -519,6 +510,13 @@ export default function VideoPlayer() {
             />
           )}
 
+          {/* Song-coloured ambience that does not turn the panel into a
+              lightbox: a whisper at the bottom edge only. */}
+          <div
+            className="pointer-events-none absolute inset-0 z-10"
+            style={{ background: `radial-gradient(130% 70% at 50% 100%, ${palette.tintStrong}, transparent 68%)`, opacity: 0.7 }}
+          />
+
           {resizing && <div className="absolute inset-0 z-30 cursor-nwse-resize" />}
 
           {/* Karaoke overlay: pointer-events-none so YouTube's own controls
@@ -574,28 +572,28 @@ export default function VideoPlayer() {
 
         {/* Waveform + transport */}
         <div
-          className="relative px-3 pb-2 pt-1"
+          className="relative px-3 pb-2 pt-0.5"
           style={{
-            background: `linear-gradient(180deg, ${palette.tintSoft}, rgba(2,6,23,0.88) 75%)`,
+            background: `radial-gradient(140% 130% at 50% 125%, ${palette.tintStrong}, ${palette.tintSoft} 45%, transparent 78%)`,
             transition: "background 700ms ease",
           }}
         >
-          <MediaWaveform palette={palette} height={theater ? 54 : 34} />
+          <MediaWaveform height={theater ? 22 : 16} />
           <div
             onPointerDown={startScrub}
-            className="relative h-1.5 w-full cursor-pointer rounded-full bg-white/15"
+            className="relative h-1 w-full cursor-pointer rounded-full bg-white/10"
             title={duration > 0 ? "Click or drag to seek" : "Loading duration…"}
           >
             <div
-              className="absolute inset-y-0 left-0 rounded-full"
-              style={{ width: `${pct}%`, background: palette.primary }}
+              className="absolute inset-y-0 left-0 rounded-full bg-cyan-400/80"
+              style={{ width: `${pct}%` }}
             />
             {duration > 0 &&
               chapters.map((chapter) => (
                 <span
                   key={`${chapter.seconds}-${chapter.label}`}
                   title={`${formatTime(chapter.seconds)} · ${chapter.label}`}
-                  className="absolute top-1/2 h-2.5 w-0.5 -translate-y-1/2 bg-white/50"
+                  className="absolute top-1/2 h-2 w-px -translate-y-1/2 bg-white/25"
                   style={{ left: `${(chapter.seconds / duration) * 100}%` }}
                 />
               ))}
