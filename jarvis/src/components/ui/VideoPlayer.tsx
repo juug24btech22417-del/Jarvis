@@ -9,6 +9,7 @@ import type { Chapter } from "@/lib/youtube/chapters";
 import type { LyricLine } from "@/lib/media/lyrics";
 import { DEFAULT_PALETTE, extractPalette } from "@/lib/media/palette";
 import type { ArtworkPalette } from "@/lib/media/palette";
+import { saveVideoPosition } from "@/lib/media/videoSession";
 
 const STORAGE_KEY = "jarvis.videoPlayer.layout";
 const DEFAULT_SIZE = { w: 400, h: 225 };
@@ -35,7 +36,8 @@ function clampToViewport(l: Layout): Layout {
 }
 
 export default function VideoPlayer() {
-  const { currentVideo, clearCurrentVideo, videoSeek, videoLyrics, setVideoLyrics } = useJarvisStore();
+  const { currentVideo, clearCurrentVideo, videoSeek, videoLyrics, setVideoLyrics, videoNonce } =
+    useJarvisStore();
   const [layout, setLayout] = useState<Layout | null>(null);
   const [theater, setTheater] = useState(false);
   const beforeTheater = useRef<Layout | null>(null);
@@ -84,6 +86,47 @@ export default function VideoPlayer() {
     },
     [playerLoaded, sendCommand]
   );
+
+  // A new play request always starts at 0:00. The iframe is keyed by the
+  // nonce, so the embed is rebuilt instead of resuming the old playback.
+  useEffect(() => {
+    setCurrentTime(0);
+    setDuration(0);
+    setChapters([]);
+    setPlayerLoaded(false);
+    setBlocked(false);
+    setPendingSeek(null);
+    playbackRef.current = { time: 0, playing: false };
+  }, [currentVideo?.id]);
+
+  // Asking for the song that is already open restarts it in place. Reloading
+  // the embed would add a second of black screen for no reason.
+  const seenNonce = useRef(videoNonce);
+  useEffect(() => {
+    if (videoNonce === seenNonce.current) return;
+    seenNonce.current = videoNonce;
+    setCurrentTime(0);
+    playbackRef.current = { time: 0, playing: playbackRef.current.playing };
+    sendCommand("seekTo", [0, true]);
+    sendCommand("playVideo");
+  }, [videoNonce, sendCommand]);
+
+  // Remember where playback is, so "resume where I left off" has a target.
+  // Saving on interval and on unmount means closing the panel still keeps it.
+  useEffect(() => {
+    if (!currentVideo) return;
+    const save = () => saveVideoPosition(currentVideo, playbackRef.current.time);
+    const timer = window.setInterval(save, 2000);
+    const onHide = () => {
+      if (document.hidden) save();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onHide);
+      save();
+    };
+  }, [currentVideo]);
 
   // A seek request from the command bar ("play the chorus").
   useEffect(() => {

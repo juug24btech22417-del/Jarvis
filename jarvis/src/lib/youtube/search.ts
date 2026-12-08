@@ -84,6 +84,11 @@ async function videosByIds(ids: string[], key: string): Promise<Map<string, { em
  * Search and rank. `embeddableOnly` keeps the in-app overlay usable; the
  * desktop lane can pass false because the real YouTube page plays anything.
  */
+// Repeating a request ("play X" twice, or the same chorus) should not pay for
+// the network again — the overlay is expected to open in well under a second.
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const searchCache = new Map<string, { at: number; videos: YouTubeVideo[] }>();
+
 export async function resolveYouTube(
   query: string,
   opts: { max?: number; embeddableOnly?: boolean } = {}
@@ -91,6 +96,9 @@ export async function resolveYouTube(
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) return [];
   const max = Math.min(Math.max(opts.max ?? 10, 1), 25);
+  const cacheKey = `${max}|${opts.embeddableOnly !== false}|${query.trim().toLowerCase()}`;
+  const cached = searchCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.videos;
 
   const base = {
     part: "snippet",
@@ -106,20 +114,23 @@ export async function resolveYouTube(
   });
   const plainParams = new URLSearchParams(base);
 
-  // Two searches: the filtered one hides non-embeddable uploads (sometimes the
-  // official video), the plain one makes sure it is still considered. The
-  // status check below decides what can actually play in the overlay.
+  // Search once. The plain, unfiltered search is only a fallback for the rare
+  // query where the embeddable filter returns nothing — running both in
+  // parallel doubled the latency of every normal request.
   const desktop = opts.embeddableOnly === false;
-  const [filteredRes, plainRes] = await Promise.all([
-    fetch(`${API_BASE}/search?${(desktop ? plainParams : embeddableParams).toString()}`, { cache: "no-store" }),
-    desktop ? Promise.resolve(null) : fetch(`${API_BASE}/search?${plainParams.toString()}`, { cache: "no-store" }),
-  ]);
-
-  const filteredJson = await filteredRes.json().catch(() => ({}));
-  if (!filteredRes.ok) {
-    throw new Error(filteredJson?.error?.message || `YouTube search failed (${filteredRes.status})`);
+  const firstRes = await fetch(
+    `${API_BASE}/search?${(desktop ? plainParams : embeddableParams).toString()}`,
+    { cache: "no-store" }
+  );
+  const filteredJson = await firstRes.json().catch(() => ({}));
+  if (!firstRes.ok) {
+    throw new Error(filteredJson?.error?.message || `YouTube search failed (${firstRes.status})`);
   }
-  const plainJson = plainRes ? await plainRes.json().catch(() => ({})) : {};
+  let plainJson: { items?: RawItem[] } = {};
+  if (!desktop && !(filteredJson.items ?? []).length) {
+    const plainRes = await fetch(`${API_BASE}/search?${plainParams.toString()}`, { cache: "no-store" });
+    plainJson = await plainRes.json().catch(() => ({}));
+  }
 
   const seenIds = new Set<string>();
   const items = ([...(filteredJson.items ?? []), ...(plainJson.items ?? [])] as RawItem[]).filter((i) => {
@@ -164,10 +175,12 @@ export async function resolveYouTube(
   }
 
   // Verify embeddability for the top few so the overlay never shows a wall.
-  const top = mapped.slice(0, 6);
+  const top = mapped.slice(0, 4);
   const status = await videosByIds(top.map((v) => v.id), key);
   const withStatus = mapped.map((v) => ({ ...v, embeddable: status.get(v.id)?.embeddable ?? true }));
   const ordered = withStatus.sort((a, b) => Number(b.embeddable) - Number(a.embeddable) || b.score - a.score);
 
-  return ordered.map(({ score: _score, embeddable: _e, ...v }) => v);
+  const videos = ordered.map(({ score: _score, embeddable: _e, ...v }) => v);
+  searchCache.set(cacheKey, { at: Date.now(), videos });
+  return videos;
 }

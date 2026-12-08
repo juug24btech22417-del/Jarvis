@@ -12,6 +12,7 @@ import {
   parseTimestamp,
 } from "../src/lib/youtube/chapters";
 import { findMainPart, parseLrc, pickMatch, splitArtistTrack } from "../src/lib/media/lyrics";
+import { isResumeRequest } from "../src/lib/media/videoSession";
 
 let passed = 0;
 let failed = 0;
@@ -119,6 +120,16 @@ check(
   "unsynced lyrics cannot invent a time",
   findMainPart([{ time: null, text: "a" }, { time: null, text: "b" }, { time: null, text: "c" }, { time: null, text: "d" }]) === null
 );
+
+// Resume is opt-in: only an explicit "resume / continue" request may pick up
+// where playback stopped. A plain play always starts over.
+check("resume phrase is recognised", isResumeRequest("resume from where i left off"));
+check("bare resume counts", isResumeRequest("resume"));
+check("continue the song counts", isResumeRequest("continue the song"));
+check("pick up where we stopped counts", isResumeRequest("pick up where we stopped"));
+check("plain play never resumes", !isResumeRequest("play channa mereya"));
+check("a seek is not a resume", !isResumeRequest("skip to 1:20"));
+check("unrelated command is not a resume", !isResumeRequest("open youtube and play back in black"));
 
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -16,6 +16,7 @@ import type { Macro } from "@/lib/ghost/macroTypes";
 import { startAssemble } from "@/lib/cinematic/assembleStore";
 import { isMissionFollowup } from "@/lib/agent/followupRefs";
 import { handleVideoTransport } from "@/lib/jarvis/videoTransport";
+import { isResumeRequest, readVideoPosition } from "@/lib/media/videoSession";
 import {
   allowsSpotifyTransport,
   feedScrollIntent,
@@ -310,7 +311,8 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     userName, 
     tasks, 
     memories, 
-    setCurrentVideo, 
+    startVideo,
+    requestVideoSeek,
     setGeneratedCode, 
     setActivePanel 
   } = useJarvisStore();
@@ -598,6 +600,19 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     if (/\b(avengers[\s,]+assemble|assemble\s+the\s+avengers|avengers\s+assembled?)\b/i.test(lower)) {
       startAssemble();
       return "Avengers… assemble.";
+    }
+
+    // ─── RESUME WHERE I LEFT OFF ──────────────────────────────────────────
+    // Explicit only: a plain "play …" always starts from the beginning.
+    if (isResumeRequest(lower)) {
+      const saved = readVideoPosition();
+      if (!saved) return "There's no song to resume yet, Boss.";
+      const { video, seconds } = saved;
+      startVideo(video);
+      requestVideoSeek(seconds);
+      const mm = Math.floor(seconds / 60);
+      const ss = String(Math.floor(seconds % 60)).padStart(2, "0");
+      return `Picking up "${video.title}" at ${mm}:${ss}, Boss.`;
     }
 
     // ─── VIDEO TRANSPORT ──────────────────────────────────────────────────
@@ -1165,7 +1180,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
 
           if (data.success && data.videos?.length > 0) {
             const video = data.videos[0];
-            setCurrentVideo({
+            startVideo({
               id: video.id,
               title: video.title,
               channel: video.channel,
@@ -2690,22 +2705,48 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
         const query = youtubeQuery;
         console.log("[YouTube] Searching for:", query);
 
-        const response = await fetch("/api/youtube", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "search", query }),
-        });
+        // A song played once is remembered in the browser, so asking for it
+        // again skips the round trip and opens the player immediately.
+        const cacheKey = `jarvis.ytq.${query.trim().toLowerCase()}`;
+        type CachedVideo = { id: string; title: string; channel: string; embedUrl: string };
+        let videos: CachedVideo[] | null = null;
+        try {
+          const raw = localStorage.getItem(cacheKey);
+          const cached = raw ? JSON.parse(raw) : null;
+          if (cached?.videos?.length && Date.now() - cached.at < 60 * 60 * 1000) {
+            videos = cached.videos as CachedVideo[];
+          }
+        } catch {
+          /* corrupt cache just means a normal search */
+        }
 
-        console.log("[YouTube] Response status:", response.status);
-        const data = await response.json();
-        console.log("[YouTube] Response data:", data);
+        if (!videos) {
+          const response = await fetch("/api/youtube", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "search", query }),
+          });
+          const data = await response.json();
+          console.log("[YouTube] Response status:", response.status);
 
-        if (data.success && data.videos?.length > 0) {
-          const video = data.videos[0];
+          if (!data.success || !data.videos?.length) {
+            if (data.error) return `YouTube API error: ${data.error}, Boss.`;
+            return "No videos found for that query, Boss.";
+          }
+          videos = data.videos as CachedVideo[];
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), videos }));
+          } catch {
+            /* quota / private mode — search still worked */
+          }
+        }
+
+        if (videos?.length) {
+          const video = videos[0];
           console.log("[YouTube] Playing video in UI:", video.id);
 
           // Set the current video in the store to display in JARVIS UI
-          setCurrentVideo({
+          startVideo({
             id: video.id,
             title: video.title,
             channel: video.channel,
@@ -2713,9 +2754,6 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
           });
 
           return `Now playing "${video.title}" by ${video.channel}. Look at the video player in the interface, Boss.`;
-        }
-        if (data.error) {
-          return `YouTube API error: ${data.error}, Boss.`;
         }
         return "No videos found for that query, Boss.";
       } catch (e) {
@@ -3458,7 +3496,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
             const data = await response.json();
             if (data.success && data.videos?.length > 0) {
               const video = data.videos[0];
-              setCurrentVideo({
+              startVideo({
                 id: video.id,
                 title: video.title,
                 channel: video.channel,

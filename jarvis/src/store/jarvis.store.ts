@@ -268,6 +268,9 @@ interface JarvisStore {
   // Media Player
   currentVideo: { id: string; title: string; channel: string; embedUrl: string } | null;
   setCurrentVideo: (video: JarvisStore["currentVideo"]) => void;
+  /** Start a video from 0:00. Bumps a nonce so the same song restarts. */
+  startVideo: (video: JarvisStore["currentVideo"]) => void;
+  videoNonce: number;
   clearCurrentVideo: () => void;
   /** Seek request from the command bar; the nonce lets the same time fire twice. */
   videoSeek: { seconds: number; nonce: number } | null;
@@ -510,6 +513,9 @@ export const useJarvisStore = create<JarvisStore>((set) => ({
   // Media Player
   currentVideo: null,
   setCurrentVideo: (currentVideo) => set({ currentVideo }),
+  startVideo: (currentVideo) =>
+    set((state) => ({ currentVideo, videoNonce: state.videoNonce + 1 })),
+  videoNonce: 0,
   clearCurrentVideo: () => set({ currentVideo: null }),
   videoSeek: null,
   requestVideoSeek: (seconds) =>

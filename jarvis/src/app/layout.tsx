@@ -27,6 +27,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Warm the YouTube origins before the first “play …” request so the
+            embed starts in the same second the search returns. */}
+        <link rel="preconnect" href="https://www.youtube-nocookie.com" />
+        <link rel="preconnect" href="https://www.youtube.com" />
+        <link rel="dns-prefetch" href="https://i.ytimg.com" />
+        <link rel="dns-prefetch" href="https://www.googleapis.com" />
+      </head>
       <body
         className={`${orbitron.variable} ${rajdhani.variable} antialiased bg-deep-space text-text-primary`}
       >
