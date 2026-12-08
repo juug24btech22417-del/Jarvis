@@ -3,26 +3,36 @@
 import { useEffect, useRef } from "react";
 import { useAudioReactivity } from "@/hooks/useAudioReactivity";
 
-/** The reactor's cyan — the panel stays in the HUD's colour language. */
-const CYAN = "#22d3ee";
-
 /**
- * Mirrored bar equalizer driven by the machine's real audio.
+ * A thin mirrored ribbon driven by the machine's real audio.
  *
- * The WASAPI loopback meter delivers timestamped 0..1 peaks at ~40Hz. Bar i
- * shows the peak at a specific moment in that timeline, newest on the right,
- * so a beat lights up when it is heard instead of after a buffer. A local
- * playhead advances with dt (smooth at 60/144Hz) and is nudged onto the newest
- * sample each frame, so the scroll stays silky without drifting from the song.
+ * The WASAPI loopback meter delivers timestamped 0..1 peaks at ~40Hz. Each x
+ * position maps to a moment in that timeline, newest at the right edge, so a
+ * beat appears when it is heard rather than after a buffer. A local playhead
+ * advances with dt (smooth at 60/144Hz) and is nudged onto the newest sample,
+ * which keeps the scroll silky without drifting from the song.
  *
- * No FFT exists anywhere in this stack (the audio is a peak meter, not a
- * stream), so the bars show the real envelope rather than invented bands.
+ * Deliberately restrained: one reactor-cyan curve, no glow, no bar grid.
  */
 
+const POINTS = 56;
 const WINDOW_MS = 620;
+const CYAN = "34, 211, 238";
+
+/** Quadratic-through-midpoints — C¹ continuous without overshoot. */
+function trace(ctx: CanvasRenderingContext2D, pts: [number, number][]) {
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [x, y] = pts[i];
+    const [nx, ny] = pts[i + 1];
+    ctx.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+  }
+  const last = pts[pts.length - 1];
+  ctx.lineTo(last[0], last[1]);
+}
 
 export default function MediaWaveform({
-  height = 20,
+  height = 18,
   className = "",
 }: {
   height?: number;
@@ -43,7 +53,6 @@ export default function MediaWaveform({
     let gain = 1;
     let w = 0;
     let h = 0;
-    let bars: { value: number }[] = [];
 
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reduced = mq.matches;
@@ -59,8 +68,6 @@ export default function MediaWaveform({
       canvas.width = Math.max(1, Math.round(w * dpr));
       canvas.height = Math.max(1, Math.round(h * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.max(12, Math.min(34, Math.round(w / 20)));
-      if (bars.length !== count) bars = Array.from({ length: count }, () => ({ value: 0 }));
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -89,14 +96,12 @@ export default function MediaWaveform({
       const ts = audio.envelopeT;
       const newest = ts.length ? ts[ts.length - 1] : 0;
 
-      // Smooth local clock: advance by real time, then converge on the meter.
       if (!playhead) playhead = newest;
       playhead += dt * 1000;
       const lag = newest - playhead;
       if (lag > 40) playhead += lag * Math.min(1, dt * 12);
       else if (lag < -90) playhead = newest;
 
-      // Auto-gain on the 80th percentile, not the loudest hit.
       let peak = 0;
       if (env.length >= 4) {
         const sorted = [...env].sort((a, b) => a - b);
@@ -108,38 +113,42 @@ export default function MediaWaveform({
       gain += (targetGain - gain) * (1 - Math.exp(-dt * 1.6));
 
       const mid = h / 2;
-      const maxH = h * 0.26;
+      const maxAmp = h * 0.4;
       const active = audio.musicPlaying && !reduced;
-      const idleAmount = active ? 0 : 1;
+      const idleAmount = active ? 0.1 : 1;
 
-      const n = bars.length;
-      const step = WINDOW_MS / Math.max(1, n - 1);
+      const upper: [number, number][] = [];
+      const lower: [number, number][] = [];
+      for (let i = 0; i < POINTS; i++) {
+        const t = playhead - (1 - i / (POINTS - 1)) * WINDOW_MS;
+        const raw = Math.min(1.2, sampleAt(t, env, ts) * gain);
+        const idle = (Math.sin(now * 0.0014 + i * 0.22) * 0.5 + 0.5) * 0.9;
+        const amp = Math.max(0.7, Math.pow(raw, 0.62) * maxAmp + idle * idleAmount * 0.9);
+        const x = (i / (POINTS - 1)) * w;
+        upper.push([x, mid - amp]);
+        lower.unshift([x, mid + amp]);
+      }
 
       ctx.clearRect(0, 0, w, h);
 
-      const gap = Math.max(2.5, (w / n) * 0.55);
-      const barW = Math.max(1, w / n - gap);
-      const radius = barW / 2;
+      ctx.beginPath();
+      trace(ctx, upper);
+      trace(ctx, lower);
 
-      // Single reactor cyan, low alpha, no glow: a meter, not a light show.
-      ctx.fillStyle = CYAN;
+      const fill = ctx.createLinearGradient(0, 0, w, 0);
+      fill.addColorStop(0, `rgba(${CYAN}, 0.24)`);
+      fill.addColorStop(0.55, `rgba(${CYAN}, 0.42)`);
+      fill.addColorStop(1, `rgba(${CYAN}, 0.28)`);
+      ctx.fillStyle = fill;
+      ctx.fill();
 
-      for (let i = 0; i < n; i++) {
-        const t = playhead - (n - 1 - i) * step;
-        const raw = Math.min(1.25, sampleAt(t, env, ts) * gain);
-        const target = Math.pow(raw, 0.68);
-        const k = target > bars[i].value ? 32 : 13;
-        bars[i].value += (target - bars[i].value) * (1 - Math.exp(-dt * k));
-
-        const idle = (Math.sin(now * 0.0013 + i * 0.42) * 0.5 + 0.5) * 0.03;
-        const amp = Math.max(0.6, (bars[i].value + idle * idleAmount) * maxH);
-        const x = i * (barW + gap) + gap / 2;
-        ctx.globalAlpha = 0.16 + Math.min(0.28, bars[i].value * 0.36);
-        ctx.beginPath();
-        ctx.roundRect(x, mid - amp, barW, amp * 2, radius);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
+      // Hairline top edge only — no glow, no shadow.
+      ctx.beginPath();
+      trace(ctx, upper);
+      ctx.strokeStyle = `rgba(${CYAN}, 0.65)`;
+      ctx.lineWidth = 1;
+      ctx.lineJoin = "round";
+      ctx.stroke();
     };
 
     const frame = (now: number) => {
@@ -169,9 +178,9 @@ export default function MediaWaveform({
       style={{
         height,
         maskImage:
-          "linear-gradient(to right, transparent, black 5%, black 95%, transparent)",
+          "linear-gradient(to right, transparent, black 7%, black 93%, transparent)",
         WebkitMaskImage:
-          "linear-gradient(to right, transparent, black 5%, black 95%, transparent)",
+          "linear-gradient(to right, transparent, black 7%, black 93%, transparent)",
       }}
       aria-hidden
     >

@@ -426,7 +426,7 @@ export default function VideoPlayer() {
                 transition: "border-radius 400ms ease, box-shadow 700ms ease",
               }
         }
-        className={`fixed ${theater ? "z-[60]" : "z-50"} overflow-hidden border border-white/[0.07] bg-black`}
+        className={`fixed ${theater ? "z-[80]" : "z-[70]"} overflow-hidden border border-white/[0.07] bg-black`}
       >
         {/* Header — drag handle unless theater mode pins it */}
         <div
@@ -510,11 +510,27 @@ export default function VideoPlayer() {
             />
           )}
 
-          {/* Song-coloured ambience that does not turn the panel into a
-              lightbox: a whisper at the bottom edge only. */}
+          {/* Ambient bleed from the artwork. Square music videos leave black
+              gutters left and right; a blurred, edge-masked copy of the
+              thumbnail colours those gutters so the panel never looks empty
+              beside the picture. */}
           <div
             className="pointer-events-none absolute inset-0 z-10"
-            style={{ background: `radial-gradient(130% 70% at 50% 100%, ${palette.tintStrong}, transparent 68%)`, opacity: 0.7 }}
+            style={{
+              backgroundColor: palette.tintStrong,
+              backgroundImage: currentVideo
+                ? `url(https://img.youtube.com/vi/${currentVideo.id}/mqdefault.jpg)`
+                : undefined,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              filter: "blur(28px) saturate(1.35) brightness(0.95)",
+              transform: "scale(1.18)",
+              opacity: 0.62,
+              maskImage:
+                "linear-gradient(to right, black 0%, rgba(0,0,0,0.9) 10%, transparent 32%, transparent 68%, rgba(0,0,0,0.9) 90%, black 100%)",
+              WebkitMaskImage:
+                "linear-gradient(to right, black 0%, rgba(0,0,0,0.9) 10%, transparent 32%, transparent 68%, rgba(0,0,0,0.9) 90%, black 100%)",
+            }}
           />
 
           {resizing && <div className="absolute inset-0 z-30 cursor-nwse-resize" />}
@@ -578,7 +594,7 @@ export default function VideoPlayer() {
             transition: "background 700ms ease",
           }}
         >
-          <MediaWaveform height={theater ? 22 : 16} />
+          <MediaWaveform height={theater ? 26 : 20} />
           <div
             onPointerDown={startScrub}
             className="relative h-1 w-full cursor-pointer rounded-full bg-white/10"
