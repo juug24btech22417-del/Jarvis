@@ -106,4 +106,18 @@ const nextConfig = {
   ],
 };
 
+// Start the phone-remote LAN broker with the server. It used to start only
+// when the desktop Phone Remote panel asked for a QR, so a phone that opened
+// the APK first found nothing on port 3311 and every tab stayed empty.
+// `require` here is createRequire(import.meta.url), so the path is relative to
+// this file. Skipped during a production build, where nothing listens.
+if (process.env.NEXT_PHASE !== 'phase-production-build') {
+  try {
+    require('./src/lib/os/remoteBroker.cjs').startBroker();
+    console.log('[PhoneRemote] broker starting on port 3311');
+  } catch (err) {
+    console.warn('[PhoneRemote] broker failed:', err?.message);
+  }
+}
+
 export default nextConfig;

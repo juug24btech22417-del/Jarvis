@@ -63,6 +63,25 @@ export async function register() {
     4000
   );
 
+  // ── Phone-remote broker warmup ──
+  // The LAN broker on port 3311 used to start only when the desktop Phone
+  // Remote panel asked for a QR. Open the APK first and the phone had nothing
+  // to talk to, so every tab stayed empty. Start the broker with the server.
+  const startPhoneBroker = async (attempt = 0) => {
+    try {
+      const res = await fetch("http://localhost:3000/api/remote/status");
+      if (!res.ok) throw new Error(`status ${res.status}`);
+      console.log("[PhoneRemote] broker listening on port 3311");
+    } catch (err) {
+      if (attempt < 5) {
+        setTimeout(() => void startPhoneBroker(attempt + 1), 1500 * (attempt + 1));
+      } else {
+        console.warn("[PhoneRemote] broker did not start:", (err as Error)?.message);
+      }
+    }
+  };
+  setTimeout(() => void startPhoneBroker(), 1200);
+
   const tick = async () => {
     try {
       const res = await fetch("http://localhost:3000/api/browser/watch", {

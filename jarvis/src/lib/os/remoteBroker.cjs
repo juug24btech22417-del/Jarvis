@@ -8,19 +8,54 @@
 
 const express = require("express");
 const os = require("os");
+const fs = require("fs");
+const nodePath = require("path");
 const { exec } = require("child_process");
 
 const input = require("./input.cjs");
 const { APPS } = require("./apps.cjs");
 
-const PORT = 3311;
-const { randomBytes, randomUUID } = require("node:crypto");
+const PORT = Number(process.env.JARVIS_REMOTE_PORT) || 3311;
+const { randomBytes, randomInt, randomUUID } = require("node:crypto");
 const invitations = new Map();
 const devices = new Map();
+
+// Paired phones must survive a restart, or every `npm run dev` would force a
+// re-pair. The file holds tokens only — nothing readable about the phone.
+const DEVICE_FILE = [
+  nodePath.join(__dirname, "../../../.jarvis-remote-devices.json"),
+  nodePath.join(process.cwd(), ".jarvis-remote-devices.json"),
+].find((p) => fs.existsSync(p)) || nodePath.join(process.cwd(), ".jarvis-remote-devices.json");
+
+try {
+  const saved = JSON.parse(fs.readFileSync(DEVICE_FILE, "utf8"));
+  for (const [token, device] of Object.entries(saved)) {
+    if (device && device.scope) devices.set(token, device);
+  }
+} catch (e) {
+  /* first run */
+}
+
+function saveDevices() {
+  try {
+    fs.writeFileSync(DEVICE_FILE, JSON.stringify(Object.fromEntries(devices), null, 2));
+  } catch (e) {
+    console.warn("[RemoteBroker] could not save paired devices:", e.message);
+  }
+}
 function invite(scope) {
   const now = Date.now();
   for (const [key, entry] of invitations) if (entry.until <= now) invitations.delete(key);
-  const key = randomBytes(32).toString("hex");
+  let key;
+  if (scope === "remote") {
+    // A six-digit code is short enough to type on a phone. It is single use
+    // and lives five minutes, and only the desktop panel can mint one.
+    do {
+      key = String(randomInt(100000, 1000000));
+    } while (invitations.has(key));
+  } else {
+    key = randomBytes(32).toString("hex");
+  }
   invitations.set(key, { scope, until: now + 300000 });
   return key;
 }
@@ -31,8 +66,9 @@ function pair(req, res, scope) {
   invitations.delete(key);
   const token = randomBytes(32).toString("hex");
   devices.set(token, { id: randomUUID(), scope, address: req.socket.remoteAddress, pairedAt: new Date().toISOString() });
+  saveDevices();
   res.cookie("jarvis_" + scope, token, { httpOnly: true, sameSite: "strict", path: "/" });
-  return true;
+  return token;
 }
 function hasDevice(req, scope) {
   const token = (req.headers.cookie || "").split(/;\s*/).find(c => c.startsWith("jarvis_" + scope + "="))?.split("=")[1];
@@ -40,7 +76,13 @@ function hasDevice(req, scope) {
 }
 function listDevices() { return [...devices.values()]; }
 function revokeDevice(id) {
-  for (const [token, device] of devices) if (device.id === id) return devices.delete(token);
+  for (const [token, device] of devices) {
+    if (device.id === id) {
+      const removed = devices.delete(token);
+      saveDevices();
+      return removed;
+    }
+  }
   return false;
 }
 let desktopPort;
@@ -53,13 +95,39 @@ function teleportUrl(port, id, scanner) {
 }
 const pairingUrl = () => `http://${lanIP()}:${PORT}/pair/${invite("remote")}`;
 const app = express();
+// Origins the installed APK uses to load its own bundle. They still need a
+// paired bearer token for every API call, so this is not an open door.
+const NATIVE_ORIGINS = new Set(["https://localhost", "capacitor://localhost", "http://localhost"]);
+
+// Every IPv4 address this machine owns. The host check must accept all of
+// them: a laptop with Wi-Fi plus a VPN or Hyper-V adapter can hand the phone
+// an address that lanIP() does not pick first.
+function localAddresses() {
+  const set = new Set(["127.0.0.1", "localhost"]);
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const i of list || []) if (i && i.family === "IPv4") set.add(i.address);
+  }
+  return set;
+}
+
 app.use((req, res, next) => {
-  const host = req.headers.host;
+  const host = String(req.headers.host || "");
+  const hostName = host.replace(/:\d+$/, "");
   const localHost = [`localhost:${PORT}`, `127.0.0.1:${PORT}`, `[::1]:${PORT}`].includes(host);
-  if (!localHost && host !== `${lanIP()}:${PORT}`) return res.sendStatus(403);
+  const origin = req.headers.origin || "";
+  const nativeOrigin = NATIVE_ORIGINS.has(origin);
+  if (!localHost && !localAddresses().has(hostName)) return res.sendStatus(403);
   res.set("Cache-Control", "no-store");
   res.set("Referrer-Policy", "no-referrer");
-  if (req.headers.origin && req.headers.origin !== `http://${host}`) return res.sendStatus(403);
+  if (nativeOrigin) {
+    res.set("Access-Control-Allow-Origin", origin);
+    res.set("Access-Control-Allow-Credentials", "true");
+    res.set("Access-Control-Allow-Headers", "content-type,authorization");
+    res.set("Access-Control-Allow-Methods", "GET,POST,PATCH,DELETE,OPTIONS");
+    res.set("Vary", "Origin");
+    if (req.method === "OPTIONS") return res.sendStatus(204);
+  }
+  if (origin && origin !== `http://${host}` && !nativeOrigin) return res.sendStatus(403);
   if (req.method === "GET" && req.path.startsWith("/beam/")) {
     if (!pair(req, res, "beam")) return res.status(403).send("Open a fresh pairing QR on the desktop.");
     const params = new URLSearchParams();
@@ -87,10 +155,18 @@ app.use((req, res, next) => {
     return;
   }
   if (req.method === "GET" && req.path.startsWith("/pair/")) {
-    if (!pair(req, res, "remote")) return res.status(403).send("Open a fresh pairing QR on the desktop.");
+    const token = pair(req, res, "remote");
+    if (!token) return res.status(403).send("Open a fresh pairing QR on the desktop.");
+    const wantsJson = req.query.json === "1" || /application\/json/.test(req.get("accept") || "");
+    if (wantsJson) return res.json({ success: true, token, url: `http://${lanIP()}:${PORT}/remote` });
     return res.redirect("/remote");
   }
-  const paired = hasDevice(req, "remote");
+  // The APK cannot hold a cookie across origins, so it sends the paired token
+  // as a bearer header. Same device store, same revoke path.
+  // Images and audio are loaded by <img>/<audio>, which cannot set a header,
+  // so those URLs carry the same token in the query string.
+  const bearer = String(req.get("authorization") || "").replace(/^Bearer\s+/i, "") || String(req.query.token || "");
+  const paired = hasDevice(req, "remote") || (Boolean(bearer) && devices.get(bearer)?.scope === "remote");
   if (!paired && !(isLocal(req) && localHost && !req.headers.origin && !req.headers["sec-fetch-site"])) {
     return res.status(403).send("Scan the pairing QR in the JARVIS Phone Remote panel.");
   }
@@ -339,547 +415,15 @@ app.post("/api/apps", (req, res) => {
   });
 });
 
-// ─── The self-contained remote page (single file, mobile-first) ────────────
-app.get("/remote", (req, res) => {
-  res.setHeader("Content-Type", "text/html");
-  res.end(`<!DOCTYPE html>
-<html><head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#04070d">
-<title>J.A.R.V.I.S. Remote</title>
-<style>
-  :root { --bg:#04070d; --panel:#0a1420; --line:#12283a; --cyan:#00d4ff; --dim:#4b6a80; --txt:#bfe9ff; }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
-  html,body { height:100%; overscroll-behavior:none; }
-  body { margin:0; font-family:ui-rounded,system-ui,sans-serif; background:
-         radial-gradient(1200px 500px at 50% -10%, #0a1a2e 0%, var(--bg) 60%);
-         color:var(--txt); display:flex; flex-direction:column; }
-  header { display:flex; align-items:center; justify-content:space-between;
-           padding:14px 18px 8px; }
-  .brand { font-size:13px; letter-spacing:.4em; color:var(--cyan); font-weight:700; }
-  .host { font-size:10px; color:var(--dim); letter-spacing:.1em; }
-  main { flex:1; display:none; min-height:0; }
-  main.active { display:flex; flex-direction:column; }
-
-  /* ── Trackpad ── */
-  #pad { flex:1; margin:6px 12px; border-radius:22px; position:relative;
-         border:1px solid var(--line); touch-action:none;
-         background:linear-gradient(160deg, rgba(13,34,54,.55), rgba(8,19,31,.9));
-         box-shadow: inset 0 0 40px rgba(0,212,255,.03); }
-  #pad .hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-               color:var(--dim); font-size:12px; letter-spacing:.15em; pointer-events:none;
-               transition:opacity .3s; }
-  #pad.dirty .hint { opacity:0; }
-  .padbtns { display:grid; grid-template-columns:1fr 2fr 1fr; gap:10px; padding:0 12px 8px; }
-  .pbtn { border:1px solid var(--line); background:var(--panel); color:var(--txt);
-          border-radius:16px; padding:15px 0; font-size:13px; text-align:center; }
-  .pbtn:active { background:#0d2236; border-color:var(--cyan); }
-  .pbtn.hold { border-color:var(--cyan); color:var(--cyan); }
-
-  /* ── Shared grids/buttons ── */
-  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:4px 12px; overflow:auto; }
-  button { border:1px solid var(--line); background:var(--panel); color:var(--txt);
-           border-radius:16px; padding:20px 0; font-size:15px; cursor:pointer; transition:.12s; }
-  button:active { background:#0d2236; border-color:var(--cyan); color:#fff; transform:scale(.97); }
-  .wide { grid-column: span 3; padding:15px 0; letter-spacing:.2em; }
-  .danger { border-color:#4a1620; color:#ff6b81; }
-  .chip { font-size:12px; padding:12px 0; letter-spacing:.05em; }
-  .volwrap { padding:10px 16px 4px; }
-  input[type=range] { width:100%; accent-color:var(--cyan); height:34px; }
-  .volrow { display:flex; align-items:center; gap:10px; }
-  .volrow button { padding:12px 16px; }
-  .status { min-height:18px; text-align:center; font-size:11px; color:var(--dim); padding:6px 0 10px; }
-
-  /* ── Find-my-phone ring + sound unlock ── */
-  #ring { position:fixed; inset:0; display:none; z-index:50; align-items:center; justify-content:center;
-          flex-direction:column; gap:12px; text-align:center; padding:24px;
-          background:radial-gradient(60% 60% at 50% 38%, rgba(0,212,255,.30), rgba(4,7,13,.97));
-          backdrop-filter:blur(8px); }
-  #ring.on { display:flex; }
-  #ring .bells { font-size:74px; animation:swing .5s ease-in-out infinite alternate; }
-  @keyframes swing { from { transform:rotate(-14deg) scale(1); } to { transform:rotate(14deg) scale(1.08); } }
-  #ring h1 { font-size:18px; margin:0; color:#bfe9ff; letter-spacing:.08em; }
-  #ring p { margin:0; color:#6b8ba3; font-size:12px; }
-  #ring button { margin-top:10px; padding:15px 30px; border-radius:18px; border:none;
-                 background:var(--cyan); color:#02141d; font-weight:800; letter-spacing:.14em; font-size:13px; }
-  #soundbtn { position:fixed; left:14px; right:14px; bottom:84px; z-index:40; display:none;
-              padding:15px; border:none; border-radius:18px; background:var(--cyan); color:#02141d;
-              font-weight:800; letter-spacing:.06em; font-size:13px; box-shadow:0 8px 30px rgba(0,212,255,.35); }
-  #soundbtn.on { display:block; }
-  #soundbtn.done { display:none; }
-
-  /* ── Presence beacon tab ── */
-  .beacon { flex:1; overflow:auto; padding:14px 14px 18px; display:flex; flex-direction:column; gap:12px; }
-  .bcard { border:1px solid var(--line); border-radius:20px; background:var(--panel); padding:16px; }
-  .brow { display:flex; justify-content:space-between; align-items:baseline; gap:14px; font-size:12.5px;
-          padding:8px 0; border-bottom:1px solid rgba(18,40,58,.75); }
-  .brow:last-child { border-bottom:none; padding-bottom:0; }
-  .brow .k { color:var(--dim); letter-spacing:.1em; flex:0 0 auto; }
-  .brow .v { text-align:right; word-break:break-word; }
-  .btoggle { display:flex; align-items:center; justify-content:space-between; gap:14px; }
-  .btoggle .lab { font-size:13.5px; letter-spacing:.04em; display:flex; align-items:center; gap:8px; }
-  .btoggle .sub { font-size:10.5px; color:var(--dim); margin-top:5px; line-height:1.5; max-width:210px; }
-  .switch { width:54px; height:32px; border-radius:999px; border:none; background:#16303f; position:relative;
-            flex:0 0 auto; padding:0; transition:background .18s; }
-  .switch i { position:absolute; top:3px; left:3px; width:26px; height:26px; border-radius:999px; background:#5b7787;
-              transition:transform .18s, background .18s; }
-  .switch.on { background:var(--cyan); }
-  .switch.on i { transform:translateX(22px); background:#02141d; }
-  .pill { font-size:9.5px; font-weight:700; letter-spacing:.1em; padding:3px 8px; border-radius:999px;
-          border:1px solid var(--line); color:var(--dim); }
-  .pill.live { color:#5cf2b6; border-color:#1b5c45; }
-  .hintline { font-size:10.5px; color:var(--dim); line-height:1.6; padding:0 4px; }
-
-  /* ── Keyboard tab ── */
-  .typeline { display:flex; gap:8px; padding:6px 12px 2px; }
-  .typeline input { flex:1; background:var(--panel); border:1px solid var(--line); color:var(--txt);
-                    border-radius:14px; padding:12px 14px; font-size:15px; outline:none; }
-  .typeline input:focus { border-color:var(--cyan); }
-  .typeline button { padding:0 22px; border-radius:14px; background:var(--cyan); color:#02141d;
-                     border:none; font-weight:700; letter-spacing:.1em; }
-  .krows { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; padding:8px 12px; }
-  .krows button { padding:13px 0; font-size:13px; border-radius:12px; }
-
-  /* ── Tab bar ── */
-  nav { display:grid; grid-template-columns:repeat(5,1fr); border-top:1px solid var(--line);
-        background:rgba(6,12,20,.92); backdrop-filter:blur(10px); padding-bottom:env(safe-area-inset-bottom); }
-  nav button { border:none; background:none; color:var(--dim); font-size:10px; letter-spacing:.12em;
-               padding:10px 0 12px; display:flex; flex-direction:column; gap:4px; align-items:center; }
-  nav button .ic { font-size:19px; }
-  nav button.active { color:var(--cyan); }
-  nav button:active { transform:none; }
-</style>
-</head><body>
-<header>
-  <div class="brand">J.A.R.V.I.S.</div>
-  <div class="host" id="host">ARC REMOTE</div>
-</header>
-
-<main id="tab-pad" class="active">
-  <div id="pad"><div class="hint">1 finger move · tap click<br>2 finger scroll · 2 tap right-click<br>hold = drag · 3 tap alt-tab</div></div>
-  <div class="padbtns">
-    <div class="pbtn" id="left">◀ LEFT</div>
-    <div class="pbtn" id="drag">DRAG</div>
-    <div class="pbtn" id="right">RIGHT ▶</div>
-  </div>
-  <div class="status" id="status"></div>
-</main>
-
-<main id="tab-keys">
-  <div class="typeline">
-    <input id="typetext" type="text" placeholder="Type on your PC…" autocomplete="off">
-    <button id="typesend">SEND</button>
-  </div>
-  <div class="krows">
-    <button data-k="esc">esc</button><button data-k="tab">tab</button>
-    <button data-k="ctrl">ctrl</button><button data-k="win">win</button>
-    <button data-k="enter">enter</button>
-    <button data-k="ctrl+w">ctrl W</button><button data-k="ctrl+t">ctrl T</button>
-    <button data-k="ctrl+z">ctrl Z</button><button data-k="alt+tab">alt⇥</button>
-    <button data-k="ctrl+shift+esc">task</button>
-    <button data-k="up">▲</button><button data-k="down">▼</button>
-    <button data-k="left">◀</button><button data-k="right">▶</button>
-    <button data-k="space">space</button>
-    <button data-k="home">home</button><button data-k="end">end</button>
-    <button data-k="pageup">pg up</button><button data-k="pagedown">pg dn</button>
-    <button data-k="delete">del</button>
-  </div>
-  <div class="grid">
-    <button class="wide danger" id="lock">LOCK WORKSTATION</button>
-  </div>
-  <div class="status"></div>
-</main>
-
-<main id="tab-media">
-  <div class="grid" style="padding-top:14px">
-    <button data-a="prev">&#9198;</button>
-    <button data-a="play-pause" style="padding:26px 0">&#9199;</button>
-    <button data-a="next">&#9197;</button>
-  </div>
-  <div class="volwrap">
-    <div class="volrow">
-      <button data-a="volume-down">&minus;</button>
-      <input id="vol" type="range" min="0" max="100" value="30">
-      <button data-a="volume-up">+</button>
-    </div>
-  </div>
-  <div class="grid">
-    <button class="wide" data-a="mute">MUTE</button>
-  </div>
-  <div class="status"></div>
-</main>
-
-<main id="tab-apps">
-  <div class="grid" id="appsgrid" style="grid-template-columns:repeat(2,1fr); padding-top:14px"></div>
-  <div class="status"></div>
-</main>
-
-<main id="tab-beacon">
-  <div class="beacon">
-    <div class="bcard btoggle">
-      <div>
-        <div class="lab">Presence beacon <span class="pill" id="bstate">OFF</span></div>
-        <div class="sub">While on, this phone announces itself to JARVIS every 6 seconds.</div>
-      </div>
-      <button class="switch" id="bswitch" aria-label="Toggle presence beacon"><i></i></button>
-    </div>
-    <div class="bcard" style="padding-top:10px; padding-bottom:12px">
-      <div class="brow"><span class="k">DEVICE</span><span class="v" id="bdev">&mdash;</span></div>
-      <div class="brow"><span class="k">IP ADDRESS</span><span class="v" id="bip">&mdash;</span></div>
-      <div class="brow"><span class="k">LINK RTT</span><span class="v" id="brtt">&mdash;</span></div>
-      <div class="brow"><span class="k">WIFI RSSI</span><span class="v" id="brssi">&mdash;</span></div>
-      <div class="brow"><span class="k">LAST REPORT</span><span class="v" id="bat">&mdash;</span></div>
-    </div>
-    <div class="hintline">
-      Browsers are not allowed to read Wi&#8209;Fi signal strength, so RSSI stays empty until a real
-      reading is posted to <code>/api/beacon</code> (e.g. from an Android automation). Presence,
-      IP and link RTT are real and reported automatically.
-    </div>
-  </div>
-</main>
-
-<div id="ring">
-  <div class="bells">&#128276;</div>
-  <h1>J.A.R.V.I.S. IS PINGING YOUR PHONE</h1>
-  <p>Boss asked me to locate you.</p>
-  <button id="ringstop">STOP ALERT</button>
-</div>
-
-<button id="soundbtn">TAP TO ENABLE ALERT SOUND</button>
-
-<nav>
-  <button data-t="pad" class="active"><span class="ic">&#9635;</span>PAD</button>
-  <button data-t="keys"><span class="ic">&#9000;</span>KEYS</button>
-  <button data-t="media"><span class="ic">&#9836;</span>MEDIA</button>
-  <button data-t="apps"><span class="ic">&#9636;</span>APPS</button>
-  <button data-t="beacon"><span class="ic">&#9673;</span>BEACON</button>
-</nav>
-
-<script>
-  const $ = (s) => document.querySelector(s);
-  const statusEls = document.querySelectorAll('.status');
-  let statusTimer = null;
-  function show(msg) {
-    statusEls.forEach(el => el.textContent = msg);
-    clearTimeout(statusTimer);
-    statusTimer = setTimeout(() => statusEls.forEach(el => el.textContent = ''), 1600);
-  }
-  const post = (p, b) => fetch(p, { method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify(b||{}) })
-    .then(r => r.json())
-    .then(d => { if (!d.success) show(d.error || 'failed'); })
-    .catch(() => show('connection lost'));
-
-  // ── Tabs ──
-  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
-    document.querySelectorAll('main').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    $('#tab-' + b.dataset.t).classList.add('active');
-  }));
-
-  // ── Trackpad ──
-  const pad = $('#pad');
-  const SENS = 1.7;          // cursor px per touch px
-  const SCROLL_SENS = 0.006; // touch px → wheel notches
-  let pts = new Map();       // pointerId → {x,y}
-  let mode = 'none';         // none | move | scroll
-  let pendingDx = 0, pendingDy = 0, scrollAcc = 0, scrollTimer = null;
-  let downAt = 0, downX = 0, downY = 0, longTimer = null, dragging = false, moved = 0;
-  let flushRaf = null;
-
-  function flushMoves() {
-    flushRaf = null;
-    if (pendingDx || pendingDy) {
-      post('/api/mouse/move', { dx: Math.round(pendingDx), dy: Math.round(pendingDy) });
-      pendingDx = 0; pendingDy = 0;
-    }
-  }
-  function queueMove() { if (!flushRaf) flushRaf = requestAnimationFrame(flushMoves); }
-
-  function flushScroll() {
-    scrollTimer = null;
-    if (Math.abs(scrollAcc) >= 0.4) {
-      const n = Math.trunc(scrollAcc);
-      scrollAcc -= n;
-      post('/api/mouse/scroll', { dy: -n }); // phone drag up = content up (natural)
-    }
-  }
-
-  pad.addEventListener('pointerdown', e => {
-    e.preventDefault(); pad.setPointerCapture(e.pointerId);
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    pad.classList.add('dirty');
-    if (pts.size === 1) {
-      downAt = performance.now(); downX = e.clientX; downY = e.clientY; moved = 0;
-      longTimer = setTimeout(() => {           // long-press → drag
-        if (moved < 12 && pts.size === 1) {
-          dragging = true; mode = 'move';
-          post('/api/mouse/down'); show('drag…'); navigator.vibrate && navigator.vibrate(30);
-        }
-      }, 550);
-    } else { clearTimeout(longTimer); mode = 'scroll'; }
-  });
-
-  pad.addEventListener('pointermove', e => {
-    const p = pts.get(e.pointerId); if (!p) return;
-    const dx = e.clientX - p.x, dy = e.clientY - p.y;
-    p.x = e.clientX; p.y = e.clientY;
-    moved += Math.abs(dx) + Math.abs(dy);
-    if (mode === 'scroll' && pts.size >= 2) {
-      scrollAcc += dy * SCROLL_SENS;
-      if (!scrollTimer) scrollTimer = setTimeout(flushScroll, 60);
-    } else if (!dragging) {
-      pendingDx += dx * SENS; pendingDy += dy * SENS; queueMove();
-    } else {
-      pendingDx += dx * SENS; pendingDy += dy * SENS; queueMove();
-    }
-  });
-
-  function endPointer(e) {
-    if (!pts.has(e.pointerId)) return;
-    pts.delete(e.pointerId);
-    clearTimeout(longTimer);
-    if (dragging) { dragging = false; post('/api/mouse/up'); show('dropped'); return; }
-    if (pts.size === 0) {
-      const dt = performance.now() - downAt;
-      if (dt < 220 && moved < 12) {
-        if (e.pointerType && false) {}
-        post('/api/mouse/click'); show('click');   // single tap (1 finger)
-      }
-      mode = 'none';
-    } else if (pts.size === 1 && mode === 'scroll') {
-      mode = 'move';
-    }
-  }
-  pad.addEventListener('pointerup', endPointer);
-  pad.addEventListener('pointercancel', endPointer);
-
-  // Two-finger tap → right click; three-finger tap → alt-tab.
-  pad.addEventListener('click', e => {}); // no-op guard
-  let tapCount = 0, tapTimer = null;
-  pad.addEventListener('pointerdown', () => {
-    if (pts.size >= 2) {
-      tapCount = pts.size; clearTimeout(tapTimer);
-    }
-  }, true);
-  pad.addEventListener('pointerup', () => {
-    clearTimeout(tapTimer);
-    tapTimer = setTimeout(() => {
-      if (tapCount === 2) { post('/api/mouse/click', { button:'right' }); show('right-click'); }
-      else if (tapCount >= 3) { post('/api/key', { keys:'alt+tab' }); show('alt-tab'); }
-      tapCount = 0;
-    }, 120);
-  }, true);
-
-  // Physical buttons under the pad.
-  $('#left').addEventListener('click', () => { post('/api/mouse/click'); show('click'); });
-  $('#right').addEventListener('click', () => { post('/api/mouse/click', { button:'right' }); show('right-click'); });
-  const dragBtn = $('#drag');
-  dragBtn.addEventListener('pointerdown', () => {
-    dragBtn.classList.add('hold'); post('/api/mouse/down'); show('drag…');
-  });
-  const dragEnd = () => { dragBtn.classList.remove('hold'); post('/api/mouse/up'); show('dropped'); };
-  dragBtn.addEventListener('pointerup', dragEnd);
-  dragBtn.addEventListener('pointercancel', dragEnd);
-
-  // ── Keys tab ──
-  $('#typesend').addEventListener('click', () => {
-    const v = $('#typetext').value;
-    if (!v) return;
-    post('/api/type', { text: v });
-    $('#typetext').value = ''; show('typed ' + v.length + ' chars');
-  });
-  $('#typetext').addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); $('#typesend').click(); }
-    e.stopPropagation(); // keep phone keyboard events off the gesture layer
-  });
-  document.querySelectorAll('[data-k]').forEach(b =>
-    b.addEventListener('click', () => { post('/api/key', { keys: b.dataset.k }); show(b.dataset.k); }));
-  $('#lock').addEventListener('click', () => { post('/api/lock'); show('locking…'); });
-
-  // ── Media tab ──
-  document.querySelectorAll('[data-a]').forEach(b =>
-    b.addEventListener('click', () => post('/api/media', { action: b.dataset.a })));
-  let volTimer = null;
-  $('#vol').addEventListener('input', e => {
-    clearTimeout(volTimer);
-    volTimer = setTimeout(() => post('/api/volume', { level: +e.target.value }), 220);
-  });
-
-  // ── Apps tab ──
-  fetch('/api/apps').then(r => r.json()).then(d => {
-    if (!d.success) return;
-    const g = $('#appsgrid');
-    d.apps.forEach(a => {
-      const b = document.createElement('button');
-      b.textContent = a.label;
-      b.addEventListener('click', () => { post('/api/apps', { id: a.id }); show('launching ' + a.label + '…'); });
-      g.appendChild(b);
-    });
-  }).catch(() => {});
-
-  // ── Identity ──
-  fetch('/api/info').then(r => r.json()).then(d => {
-    $('#host').textContent = 'ARC REMOTE · ' + (d.host || '');
-  }).catch(() => {});
-
-  // ── Find-my-phone ring ──────────────────────────────────────────────────
-  let actx = null, ringTimer = null, ringing = false;
-  function unlockSound() {
-    try {
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
-      try { localStorage.setItem('jarvis_sound', '1'); } catch {}
-      var b = $('#soundbtn'); if (b) { b.classList.remove('on'); b.classList.add('done'); }
-      blip(880, 0.08);
-    } catch (e) {}
-  }
-  function blip(freq, dur) {
-    if (!actx) return;
-    try {
-      var o = actx.createOscillator(), g = actx.createGain();
-      o.type = 'sine'; o.frequency.value = freq;
-      o.connect(g); g.connect(actx.destination);
-      var t = actx.currentTime;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.4, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.start(t); o.stop(t + dur + 0.03);
-    } catch (e) {}
-  }
-  // Rings until someone presses STOP (or the PC-side ping window expires).
-  // Unlocking sound needs one tap, so the overlay + vibration must stand alone.
-  var wasRinging = false;
-  function startRing() {
-    if (ringing) return;
-    ringing = true;
-    $('#ring').classList.add('on');
-    try { $('.bells') && ($('.bells').style.display = 'block'); } catch (e) {}
-    if (navigator.vibrate) navigator.vibrate([600, 200, 600, 200, 600]);
-    ringTimer = setInterval(function () {
-      if (!actx) unlockSound();
-      if (actx && actx.state === 'suspended') { try { actx.resume(); } catch (e) {} }
-      blip(1046, 0.35);
-      setTimeout(function () { blip(784, 0.3); }, 220);
-      setTimeout(function () { blip(1046, 0.3); }, 440);
-      if (navigator.vibrate) navigator.vibrate([400, 180, 400]);
-    }, 1150);
-    // Tell the PC the ring actually landed, so the ping stops re-firing.
-    fetch('/api/ping/ack', { method: 'POST' }).catch(function () {});
-  }
-  function stopRing() {
-    ringing = false;
-    if (ringTimer) { clearInterval(ringTimer); ringTimer = null; }
-    $('#ring').classList.remove('on');
-    if (navigator.vibrate) navigator.vibrate(0);
-  }
-  $('#ringstop').addEventListener('click', stopRing);
-  $('#soundbtn').addEventListener('click', unlockSound);
-  document.addEventListener('pointerdown', function () { if (!actx) unlockSound(); }, { once: true });
-  try { if (localStorage.getItem('jarvis_sound') !== '1') $('#soundbtn').classList.add('on'); } catch { $('#soundbtn').classList.add('on'); }
-
-  // Android suspends background tabs, so also check the moment the page wakes.
-  function checkPing() {
-    fetch('/api/ping', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
-      if (d.ringing && !wasRinging) startRing();
-      if (!d.ringing && wasRinging) stopRing();
-      wasRinging = !!d.ringing;
-    }).catch(function () {});
-  }
-  setInterval(checkPing, 1500);
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) { checkPing(); checkPing(); }
-  });
-  window.addEventListener('focus', checkPing);
-  window.addEventListener('pageshow', checkPing);
-  checkPing();
-  // A ring raised while the page was asleep should land on wake, not be missed.
-  setTimeout(checkPing, 3000);
-
-  // ── Presence beacon: report this phone (its IP is read from the socket) ──
-  var beaconId = '';
-  try { beaconId = localStorage.getItem('jarvis_beacon_id') || ''; } catch {}
-  if (!beaconId) {
-    beaconId = 'pb-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-    try { localStorage.setItem('jarvis_beacon_id', beaconId); } catch {}
-  }
-  var beaconOn = true;
-  try { beaconOn = localStorage.getItem('jarvis_beacon') !== '0'; } catch {}
-  var beaconTimer = null, beaconSentAt = 0, beaconRtt = null, beaconSeen = [];
-
-  function modelFromUA() {
-    var ua = navigator.userAgent || '';
-    var m = ua.match(/;\s*(SM-[A-Z0-9]+|Pixel [A-Za-z0-9 ]+|Redmi [A-Za-z0-9 ]+|OnePlus [A-Za-z0-9]+|CPH[0-9]+|V[0-9]{4,})[;)]/i);
-    if (m) return m[1].trim();
-    if (/iPhone/i.test(ua)) return 'iPhone';
-    if (/iPad/i.test(ua)) return 'iPad';
-    return '';
-  }
-  function netInfo() {
-    var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
-    return {
-      connection: c ? (c.effectiveType || c.type || null) : null,
-      downlinkMbps: c && isFinite(c.downlink) ? Math.round(c.downlink * 10) / 10 : null,
-      netRttMs: c && isFinite(c.rtt) ? c.rtt : null,
-    };
-  }
-  function beaconPaint() {
-    var sw = $('#bswitch'), st = $('#bstate');
-    if (!sw || !st) return;
-    sw.classList.toggle('on', beaconOn);
-    st.textContent = beaconOn ? 'LIVE' : 'OFF';
-    st.classList.toggle('live', beaconOn);
-    var n = netInfo();
-    var me = beaconSeen.filter(function (b) { return b.beaconId === beaconId; })[0] || beaconSeen[0] || null;
-    $('#bdev').textContent = modelFromUA() || 'This phone';
-    $('#bip').textContent = (me && me.ip) ? me.ip : '\u2014';
-    $('#brtt').textContent = beaconRtt != null
-      ? Math.round(beaconRtt) + ' ms'
-      : (n.netRttMs != null ? n.netRttMs + ' ms (network est.)' : '\u2014');
-    $('#brssi').textContent = (me && me.rssi != null) ? me.rssi + ' dBm' : 'not exposed to browsers';
-    $('#bat').textContent = beaconSentAt ? Math.round((Date.now() - beaconSentAt) / 1000) + 's ago' : '\u2014';
-  }
-  function postBeacon() {
-    if (!beaconOn) return;
-    var t0 = performance.now();
-    fetch('/api/info', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function () {
-      beaconRtt = Math.round((performance.now() - t0) * 10) / 10;
-      var n = netInfo();
-      return fetch('/api/beacon', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          beaconId: beaconId, model: modelFromUA(), rttMs: beaconRtt,
-          platform: navigator.platform || '',
-          connection: n.connection, downlinkMbps: n.downlinkMbps,
-        }),
-      });
-    }).then(function () { beaconSentAt = Date.now(); beaconPaint(); }).catch(function () {});
-  }
-  function setBeacon(on) {
-    beaconOn = !!on;
-    try { localStorage.setItem('jarvis_beacon', beaconOn ? '1' : '0'); } catch {}
-    if (beaconTimer) { clearInterval(beaconTimer); beaconTimer = null; }
-    if (beaconOn) {
-      postBeacon();
-      beaconTimer = setInterval(postBeacon, 6000);
-    } else {
-      beaconRtt = null; beaconSentAt = 0;
-      fetch('/api/beacon', { method: 'DELETE' }).catch(function () {});
-    }
-    beaconPaint();
-  }
-  if ($('#bswitch')) $('#bswitch').addEventListener('click', function () { setBeacon(!beaconOn); });
-  setBeacon(beaconOn);
-  setInterval(function () {
-    fetch('/api/beacon', { cache: 'no-store' }).then(function (r) { return r.json(); })
-      .then(function (d) { beaconSeen = (d && d.beacons) || []; beaconPaint(); })
-      .catch(function () {});
-  }, 3000);
-</script>
-</body></html>`);
-});
+// ─── Phone app + its API ─────────────────────────────────
+// The UI lives in jarvis/phone-app, so the same files bundle into the APK.
+let phoneApi;
+try {
+  phoneApi = require("./phoneApi.cjs");
+} catch (e) {
+  phoneApi = require(require("path").join(process.cwd(), "src", "lib", "os", "phoneApi.cjs"));
+}
+phoneApi.mount(app, { input });
 
 let startup;
 function startBroker() {

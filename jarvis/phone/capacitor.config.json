@@ -1,0 +1,20 @@
+{
+  "appId": "com.starkindustries.jarvis",
+  "appName": "J.A.R.V.I.S.",
+  "webDir": "../phone-app",
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#04070a"
+  },
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "backgroundColor": "#04070a",
+      "showSpinner": false,
+      "launchAutoHide": true
+    }
+  }
+}

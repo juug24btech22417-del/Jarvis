@@ -1,0 +1,515 @@
+// Phone API — everything the phone app needs beyond the original pad:
+// live screen, system readout, text commands, tasks, power, files, audio.
+//
+// Mounted by remoteBroker.cjs on the same port and behind the same pairing
+// cookie, so the phone never needs a second port or a second login.
+
+const path = require("path");
+const fs = require("fs");
+const os = require("os");
+const { exec, spawn } = require("child_process");
+
+// __dirname can point into .next when the app bundles this file, so the app
+// folder is resolved from a few real candidates.
+const PHONE_DIR = [
+  path.join(__dirname, "../../../phone-app"),
+  path.join(process.cwd(), "phone-app"),
+].find((dir) => fs.existsSync(path.join(dir, "index.html"))) || path.join(process.cwd(), "phone-app");
+const APP_BASE = process.env.JARVIS_APP_URL || "http://127.0.0.1:3000";
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+};
+
+// Channel note only. The route adds its own JARVIS persona when no
+// systemPrompt is sent, so the phone speaks with the laptop's voice.
+const PHONE_CHANNEL = [
+  "Channel: a phone remote for the laptop you run on.",
+  "Plain text only. No markdown tables, no tool XML, no reasoning.",
+  "Keep answers under 700 characters unless asked for detail.",
+].join(" ");
+
+// The chat route can stream a raw tool call when the model decides to use one.
+// The phone must never show that XML.
+function cleanReply(text) {
+  return String(text || "")
+    .replace(/<tool_call>[\s\S]*?<\/tool_call>/gi, "")
+    .replace(/<function=[\s\S]*?<\/function>/gi, "")
+    .replace(/<\/?(?:parameter|tool_call|function)[^>]*>/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function history() {
+  if (!globalThis.__jarvisPhoneHistory) globalThis.__jarvisPhoneHistory = [];
+  return globalThis.__jarvisPhoneHistory;
+}
+
+/* The chat route answers as JSON, as SSE, or as a whole buffered SSE body. */
+function extractReply(raw, contentType) {
+  const text = String(raw || "").trim();
+  if (!text) return "";
+  if (text.startsWith("{")) {
+    try {
+      const json = JSON.parse(text);
+      if (typeof json.content === "string") return json.content;
+      if (typeof json.reply === "string") return json.reply;
+      if (json.choices && json.choices[0] && json.choices[0].message) {
+        return json.choices[0].message.content || "";
+      }
+    } catch (e) {
+      /* not plain JSON — fall through to SSE */
+    }
+  }
+  if (text.includes("data:")) {
+    let out = "";
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.startsWith("data:")) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === "[DONE]") continue;
+      try {
+        const json = JSON.parse(payload);
+        const delta = json.choices && json.choices[0] && json.choices[0].delta;
+        if (delta && typeof delta.content === "string") out += delta.content;
+        else if (typeof json.content === "string") out += json.content;
+      } catch (e) {
+        /* keep the raw delta out of the reply */
+      }
+    }
+    if (out.trim()) return out;
+  }
+  return text;
+}
+
+/* ── Cached system sample: fsSize + processes are too slow for 2s polling. ── */
+const cache = { at: 0, data: null };
+async function sampleSystem() {
+  const now = Date.now();
+  if (cache.data && now - cache.at < 2000) return cache.data;
+  const si = require("systeminformation");
+  const [load, mem, net, time] = await Promise.all([
+    si.currentLoad(),
+    si.mem(),
+    si.networkStats().catch(() => []),
+    si.time(),
+  ]);
+  const [fsSize, temp, procs, battery, graphics] = await Promise.all([
+    cache.data && now - cache.at < 20000
+      ? Promise.resolve(cache.data.disks)
+      : si.fsSize().catch(() => []),
+    si.cpuTemperature().catch(() => ({})),
+    si.processes().catch(() => ({ list: [] })),
+    si.battery().catch(() => ({})),
+    si.graphics().catch(() => ({ displays: [] })),
+  ]);
+
+  const mainDisk = (fsSize || []).find((d) => d.mount && d.size) || {};
+  const io = (net || [])[0] || {};
+  const display = (graphics.displays || [])[0] || {};
+  const list = (procs.list || [])
+    .filter((p) => !/^system idle process$|^idle$/i.test(p.name || ""))
+    .slice()
+    .sort((a, b) => (b.cpu || 0) - (a.cpu || 0))
+    .slice(0, 6)
+    .map((p) => ({ name: p.name || "?", cpu: p.cpu || 0, memRss: (p.memRss || 0) }));
+
+  cache.at = now;
+  cache.data = {
+    cpu: load.currentLoad || 0,
+    memUsed: mem.active || mem.used || 0,
+    memTotal: mem.total || 1,
+    diskUsedPct: mainDisk.use || 0,
+    disks: fsSize || [],
+    cpuTemp: temp.main > 0 ? temp.main : null,
+    rxSec: io.rx_sec || 0,
+    txSec: io.tx_sec || 0,
+    uptimeSec: time.uptime || os.uptime(),
+    batteryPct: battery.hasBattery ? battery.percent : null,
+    procs: list,
+    screen: display.currentResX ? display.currentResX + "x" + display.currentResY : null,
+    latencyMs: 0,
+    host: os.hostname(),
+  };
+  return cache.data;
+}
+
+function findFiles(dirs, ext) {
+  const out = [];
+  for (const dir of dirs) {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (e) {
+      continue;
+    }
+    for (const entry of entries) {
+      if (!entry.isFile()) continue;
+      if (ext && path.extname(entry.name).toLowerCase() !== "." + ext.toLowerCase()) continue;
+      const full = path.join(dir, entry.name);
+      try {
+        const st = fs.statSync(full);
+        out.push({ name: entry.name, size: st.size, at: st.mtimeMs, dir });
+      } catch (e) {
+        /* skip unreadable */
+      }
+    }
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+
+function safeDirs() {
+  const home = os.homedir();
+  return ["Downloads", "Documents", "Desktop"].map((d) => path.join(home, d));
+}
+
+/* Deterministic answers for the questions the phone asks most often. */
+function gbStr(bytes) {
+  return (bytes / 1024 ** 3).toFixed(1) + " GB";
+}
+
+async function liveFacts() {
+  try {
+    const s = await sampleSystem();
+    return (
+      "Live laptop numbers right now: CPU " + Math.round(s.cpu) + "%, RAM " +
+      gbStr(s.memUsed) + " of " + gbStr(s.memTotal) + " used, disk " +
+      Math.round(s.diskUsedPct) + "% full, uptime " + Math.floor(s.uptimeSec / 3600) +
+      "h" + (s.batteryPct != null ? ", battery " + s.batteryPct + "%" : "") + "."
+    );
+  } catch (e) {
+    return "";
+  }
+}
+
+async function answerSystemQuestion(text) {
+  const t = text.toLowerCase();
+  const asksSystem = /\b(ram|memory|cpu|processor|disk|storage|battery|uptime|how long has|system info|specs)\b/.test(t);
+  if (!asksSystem) return null;
+  // Anything with a verb (open, run, delete, send) is a task, not a question.
+  if (/\b(open|launch|run|start|close|delete|send|download|play|lock|restart|shutdown)\b/.test(t)) return null;
+  const s = await sampleSystem();
+  const parts = [];
+  if (/\b(ram|memory)\b/.test(t)) {
+    parts.push("RAM: " + gbStr(s.memUsed) + " used of " + gbStr(s.memTotal) + " (" + Math.round((s.memUsed / s.memTotal) * 100) + "%).");
+  }
+  if (/\b(cpu|processor)\b/.test(t)) parts.push("CPU load: " + Math.round(s.cpu) + "%.");
+  if (/\b(disk|storage)\b/.test(t)) parts.push("Disk: " + Math.round(s.diskUsedPct) + "% full.");
+  if (/\bbattery\b/.test(t)) parts.push(s.batteryPct != null ? "Battery: " + s.batteryPct + "%." : "No battery reading.");
+  if (/\b(uptime|how long)\b/.test(t)) parts.push("Uptime: " + Math.floor(s.uptimeSec / 3600) + " hours.");
+  if (!parts.length) {
+    parts.push(
+      "CPU " + Math.round(s.cpu) + "%, RAM " + gbStr(s.memUsed) + "/" + gbStr(s.memTotal) +
+      ", disk " + Math.round(s.diskUsedPct) + "%, uptime " + Math.floor(s.uptimeSec / 3600) + "h."
+    );
+  }
+  const top = (s.procs || []).slice(0, 3).map((p) => p.name).join(", ");
+  return parts.join(" ") + (top ? " Top load: " + top + "." : "");
+}
+
+function ffmpegArgsForAudio(device) {
+  return [
+    "-hide_banner", "-loglevel", "error",
+    "-f", "dshow", "-i", "audio=" + device,
+    "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "128k",
+    "-f", "mp3", "pipe:1",
+  ];
+}
+
+module.exports = {
+  PHONE_DIR,
+  mount(app, ctx) {
+    const input = ctx.input;
+
+    /* ── Live screen (MJPEG) ─────────────────────────────────── */
+    app.get("/api/pc/stream", (req, res) => {
+      const fps = Math.min(20, Math.max(1, Number(req.query.fps) || 8));
+      const width = Math.min(1920, Math.max(480, Number(req.query.w) || 1024));
+      res.writeHead(200, {
+        "Content-Type": "multipart/x-mixed-replace; boundary=jarvisframe",
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+        Connection: "close",
+      });
+      const proc = spawn(
+        "ffmpeg",
+        [
+          "-hide_banner", "-loglevel", "error",
+          "-f", "gdigrab", "-framerate", String(fps), "-i", "desktop",
+          "-vf", "scale=" + width + ":-2",
+          "-q:v", "6", "-f", "mjpeg", "pipe:1",
+        ],
+        { windowsHide: true }
+      );
+      let buf = Buffer.alloc(0);
+      const SOI = Buffer.from([0xff, 0xd8]);
+      const EOI = Buffer.from([0xff, 0xd9]);
+      proc.stdout.on("data", (chunk) => {
+        buf = Buffer.concat([buf, chunk]);
+        let start = buf.indexOf(SOI);
+        while (start >= 0) {
+          const end = buf.indexOf(EOI, start + 2);
+          if (end < 0) break;
+          const frame = buf.subarray(start, end + 2);
+          buf = buf.subarray(end + 2);
+          if (frame.length > 512) {
+            res.write("--jarvisframe\r\nContent-Type: image/jpeg\r\nContent-Length: " + frame.length + "\r\n\r\n");
+            res.write(frame);
+            res.write("\r\n");
+          }
+          start = buf.indexOf(SOI);
+        }
+        if (buf.length > 8_000_000) buf = Buffer.alloc(0);
+      });
+      const stop = () => {
+        try { proc.kill(); } catch (e) {}
+        try { res.end(); } catch (e) {}
+      };
+      proc.on("error", () => {
+        if (!res.headersSent) res.status(500).json({ success: false, error: "ffmpeg missing" });
+        else stop();
+      });
+      proc.on("exit", () => { try { res.end(); } catch (e) {} });
+      req.on("close", stop);
+    });
+
+    /* ── Single frame ────────────────────────────────────────── */
+    app.get("/api/pc/frame", (req, res) => {
+      const proc = spawn(
+        "ffmpeg",
+        // 1280 wide and q5 keeps a frame near 100 KB, which a phone can pull
+        // several times a second over Wi-Fi.
+        ["-hide_banner", "-loglevel", "error", "-f", "gdigrab", "-i", "desktop",
+         "-frames:v", "1", "-vf", "scale=1280:-2", "-q:v", "5", "-f", "mjpeg", "pipe:1"],
+        { windowsHide: true }
+      );
+      const parts = [];
+      proc.stdout.on("data", (c) => parts.push(c));
+      proc.on("close", () => {
+        const body = Buffer.concat(parts);
+        if (!body.length) return res.status(500).json({ success: false, error: "capture failed" });
+        res.set("Cache-Control", "no-store").type("image/jpeg").send(body);
+      });
+      proc.on("error", () => res.status(500).json({ success: false, error: "ffmpeg missing" }));
+    });
+
+    /* ── Tap: normalized point → real click ──────────────────── */
+    app.post("/api/pc/tap", (req, res) => {
+      const nx = Number(req.body && req.body.nx);
+      const ny = Number(req.body && req.body.ny);
+      if (!Number.isFinite(nx) || !Number.isFinite(ny)) {
+        return res.status(400).json({ success: false, error: "nx/ny required" });
+      }
+      try {
+        const s = input.getMouseState();
+        const x = Math.round(Math.max(0, Math.min(1, nx)) * (s.screenWidth - 1));
+        const y = Math.round(Math.max(0, Math.min(1, ny)) * (s.screenHeight - 1));
+        input.moveMouse(x, y);
+        input.clickMouse("left");
+        res.json({ success: true, x, y });
+      } catch (e) {
+        res.status(500).json({ success: false, error: String(e) });
+      }
+    });
+
+    /* ── System readout ──────────────────────────────────────── */
+    app.get("/api/pc/system", async (req, res) => {
+      try {
+        const data = await sampleSystem();
+        res.json(Object.assign({ success: true }, data));
+      } catch (e) {
+        res.status(500).json({ success: false, error: String(e) });
+      }
+    });
+
+    /* ── Text command → the same chat lane Telegram uses ─────── */
+    app.post("/api/pc/command", async (req, res) => {
+      const text = String((req.body && req.body.text) || "").trim().slice(0, 2000);
+      if (!text) return res.status(400).json({ success: false, error: "empty command" });
+      const h = history();
+      h.push({ role: "user", content: text });
+      if (h.length > 24) h.splice(0, h.length - 24);
+
+      // Straight system questions get a real number, not a guess.
+      const local = await answerSystemQuestion(text);
+      if (local) {
+        h.push({ role: "assistant", content: local });
+        return res.json({ success: true, reply: local, source: "system" });
+      }
+
+      try {
+        const facts = await liveFacts();
+        const r = await fetch(APP_BASE + "/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messages: [{ role: "system", content: PHONE_CHANNEL + " " + facts }].concat(h.slice(-16)),
+          }),
+          signal: AbortSignal.timeout(180000),
+        });
+        const raw = await r.text();
+        if (!r.ok) {
+          return res.status(502).json({ success: false, error: "chat " + r.status + ": " + raw.slice(0, 120) });
+        }
+        const reply = cleanReply(extractReply(raw, r.headers.get("content-type"))) || "(no reply)";
+        h.push({ role: "assistant", content: reply });
+        res.json({ success: true, reply });
+      } catch (e) {
+        res.status(502).json({ success: false, error: "chat unreachable: " + String(e.message || e) });
+      }
+    });
+
+    app.get("/api/pc/history", (req, res) => res.json({ success: true, messages: history() }));
+    app.delete("/api/pc/history", (req, res) => {
+      history().length = 0;
+      res.json({ success: true });
+    });
+
+    /* ── Tasks (proxied to the app, no DB code here) ─────────── */
+    app.get("/api/pc/tasks", async (req, res) => {
+      try {
+        const r = await fetch(APP_BASE + "/api/tasks", { signal: AbortSignal.timeout(15000) });
+        const list = await r.json();
+        res.json(Array.isArray(list) ? list : []);
+      } catch (e) {
+        res.status(502).json({ success: false, error: "tasks unreachable" });
+      }
+    });
+
+    app.post("/api/pc/tasks", async (req, res) => {
+      const body = req.body || {};
+      const isPatch = body._method === "PATCH" || body.id && !body.title;
+      try {
+        const r = await fetch(APP_BASE + "/api/tasks", {
+          method: isPatch ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(isPatch ? { id: body.id } : { title: String(body.title || "").slice(0, 200) }),
+          signal: AbortSignal.timeout(15000),
+        });
+        const data = await r.json().catch(() => ({}));
+        res.status(r.ok ? 200 : 502).json(data);
+      } catch (e) {
+        res.status(502).json({ success: false, error: "tasks unreachable" });
+      }
+    });
+
+    /* ── Power ───────────────────────────────────────────────── */
+    app.post("/api/pc/power", (req, res) => {
+      const action = String((req.body && req.body.action) || "");
+      const run = (cmd) =>
+        new Promise((resolve) => exec(cmd, { windowsHide: true, timeout: 10000 }, (err, stdout, stderr) =>
+          resolve({ err, out: String(stdout || "") + String(stderr || "") })
+        ));
+      (async () => {
+        try {
+          if (action === "lock") {
+            input.lockWorkstation();
+            return res.json({ success: true, message: "LAPTOP LOCKED" });
+          }
+          if (action === "sleep") {
+            await run("rundll32.exe powrprof.dll,SetSuspendState 0,1,0");
+            return res.json({ success: true, message: "SLEEP SENT" });
+          }
+          if (action === "restart" || action === "shutdown") {
+            const flag = action === "restart" ? "/r" : "/s";
+            const r = await run('shutdown ' + flag + " /t 20 /c \"JARVIS remote\"");
+            if (r.err) {
+              return res.status(500).json({
+                success: false,
+                error: "Windows refused. JARVIS needs administrator rights. " + r.out.trim().slice(0, 80),
+              });
+            }
+            return res.json({ success: true, message: action.toUpperCase() + " IN 20S" });
+          }
+          if (action === "cancel") {
+            await run("shutdown /a");
+            return res.json({ success: true, message: "CANCELLED" });
+          }
+          res.status(400).json({ success: false, error: "unknown action" });
+        } catch (e) {
+          res.status(500).json({ success: false, error: String(e) });
+        }
+      })();
+    });
+
+    /* ── Files ───────────────────────────────────────────────── */
+    app.get("/api/pc/files", (req, res) => {
+      const ext = String(req.query.ext || "").replace(/[^a-z0-9]/gi, "").slice(0, 8);
+      const files = findFiles(safeDirs(), ext).map((f) => ({ name: f.name, size: f.size, at: f.at }));
+      res.json({ success: true, files: files.slice(0, 40) });
+    });
+
+    app.get("/api/pc/file", (req, res) => {
+      const name = String(req.query.name || "");
+      if (!name || name.includes("/") || name.includes("\\") || name.includes("..")) {
+        return res.status(400).send("bad name");
+      }
+      const hit = findFiles(safeDirs(), null).find((f) => f.name === name);
+      if (!hit) return res.status(404).send("not found");
+      res.download(path.join(hit.dir, hit.name));
+    });
+
+    /* ── Laptop audio → phone ────────────────────────────────── */
+    app.get("/api/pc/audio/devices", (req, res) => {
+      exec(
+        "ffmpeg -hide_banner -list_devices true -f dshow -i dummy",
+        { windowsHide: true, timeout: 8000 },
+        (err, stdout, stderr) => {
+          const text = String(stderr || "") + String(stdout || "");
+          const devices = [];
+          text.split(/\r?\n/).forEach((line) => {
+            const m = line.match(/"([^"]+)"\s*\(audio\)/);
+            if (m) devices.push(m[1]);
+          });
+          res.json({ success: true, devices, ffmpeg: !/not recognized|No such file/i.test(text) });
+        }
+      );
+    });
+
+    app.get("/api/pc/audio/stream", (req, res) => {
+      const wanted = String(req.query.device || "").trim();
+      exec(
+        "ffmpeg -hide_banner -list_devices true -f dshow -i dummy",
+        { windowsHide: true, timeout: 8000 },
+        (err, stdout, stderr) => {
+          const text = String(stderr || "") + String(stdout || "");
+          const devices = [];
+          text.split(/\r?\n/).forEach((line) => {
+            const m = line.match(/"([^"]+)"\s*\(audio\)/);
+            if (m) devices.push(m[1]);
+          });
+          const pick =
+            wanted ||
+            devices.find((d) => /stereo mix|loopback|what u hear|wave out/i.test(d)) ||
+            "";
+          if (!pick) {
+            return res.status(503).json({
+              success: false,
+              error: "No loopback audio device. Enable Stereo Mix in Windows sound settings.",
+              devices,
+            });
+          }
+          const proc = spawn("ffmpeg", ffmpegArgsForAudio(pick), { windowsHide: true });
+          res.writeHead(200, { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" });
+          proc.stdout.pipe(res);
+          proc.on("error", () => { try { res.end(); } catch (e) {} });
+          req.on("close", () => { try { proc.kill(); } catch (e) {} });
+        }
+      );
+    });
+
+    /* ── App shell (index.html + its 3 files) ────────────────── */
+    app.get(["/", "/remote"], (req, res) => res.sendFile(path.join(PHONE_DIR, "index.html")));
+    app.get("/:file", (req, res) => {
+      const name = String(req.params.file || "");
+      if (!/^[A-Za-z0-9._-]+$/.test(name) || name.includes("..")) return res.sendStatus(404);
+      const full = path.join(PHONE_DIR, name);
+      if (!fs.existsSync(full) || !fs.statSync(full).isFile()) return res.sendStatus(404);
+      res.type(MIME[path.extname(name).toLowerCase()] || "application/octet-stream").sendFile(full);
+    });
+  },
+};

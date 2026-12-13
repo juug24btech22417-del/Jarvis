@@ -107,6 +107,17 @@ export default function PhoneRemotePanel({ onClose }: { onClose: () => void }) {
             <p className="font-rajdhani text-sm text-text-secondary mt-4">
               Scan with your phone — same Wi-Fi network as this PC.
             </p>
+            <div className="mt-3 py-2 border border-panel-border/40 rounded-lg">
+              <div className="font-rajdhani text-[10px] tracking-[0.25em] text-text-secondary/60">
+                APK PAIRING CODE
+              </div>
+              <div className="font-mono text-xl tracking-[0.35em] text-reactor-core">
+                {url ? url.split("/").pop() : "—"}
+              </div>
+              <div className="font-rajdhani text-[10px] text-text-secondary/50">
+                Laptop IP {url ? url.replace(/^https?:\/\//, "").split(":")[0] : "—"} · valid 5 min
+              </div>
+            </div>
             <p className="font-rajdhani text-[11px] text-text-secondary/50 mt-2 break-all">
               {url}
             </p>
