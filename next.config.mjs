@@ -1,8 +1,39 @@
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+// Works on Next 14 and 15: the external-package and tracing-root options were
+// renamed between them, and an unknown key is silently ignored — which is how
+// koffi ended up inside the webpack bundle and every API route started
+// answering 500. Read the installed major and emit the key that version knows.
+const require = createRequire(import.meta.url);
+const nextMajor = Number(require('next/package.json').version.split('.')[0]);
+const externalPackages = [
+  'puppeteer-extra-plugin-stealth',
+  'playwright-extra',
+  'playwright',
+  'edge-tts',
+  'pdf-parse',
+  'mammoth',
+  'form-data',
+  'koffi',
+  'screenshot-desktop',
+  '@duckdb/node-api',
+  '@duckdb/node-bindings',
+  '@modelcontextprotocol/sdk',
+  'chrome-devtools-mcp',
+];
+const tracingRoot = fileURLToPath(new URL('../', import.meta.url));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  outputFileTracingRoot: fileURLToPath(new URL('../', import.meta.url)),
+  ...(nextMajor >= 15
+    ? { outputFileTracingRoot: tracingRoot, serverExternalPackages: externalPackages }
+    : {
+        experimental: {
+          outputFileTracingRoot: tracingRoot,
+          serverComponentsExternalPackages: externalPackages,
+        },
+      }),
   // `ws` (used by Playwright for the Chrome DevTools socket) swaps its pure-JS
   // buffer codec for the optional NATIVE `bufferutil` binding, deciding with a
   // try/catch around require(). Webpack resolves that optional native module to
@@ -21,21 +52,6 @@ const nextConfig = {
   //   chrome-devtools-mcp          — a spawned child process, not a library
   // Bundling any of them rewrites their module paths and the spawn/load fails
   // at runtime with an opaque error instead of at build time.
-  serverExternalPackages: [
-    'puppeteer-extra-plugin-stealth',
-    'playwright-extra',
-    'playwright',
-    'edge-tts',
-    'pdf-parse',
-    'mammoth',
-    'form-data',
-    'koffi',
-    'screenshot-desktop',
-    '@duckdb/node-api',
-    '@duckdb/node-bindings',
-    '@modelcontextprotocol/sdk',
-    'chrome-devtools-mcp',
-  ],
   reactStrictMode: true,
   // Build output directory. Overridable so an ISOLATED dev server can run
   // alongside the normal one: two `next dev` processes sharing `.next` race on
@@ -70,7 +86,10 @@ const nextConfig = {
           // silently stops tracking the moment you switch to Word or a game.
           // Without this directive Chrome refuses the worker and the ticker
           // quietly falls back to throttled timers.
-          value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https: ws: wss:; worker-src 'self' blob:;",
+          // frame-src is load-bearing for the in-app video player: without it
+          // `default-src 'self'` blocks the youtube-nocookie iframe outright, so
+          // the panel showed a black box no matter which video was picked.
+          value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https: ws: wss:; worker-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com;",
         },
       ],
     },
@@ -86,5 +105,19 @@ const nextConfig = {
     },
   ],
 };
+
+// Start the phone-remote LAN broker with the server. It used to start only
+// when the desktop Phone Remote panel asked for a QR, so a phone that opened
+// the APK first found nothing on port 3311 and every tab stayed empty.
+// `require` here is createRequire(import.meta.url), so the path is relative to
+// this file. Skipped during a production build, where nothing listens.
+if (process.env.NEXT_PHASE !== 'phase-production-build') {
+  try {
+    require('./src/lib/os/remoteBroker.cjs').startBroker();
+    console.log('[PhoneRemote] broker starting on port 3311');
+  } catch (err) {
+    console.warn('[PhoneRemote] broker failed:', err?.message);
+  }
+}
 
 export default nextConfig;
