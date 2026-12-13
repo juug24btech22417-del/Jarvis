@@ -127,6 +127,15 @@ export async function POST(req: NextRequest) {
     const { action, query, uri } = body;
 
     switch (action) {
+      case "transfer": {
+        if (typeof body.deviceId !== "string" || !body.deviceId.trim()) {
+          return NextResponse.json({ error: "Choose a Spotify Connect device." }, { status: 400 });
+        }
+        await spotifyRequest("/me/player", {
+          method: "PUT", body: JSON.stringify({ device_ids: [body.deviceId], play: true }),
+        });
+        return NextResponse.json({ success: true });
+      }
       case "play": {
         console.log("[Spotify API] Play case started");
         try {

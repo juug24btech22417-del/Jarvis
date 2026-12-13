@@ -26,6 +26,59 @@ import java.util.concurrent.Executor;
  */
 @CapacitorPlugin(name = "JarvisNative")
 public class JarvisNativePlugin extends Plugin {
+    // The unlocked state lives only in this process. Never persist a PIN or
+    // duplicate the pairing token for widget use.
+    private static volatile boolean unlocked;
+
+    @PluginMethod
+    public void session(PluginCall call) {
+        if (call.hasOption("unlocked")) unlocked = call.getBoolean("unlocked", false);
+        reply(call, unlocked, null);
+    }
+
+    @PluginMethod
+    public void dismissWidget(PluginCall call) {
+        if (getActivity() instanceof QuickVoiceActivity) {
+            QuickVoiceActivity activity = (QuickVoiceActivity) getActivity();
+            activity.runOnUiThread(() -> {
+                if (call.getBoolean("live", false)) {
+                    activity.startActivity(new Intent()
+                        .setClassName(activity, activity.getPackageName() + ".WidgetLaunch")
+                        .putExtra("shortcut", call.getString("shortcut", "view")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                }
+                activity.finish();
+            });
+        }
+        call.resolve();
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        if (intent.getComponent() == null ||
+            !intent.getComponent().getClassName().equals(getContext().getPackageName() + ".WidgetLaunch")) return;
+        String target = intent.getStringExtra("shortcut");
+        if (target == null) return;
+        intent.removeExtra("shortcut");
+        JSObject event = new JSObject();
+        event.put("target", target);
+        notifyListeners("shortcut", event, true);
+    }
+
+    @PluginMethod
+    public void pinWidget(PluginCall call) {
+        android.appwidget.AppWidgetManager manager = android.appwidget.AppWidgetManager.getInstance(getContext());
+        if (Build.VERSION.SDK_INT < 26 || !manager.isRequestPinAppWidgetSupported()) {
+            reply(call, false, "Use the launcher widget picker.");
+            return;
+        }
+        String type = call.getString("type", "voice");
+        Class<?> provider = "live".equals(type) ? RemoteWidget.Live.class :
+                "handoff".equals(type) ? RemoteWidget.Handoff.class :
+                "controls".equals(type) ? RemoteWidget.Controls.class : RemoteWidget.Voice.class;
+        boolean requested = manager.requestPinAppWidget(
+                new android.content.ComponentName(getContext(), provider), null, null);
+        reply(call, requested, null);
+    }
 
     @PluginMethod
     public void authenticate(PluginCall call) {

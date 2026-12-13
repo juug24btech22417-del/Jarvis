@@ -37,7 +37,7 @@ import {
   clearMissionEvents,
 } from "@/lib/agent/events";
 import { searchWebWithFallback, sanitizeHits, type SearchHit as FallbackSearchHit } from "@/services/WebSearchFallback";
-import { exec, spawn } from "child_process";
+import { exec, execFile, spawn } from "child_process";
 import fs from "fs";
 import path from "path";
 import { startDevServer, stopDevServer, devServerStatus } from "@/lib/agent/devServers";
@@ -1746,7 +1746,15 @@ async function runStep(
       log(`Spotify audio action: ${action} "${query}"`);
 
       // 1. Launch Spotify desktop app protocol directly on Windows
-      launchUrlOnWindows(`spotify:search:${encodeURIComponent(query)}`);
+      if (process.platform === "win32") {
+        // The protocol handler and the Spotify search path each decode once.
+        // Pass the URI outside cmd.exe so it cannot expand percent escapes.
+        const uri = `spotify:search:${encodeURIComponent(encodeURIComponent(query))}`;
+        execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
+          "Start-Process -FilePath $env:JARVIS_SPOTIFY_URI -WindowStyle Hidden"],
+          { windowsHide: true, env: { ...process.env, JARVIS_SPOTIFY_URI: uri } },
+          err => { if (err) console.warn("[Spotify] Search launch failed:", err.message); });
+      }
 
       // 2. Try internal Spotify Web API if active device is connected
       let playedApi = false;

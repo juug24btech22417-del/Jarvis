@@ -70,6 +70,9 @@ export async function routeCommand(
   }
 
   // Natural-language OS commands. Short-circuit before LLM.
+  // A compound launch belongs to the desktop/chat automation, never to the
+  // OS opener with the whole second instruction treated as an application name.
+  if (/^(?:open|launch|start)\b.+(?:\band\b|\bthen\b|,)\s*\w/i.test(trimmed)) return { kind: "chat" };
   const osCmd = parseOsCommand(trimmed);
   if (osCmd) {
     if (osCmd.destructive) {

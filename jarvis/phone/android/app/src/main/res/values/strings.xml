@@ -4,4 +4,12 @@
     <string name="title_activity_main">J.A.R.V.I.S.</string>
     <string name="package_name">com.starkindustries.jarvis</string>
     <string name="custom_url_scheme">com.starkindustries.jarvis</string>
+    <string name="widget_voice">Jarvis · Voice</string>
+    <string name="widget_voice_description">Tap to speak</string>
+    <string name="widget_live">Jarvis · Live</string>
+    <string name="widget_handoff">Jarvis · Handoff</string>
+    <string name="widget_handoff_description">Open Continuity and share an activity</string>
+    <string name="widget_live_description">Screen and trackpad</string>
+    <string name="widget_controls">Jarvis · Controls</string>
+    <string name="widget_controls_description">Voice, screen, trackpad and system</string>
 </resources>

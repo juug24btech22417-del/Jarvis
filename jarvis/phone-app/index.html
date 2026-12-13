@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#04070a">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070708">
 <meta name="mobile-web-app-capable" content="yes">
 <title>J.A.R.V.I.S.</title>
 <link rel="stylesheet" href="style.css">
@@ -14,8 +14,8 @@
 <!-- ── Lock gate ─────────────────────────────────────────────── -->
 <div id="gate" class="overlay">
   <div class="gate-inner">
-    <div class="gate-mark">J.A.R.V.I.S</div>
-    <div class="gate-rule"></div>
+    <div class="gate-mark"><svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><path d="M3 19v-2m5 9V10m5 20V6m5 18V12m5 17V7m5 16V13m5 6v-2"/></svg> Jarvis</div>
+    <canvas class="gate-art" aria-hidden="true"></canvas>
     <button id="gate-btn" class="gate-btn" aria-label="Unlock">
       <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.2">
         <path d="M6 11V8a6 6 0 0 1 12 0v3"/>
@@ -23,19 +23,19 @@
         <circle cx="12" cy="15.5" r="1.1" fill="currentColor" stroke="none"/>
       </svg>
     </button>
-    <div class="gate-hint" id="gate-hint">TAP TO AUTHENTICATE</div>
+    <div class="gate-hint" id="gate-hint">Unlock your remote</div>
     <form id="gate-pin" class="gate-form" hidden>
       <input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" autocomplete="off">
-      <button type="submit">ENTER</button>
+      <button type="submit">Unlock</button>
     </form>
     <form id="gate-setup" class="gate-form setup" hidden>
-      <div class="setup-row">
-        <input id="pairhost" type="text" inputmode="url" placeholder="Laptop IP" autocomplete="off">
-        <input id="paircode" type="password" inputmode="numeric" maxlength="6" placeholder="Code" autocomplete="off">
+      <p>Connect both devices to the same Wi-Fi. Open Phone Remote in Jarvis on your laptop for the address and one-time code.</p><div class="setup-row">
+        <input id="pairhost" type="text" inputmode="url" aria-label="Laptop address" placeholder="Laptop IP or pairing link" autocomplete="off">
+        <input id="paircode" type="password" inputmode="numeric" maxlength="6" aria-label="Pairing code" placeholder="6 digits" autocomplete="off">
       </div>
-      <button type="submit">PAIR</button>
+      <button type="submit">Pair laptop</button>
     </form>
-    <div class="gate-msg" id="gate-msg"></div>
+    <div class="gate-msg" id="gate-msg" role="status"></div>
   </div>
 </div>
 
@@ -51,62 +51,87 @@
 
 <!-- ── Header ────────────────────────────────────────────────── -->
 <header class="hdr">
-  <div class="brand"><i class="dot" id="dot"></i><span>J.A.R.V.I.S</span></div>
-  <div class="hdr-r">
-    <span class="link" id="link">LINK —</span>
-    <button class="icon-btn" id="btn-lock" aria-label="Lock app">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
-        <rect x="5" y="10.5" width="14" height="9.5" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>
-      </svg>
-    </button>
+  <button id="menu" class="icon-btn" aria-label="Laptop controls" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24"><path stroke-width="3.4" d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01"/></svg></button>
+  <button class="status" id="connection" aria-label="Laptop connection">
+    <i class="dot" id="dot"></i><span id="device">Laptop</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <button class="icon-btn" id="compose" aria-label="New message"><svg viewBox="0 0 24 24"><path d="M5 20h14M5 16l1-4L16 2l4 4L10 16zM14 4l4 4"/></svg></button>
+  <div id="details" hidden>
+    <div><strong id="link">Connecting</strong><div id="address"></div></div>
+    <button id="btn-lock" class="btn">Lock app</button>
   </div>
+
 </header>
+
+<!-- Shown when the phone cannot reach the laptop. It says what failed, why,
+     and what to do next, so the app never sits there looking broken. -->
+<div class="alert" id="alert" role="alert">
+  <div class="alert-t" id="alert-title">NO ANSWER FROM THE LAPTOP</div>
+  <div class="alert-d" id="alert-detail">—</div>
+  <div class="alert-a">
+    <button class="btn" id="alert-retry">Retry</button>
+    <button class="btn" id="alert-pair">Pair again</button>
+  </div>
+</div>
 
 <main id="views">
 
   <!-- ── TALK ────────────────────────────────────────────────── -->
   <section class="view on" data-view="talk">
-    <div class="log" id="log"></div>
-    <div class="chips" id="chips">
-      <button data-say="Open VS Code">Open VS Code</button>
-      <button data-say="How much RAM am I using?">RAM usage</button>
-      <button data-say="Lock my laptop">Lock laptop</button>
-      <button data-say="Show me my laptop screen">Laptop screen</button>
-      <button data-say="What were we discussing?">Last topic</button>
+    <div id="voice-beam" data-type="mobile" aria-hidden="true"></div>
+    <div id="welcome" class="welcome">
+      <button id="mic" aria-label="Speak and send a command" aria-pressed="false">
+        <canvas id="orb" width="480" height="480" aria-hidden="true"></canvas>
+      </button>
+      <p id="voice-hint">Jarvis</p>
+      <h1 id="voice-title">How can I help<br>you today?</h1>
+    </div>
+
+    <div class="log" id="log" role="log"></div>
+    <button id="voice-cancel" hidden>Cancel</button>
+    <div id="voice-feedback" role="status" hidden></div>
+    <div id="chips">
+      <canvas id="ribbon" aria-hidden="true"></canvas>
+      <div class="shortcuts">
+        <button data-go="continuity"><svg viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>Handoff</button>
+        <button data-say="Open Spotify"><svg viewBox="0 0 24 24"><path d="M9 17V6l11-2v11M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></svg>Spotify</button>
+        <button data-go="view"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8"/></svg>Live view</button>
+        <button data-say="How much RAM am I using?"><svg viewBox="0 0 24 24"><path d="M2 13h5l3-9 4 16 3-7h5"/></svg>Memory</button>
+        <button data-go="touch"><svg viewBox="0 0 24 24"><path d="M5 3l15 9-7 1-3 7zM13 13l6 7"/></svg>Trackpad</button>
+        <button data-go="deck"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Apps</button>
+      </div>
     </div>
     <div class="composer">
-      <button class="mic" id="mic" aria-label="Voice command">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4">
-          <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>
-        </svg>
-      </button>
-      <input id="say" type="text" inputmode="text" autocomplete="off" placeholder="Message JARVIS…">
+      <button id="more-actions" aria-label="Show laptop controls"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></button>
+      <div class="field">
+
+      <input id="say" type="text" inputmode="text" autocomplete="off" placeholder="Ask Jarvis…">
       <button class="send" id="send" aria-label="Send">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4">
-          <path d="M4 12h15M13 6l6 6-6 6"/>
+          <path d="M12 20V4M5 11l7-7 7 7"/>
         </svg>
       </button>
+      </div>
+      <button id="voice-small" aria-label="Speak and send"><svg viewBox="0 0 24 24"><path d="M3 11v2m4.5-6v10M12 3v18M16.5 6v12M21 10v4"/></svg></button>
     </div>
   </section>
 
   <!-- ── TOUCH ───────────────────────────────────────────────── -->
   <section class="view" data-view="touch">
-    <div class="pad" id="pad">
+    <div id="pad-home"><h2>Trackpad</h2></div><div class="pad" id="pad">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l15 9-7 1-3 7zM13 13l6 7"/></svg>
       <div class="pad-hint">
-        <span>ONE FINGER · MOVE</span>
-        <span>TAP · CLICK</span>
-        <span>TWO FINGER · SCROLL</span>
-        <span>HOLD · DRAG</span>
+        <b>Slide to move · Tap to click</b><span>Two fingers to scroll</span><span>Hold to drag</span>
       </div>
     </div>
     <div class="pad-row">
-      <button class="btn" id="m1">M1</button>
-      <button class="btn" id="drag">DRAG</button>
-      <button class="btn" id="m2">M2</button>
+      <button class="btn" id="m1">Left click</button>
+      <button class="btn" id="drag">Drag</button>
+      <button class="btn" id="m2">Right click</button>
     </div>
     <div class="type-row">
       <input id="typebox" type="text" autocomplete="off" placeholder="Type on the laptop…">
-      <button class="btn accent" id="typesend">SEND</button>
+      <button class="btn accent" id="typesend">Send</button>
     </div>
     <div class="keys">
       <button class="btn sm" data-k="esc">ESC</button>
@@ -124,50 +149,64 @@
 
   <!-- ── VIEW ────────────────────────────────────────────────── -->
   <section class="view" data-view="view">
+    <div class="view-heading"><h2>Live view</h2><span class="tag" id="stream-tag" role="status">Idle</span></div>
     <div class="stream" id="stream-wrap">
       <img id="stream" alt="Laptop screen">
-      <div class="stream-hud">
-        <span class="tag" id="stream-tag">IDLE</span>
-        <span class="tag dim" id="stream-res">—</span>
-      </div>
+      <video id="rtc-screen" playsinline autoplay muted hidden aria-label="Laptop screen"></video>
+      <div class="screen-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3zM8 21h8M12 17v4M9 8l3 2-3 2m5 0h2"/></svg><span id="screen-prompt">See your laptop screen here</span></div>
+      <button id="expand" aria-label="Expand live view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
     </div>
-    <div class="row">
-      <button class="btn" id="stream-toggle">START</button>
-      <button class="btn" id="shot">FRAME</button>
-      <button class="btn" id="tapmode">TAP: OFF</button>
+    <div id="stream-res" class="note"></div>
+    <div id="stream-error" role="alert" hidden></div>
+    <div class="desk-tools">
+      <select id="quality" aria-label="Connection"><option value="rtc">Auto · WebRTC</option><option value="jpeg">Compatibility</option></select>
+      <select id="monitor" aria-label="Display" hidden></select>
+      <button class="btn" id="rtc-audio">Audio off</button>
+      <button class="btn" id="desk-keys">Keys</button>
     </div>
+    <div id="keydrawer" hidden>
+      <input id="remote-text" placeholder="Type on your laptop" autocomplete="off">
+      <div id="desk-chords"></div>
+    </div>
+    <div class="row live-options">
+      <button class="btn" id="stream-toggle">Start live view</button>
+      <button class="btn" id="shot">Freeze frame</button>
+      <button class="btn" id="tapmode" aria-pressed="false">Tap to click</button>
+    </div>
+    <div id="live-controls"></div>
     <div class="row seg" id="fps-seg">
       <button data-fps="4">4 FPS</button>
-      <button data-fps="8" class="on">8 FPS</button>
-      <button data-fps="15">15 FPS</button>
+      <button data-fps="8">8 FPS</button>
+      <button data-fps="15" class="on">15 FPS</button>
+      <button data-fps="24">24 FPS</button>
     </div>
-    <div class="note">Tap the frame to click at that point on the laptop. Full screen hides the controls.</div>
+    <p class="note">Pinch to zoom, drag to pan, double tap to reset. Enable Tap to click for direct control. Open Keys to use a physical keyboard or mouse.</p>
   </section>
 
   <!-- ── SYS ─────────────────────────────────────────────────── -->
   <section class="view" data-view="sys">
-    <div class="sec-h">LAPTOP</div>
+    <h2>System</h2><div id="stats-status" class="note" role="status">Reading laptop statistics…</div>
     <div class="metrics" id="metrics">
-      <div class="metric"><div class="m-val" id="m-cpu">—</div><div class="m-lab">CPU</div><div class="m-bar"><i id="b-cpu"></i></div></div>
-      <div class="metric"><div class="m-val" id="m-ram">—</div><div class="m-lab">MEMORY</div><div class="m-bar"><i id="b-ram"></i></div></div>
+      <div class="metric"><div class="m-val" id="m-cpu">—</div><div class="m-lab">CPU</div><canvas class="trend" id="cpu-chart" aria-label="CPU usage over the last minute"></canvas></div>
+      <div class="metric"><div class="m-val" id="m-ram">—</div><div class="m-lab">MEMORY</div><canvas class="trend" id="ram-chart" aria-label="Memory usage over the last minute"></canvas></div>
+      <div class="metric wide"><div class="m-val sm" id="m-net">—</div><div class="m-lab">NETWORK</div><canvas class="trend" id="net-chart" aria-label="Download and upload rates over the last minute"></canvas><div class="legend"><span>60s ago</span><span>↓ Download</span><span>↑ Upload</span><span>Now</span></div></div>
       <div class="metric"><div class="m-val" id="m-disk">—</div><div class="m-lab">DISK</div><div class="m-bar"><i id="b-disk"></i></div></div>
       <div class="metric"><div class="m-val" id="m-temp">—</div><div class="m-lab">TEMP</div><div class="m-bar"><i id="b-temp"></i></div></div>
-      <div class="metric wide"><div class="m-val sm" id="m-net">—</div><div class="m-lab">NETWORK ↓ / ↑</div></div>
       <div class="metric"><div class="m-val sm" id="m-up">—</div><div class="m-lab">UPTIME</div></div>
       <div class="metric"><div class="m-val sm" id="m-batt">—</div><div class="m-lab">BATTERY</div></div>
     </div>
 
     <div class="sec-h">AUDIO</div>
     <div class="vol">
-      <button class="btn" id="voldown">−</button>
-      <input id="vol" type="range" min="0" max="100" value="30">
-      <button class="btn" id="volup">+</button>
+      <button class="btn" id="voldown" aria-label="Volume down">−</button>
+      <input id="vol" aria-label="Laptop volume" type="range" min="0" max="100" value="30">
+      <button class="btn" id="volup" aria-label="Volume up">+</button>
     </div>
     <div class="row">
-      <button class="btn" data-a="prev">PREV</button>
-      <button class="btn" data-a="play-pause">PLAY</button>
-      <button class="btn" data-a="next">NEXT</button>
-      <button class="btn" data-a="mute">MUTE</button>
+      <button class="btn" data-a="prev">Previous</button>
+      <button class="btn" data-a="play-pause">Play / pause</button>
+      <button class="btn" data-a="next">Next</button>
+      <button class="btn" data-a="mute">Mute</button>
     </div>
 
     <div class="sec-h">PROCESSES</div>
@@ -176,28 +215,38 @@
 
   <!-- ── DECK ────────────────────────────────────────────────── -->
   <section class="view" data-view="deck">
-    <div class="sec-h">LAUNCH</div>
+    <h2>Launch apps</h2>
+    <button class="btn accent" id="continuity" style="width:100%;margin-bottom:12px">Continuity · Send &amp; receive</button>
     <div class="apps" id="apps"></div>
+    <div id="widgets" hidden>
+      <div class="sec-h">Home screen widgets</div>
+      <div class="row">
+        <button class="btn" data-widget="voice">Voice · 1×1</button>
+        <button class="btn" data-widget="live">Live · 2×1</button>
+        <button class="btn" data-widget="controls">Dock · 4×1</button>
+      </div>
+    </div>
 
     <div class="sec-h">POWER</div>
     <div class="row">
-      <button class="btn" id="p-lock">LOCK</button>
-      <button class="btn" id="p-sleep">SLEEP</button>
-      <button class="btn" id="p-restart">RESTART</button>
-      <button class="btn danger" id="p-shutdown">SHUTDOWN</button>
+      <button class="btn" id="p-lock">Lock</button>
+      <button class="btn" id="p-sleep">Sleep</button>
+      <button class="btn" id="p-restart">Restart</button>
+      <button class="btn danger" id="p-shutdown">Shut down</button>
     </div>
 
     <div class="sec-h">TASKS</div>
     <div class="tasks" id="tasks"></div>
     <div class="type-row">
       <input id="taskbox" type="text" autocomplete="off" placeholder="New task…">
-      <button class="btn accent" id="taskadd">ADD</button>
+      <button class="btn accent" id="taskadd">Add</button>
     </div>
 
     <div class="sec-h">FILES</div>
     <div class="row">
-      <button class="btn" id="pdf">LATEST PDF</button>
-      <button class="btn" id="audio-live">LAPTOP AUDIO</button>
+      <button class="btn" id="browse-files">Browse files</button>
+      <button class="btn" id="pdf">Latest PDF</button>
+      <button class="btn" id="audio-live">Laptop audio</button>
     </div>
     <div class="files" id="files"></div>
 
@@ -207,28 +256,28 @@
         <div class="s-title">Presence beacon</div>
         <div class="s-sub">Tell JARVIS this phone is here.</div>
       </div>
-      <button class="switch" id="beacon"><i></i></button>
+      <button class="switch" id="beacon" aria-label="Presence beacon"><i></i></button>
     </div>
     <div class="setting">
       <div>
         <div class="s-title">Require unlock</div>
         <div class="s-sub" id="sec-sub">Biometric on the APK, PIN in the browser.</div>
       </div>
-      <button class="switch" id="secswitch"><i></i></button>
+      <button class="switch" id="secswitch" aria-label="Require unlock"><i></i></button>
     </div>
     <div class="setting">
       <div>
         <div class="s-title">Find my phone</div>
         <div class="s-sub">Ring this phone from the laptop.</div>
       </div>
-      <button class="btn" id="testring">TEST</button>
+      <button class="btn" id="testring">Test</button>
     </div>
     <div class="setting">
       <div>
         <div class="s-title">Re-pair</div>
         <div class="s-sub">Forget this laptop and show the pairing screen.</div>
       </div>
-      <button class="btn" id="repair">RESET</button>
+      <button class="btn" id="repair">Reset</button>
     </div>
     <div class="foot" id="foot">—</div>
   </section>
@@ -236,26 +285,36 @@
 </main>
 
 <nav id="nav">
+  <i id="selection" aria-hidden="true"></i>
   <button data-tab="talk" class="on">
-    <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>TALK</span>
+    <svg viewBox="0 0 24 24"><path d="M3 11v2m4-6v10m5-14v18m5-14v10m4-6v2"/></svg><span>Voice</span>
   </button>
   <button data-tab="touch">
-    <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 17.5h.01"/></svg><span>TOUCH</span>
+    <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 17.5h.01"/></svg><span>Trackpad</span>
   </button>
   <button data-tab="view">
-    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span>VIEW</span>
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span>Live view</span>
   </button>
   <button data-tab="sys">
-    <svg viewBox="0 0 24 24"><path d="M3 14h4l2.5-6 4 12 2.5-6h5"/></svg><span>SYS</span>
+    <svg viewBox="0 0 24 24"><path d="M3 14h4l2.5-6 4 12 2.5-6h5"/></svg><span>System</span>
   </button>
   <button data-tab="deck">
-    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>DECK</span>
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>More</span>
   </button>
 </nav>
 
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast" role="status"><span></span><button aria-label="Dismiss message">×</button></div>
 
 <script src="native.js"></script>
+<script src="orb.js"></script>
+<script src="beam.js"></script>
+<script src="voice.js"></script>
+<script src="desk.js"></script>
+<script src="live.js"></script>
+<script src="charts.js"></script>
+<script src="passage.js"></script>
+<script src="bridges.js"></script>
+<script src="continuity.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

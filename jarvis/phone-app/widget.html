@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jarvis Voice</title>
+<style>
+:root { color-scheme:dark; font:16px system-ui,sans-serif; color:#f8f8f8; background:transparent }
+* { box-sizing:border-box }
+body { margin:0; height:100dvh; display:grid; align-items:end; justify-items:center; padding:18px 14px max(24px,env(safe-area-inset-bottom)); background:linear-gradient(transparent 50%,#0004) }
+main { width:min(100%,430px); padding:15px 12px; border-radius:33px; border:1px solid #ffffff2d;
+  background:radial-gradient(ellipse at 0 100%,#303033 0,transparent 65%),linear-gradient(125deg,#151517,#0a0a0b 80%);
+  box-shadow:0 12px 42px #0006,inset 0 1px 0 #ffffff0c; animation:come .36s cubic-bezier(.2,.85,.25,1) }
+header { display:flex; align-items:center; gap:11px }
+main { position:relative; isolation:isolate }
+#voice-beam { position:absolute; inset:0; border-radius:inherit; overflow:hidden; z-index:-1; pointer-events:none }
+header > div { min-width:0; flex:1 }
+strong { display:block; color:#c6c6cb; font-size:13px; font-weight:500; margin-bottom:3px }
+p { margin:0; font-weight:500; font-size:17px; line-height:1.34; overflow-wrap:anywhere; max-height:35vh; overflow:auto }
+button,input { border:none; font:inherit; color:inherit; border-radius:26px; background:#ffffff13; padding:0 16px; height:46px }
+button { font-weight:500; transition:transform .2s }
+button:active { transform:scale(.91) }
+#orb-button { flex:none; width:64px; height:64px; padding:0; background:transparent }
+#orb-button canvas { display:block; width:100%; height:100% }
+#close { flex:none; width:44px; padding:0; color:#efefef; font-size:24px; line-height:1 }
+footer,form { display:flex; gap:10px; margin:14px 5px 2px; justify-content:flex-end }
+input { min-width:0; flex:1; text-align:center; letter-spacing:4px }
+form button,#action { color:#111112; background:#efeff1 }
+[hidden] { display:none }
+@keyframes come { from { transform:translateY(26px) scale(.96); opacity:0 } }
+@media(prefers-reduced-motion:reduce) { main { animation:none } }
+</style>
+</head>
+<body>
+<main>
+  <div id="voice-beam" aria-hidden="true"></div>
+  <header>
+    <button id="orb-button" aria-label="Finish speaking"><canvas></canvas></button>
+    <div role="status"><strong>Jarvis</strong><p>Starting…</p></div>
+    <button id="close" aria-label="Close">×</button>
+  </header>
+  <form hidden><input type="password" autocomplete="off" inputmode="numeric" placeholder="PIN" aria-label="Jarvis PIN"><button>Unlock</button></form>
+  <footer hidden><button id="action"></button></footer>
+</main>
+<script src="native.js"></script>
+<script src="orb.js"></script>
+<script src="beam.js"></script>
+<script src="widget.js"></script>
+</body>
+</html>

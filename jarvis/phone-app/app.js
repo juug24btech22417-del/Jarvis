@@ -5,10 +5,46 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const JN = window.JarvisNative;
+  let continuity;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  function revealHome() {
+    if (reducedMotion.matches) return;
+    const timing = { duration: 850, easing: "cubic-bezier(.2,.78,.17,1)", fill: "backwards" };
+    $("#mic").animate([
+      { opacity: 0, transform: "scale(.46) rotate(-32deg)" },
+      { opacity: 1, transform: "scale(1.04) rotate(2deg)", offset: .68 },
+      { transform: "none" }
+    ], timing);
+    $$("#voice-hint,#voice-title,#ribbon,.shortcuts button,.composer").forEach((el, i) => {
+      el.animate([{opacity: 0, transform: "translateY(22px)"}, {opacity: 1, transform: "none"}],
+        { ...timing, duration: 610, delay: 70 + 42 * i });
+    });
+  }
+  function enter(element, dx = 0, dy = 12) {
+    if (reducedMotion.matches || !element.animate) return;
+    element.getAnimations().forEach(animation => animation.cancel());
+    element.animate([
+      { opacity: 0, transform: "translate3d(" + dx + "px," + dy + "px,0) scale(.984)" },
+      { opacity: 1, transform: "translate3d(0,0,0) scale(1)" },
+    ], { duration: 410, easing: "cubic-bezier(.2,.85,.24,1)" });
+  }
+
+  // WebView can pan the page under the keyboard without resizing innerHeight.
+  function fitKeyboard() {
+    const height = window.visualViewport?.height || innerHeight;
+    const raised = innerHeight - height > 120;
+    document.body.classList.toggle("keyboard", raised);
+    document.body.style.setProperty("--viewport-height", height + "px");
+    if (raised) {
+      window.scrollTo(0, 0);
+      document.activeElement?.scrollIntoView({ block: "nearest" });
+    }
+  }
+  window.visualViewport?.addEventListener("resize", fitKeyboard);
 
   const S = {
     tab: "talk",
-    fps: 8,
+    fps: 15,
     tapMode: false,
     streamOn: false,
     streamWant: false, // the user started it and did not press STOP
@@ -21,35 +57,20 @@
   };
 
   /* ── helpers ─────────────────────────────────────────────── */
-  let toastTimer = null;
+  const notice = $("#toast");
+  let toastTimer;
+  function dismiss() { notice.className = "toast"; }
+  $("#toast button").onclick = dismiss;
   function toast(msg, err) {
-    const t = $("#toast");
-    t.textContent = msg;
-    t.className = "toast on" + (err ? " err" : "");
+    $("#toast span").textContent = msg;
+    notice.className = "toast on" + (err ? " err" : "");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (t.className = "toast"), 2600);
+    if (!err) toastTimer = setTimeout(dismiss, 2700);
   }
 
-  async function api(path, body, opts) {
-    const o = opts || {};
-    const init = {
-      method: body === undefined ? "GET" : "POST",
-      // The APK is cross-origin and uses a bearer token, not a cookie.
-      credentials: JN.isNative ? "omit" : "include",
-      headers: Object.assign({ "Content-Type": "application/json" }, JN.headers()),
-    };
-    if (body !== undefined) init.body = JSON.stringify(body);
-    if (o.method) init.method = o.method;
-    const r = await fetch(JN.url(path), init);
-    if (!r.ok) {
-      const text = await r.text().catch(() => "");
-      const err = new Error(text ? text.slice(0, 140) : "HTTP " + r.status);
-      err.status = r.status;
-      throw err;
-    }
-    const ct = r.headers.get("content-type") || "";
-    return ct.includes("json") ? r.json() : r.text();
-  }
+  const api = JN.createApi(connectionError);
+
+  const failed = err => toast(err.message, true);
 
   const esc = (s) => String(s == null ? "" : s);
 
@@ -61,41 +82,46 @@
   const gateSetup = $("#gate-setup");
 
   function showGate(pinNeeded, hint) {
+    continuity?.lock();
+    if (JN.hasPlugin) window.Capacitor.Plugins.JarvisNative.session({ unlocked: false });
     gate.classList.add("on");
+    document.body.classList.add("locked");
     gatePin.hidden = !pinNeeded;
-    gateHint.textContent = hint || (pinNeeded ? "ENTER PIN" : "TAP TO AUTHENTICATE");
+    gateHint.textContent = hint || (pinNeeded ? "Enter your PIN" : "Tap to unlock");
     gateMsg.textContent = "";
-    if (pinNeeded) setTimeout(() => $("#pin").focus(), 80);
+    if (pinNeeded && !JN.hasPlugin) setTimeout(() => $("#pin").focus(), 80);
   }
 
   function openApp() {
+    if (JN.hasPlugin) window.Capacitor.Plugins.JarvisNative.session({ unlocked: true });
     gate.classList.remove("on");
+    document.body.classList.remove("locked");
     gatePin.hidden = true;
+    continuity?.unlock();
+    if (S.tab === "talk" && !document.body.classList.contains("chat")) revealHome();
+    else enter($("#views"), 0, 22);
     boot();
+    runShortcut();
   }
 
   async function tryUnlock() {
     gateMsg.textContent = "";
     const r = await JN.unlock();
     if (r.ok) return openApp();
-    if (!JN.hasPin()) {
-      gateHint.textContent = "SET A PIN";
-      return showGate(true);
-    }
-    if (r.error) gateMsg.textContent = String(r.error).slice(0, 70).toUpperCase();
-    return showGate(true);
+    showGate(JN.hasPin() || !JN.hasPlugin, JN.hasPin() ? "Enter your PIN" : JN.hasPlugin ? "Tap to unlock" : "Set a PIN");
+    if (r.error) gateMsg.textContent = "Unlock cancelled. Tap the lock to retry or use your PIN.";
   }
 
   $("#gate-btn").addEventListener("click", () => {
     if (JN.hasPin() || JN.hasPlugin) return tryUnlock();
-    showGate(true, "SET A PIN");
+    showGate(true, "Set a PIN");
   });
 
   gatePin.addEventListener("submit", (e) => {
     e.preventDefault();
     const v = $("#pin").value.trim();
     if (v.length < 4) {
-      gateMsg.textContent = "PIN TOO SHORT";
+      gateMsg.textContent = "Enter at least four digits.";
       return;
     }
     if (!JN.hasPin()) {
@@ -110,15 +136,20 @@
       $("#pin").value = "";
       openApp();
     } else {
-      gateMsg.textContent = "WRONG PIN";
+      gateMsg.textContent = "Incorrect PIN. Please try again.";
       $("#pin").value = "";
     }
   });
 
   $("#btn-lock").addEventListener("click", () => {
-    if (!S.sec) return toast("Unlock is off in DECK");
-    gate.classList.remove("on");
-    showGate(JN.hasPin(), JN.hasPlugin ? "TAP TO AUTHENTICATE" : "ENTER PIN");
+    $("#details").hidden = true;
+    if (!S.sec) return toast("Enable Require unlock under More first.");
+    voice.cancel();
+    live.pause(true);
+    releaseDrag();
+    clearInterval(S.sysTimer);
+    dismiss();
+    showGate(JN.hasPin(), JN.hasPlugin ? "Tap to unlock" : JN.hasPin() ? "Enter your PIN" : "Tap to set a PIN");
   });
 
   /* ── pairing (native app only) ───────────────────────────── */
@@ -132,43 +163,119 @@
     if (/\/pair\//.test(rawHost)) {
       // A full link still works: someone may paste one.
       const m = rawHost.match(/^(https?:\/\/[^/]+)/);
-      if (!m) return (gateMsg.textContent = "BAD LINK");
+      if (!m) return (gateMsg.textContent = "Paste the complete pairing link, including http or https.");
       base = m[1];
       link = rawHost.split("#")[0];
     } else {
       let h = rawHost.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-      if (!h) return (gateMsg.textContent = "ENTER THE LAPTOP IP");
+      if (!h) return (gateMsg.textContent = "Enter the IP address shown in Phone Remote.");
       if (!/:\d+$/.test(h)) h += ":3311";
-      if (!/^\d{1,6}$/.test(code)) return (gateMsg.textContent = "ENTER THE 6-DIGIT CODE");
-      base = "http://" + h;
+      if (!/^\d{6}$/.test(code)) return (gateMsg.textContent = "Enter the six digits from Phone Remote.");
+      base = (/^https:\/\//i.test(rawHost) ? "https://" : "http://") + h;
       link = base + "/pair/" + code;
     }
 
-    gateMsg.textContent = "PAIRING…";
+    gateMsg.textContent = "Connecting to your laptop…";
+    $("#gate-setup button").disabled = true;
     try {
-      const r = await fetch(link, { headers: { Accept: "application/json" } });
+      const r = await fetch(link, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+      if (r.status === 403) throw new Error("code");
       const d = await r.json();
       if (!d || !d.token) throw new Error("no token");
       JN.base = base;
+      localStorage.removeItem("jarvis.alt");
+      localStorage.removeItem("jarvis.wake");
       JN.token = d.token;
       localStorage.setItem("jarvis.lastHost", base);
       gateSetup.hidden = true;
+      $("#gate-btn").style.display = "";
+      $("#paircode").value = "";
       openApp();
     } catch (err) {
-      gateMsg.textContent = "PAIRING FAILED — CHECK IP AND CODE";
+      gateMsg.textContent = err.message === "code"
+        ? "That code is invalid, expired or already used. Open Phone Remote on the laptop for a new code."
+        : "Can’t reach this address. Check the laptop IP, start Jarvis and connect both devices to the same Wi-Fi.";
+    } finally {
+      $("#gate-setup button").disabled = false;
     }
   });
 
   /* ── nav ─────────────────────────────────────────────────── */
-  $$("#nav button").forEach((b) =>
+  const tabs = $$("#nav button");
+  function showControls(open) {
+    document.body.classList.toggle("controls", open);
+    $("#menu").setAttribute("aria-expanded", open);
+    if (open) enter($("#nav"));
+  }
+  $("#menu").onclick = $("#more-actions").onclick = () => {
+    if (S.tab !== "talk") return tabs[0].click();
+    sayEl.blur();
+    showControls(!document.body.classList.contains("controls"));
+  };
+  $("#connection").onclick = () => {
+    const details = $("#details");
+    details.hidden = !details.hidden;
+    if (!details.hidden) enter(details, 0, -8);
+  };
+  document.addEventListener("pointerdown", event => {
+    if (!event.target.closest("#connection,#details")) $("#details").hidden = true;
+  });
+  $("#compose").onclick = () => {
+    voice.cancel();
+    voice.clear();
+    tabs[0].click();
+    document.body.classList.remove("chat");
+    enter($("#welcome"));
+    sayEl.focus();
+  };
+  tabs.forEach((b, index) =>
     b.addEventListener("click", () => {
+      const previous = tabs.findIndex(tab => tab.dataset.tab === S.tab);
+      if (S.tab !== b.dataset.tab) {
+        dismiss();
+        voice.cancel();
+        releaseDrag();
+        document.activeElement?.blur();
+      }
+      if (b.dataset.tab === "view" && S.tab !== "view") S.streamWant = true;
       S.tab = b.dataset.tab;
-      $$("#nav button").forEach((x) => x.classList.toggle("on", x === b));
+      document.body.classList.toggle("remote", S.tab !== "talk");
+      $("#menu").setAttribute("aria-label", S.tab === "talk" ? "Laptop controls" : "Back to Jarvis");
+      showControls(false);
+      $("#selection").style.transform = "translateX(" + index * 100 + "%)";
+      tabs.forEach(x => {
+        x.classList.toggle("on", x === b);
+        x.setAttribute("aria-current", x === b ? "page" : "false");
+      });
       $$(".view").forEach((v) => v.classList.toggle("on", v.dataset.view === S.tab));
+      if (index !== previous) {
+        enter($(".view.on"), Math.sign(index - previous) * 32, 0);
+        if (!reducedMotion.matches) {
+          $$(".view.on .metric,.view.on .sec-h,.view.on .live-options,.view.on .keys").forEach((item, i) => {
+            item.animate([{opacity: 0, transform: "translateY(18px) scale(.96)"}, {opacity: 1, transform: "none"}],
+              {duration: 490, delay: i * 38, fill: "backwards", easing: "cubic-bezier(.22,1,.32,1)"});
+          });
+        }
+      }
       JN.vibrate(8);
       onTab();
     })
   );
+  let swipe;
+  $("#views").addEventListener("touchstart", event => {
+    swipe = event.touches.length === 1 && !event.target.closest("input,button,#pad,.stream,.log")
+      ? event.touches[0] : null;
+  }, { passive: true });
+  $("#views").addEventListener("touchend", event => {
+    if (!swipe) return;
+    const dx = event.changedTouches[0].clientX - swipe.clientX;
+    const dy = event.changedTouches[0].clientY - swipe.clientY;
+    swipe = null;
+    if (Math.abs(dx) > Math.max(70, Math.abs(dy) * 2)) {
+      const index = tabs.findIndex(tab => tab.dataset.tab === S.tab);
+      tabs[index - Math.sign(dx)]?.click();
+    }
+  }, { passive: true });
 
   function onTab() {
     clearInterval(S.sysTimer);
@@ -180,10 +287,12 @@
     if (S.tab === "deck") loadDeck();
     if (S.tab === "talk") scrollLog();
     if (S.tab === "view") {
+      $("#live-controls").append(pad, $(".pad-row"));
       // Coming back from another tab must show the screen again, not a blank box.
-      if (S.streamWant) refreshStream();
-    } else if (S.streamOn) {
-      pauseStream();
+      if (S.streamWant && !S.streamOn) live.start();
+    } else {
+      if (S.streamOn) live.pause();
+      if (S.tab === "touch") $("#pad-home").after(pad, $(".pad-row"));
     }
   }
 
@@ -203,6 +312,7 @@
     el.appendChild(who);
     el.appendChild(body);
     logEl.appendChild(el);
+    enter(el);
     scrollLog();
     return { el: el, body: body };
   }
@@ -211,20 +321,40 @@
     requestAnimationFrame(() => (logEl.scrollTop = logEl.scrollHeight));
   }
 
-  async function send(text) {
+  let pendingCommands = 0;
+  async function send(text, spoken = false) {
     const msg = String(text || "").trim();
     if (!msg) return;
-    sayEl.value = "";
+    voice.cancel();
+    voice.clear();
+    if (!spoken) sayEl.value = "";
+    sayEl.blur();
+    if (spoken) document.body.classList.add("chat");
+    else voice.transition(() => document.body.classList.add("chat"));
+    showControls(false);
+    pendingCommands++;
+    voice.state("thinking");
     addMsg("u", msg);
-    const placeholder = addMsg("j", "…", true);
+    const placeholder = addMsg("j", "Waiting for the laptop…", true);
     try {
       const d = await api("/api/pc/command", { text: msg });
+        if (d.handoff) continuity?.refresh();
+        if (d.view === "continuity") continuity?.open();
+        if (d.view === "files") continuity?.files(d.parts, d.query,d.kind);
+        if (d.view === "plan") continuity?.plan(d.plan);
+      if (!gate.classList.contains("on") && d.view === "view") $('[data-tab="view"]').click();
+      if (!gate.classList.contains("on") && ["lock","sleep","shutdown","restart"].includes(d.power)) confirmPower(d.power);
       placeholder.el.classList.remove("typing");
-      placeholder.body.textContent = d.reply || "(no reply)";
+      placeholder.body.textContent = !d.reply || d.reply === "(no reply)" ? "No answer received. Check Jarvis chat on the laptop and try again." : d.reply;
+      placeholder.el.classList.toggle("sys", !!d.problem || !d.reply || d.reply === "(no reply)");
     } catch (e) {
       placeholder.el.classList.remove("typing");
-      placeholder.body.textContent = "No answer. " + (e.message || "connection lost");
+      placeholder.body.textContent = e.message;
       placeholder.el.classList.add("sys");
+    }
+    pendingCommands--;
+    if (!document.body.classList.contains("recording")) {
+      voice.state(pendingCommands ? "thinking" : placeholder.el.classList.contains("sys") ? "error" : "done");
     }
     scrollLog();
   }
@@ -233,39 +363,14 @@
   sayEl.addEventListener("keydown", (e) => {
     if (e.key === "Enter") send(sayEl.value);
   });
-  $$("#chips button").forEach((b) => b.addEventListener("click", () => send(b.dataset.say)));
-
-  /* Voice: phone mic → text → same command lane. */
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recog = null;
-  $("#mic").addEventListener("click", () => {
-    if (!SR) return toast("Voice input needs Chrome on Android", true);
-    if (recog) {
-      recog.stop();
-      return;
-    }
-    recog = new SR();
-    recog.lang = "en-IN";
-    recog.interimResults = false;
-    recog.maxAlternatives = 1;
-    $("#mic").classList.add("rec");
-    recog.onresult = (ev) => {
-      const t = ev.results[0][0].transcript;
-      send(t);
-    };
-    recog.onerror = () => toast("Mic error", true);
-    recog.onend = () => {
-      $("#mic").classList.remove("rec");
-      recog = null;
-    };
-    try {
-      recog.start();
-      JN.vibrate(12);
-    } catch (e) {
-      $("#mic").classList.remove("rec");
-      recog = null;
-    }
+  $$("#chips button").forEach(b => b.onclick = () => {
+    if (b.dataset.go === "continuity") return continuity.open();
+    if (b.dataset.say) return send(b.dataset.say);
+    $('#nav [data-tab="' + b.dataset.go + '"]').click();
+    if (b.dataset.go === "view" && !S.streamOn) live.start();
   });
+  const voice = window.setupVoice({ $, JN, sayEl, onCommand: text => send(text, true), busy: () => pendingCommands > 0 });
+  const live = window.setupLive({ $, $$, JN, S, api, toast, connectionError });
 
   /* ── TOUCH ───────────────────────────────────────────────── */
   const pad = $("#pad");
@@ -281,11 +386,21 @@
   let moved = 0;
   let longTimer = null;
   let dragging = false;
+  function releaseDrag() {
+    clearTimeout(longTimer);
+    pts.clear();
+    mode = "none";
+    pad.classList.remove("touched");
+    if (!dragging) return;
+    dragging = false;
+    $("#drag").classList.remove("on");
+    api("/api/mouse/up", {}).catch(failed);
+  }
 
   function flushMove() {
     rafId = null;
     if (Math.abs(pendX) + Math.abs(pendY) < 1) return;
-    api("/api/mouse/move", { dx: Math.round(pendX), dy: Math.round(pendY) }).catch(() => {});
+    api("/api/mouse/move", { dx: Math.round(pendX), dy: Math.round(pendY) }).catch(failed);
     pendX = 0;
     pendY = 0;
   }
@@ -297,7 +412,7 @@
     const n = Math.trunc(scrollAcc);
     if (Math.abs(n) >= 1) {
       scrollAcc -= n;
-      api("/api/mouse/scroll", { dy: -n }).catch(() => {});
+      api("/api/mouse/scroll", { dy: -n }).catch(failed);
     }
   }
 
@@ -310,9 +425,9 @@
       downAt = performance.now();
       moved = 0;
       longTimer = setTimeout(() => {
-        if (moved < 12 && pts.size === 1) {
+        if (!dragging && moved < 12 && pts.size === 1) {
           dragging = true;
-          api("/api/mouse/down", {}).catch(() => {});
+          api("/api/mouse/down", {}).catch(err => { releaseDrag(); failed(err); });
           JN.vibrate(25);
           toast("DRAG");
         }
@@ -331,7 +446,8 @@
     p.x = e.clientX;
     p.y = e.clientY;
     moved += Math.abs(dx) + Math.abs(dy);
-    if (mode === "scroll" && pts.size >= 2) {
+    if (mode === "scroll") {
+      if (pts.size < 2) return;
       scrollAcc += dy * 0.011;
       if (!scrollTimer) scrollTimer = setTimeout(flushScroll, 55);
       return;
@@ -345,39 +461,35 @@
     if (!pts.has(e.pointerId)) return;
     pts.delete(e.pointerId);
     clearTimeout(longTimer);
-    if (dragging) {
-      dragging = false;
-      api("/api/mouse/up", {}).catch(() => {});
-      return;
-    }
+    if (dragging || e.type === "pointercancel") return releaseDrag();
     if (pts.size === 0) {
       const dt = performance.now() - downAt;
-      if (dt < 220 && moved < 12) {
-        api("/api/mouse/click", {}).catch(() => {});
+      pad.classList.remove("touched");
+      if (mode !== "scroll" && dt < 220 && moved < 12) {
+        api("/api/mouse/click", {}).catch(failed);
         JN.vibrate(10);
       }
       mode = "none";
-    } else if (pts.size === 1 && mode === "scroll") {
-      mode = "move";
+
     }
   }
   pad.addEventListener("pointerup", endPad);
   pad.addEventListener("pointercancel", endPad);
 
   function padClick(button) {
-    api("/api/mouse/click", { button: button }).catch(() => toast("LINK LOST", true));
+    api("/api/mouse/click", { button: button }).catch(failed);
   }
   $("#m1").addEventListener("click", () => padClick("left"));
   $("#m2").addEventListener("click", () => padClick("right"));
   $("#drag").addEventListener("click", () => {
     if (dragging) {
       dragging = false;
-      api("/api/mouse/up", {}).catch(() => {});
+      api("/api/mouse/up", {}).catch(failed);
       $("#drag").classList.remove("on");
       toast("DROPPED");
     } else {
       dragging = true;
-      api("/api/mouse/down", {}).catch(() => {});
+      api("/api/mouse/down", {}).catch(err => { releaseDrag(); failed(err); });
       $("#drag").classList.add("on");
       toast("HOLDING");
     }
@@ -391,136 +503,19 @@
         $("#typebox").value = "";
         JN.vibrate(10);
       })
-      .catch(() => toast("LINK LOST", true));
+      .catch(failed);
   });
   $("#typebox").addEventListener("keydown", (e) => {
     if (e.key === "Enter") $("#typesend").click();
   });
   $$(".keys button").forEach((b) =>
     b.addEventListener("click", () => {
-      api("/api/key", { keys: b.dataset.k }).catch(() => toast("LINK LOST", true));
+      api("/api/key", { keys: b.dataset.k }).catch(failed);
       JN.vibrate(10);
     })
   );
 
-  /* ── VIEW ────────────────────────────────────────────────── */
-  const img = $("#stream");
-  const wrap = $("#stream-wrap");
 
-  // Chrome and the Android WebView do not render multipart/x-mixed-replace
-  // images, so the MJPEG stream shows as a black box. Pull single JPEG frames
-  // instead: it works in every browser and keeps the same frame rate.
-  let streamTimer = null;
-
-  function frameUrl() {
-    const token = JN.token ? "&token=" + encodeURIComponent(JN.token) : "";
-    return JN.url("/api/pc/frame?t=" + Date.now() + token);
-  }
-
-  function refreshStream() {
-    clearInterval(streamTimer);
-    streamTimer = null;
-    if (!S.streamWant) {
-      $("#stream-tag").textContent = "IDLE";
-      $("#stream-tag").classList.remove("live");
-      return;
-    }
-    S.streamOn = true;
-    $("#stream-tag").textContent = "LIVE";
-    $("#stream-tag").classList.add("live");
-    pump();
-  }
-
-  // Ask for the next frame only when the current one has arrived. A fixed
-  // timer would cancel each request before it finishes and leave a black box.
-  //
-  // The frame is fetched and shown through a blob URL: an <img> pointed straight
-  // at the laptop stayed pending forever in the Android WebView (a fetch of the
-  // very same URL answered 200 with the JPEG), and the panel stayed black.
-  async function pump() {
-    if (!S.streamOn) return;
-    const started = Date.now();
-    const ctrl = new AbortController();
-    const kill = setTimeout(() => ctrl.abort(), 6000);
-    try {
-      const r = await fetch(frameUrl(), { signal: ctrl.signal, cache: "no-store" });
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const blob = await r.blob();
-      const url = URL.createObjectURL(blob);
-      await new Promise((done) => {
-        img.onload = img.onerror = done;
-        img.src = url;
-      });
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    } catch {
-      /* keep the last frame on screen and try again */
-    } finally {
-      clearTimeout(kill);
-    }
-    if (!S.streamOn) return;
-    const gap = Math.max(0, Math.round(1000 / S.fps) - (Date.now() - started));
-    streamTimer = setTimeout(pump, gap);
-  }
-
-  function stopStream() {
-    S.streamOn = false;
-    S.streamWant = false;
-    clearInterval(streamTimer);
-    streamTimer = null;
-    img.removeAttribute("src");
-    $("#stream-tag").textContent = "IDLE";
-    $("#stream-tag").classList.remove("live");
-    $("#stream-toggle").textContent = "START";
-  }
-
-  // Leaving the tab: stop asking for frames, keep the last one on screen.
-  function pauseStream() {
-    clearInterval(streamTimer);
-    streamTimer = null;
-    S.streamOn = false;
-    $("#stream-tag").textContent = "PAUSED";
-    $("#stream-tag").classList.remove("live");
-  }
-
-  $("#stream-toggle").addEventListener("click", () => {
-    if (S.streamWant) {
-      stopStream();
-    } else {
-      S.streamWant = true;
-      S.streamOn = true;
-      $("#stream-toggle").textContent = "STOP";
-      refreshStream();
-    }
-  });
-
-  $("#shot").addEventListener("click", () => {
-    window.open(frameUrl(), "_blank");
-  });
-
-  $("#tapmode").addEventListener("click", () => {
-    S.tapMode = !S.tapMode;
-    $("#tapmode").textContent = "TAP: " + (S.tapMode ? "ON" : "OFF");
-    $("#tapmode").classList.toggle("on", S.tapMode);
-  });
-
-  wrap.addEventListener("click", (e) => {
-    if (!S.tapMode) return;
-    const r = img.getBoundingClientRect();
-    const nx = (e.clientX - r.left) / r.width;
-    const ny = (e.clientY - r.top) / r.height;
-    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
-    api("/api/pc/tap", { nx: nx, ny: ny })
-      .then(() => JN.vibrate(12))
-      .catch(() => toast("TAP FAILED", true));
-  });
-
-  $$("#fps-seg button").forEach((b) =>
-    b.addEventListener("click", () => {
-      S.fps = Number(b.dataset.fps);
-      $$("#fps-seg button").forEach((x) => x.classList.toggle("on", x === b));
-      if (S.streamOn) refreshStream();
-    })
-  );
 
   /* ── SYS ─────────────────────────────────────────────────── */
   function bar(id, pct) {
@@ -531,21 +526,22 @@
     return (n / 1024 ** 3).toFixed(1);
   }
 
+  let reading = false;
   async function loadSys() {
+    if (reading) return;
+    reading = true;
     try {
-      const t0 = performance.now();
       const d = await api("/api/pc/system");
-      const rtt = Math.max(1, Math.round(performance.now() - t0));
+      $("#stats-status").textContent = "Last minute · Updated " + new Date().toLocaleTimeString();
       $("#m-cpu").textContent = Math.round(d.cpu || 0) + "%";
-      bar("b-cpu", d.cpu || 0);
-      $("#m-ram").textContent = gb(d.memUsed) + " / " + gb(d.memTotal) + "G";
-      bar("b-ram", (d.memUsed / d.memTotal) * 100);
+      $("#m-ram").textContent = gb(d.memUsed) + " / " + gb(d.memTotal) + " GB";
+      window.plotSystem(d);
       $("#m-disk").textContent = (d.diskUsedPct || 0).toFixed(0) + "%";
       bar("b-disk", d.diskUsedPct || 0);
-      $("#m-temp").textContent = d.cpuTemp ? d.cpuTemp.toFixed(0) + "°" : "—";
+      $("#m-temp").textContent = d.cpuTemp ? d.cpuTemp.toFixed(0) + " °C" : "Unavailable";
       bar("b-temp", d.cpuTemp || 0);
-      $("#m-net").textContent =
-        (d.rxSec / 1024).toFixed(0) + " KB/S  ·  " + (d.txSec / 1024).toFixed(0) + " KB/S";
+      const rate = n => n > 1048576 ? (n / 1048576).toFixed(1) + " MB/s" : (n / 1024).toFixed(1) + " KB/s";
+      $("#m-net").textContent = "↓ " + rate(d.rxSec) + "   ·   ↑ " + rate(d.txSec);
       const h = Math.floor(d.uptimeSec / 3600);
       $("#m-up").textContent = h >= 24 ? Math.floor(h / 24) + "D " + (h % 24) + "H" : h + "H";
       $("#m-batt").textContent = d.batteryPct == null ? "—" : d.batteryPct + "%";
@@ -565,28 +561,18 @@
         procs.appendChild(row);
       });
       if (d.volume != null && document.activeElement !== $("#vol")) $("#vol").value = d.volume;
-      $("#stream-res").textContent = d.screen ? d.screen : "—";
-      $("#link").textContent = "LINK " + rtt + "MS";
-      $("#dot").classList.remove("bad");
     } catch (e) {
-      $("#dot").classList.add("bad");
-      $("#link").textContent = "LINK LOST";
-      // The laptop may have come back on a different address — look for it.
-      if (JN.base && Date.now() - lastSweep > 20000) {
-        clearInterval(S.pingTimer);
-        S.pingTimer = null;
-        boot();
-      }
-    }
+      $("#stats-status").textContent = e.message + " Retrying…";
+    } finally { reading = false; }
   }
 
   function setVol(level) {
     api("/api/volume", { level: Math.max(0, Math.min(100, level)) })
       .then((d) => {
         if (d && d.after != null) $("#vol").value = d.after;
-        toast("VOLUME " + Math.round(level));
+        toast("Volume set to " + Math.round(d.after ?? level) + "%");
       })
-      .catch(() => toast("VOLUME FAILED", true));
+      .catch(failed);
   }
   $("#vol").addEventListener("change", (e) => setVol(Number(e.target.value)));
   $("#volup").addEventListener("click", () => setVol(Number($("#vol").value) + 10));
@@ -595,7 +581,7 @@
     b.addEventListener("click", () => {
       api("/api/media", { action: b.dataset.a })
         .then(() => JN.vibrate(10))
-        .catch(() => toast("MEDIA FAILED", true));
+        .catch(failed);
     })
   );
 
@@ -609,17 +595,17 @@
       box.textContent = "";
       (d.apps || []).forEach((a) => {
         const b = document.createElement("button");
-        b.textContent = a.label.toUpperCase();
+        b.textContent = a.label;
         b.addEventListener("click", () => {
           b.classList.add("on");
           setTimeout(() => b.classList.remove("on"), 700);
-          api("/api/apps", { id: a.id }).catch(() => toast("LAUNCH FAILED", true));
+          api("/api/apps", { id: a.id }).then(() => toast(a.label + " launched")).catch(failed);
         });
         box.appendChild(b);
       });
       appsLoaded = true;
     } catch (e) {
-      /* leave empty */
+      $("#apps").textContent = e.message;
     }
   }
 
@@ -649,12 +635,12 @@
         row.addEventListener("click", () => {
           api("/api/pc/tasks", { id: t.id, _method: "PATCH" })
             .then(loadTasks)
-            .catch(() => toast("TASK UPDATE FAILED", true));
+            .catch(failed);
         });
         box.appendChild(row);
       });
     } catch (e) {
-      $("#tasks").textContent = "";
+      $("#tasks").textContent = e.message;
     }
   }
 
@@ -666,7 +652,7 @@
         $("#taskbox").value = "";
         loadTasks();
       })
-      .catch(() => toast("TASK FAILED", true));
+      .catch(failed);
   });
   $("#taskbox").addEventListener("keydown", (e) => {
     if (e.key === "Enter") $("#taskadd").click();
@@ -695,18 +681,16 @@
         sz.textContent = (f.size / 1024 / 1024).toFixed(1) + "MB";
         row.appendChild(nm);
         row.appendChild(sz);
-        row.addEventListener("click", () => {
-          const token = JN.token ? "&token=" + encodeURIComponent(JN.token) : "";
-          window.open(JN.url("/api/pc/file?name=" + encodeURIComponent(f.name) + token), "_blank");
-        });
+        row.addEventListener("click", () => continuity.file([f.folder, f.name]));
         box.appendChild(row);
       });
     } catch (e) {
-      box.textContent = "";
+      box.textContent = e.message;
     }
   }
 
-  $("#pdf").addEventListener("click", () => loadFiles("pdf"));
+  $("#pdf").addEventListener("click", () => continuity.latest());
+  $("#browse-files").addEventListener("click", () => continuity.files());
 
   $("#audio-live").addEventListener("click", () => {
     if (S.audio) {
@@ -718,13 +702,19 @@
     }
     const token = JN.token ? "&token=" + encodeURIComponent(JN.token) : "";
     const a = new Audio(JN.url("/api/pc/audio/stream?t=" + Date.now() + token));
+    a.onerror = () => {
+      S.audio = null;
+      $("#audio-live").textContent = "Laptop audio";
+      $("#audio-live").classList.remove("on");
+      toast("Couldn’t play laptop audio. Enable Stereo Mix in Windows Sound → Recording and check Wi-Fi.", true);
+    };
     a.play()
       .then(() => {
         S.audio = a;
         $("#audio-live").textContent = "STOP AUDIO";
         $("#audio-live").classList.add("on");
       })
-      .catch(() => toast("LAPTOP AUDIO UNAVAILABLE", true));
+      .catch(() => toast("No laptop audio. Enable Stereo Mix in Windows Sound → Recording, then retry.", true));
   });
 
   function confirmPower(action) {
@@ -732,6 +722,7 @@
     if (action === "shutdown" || action === "restart") {
       if (!window.confirm(label + " the laptop in 20 seconds?")) return;
     }
+    if (["lock", "sleep"].includes(action) && !window.confirm(label + " the laptop?")) return;
     api("/api/pc/power", { action: action })
       .then((d) => toast(d.message || label + " SENT"))
       .catch((e) => toast(e.message || "POWER FAILED", true));
@@ -750,6 +741,8 @@
   });
   $("#repair").addEventListener("click", () => {
     if (!window.confirm("Forget this laptop and pair again?")) return;
+    if (JN.hasPlugin) window.Capacitor.Plugins.Continuity?.link({ enabled:false });
+    if (JN.hasPlugin) window.Capacitor.Plugins.JarvisNative.session({ unlocked: false });
     localStorage.removeItem("jarvis.base");
     localStorage.removeItem("jarvis.token");
     location.reload();
@@ -767,8 +760,10 @@
     $("#beacon").innerHTML = S.beacon ? "<i></i>" : "<i></i>";
     $("#secswitch").classList.toggle("on", S.sec);
     $("#sec-sub").textContent = JN.hasPlugin
-      ? "Biometric unlock is active on this build."
-      : "Biometric needs the APK. The browser uses a PIN.";
+      ? "Use your phone’s biometrics or device lock."
+      : "Use a PIN in this browser.";
+    $("#beacon").setAttribute("aria-pressed", S.beacon);
+    $("#secswitch").setAttribute("aria-pressed", S.sec);
   }
 
   async function toggleBeacon() {
@@ -776,7 +771,7 @@
     paintSettings();
     clearInterval(S.beaconTimer);
     if (!S.beacon) {
-      api("/api/beacon", undefined, { method: "DELETE" }).catch(() => {});
+      api("/api/beacon", undefined, { method: "DELETE" }).catch(failed);
       return;
     }
     const myId = () => {
@@ -795,12 +790,13 @@
         connection: navigator.connection ? navigator.connection.effectiveType : null,
         downlinkMbps: navigator.connection ? navigator.connection.downlink : null,
         rttMs: navigator.connection ? navigator.connection.rtt : null,
-      }).catch(() => {});
+      }).catch(failed);
     post();
     S.beaconTimer = setInterval(post, 6000);
   }
 
   async function loadDeck() {
+    $("#tasks").textContent = "Loading tasks…";
     loadApps();
     loadTasks();
     loadFiles("");
@@ -821,120 +817,150 @@
   function stopRing(ack) {
     $("#ping").classList.remove("on");
     JN.ringStop();
-    if (ack) api("/api/ping/ack", {}).catch(() => {});
+    if (ack) api("/api/ping/ack", {}).catch(failed);
   }
   $("#ping-stop").addEventListener("click", () => stopRing(true));
 
   async function pollPing() {
+    if (polling) return;
     try {
+      polling = true;
       const d = await api("/api/ping");
+      if ($("#alert").classList.contains("on")) await boot();
       if (d && d.ringing && !$("#ping").classList.contains("on")) startRing();
       if (d && !d.ringing && $("#ping").classList.contains("on")) stopRing(false);
     } catch (e) {
-      /* offline */
-    }
+      connectionError(e);
+    } finally { polling = false; }
   }
 
-  /* ── boot ────────────────────────────────────────────────── */
-  let greeted = false;
-  let retryTimer = null;
-  let lastSweep = 0;
-
-  // The router gives the laptop a new address when it reconnects, and a saved
-  // link then points at nothing. Sweep the same /24 for a JARVIS broker and
-  // move the link to the one that answers.
-  async function findLaptop() {
-    const cur = JN.base;
-    const m = cur.match(/^http:\/\/(\d+\.\d+\.\d+)\.\d+(:\d+)?$/);
-    if (!m) return false;
-    lastSweep = Date.now();
-    const prefix = m[1];
-    const port = m[2] || ":3311";
-    const token = encodeURIComponent(JN.token || "");
-    let found = "";
-    const probe = async (n) => {
-      if (found) return;
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 1500);
-      try {
-        const r = await fetch(`http://${prefix}.${n}${port}/api/info?token=${token}`, {
-          signal: ctrl.signal,
-          cache: "no-store",
-        });
-        if (r.ok) found = `http://${prefix}.${n}${port}`;
-      } catch {
-        /* no broker on that address */
-      } finally {
-        clearTimeout(t);
-      }
-    };
-    // Batches of 24: the WebView drops requests when 250 sockets open at once.
-    for (let start = 1; start < 255 && !found; start += 24) {
-      const batch = [];
-      for (let n = start; n < Math.min(start + 24, 255); n++) batch.push(probe(n));
-      await Promise.all(batch);
-    }
-    console.log("[link] sweep", prefix, found || "nothing");
-    if (found && found !== cur) {
-      JN.base = found;
-      return true;
-    }
-    return false;
+  let polling = false;
+  let checking = false;
+  let retryTimer;
+  function connectionError(err) {
+    const rejected = err.status === 401 || err.status === 403;
+    $("#dot").classList.add("bad");
+    $("#link").textContent = rejected ? "Pair again" : "Offline";
+    $("#alert-title").textContent = rejected ? "Pairing expired" : "Laptop disconnected";
+    $("#alert-detail").textContent = rejected
+      ? "Open Phone Remote on your laptop for a new code, then pair again."
+      : "No reply from " + (JN.base || location.host) + ". Start Jarvis and check Wi-Fi. If the IP changed, pair again.";
+    $("#alert").classList.add("on");
+    if (!retryTimer && !gate.classList.contains("on")) retryTimer = setInterval(boot, 6000);
   }
+  $("#alert-retry").onclick = () => boot();
+  $("#alert-pair").onclick = () => {
+    if (!JN.isNative) return toast("Open Phone Remote on your laptop and scan its new QR code.", true);
+    $("#repair").click();
+  };
 
   async function boot() {
+    if (checking || gate.classList.contains("on")) return;
+    checking = true;
+    $("#alert-retry").disabled = true;
+    $("#alert-retry").textContent = "Checking…";
     try {
       const d = await api("/api/info");
-      $("#foot").textContent = (d.host || "laptop") + " · " + (d.ip || "?");
-      $("#link").textContent = "LINK OK";
+      if (d.app !== "jarvis-remote") throw new Error("Unexpected server");
+      $("#device").textContent = d.host || "Laptop";
+      $("#address").textContent = JN.base || location.host;
+      $("#foot").textContent = (d.host || "Laptop") + " · " + (d.ip || "?");
+      $("#link").textContent = "Connected";
       $("#dot").classList.remove("bad");
+      $("#alert").classList.remove("on");
+      clearInterval(retryTimer);
+      retryTimer = null;
+      clearInterval(S.pingTimer);
+      S.pingTimer = setInterval(pollPing, 2200);
+      onTab();
     } catch (e) {
-      $("#link").textContent = "NO LINK";
-      $("#dot").classList.add("bad");
-      // Look for the laptop at a new address, at most every 20s.
-      if (JN.base && Date.now() - lastSweep > 20000) {
-        const moved = await findLaptop();
-        if (moved) {
-          toast("LAPTOP MOVED — LINK UPDATED");
-          return boot();
-        }
-      }
-      if (!retryTimer) {
-        toast("CANNOT REACH THE LAPTOP — RETRYING", true);
-        // The laptop may still be booting, or the IP may have changed.
-        retryTimer = setInterval(async () => {
-          try {
-            await api("/api/info");
-            clearInterval(retryTimer);
-            retryTimer = null;
-            boot();
-          } catch (err) {
-            /* keep trying */
-          }
-        }, 5000);
-      }
-      return;
+      connectionError(e);
+    } finally {
+      checking = false;
+      $("#alert-retry").disabled = false;
+      $("#alert-retry").textContent = "Retry";
     }
-    clearInterval(S.pingTimer);
-    S.pingTimer = setInterval(pollPing, 1500);
-    pollPing();
-    if (!greeted) {
-      greeted = true;
-      addMsg("j", "Remote online. Talk, or use the tabs below.");
-    }
-    onTab();
   }
+  let shortcut;
+  function runShortcut() {
+    if (!shortcut || document.hidden || gate.classList.contains("on")) return;
+    const target = shortcut;
+    shortcut = null;
+    if (target === "continuity") return continuity.open();
+    if (target.startsWith("plan:")) return continuity.plan(target.slice(5));
+    if (target.startsWith("files:")) {
+      const { parts, query, kind } = JSON.parse(target.slice(6));
+      return continuity.files(parts, query,kind);
+    }
+    if (target === "voice") {
+      tabs[0].click();
+      if (!document.body.classList.contains("recording")) $("#mic").click();
+    } else if (["touch", "view", "sys"].includes(target)) {
+      $('[data-tab="' + target + '"]').click();
+      if (target === "view" && !S.streamOn) live.start();
+    }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      voice.cancel();
+      releaseDrag();
+      if (S.streamOn) live.pause();
+      clearInterval(S.sysTimer);
+    } else if (!gate.classList.contains("on")) {
+      onTab();
+      runShortcut();
+      if ($("#alert").classList.contains("on")) boot();
+    }
+  });
 
+  let ready = false;
+  continuity = window.mountContinuity({
+    phone:true,
+    unlocked: () => ready && !gate.classList.contains("on"),
+    conversation: () => $$("#log .msg:not(.sys):not(.typing)").slice(-16).map(el => ({
+      role: el.classList.contains("u") ? "user" : "assistant",
+      content: el.querySelector(".body").textContent,
+    })),
+    restore: async item => {
+      if (pendingCommands) throw Error("Wait for Jarvis to finish the current request.");
+      const data=await api("/api/pc/history",{id:item.id});
+      logEl.replaceChildren();
+      for (const m of data.messages) addMsg(m.role==="user"?"u":"j",m.content);
+      tabs[0].click();
+      document.body.classList.add("chat");
+      scrollLog();
+    },
+  });
+  $("#continuity").onclick=continuity.open;
+  ready=true;
   (function init() {
     if (JN.isNative && !JN.base) {
       gate.classList.add("on");
+      document.body.classList.add("locked");
       gateSetup.hidden = false;
       $("#gate-btn").style.display = "none";
-      gateHint.textContent = "PAIR THIS PHONE";
+      gateHint.textContent = "Pair your laptop";
       $("#pairhost").value = (localStorage.getItem("jarvis.lastHost") || "").replace(/^https?:\/\//, "");
       return;
     }
-    if (S.sec) return showGate(JN.hasPin(), JN.hasPlugin ? "TAP TO AUTHENTICATE" : "ENTER PIN");
+    if (S.sec) return showGate(JN.hasPin(), JN.hasPlugin ? "Tap to unlock" : JN.hasPin() ? "Enter your PIN" : "Tap to set a PIN");
     openApp();
   })();
+  if (JN.hasPlugin) {
+    const native = window.Capacitor.Plugins.JarvisNative;
+    native.addListener("shortcut", event => {
+      shortcut = event.target;
+      if (!gateSetup.hidden) {
+        shortcut = null;
+        return;
+      }
+      if (gate.classList.contains("on")) gateHint.textContent = "Unlock to " + (shortcut === "voice" ? "speak" : "open controls");
+      runShortcut();
+    });
+    $("#widgets").hidden = false;
+    $$("#widgets button").forEach(b => b.onclick = async () => {
+      const result = await native.pinWidget({ type: b.dataset.widget }).catch(() => null);
+      if (!result?.ok) toast("Long-press your home screen, choose Widgets and search for Jarvis.", true);
+    });
+  }
 })();

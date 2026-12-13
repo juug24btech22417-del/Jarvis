@@ -106,18 +106,26 @@ const nextConfig = {
   ],
 };
 
-// Start the phone-remote LAN broker with the server. It used to start only
-// when the desktop Phone Remote panel asked for a QR, so a phone that opened
-// the APK first found nothing on port 3311 and every tab stayed empty.
-// `require` here is createRequire(import.meta.url), so the path is relative to
-// this file. Skipped during a production build, where nothing listens.
-if (process.env.NEXT_PHASE !== 'phase-production-build') {
-  try {
-    require('./src/lib/os/remoteBroker.cjs').startBroker();
-    console.log('[PhoneRemote] broker starting on port 3311');
-  } catch (err) {
-    console.warn('[PhoneRemote] broker failed:', err?.message);
+// On Next 15+, instrumentation.ts warms /api/remote/status in the serving process.
+// Starting a listener here lets the Next launcher own the port while the
+// route creates one-time pairing codes in a separate process.
+let warmScheduled = false;
+export default function config(phase) {
+  // Next 14 does not enable instrumentation by default. Warm the same route
+  // without issuing an invitation or starting a second broker.
+  if (!warmScheduled && nextMajor < 15 && ['phase-development-server', 'phase-production-server'].includes(phase)) {
+    warmScheduled = true;
+    const warm = async (attempt = 0) => {
+      try {
+        const res = await fetch(`http://127.0.0.1:${process.env.PORT || 3000}/api/remote/status?devices`, {
+          signal: AbortSignal.timeout(5000),
+        });
+        await res.body?.cancel();
+        if (res.ok) return;
+      } catch { /* the server can still be starting */ }
+      if (attempt < 6) setTimeout(() => warm(attempt + 1), 2500).unref();
+    };
+    setTimeout(warm, 2500).unref();
   }
+  return nextConfig;
 }
-
-export default nextConfig;

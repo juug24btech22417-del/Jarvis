@@ -22,7 +22,7 @@ const devices = new Map();
 
 // Paired phones must survive a restart, or every `npm run dev` would force a
 // re-pair. The file holds tokens only — nothing readable about the phone.
-const DEVICE_FILE = [
+const DEVICE_FILE = process.env.JARVIS_REMOTE_DEVICE_FILE || [
   nodePath.join(__dirname, "../../../.jarvis-remote-devices.json"),
   nodePath.join(process.cwd(), ".jarvis-remote-devices.json"),
 ].find((p) => fs.existsSync(p)) || nodePath.join(process.cwd(), ".jarvis-remote-devices.json");
@@ -170,8 +170,12 @@ app.use((req, res, next) => {
   if (!paired && !(isLocal(req) && localHost && !req.headers.origin && !req.headers["sec-fetch-site"])) {
     return res.status(403).send("Scan the pairing QR in the JARVIS Phone Remote panel.");
   }
+  const cookie = (req.headers.cookie || "").split(/;\s*/).find(c => c.startsWith("jarvis_remote="))?.slice(14);
+  const client = devices.get(bearer)?.scope === "remote" ? devices.get(bearer) : devices.get(cookie);
+  req.remoteId = client?.scope === "remote" ? client.id : null;
   next();
 });
+app.use("/api/continuity/action",express.json({limit:"3mb"}));
 app.use(express.json());
 
 function lanIP() {
@@ -405,14 +409,18 @@ app.post("/api/type", (req, res) => {
 app.get("/api/apps", (req, res) => {
   res.json({ success: true, apps: Object.entries(APPS).map(([id, a]) => ({ id, label: a.label })) });
 });
+function launchApp(id) {
+  const app = Object.hasOwn(APPS, id) && APPS[id];
+  if (!app) return Promise.reject(new Error("unknown app"));
+  return new Promise((resolve, reject) => {
+    exec(app.cmd, { windowsHide: true, timeout: 10000 }, err => err ? reject(err) : resolve(app.label));
+  });
+}
 app.post("/api/apps", (req, res) => {
   const id = String(req.body?.id || "");
-  const a = APPS[id];
-  if (!a) return res.status(400).json({ success: false, error: "unknown app" });
-  exec(a.cmd, { shell: true }, (err) => {
-    if (err) return res.status(500).json({ success: false, error: String(err) });
-    res.json({ success: true, launched: id });
-  });
+  if (!Object.hasOwn(APPS, id)) return res.status(400).json({ success: false, error: "unknown app" });
+  launchApp(id).then(() => res.json({ success: true, launched: id }))
+    .catch(() => res.status(500).json({ success: false, error: "launch failed" }));
 });
 
 // ─── Phone app + its API ─────────────────────────────────
@@ -423,7 +431,8 @@ try {
 } catch (e) {
   phoneApi = require(require("path").join(process.cwd(), "src", "lib", "os", "phoneApi.cjs"));
 }
-phoneApi.mount(app, { input });
+const continuity = require("./continuity.cjs").mount(app, { listDevices, input, apps: APPS, launchApp });
+phoneApi.mount(app, { input, apps: APPS, launchApp, continuity });
 
 let startup;
 function startBroker() {

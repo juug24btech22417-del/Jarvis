@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -22,9 +35,46 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="*/*"/>
+            </intent-filter>
 
         </activity>
 
+        <activity android:name=".QuickVoiceActivity" android:exported="false"
+            android:theme="@style/QuickVoice" android:taskAffinity=""
+            android:launchMode="singleInstance" android:excludeFromRecents="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode"
+            android:windowSoftInputMode="adjustResize"/>
+        <activity-alias android:name=".WidgetLaunch" android:targetActivity=".MainActivity"
+            android:exported="false"/>
+        <service android:name=".ContinuityService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+        <receiver android:name=".RemoteWidget$Handoff" android:exported="false" android:label="@string/widget_handoff">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_handoff"/>
+        </receiver>
+        <receiver android:name=".RemoteWidget$Voice" android:exported="false"
+            android:label="@string/widget_voice">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_voice"/>
+        </receiver>
+        <receiver android:name=".RemoteWidget$Live" android:exported="false"
+            android:label="@string/widget_live">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_live"/>
+        </receiver>
+        <receiver android:name=".RemoteWidget$Controls" android:exported="false"
+            android:label="@string/widget_controls">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_controls"/>
+        </receiver>
+
+        <service android:name=".NoticeService" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:label="Jarvis notification sharing" android:exported="true">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
         <service
             android:name=".RingService"
             android:exported="false"

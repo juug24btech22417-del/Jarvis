@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jarvis · Handoff preview</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f6f8ff;background:radial-gradient(ellipse at 50% 35%,#141d32,transparent 62%),#050609;min-height:100dvh;font:15px/1.5 system-ui, sans-serif;display:grid;place-items:center}
+main{width:min(1160px,94%);text-align:center;padding:36px 0}
+h1{font-size:clamp(28px,5vw,56px);letter-spacing:-.055em;line-height:1.05;font-weight:530;margin:10px 0 32px}
+small{color:#9badcc;letter-spacing:.22em;font-size:11px}
+section{display:flex;align-items:center;gap:4%;justify-content:center}
+iframe{border:1px solid #ffffff26;display:block;background:#06070c;box-shadow:0 25px 48px #0008,inset 0 0 0 5px #171820;border-radius:18px;aspect-ratio:16/10;width:68%}
+iframe+iframe{aspect-ratio:9/19.5;width:21%;border-radius:36px}
+footer{margin-top:34px}
+button{border:1px solid #ffffff19;border-radius:30px;background:#ffffff0b;color:inherit;font:inherit;padding:13px 22px;cursor:pointer;margin:4px}
+button:first-of-type{background:white;color:#161820}
+button:disabled{opacity:.5}
+p{font-size:13px;color:#9299ad}
+@media(max-width:700px){section{flex-direction:column;gap:22px}iframe{width:96%}iframe+iframe{width:38%}button{font-size:13px;padding:10px 14px}}
+</style></head>
+<body><main><small>JARVIS &nbsp; / &nbsp; CONTINUITY</small><h1>Handoff</h1>
+<section><iframe title="Laptop"></iframe><iframe title="Phone"></iframe></section>
+<footer><button onclick="play(true)">Laptop → Phone</button><button onclick="play(false)">Phone → Laptop</button>
+<p>Animation preview only. No devices or files are accessed.</p></footer></main>
+<script>
+const scenes=document.querySelectorAll('iframe');
+for(const scene of scenes)scene.srcdoc=`<!doctype html><body style="background:radial-gradient(circle at center,#131727,transparent 60%);height:100vh;margin:0;display:grid;place-items:center;color:#838b9e;font:13px system-ui;letter-spacing:.1em">${scene.title}
+<script src="../phone-app/passage.js"><\/script><script>
+onmessage=e=>{if(e.source===parent)jarvisPassage({...e.data,kind:'file',at:performance.now()+e.data.at-Date.now()})};
+<\/script>`;
+function play(toPhone){
+  const at=Date.now()+100;
+  scenes.forEach((s,i)=>s.contentWindow.postMessage({at,outgoing:i===0?toPhone:!toPhone},"*"));
+  const buttons=document.querySelectorAll('button');
+  buttons.forEach(b=>b.disabled=true);
+  setTimeout(()=>buttons.forEach(b=>b.disabled=false),3100);
+}
+window.onload=()=>play(true)
+</script></body></html>

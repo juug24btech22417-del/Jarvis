@@ -184,5 +184,57 @@
     },
   };
 
+  JN.speechErrors = {
+    permission: "Microphone permission is off. Open Settings → Apps → Jarvis → Permissions → Microphone and allow access while using the app.",
+    silent: "I didn’t hear a command. Check that mic access is on, then tap the mic and speak after it says Listening.",
+    audio: "Microphone unavailable. Turn on mic access in Quick Settings and close any call or recorder using it.",
+    network: "Speech recognition couldn’t connect. Check your internet connection or install offline speech for English (India).",
+    busy: "Speech recognition is busy. Close other voice apps and tap the mic again.",
+    language: "English (India) is unavailable. Download it in Android speech settings and retry.",
+    timeout: "Speech recognition timed out. Check your connection and try a shorter command.",
+    unavailable: "No speech service found. Enable Speech Recognition & Synthesis in Android settings or type a command.",
+    service: "Speech recognition stopped. Check the Android speech service, then tap the mic to retry or type a command.",
+  };
+
+  function guidance(path, status, reason) {
+    if (status === 401 || status === 403) return "Pairing expired. Open Phone Remote on the laptop and pair again.";
+    if (!status) return "No response from the laptop. Check Wi-Fi and make sure Jarvis is running. Check the laptop before repeating an action.";
+    if (status === 404) return "This item is unavailable. Refresh the list or update Jarvis on the laptop.";
+    if (path.includes("command")) {
+      if (reason === "launch failed") return "Couldn’t launch the app. Check that it opens from the Windows Start menu, then try again.";
+      if (reason === "stats unavailable") return "Laptop statistics are unavailable. Try System again in a few seconds.";
+      return "Jarvis couldn’t answer. Check the chat service and internet connection on your laptop, then retry.";
+    }
+    if (path.includes("tasks")) return "Tasks couldn’t sync. Open Tasks on the laptop and check that Jarvis can access its database.";
+    if (path.includes("files")) return "Files couldn’t load. Check access to Downloads, Desktop and Documents on the laptop.";
+    if (path.includes("apps")) return "App launcher unavailable. Make sure the app is installed and opens on the laptop.";
+    if (path.includes("power")) return "Windows declined the power request. Check your account permissions on the laptop.";
+    if (path.includes("system")) return "Readings unavailable. Wait a few seconds or restart Jarvis on the laptop.";
+    if (/media|volume/.test(path)) return "Audio control failed. Select an output device in Windows Sound settings and retry.";
+    if (path.includes("beacon")) return "Presence didn’t update. Check Wi-Fi and toggle the beacon again.";
+    if (path.includes("ping")) return "Couldn’t dismiss the alert on the laptop. Check Wi-Fi and tap Stop again.";
+    return "Input failed. Unlock the laptop, focus the target window and retry. Restart Jarvis if it persists.";
+  }
+
+  JN.createApi = (connectionError = () => {}) => async function api(path, body, opts = {}) {
+    let status, reason;
+    try {
+      const r = await fetch(JN.url(path), {
+        method: opts.method || (body === undefined ? "GET" : "POST"),
+        credentials: JN.isNative ? "omit" : "include",
+        headers: { "Content-Type": "application/json", ...JN.headers() },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(path.endsWith("command") ? 190000 : path.endsWith("ping") || path.endsWith("info") ? 5000 : 18000),
+      });
+      status = r.status;
+      const data = await r.json();
+      if (r.ok && data?.success !== false) return data;
+      reason = data?.error;
+    } catch { /* Convert transport failures and non-JSON responses to guidance below. */ }
+    const err = Object.assign(new Error(guidance(path, status, reason)), { status });
+    if (!status || status === 403 || status === 401) connectionError(err);
+    throw err;
+  };
+
   window.JarvisNative = JN;
 })();

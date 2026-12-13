@@ -8,6 +8,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(JarvisNativePlugin.class);
+        registerPlugin(VoicePlugin.class);
+        registerPlugin(ContinuityPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

@@ -4,8 +4,8 @@
   "private": true,
   "description": "J.A.R.V.I.S. remote APK — wraps the phone app in jarvis/phone-app",
   "scripts": {
-    "sync": "cap sync android",
-    "apk": "cap sync android && cd android && gradlew.bat assembleDebug",
+    "sync": "npm --prefix .. run phone:orb && npm --prefix .. run phone:beam && node ../scripts/phone-docs.mjs && cap sync android",
+    "apk": "npm run sync && cd android && gradlew.bat assembleDebug",
     "open": "cap open android"
   },
   "dependencies": {

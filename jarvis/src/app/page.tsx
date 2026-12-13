@@ -26,6 +26,7 @@ import EyeControlOverlay from "@/components/ui/EyeControlOverlay";
 import AirMouseControl from "@/components/ui/AirMouseControl";
 import GestureDJ from "@/components/ui/GestureDJ";
 import PhoneRemotePanel from "@/components/panels/PhoneRemotePanel";
+import Continuity from "@/components/Continuity";
 import GesturePractice from "@/components/ui/GesturePractice";
 import ScreenNarratorToast from "@/components/ui/ScreenNarratorToast";
 import ConnectedPanel from "@/components/panels/ConnectedPanel";
@@ -1075,6 +1076,7 @@ export default function Home() {
               />
             )}
           </AnimatePresence>
+          <Continuity />
           <CommandBar
             onCalculate={(expr: string, result: string) => {
               addCalculation(expr, result);

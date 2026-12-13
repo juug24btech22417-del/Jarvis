@@ -1,0 +1,24 @@
+const {app,BrowserWindow,desktopCapturer,screen,Tray,Menu}=require('electron');
+const path=require("node:path");
+const endpoint=process.env.JARVIS_LIVE_ENDPOINT;
+let win,tray;
+const startup=setTimeout(()=>app.quit(),16000);
+app.whenReady().then(async()=>{
+  const config=await (await fetch(endpoint)).json();
+  const sources=await desktopCapturer.getSources({types:["screen"],thumbnailSize:{width:0,height:0}});
+  const primary=String(screen.getPrimaryDisplay().id);
+  const displays=screen.getAllDisplays();
+  const monitors=sources.map((s,i)=>({id:s.display_id||s.id,name:s.name||"Display "+(i+1)}));
+  const source=sources.find(s=>(s.display_id||s.id)===(config.monitor||primary))||sources[0];
+  const display=displays.find(d=>String(d.id)===source.display_id)||screen.getPrimaryDisplay();
+  const bounds=process.platform==="win32"?screen.dipToScreenRect(null,display.bounds):display.bounds;
+  win=new BrowserWindow({show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
+  await win.loadFile(path.join(__dirname,"live-host.html"));
+  const result=await win.webContents.executeJavaScript("start("+JSON.stringify({...config,source:source.id})+")",true);
+  await fetch(endpoint,{method:"POST",body:JSON.stringify({...result,bounds,monitors,selected:source.display_id||source.id})});
+  clearTimeout(startup);
+  win.webContents.on("page-title-updated",()=>{if(win.getTitle()==="Ended")app.quit()});
+  tray=new Tray(path.join(process.cwd(),"phone/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png"));
+  tray.setToolTip("Jarvis · Sharing display with phone");
+  tray.setContextMenu(Menu.buildFromTemplate([{label:"Stop Jarvis screen sharing",click:()=>app.quit()}]));
+}).catch(async e=>{await fetch(endpoint,{method:"POST",body:JSON.stringify({error:e.message})}).catch(()=>{});app.quit()});

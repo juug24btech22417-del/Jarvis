@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>Sharing</title>
+<script>
+async function start({sdp,source,audio}){
+  const pc=window.pc=new RTCPeerConnection({iceServers:[]});
+  const capture=withAudio=>navigator.mediaDevices.getUserMedia({
+    video:{mandatory:{chromeMediaSource:"desktop",chromeMediaSourceId:source,maxWidth:1920,maxHeight:1080,maxFrameRate:30}},
+    audio:withAudio?{mandatory:{chromeMediaSource:"desktop"}}:false
+  });
+  const stream=await capture(audio).catch(()=>capture(false));
+  await pc.setRemoteDescription({type:"offer",sdp});
+  for(const track of stream.getTracks()){
+    if(track.kind==="video")track.contentHint="detail";
+    pc.addTrack(track,stream);
+  }
+  pc.onconnectionstatechange=()=>{if(["disconnected","closed","failed"].includes(pc.connectionState))document.title="Ended"};
+  await pc.setLocalDescription(await pc.createAnswer());
+  await new Promise(resolve=>{
+    pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==="complete")resolve()};
+    if(pc.iceGatheringState==="complete")resolve();
+    setTimeout(resolve,1400);
+  });
+  const sender=pc.getSenders().find(s=>s.track?.kind==="video");
+  let previous=0,bytes=0,quality=0;
+  setInterval(async()=>{
+    if(pc.connectionState!=="connected")return;
+    for(const stat of (await sender.getStats()).values()){
+      if(stat.type!=="outbound-rtp"||!stat.bytesSent)continue;
+      const delta=stat.bytesSent-bytes;bytes=stat.bytesSent;
+      const q=stat.qualityLimitationReason==="bandwidth"||stat.qualityLimitationReason==="cpu"
+        ? Math.min(2,quality+1):delta>450000?Math.max(0,quality-1):quality;
+      if(q!==quality||!previous){
+        const opt=sender.getParameters();
+        Object.assign(opt.encodings[0],{maxFramerate:[30,22,15][q],maxBitrate:[6500000,3200000,1450000][q],scaleResolutionDownBy:[1,1.4,2][q]});
+        opt.degradationPreference="balanced";
+        await sender.setParameters(opt).catch(()=>{});quality=q;previous=Date.now();
+      }
+    }
+  },2000);
+  return {sdp:pc.localDescription.sdp,audio:stream.getAudioTracks().length>0};
+}
+</script>

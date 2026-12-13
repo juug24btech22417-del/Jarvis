@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import si from "systeminformation";
-import { exec, spawnSync } from "child_process";
+import { exec } from "child_process";
+import { playSpotifyTrack, spotifyTrackRequest } from "@/lib/os/spotifyTrack";
 import { promisify } from "util";
 import fs from "fs";
 import path from "path";
@@ -35,14 +36,6 @@ async function playYouTubeQuery(query: string): Promise<{ ok: boolean; content: 
 }
 
 /**
- * The Python that actually has PyAutoGUI + pywin32 installed.
- *
- * `python` on PATH is not stable on this machine: a 3.14 install shadows the
- * 3.11 one that carries the desktop-automation packages, so the Spotify lane
- * died on ModuleNotFoundError while its reply still said "success". Probe the
- * candidates once (a few hundred ms) and remember the winner.
- */
-/**
  * Sites where "order X" really means buying something. Kept as a set so
  * "order an umbrella from amazon" goes to the shop, while "order a pizza in
  * Italy" (no site) stays with conversation. Any dotted host is accepted too.
@@ -53,40 +46,6 @@ const COMMERCE_SITES = [
   "swiggy", "zomato", "blinkit", "zepto", "zeptonow", "bigbasket", "instamart", "eatsure",
 ];
 
-let guiPythonCache: string | null | undefined;
-function guiPython(): string | null {
-  if (guiPythonCache !== undefined) return guiPythonCache;
-  const candidates: string[] = [];
-  if (process.env.JARVIS_PYTHON) candidates.push(process.env.JARVIS_PYTHON);
-  candidates.push("python", "py");
-  for (const root of [process.env.LOCALAPPDATA, process.env.PROGRAMFILES].filter(Boolean) as string[]) {
-    const dir = path.join(root, "Programs", "Python");
-    try {
-      for (const entry of fs.readdirSync(dir)) {
-        const exe = path.join(dir, entry, "python.exe");
-        if (fs.existsSync(exe)) candidates.push(exe);
-      }
-    } catch {
-      /* that root has no Python installs */
-    }
-  }
-  for (const exe of candidates) {
-    try {
-      const probe = spawnSync(exe, ["-c", "import pyautogui, win32gui"], {
-        timeout: 20_000,
-        windowsHide: true,
-      });
-      if (probe.status === 0) {
-        guiPythonCache = exe;
-        return exe;
-      }
-    } catch {
-      /* try the next candidate */
-    }
-  }
-  guiPythonCache = null;
-  return null;
-}
 import { retrieveRelevantMemories, formatMemoryContextAsPrompt } from "@/lib/memory/retriever";
 import { extractAndStoreMemories } from "@/lib/memory/extractor";
 import { bumpUsage, listEntityNames } from "@/lib/memory/graph";
@@ -1259,6 +1218,8 @@ export async function POST(request: Request) {
         content: typeof m.content === "string" ? m.content : m.content == null ? "" : String(m.content),
       }));
     const lastUserMessage = [...messages].reverse().find((m: { role: string }) => m.role === "user")?.content || "";
+    const track = spotifyTrackRequest(lastUserMessage);
+    if (track) return NextResponse.json({ content: await playSpotifyTrack(track) });
     // Same for the system prompt: never send an undefined/empty system message.
     const systemPrompt =
       typeof body?.systemPrompt === "string" && body.systemPrompt.trim()
@@ -1774,224 +1735,12 @@ const nvidiaApiKey = process.env.NVIDIA_API_KEY;
       }
     }
 
-    // SPOTIFY PLAYBACK AUTOMATION
-    const spotifyPlayPattern = /(?:open\s+spotify\s+and\s+)?play\s+(.+?)\s+on\s+spotify/i;
-    const spotifyOpenPlayPattern = /open\s+spotify\s+and\s+play\s+(.+)/i;
-    const spotifyPlayMatch = lastMessage.match(spotifyPlayPattern) || lastMessage.match(spotifyOpenPlayPattern);
-
-    if (spotifyPlayMatch) {
-      const songName = spotifyPlayMatch[1].trim();
-      try {
-        console.log(`[Chat] Triggering Spotify playback script for: "${songName}"`);
-        const escapedSong = songName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-        const pythonScript = [
-          "import win32gui",
-          "import win32con",
-          "import win32process",
-          "import pyautogui",
-          "import time",
-          "import subprocess",
-          "import sys",
-          "",
-          "def get_spotify_pids():",
-          "    pids = []",
-          "    try:",
-          "        output = subprocess.check_output('tasklist /fi \"imagename eq spotify.exe\" /fo csv', shell=True).decode('utf-8', errors='ignore')",
-          "        for line in output.strip().split('\\n'):",
-          "            parts = line.split(',')",
-          "            if len(parts) > 1 and \"spotify.exe\" in parts[0].lower():",
-          "                pid_str = parts[1].replace('\"', '')",
-          "                try:",
-          "                    pids.append(int(pid_str))",
-          "                except ValueError:",
-          "                    pass",
-          "    except:",
-          "        pass",
-          "    return pids",
-          "",
-          "def find_spotify_window():",
-          "    spotify_pids = get_spotify_pids()",
-          "    if not spotify_pids:",
-          "        return None",
-          "    hwnd_list = []",
-          "    def enum_windows_callback(hwnd, extra):",
-          "        _, pid = win32process.GetWindowThreadProcessId(hwnd)",
-          "        if pid in spotify_pids:",
-          "            class_name = win32gui.GetClassName(hwnd)",
-          "            if class_name == 'Chrome_WidgetWin_1':",
-          "                hwnd_list.append(hwnd)",
-          "        return True",
-          "    win32gui.EnumWindows(enum_windows_callback, None)",
-          "    return hwnd_list[0] if hwnd_list else None",
-          "",
-          "try:",
-          "    spotify_pids_before = get_spotify_pids()",
-          "    was_running = len(spotify_pids_before) > 0",
-          "    print(f'Was running: {was_running}')",
-          "",
-          "    subprocess.Popen('start spotify', shell=True)",
-          "    hwnd = None",
-          "    for _ in range(16):",
-          "        hwnd = find_spotify_window()",
-          "        if hwnd:",
-          "            break",
-          "        time.sleep(0.5)",
-          "",
-          "    if hwnd:",
-          "        if not was_running:",
-          "            print('Fresh launch: waiting 4.0 seconds for UI to initialize...')",
-          "            time.sleep(4.0)",
-          "",
-          "        # Restore and force foreground focus",
-          "        win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)",
-          "        time.sleep(0.5)",
-          "        try:",
-          "            win32gui.SetForegroundWindow(hwnd)",
-          "        except Exception as fe:",
-          "            print(f'SetForegroundWindow warning: {fe}')",
-          "        time.sleep(0.5)",
-          "",
-          "        # Maximize the window to secure perfect coordinates & focus lock",
-          "        win32gui.ShowWindow(hwnd, win32con.SW_MAXIMIZE)",
-          "        time.sleep(0.8)",
-          "",
-          "        rect = win32gui.GetWindowRect(hwnd)",
-          "        left, top, right, bottom = rect",
-          "",
-          "        # Click in top-left sidebar to guarantee keyboard focus is active in Spotify",
-          "        pyautogui.click(left + 150, top + 150)",
-          "        time.sleep(0.3)",
-          "        pyautogui.click(left + 150, top + 150)",
-          "        time.sleep(0.5)",
-          "",
-          "        # Focus Search Input (Ctrl+L)",
-          "        pyautogui.hotkey('ctrl', 'l')",
-          "        time.sleep(0.3)",
-          "        pyautogui.hotkey('ctrl', 'l')",
-          "        time.sleep(0.5)",
-          "        pyautogui.hotkey('ctrl', 'a')",
-          "        time.sleep(0.2)",
-          "        pyautogui.press('backspace')",
-          "        time.sleep(0.2)",
-          "",
-          "        # Redundant backspace clearing",
-          "        for _ in range(15):",
-          "            pyautogui.press('backspace')",
-          "",
-          "        pyautogui.write(\"" + escapedSong + "\", interval=0.05)",
-          "        time.sleep(0.5)",
-          "        pyautogui.press('enter')",
-          "        time.sleep(2.0)",
-          "",
-          "        # Scan screenshot for green play button circle",
-          "        img = pyautogui.screenshot()",
-          "        visited = set()",
-          "        found_play_btn = False",
-          "        for y in range(140, 300, 2):",
-          "            for x in range(100, 1800, 2):",
-          "                if (x, y) in visited:",
-          "                    continue",
-          "                r, g, b = img.getpixel((x, y))[:3]",
-          "                if r < 60 and g > 180 and b < 120:",
-          "                    pixels = []",
-          "                    queue = [(x, y)]",
-          "                    visited.add((x, y))",
-          "                    while queue:",
-          "                        cx, cy = queue.pop(0)",
-          "                        pixels.append((cx, cy))",
-          "                        for dx, dy in [(-2, 0), (2, 0), (0, -2), (0, 2)]:",
-          "                            nx, ny = cx + dx, cy + dy",
-          "                            if 100 <= nx < 1800 and 140 <= ny < 300 and (nx, ny) not in visited:",
-          "                                nr, ng, nb = img.getpixel((nx, ny))[:3]",
-          "                                if nr < 60 and ng > 180 and nb < 120:",
-          "                                    visited.add((nx, ny))",
-          "                                    queue.append((nx, ny))",
-          "                    if len(pixels) > 50:",
-          "                        min_x = min(p[0] for p in pixels)",
-          "                        max_x = max(p[0] for p in pixels)",
-          "                        min_y = min(p[1] for p in pixels)",
-          "                        max_y = max(p[1] for p in pixels)",
-          "                        center_x = (min_x + max_x) // 2",
-          "                        center_y = (min_y + max_y) // 2",
-          "                        pyautogui.click(center_x, center_y)",
-          "                        print(f\"SUCCESS: Clicked green play button at ({center_x}, {center_y})\")",
-          "                        found_play_btn = True",
-          "                        break",
-          "            if found_play_btn:",
-          "                break",
-          "",
-          "        if not found_play_btn:",
-          "            print(\"Fallback: Clicking default coordinates directly\")",
-          "            pyautogui.click(1297, 223)",
-          "            time.sleep(0.5)",
-          "            pyautogui.click(675, 205)",
-          "            print(\"SUCCESS\")",
-          "    else:",
-          "        print(\"Spotify app window not found\")",
-          "except Exception as e:",
-          "    print(f\"Error: {e}\")"
-        ].join("\n");
- 
-        const scratchDir = path.join(process.cwd(), "scratch");
-        if (!fs.existsSync(scratchDir)) {
-          fs.mkdirSync(scratchDir, { recursive: true });
-        }
-        const scriptPath = path.join(scratchDir, "spotify_play.py");
-        fs.writeFileSync(scriptPath, pythonScript);
- 
-        const pythonExe = guiPython();
-        if (!pythonExe) {
-          console.error("[Spotify] No Python install has pyautogui + win32gui");
-          return NextResponse.json({
-            content:
-              "I can't drive the Spotify app on this machine, Boss — none of the Python installs has PyAutoGUI and pywin32 (the packages I use for mouse and window control). Install both for one Python (I'll use it automatically), or reconnect Spotify so I can use its Web API instead.",
-          });
-        }
-        console.log(`[Spotify] Driving the app with ${pythonExe}`);
-
-        // Run it to completion and answer from what the script actually did.
-        // Firing it in the background is what let a failed run still report
-        // success: nothing ever read the result.
-        let scriptOutput = "";
-        try {
-          const run = await execAsync(`"${pythonExe}" -u "${scriptPath}"`, { timeout: 90_000 });
-          scriptOutput = `${run.stdout ?? ""}${run.stderr ?? ""}`.trim();
-        } catch (err) {
-          const e = err as { stdout?: string; stderr?: string; message?: string };
-          scriptOutput = `${e.stdout ?? ""}${e.stderr ?? ""}`.trim() || e.message || "";
-          fs.writeFileSync(path.join(scratchDir, "spotify_error.log"), scriptOutput);
-        }
-        try { fs.unlinkSync(scriptPath); } catch {}
-        fs.writeFileSync(path.join(scratchDir, "spotify_debug.log"), scriptOutput);
-        console.log(`[Spotify] script output: ${scriptOutput.slice(0, 300)}`);
-
-        if (/SUCCESS/.test(scriptOutput)) {
-          return NextResponse.json({
-            content: `Playing "${songName}" on Spotify, Boss. 🎵`,
-            playwrightAction: true,
-          });
-        }
-        if (/window not found/i.test(scriptOutput)) {
-          return NextResponse.json({
-            content:
-              "Spotify opened but I couldn't find its window to search in, Boss. If it's showing a login or update screen, finish that once and ask me again.",
-          });
-        }
-        const detail = scriptOutput.split(/\r?\n/).filter(Boolean).slice(-1)[0] ?? "no output";
-        return NextResponse.json({
-          content: `I couldn't start "${songName}" on Spotify, Boss. The app automation reported: ${detail}`,
-        });
-      } catch (error) {
-        console.error("Spotify trigger error:", error);
-      }
-    }
-
     // YOUTUBE AUTOMATION
     const youtubeMediaPattern = /(?:play|search for|show me)\s+(.*?)\s+(?:on\s+youtube)/i;
     const openAndYoutubeMediaPattern = /open\s+youtube\s+and\s+(?:play|search for|show me)\s+(.+)/i;
     const youtubeMediaMatch = lastMessage.match(youtubeMediaPattern) || lastMessage.match(openAndYoutubeMediaPattern);
 
-    if (youtubeMediaMatch && !spotifyPlayMatch) {
+    if (youtubeMediaMatch) {
       const query = youtubeMediaMatch[1].trim();
       try {
         console.log(`[Chat] YouTube playback for: "${query}"`);

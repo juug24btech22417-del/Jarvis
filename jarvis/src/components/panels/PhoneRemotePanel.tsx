@@ -81,6 +81,10 @@ export default function PhoneRemotePanel({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
+        <button className="w-full rounded-xl py-3 mb-3 bg-white text-black" onClick={() => {
+          onClose();
+          window.dispatchEvent(new Event("jarvis:continuity"));
+        }}>Continuity · Send &amp; receive</button>
         {devices.map(device => <div key={device.id} className="mb-2 flex justify-between">
           <span>{device.address} ? {device.scope === "beam" ? "Teleporter and scanner" : "Desktop remote"}</span>
           <button className="underline" onClick={async () => {

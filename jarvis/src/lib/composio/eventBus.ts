@@ -53,6 +53,13 @@ function bus(): EventTarget {
 
 export function publishEvent(event: JarvisEvent): void {
   bus().dispatchEvent(new CustomEvent("jarvis:event", { detail: event }));
+  if (typeof window === "undefined" && event.source !== "test") {
+    void fetch("http://127.0.0.1:" + (Number(process.env.JARVIS_REMOTE_PORT) || 3311) + "/api/continuity/action", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"alert",title:event.title,text:event.body || event.title}),
+      signal:AbortSignal.timeout(3500),
+    }).catch(()=>{});
+  }
 }
 
 export function subscribeEvents(

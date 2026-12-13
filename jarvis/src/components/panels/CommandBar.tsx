@@ -593,6 +593,26 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     // should NEVER be intercepted as local system commands or missions.
     if (pureText.startsWith("[")) return null;
     const lower = pureText.toLowerCase();
+    const handoffText = pureText.replace(/^(?:hey\s+)?jarvis[,\s]+/i, "");
+    if (/^(?:open |show )?(?:continuity|jarvis drop|handoff)[.!]?$/i.test(handoffText)) {
+      window.dispatchEvent(new Event("jarvis:continuity"));
+      return "Opening Continuity.";
+    }
+    if (/\b(?:phone|mobile|android)\b/i.test(handoffText) ||
+        (/^(?:please )?(?:continue|send|move|transfer|hand off|handoff|share|take|resume|open)\b/i.test(handoffText)
+        && /\b(?:laptop|computer|pc|here|downloaded|download|pdf)[.!]?$/i.test(handoffText))) {
+      try {
+        const response = await fetch("/api/continuity/command", {
+          method: "POST", headers: { "Content-Type":"application/json" },
+          body: JSON.stringify({ text:handoffText, messages:messages.slice(-16).map(m=>({role:m.role,content:m.content.slice(0,2800)})) }),
+        });
+        const result = await response.json();
+        if (result.view === "files" || result.view === "continuity") {
+          window.dispatchEvent(new CustomEvent("jarvis:continuity",{detail:result}));
+        }
+        if (!result.unhandled) return result.reply || result.error || "Check Phone Remote and try again.";
+      } catch { return "Unable to reach Continuity. Open Phone Remote and check pairing."; }
+    }
 
     // ─── AVENGERS ASSEMBLE ───────────────────────────────────────────────
     // Absolute top priority: this is the cinematic easter egg. Matches
@@ -4729,6 +4749,43 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     // Fire the chat immediately — no abort signal, no race.
     await sendToClaude(text);
   };
+
+  // Paired phones use these very same desktop handlers. Only fall back
+  // to server chat when the command was not handled by this client.
+  const phoneHandler = useRef<(text: string) => Promise<string | null>>(async () => null);
+  phoneHandler.current = async text => {
+    if (isStreaming) return "Jarvis is finishing a request on the laptop. Try again when it finishes.";
+    const response = await processSystemCommand(text)
+      || (await processOfflineCommand(text) ? "Saved on your laptop." : await processFlexibleCommand(text));
+    if (response) {
+      addMessage({ role: "user", content: text });
+      addMessage({ role: "assistant", content: response });
+    }
+    return response;
+  };
+  useEffect(() => {
+    const controller = new AbortController();
+    const post = (body: object, signal?: AbortSignal) => fetch("/api/remote/command", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
+    });
+    async function listen() {
+      while (!controller.signal.aborted) {
+        try {
+          const r = await post({ type: "wait" }, controller.signal);
+          if (!r.ok) throw new Error("Desktop command listener unavailable");
+          const { work } = await r.json();
+          if (!work || controller.signal.aborted) continue;
+          const reply = await phoneHandler.current(work.text).catch(() =>
+            "The desktop command failed. Check Jarvis on the laptop before trying again.");
+          await post({ type: "finish", id: work.id, reply });
+        } catch {
+          if (!controller.signal.aborted) await new Promise(resolve => setTimeout(resolve, 5000));
+        }
+      }
+    }
+    void listen();
+    return () => controller.abort();
+  }, []);
 
   // ── Orb bridge ─────────────────────────────────────────────────────────
   // The desktop orb (src/app/orb) mounts this bar hidden and drives it through

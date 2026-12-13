@@ -87,3 +87,4 @@ next-env.d.ts
 # meeting bot's captured slides/diagrams (per-session screenshots)
 /public/meeting-captures/
 /zoom_webinar_reg*.png
+.jarvis-remote-devices.json

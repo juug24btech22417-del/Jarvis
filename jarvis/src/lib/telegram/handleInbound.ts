@@ -118,6 +118,7 @@ function buildTelegramSystemPrompt(): string {
 }
 
 export interface InboundContext {
+  channel?: "phone" | "telegram";
   chatId: number;
   /** The inbound row from the queue, used to link the outbound reply. */
   inboundRowId: string;
@@ -427,7 +428,7 @@ function detectButtons(text: string): {
  * of `handleInboundMessage` to short-circuit slash-commands and
  * natural-language OS commands before the LLM is consulted.
  */
-async function applyReplyPlan(
+export async function applyReplyPlan(
   plan: ReplyPlan,
   ctx: InboundContext
 ): Promise<DispatchResult> {
@@ -481,7 +482,7 @@ async function applyReplyPlan(
               `📝 <b>Fields Populated (${fillResult.fieldsFilled.length}):</b>\n${fieldsSummary}\n\n` +
               `<i>Verified screenshot attached above.</i>`;
 
-            if (token && existsSync(fillResult.screenshotPath)) {
+            if (ctx.channel !== "phone" && token && existsSync(fillResult.screenshotPath)) {
               const buf = readFileSync(fillResult.screenshotPath);
               const fd = new FormData();
               fd.append("chat_id", String(ctx.chatId));
@@ -553,7 +554,7 @@ async function applyReplyPlan(
       }
 
       // Screenshot: upload the PNG to Telegram directly instead of sending a text reply.
-      if (command === "screenshot" && result.ok && result.filePath) {
+      if (ctx.channel !== "phone" && command === "screenshot" && result.ok && result.filePath) {
         let photoSent = false;
         try {
           const { existsSync, readFileSync, unlinkSync } = await import("fs");
@@ -810,7 +811,7 @@ async function applyReplyPlan(
         }
 
         // Send screenshot if available
-        if (result.screenshotPath) {
+        if (ctx.channel !== "phone" && result.screenshotPath) {
           const { existsSync, readFileSync, unlinkSync } = await import("fs");
           const token = process.env.TELEGRAM_BOT_TOKEN;
           if (token && existsSync(result.screenshotPath)) {
@@ -966,6 +967,7 @@ async function applyReplyPlan(
     replyText = "_(Jarvis had nothing to say — try rephrasing)_";
   }
 
+  if (ctx.channel === "phone") return { ok: true, replyText };
   // Send the reply (single message — replaces the "thinking…" placeholder).
   await ctx.editLastProgress(replyText).catch(() => {});
 

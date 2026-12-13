@@ -7,6 +7,7 @@
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
+const remoteFiles = require("./remoteFiles.cjs");
 const { exec, spawn } = require("child_process");
 
 // __dirname can point into .next when the app bundles this file, so the app
@@ -21,6 +22,7 @@ const MIME = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".png": "image/png",
@@ -46,9 +48,10 @@ function cleanReply(text) {
     .trim();
 }
 
-function history() {
-  if (!globalThis.__jarvisPhoneHistory) globalThis.__jarvisPhoneHistory = [];
-  return globalThis.__jarvisPhoneHistory;
+function history(req) {
+  const sessions = globalThis.__jarvisRemoteHistories ??= new Map();
+  if (!sessions.has(req.remoteId)) sessions.set(req.remoteId, []);
+  return sessions.get(req.remoteId);
 }
 
 /* The chat route answers as JSON, as SSE, or as a whole buffered SSE body. */
@@ -89,28 +92,43 @@ function extractReply(raw, contentType) {
 
 /* ── Cached system sample: fsSize + processes are too slow for 2s polling. ── */
 const cache = { at: 0, data: null };
-async function sampleSystem() {
+let sampling;
+let details, refreshingDetails;
+function systemDetails(si, now) {
+  // Windows hardware/process queries can take longer than a chart interval.
+  // Reuse the latest complete set while the next one is collected.
+  if (!refreshingDetails && (!details || now - details.at > 12000)) {
+    refreshingDetails = Promise.all([
+      si.fsSize().catch(() => []),
+      si.cpuTemperature().catch(() => ({})),
+      si.processes().catch(() => ({ list: [] })),
+      si.battery().catch(() => ({})),
+      si.graphics().catch(() => ({ displays: [] })),
+    ]).then(values => {
+      details = { at: Date.now(), values };
+      return values;
+    }).finally(() => { refreshingDetails = null; });
+  }
+  return details ? details.values : refreshingDetails;
+}
+function sampleSystem() {
+  if (!sampling) sampling = readSystem().finally(() => { sampling = null; });
+  return sampling;
+}
+async function readSystem() {
   const now = Date.now();
   if (cache.data && now - cache.at < 2000) return cache.data;
   const si = require("systeminformation");
-  const [load, mem, net, time] = await Promise.all([
+  const [load, mem, net, time, [fsSize, temp, procs, battery, graphics]] = await Promise.all([
     si.currentLoad(),
     si.mem(),
-    si.networkStats().catch(() => []),
+    si.networkStats("*").catch(() => []),
     si.time(),
-  ]);
-  const [fsSize, temp, procs, battery, graphics] = await Promise.all([
-    cache.data && now - cache.at < 20000
-      ? Promise.resolve(cache.data.disks)
-      : si.fsSize().catch(() => []),
-    si.cpuTemperature().catch(() => ({})),
-    si.processes().catch(() => ({ list: [] })),
-    si.battery().catch(() => ({})),
-    si.graphics().catch(() => ({ displays: [] })),
+    systemDetails(si, now),
   ]);
 
   const mainDisk = (fsSize || []).find((d) => d.mount && d.size) || {};
-  const io = (net || [])[0] || {};
+  const rate = key => net.reduce((sum, adapter) => sum + Math.max(0, Number(adapter[key]) || 0), 0);
   const display = (graphics.displays || [])[0] || {};
   const list = (procs.list || [])
     .filter((p) => !/^system idle process$|^idle$/i.test(p.name || ""))
@@ -119,7 +137,7 @@ async function sampleSystem() {
     .slice(0, 6)
     .map((p) => ({ name: p.name || "?", cpu: p.cpu || 0, memRss: (p.memRss || 0) }));
 
-  cache.at = now;
+  cache.at = Date.now();
   cache.data = {
     cpu: load.currentLoad || 0,
     memUsed: mem.active || mem.used || 0,
@@ -127,8 +145,9 @@ async function sampleSystem() {
     diskUsedPct: mainDisk.use || 0,
     disks: fsSize || [],
     cpuTemp: temp.main > 0 ? temp.main : null,
-    rxSec: io.rx_sec || 0,
-    txSec: io.tx_sec || 0,
+    sampledAt: cache.at,
+    rxSec: rate("rx_sec"),
+    txSec: rate("tx_sec"),
     uptimeSec: time.uptime || os.uptime(),
     batteryPct: battery.hasBattery ? battery.percent : null,
     procs: list,
@@ -149,7 +168,7 @@ function findFiles(dirs, ext) {
       continue;
     }
     for (const entry of entries) {
-      if (!entry.isFile()) continue;
+      if (!entry.isFile() || remoteFiles.blocked.test(entry.name)) continue;
       if (ext && path.extname(entry.name).toLowerCase() !== "." + ext.toLowerCase()) continue;
       const full = path.join(dir, entry.name);
       try {
@@ -225,12 +244,20 @@ module.exports = {
   PHONE_DIR,
   mount(app, ctx) {
     const input = ctx.input;
+    const appNames = new Map([["google chrome", "chrome"], ["file explorer", "explorer"],
+      ["windows explorer", "explorer"], ["note pad", "notepad"], ["spot ify", "spotify"]]);
+    for (const [id, app] of Object.entries(ctx.apps)) {
+      appNames.set(id, id);
+      appNames.set(app.label.toLowerCase(), id);
+    }
 
     /* ── Live screen (MJPEG) ─────────────────────────────────── */
+    const rtc = require("./liveRtc.cjs");
+    rtc.mount(app);
     app.get("/api/pc/stream", (req, res) => {
-      const fps = Math.min(20, Math.max(1, Number(req.query.fps) || 8));
+      const fps = Math.min(24, Math.max(1, Number(req.query.fps) || 15));
       const width = Math.min(1920, Math.max(480, Number(req.query.w) || 1024));
-      res.writeHead(200, {
+      res.set({
         "Content-Type": "multipart/x-mixed-replace; boundary=jarvisframe",
         "Cache-Control": "no-store, no-cache, must-revalidate",
         Connection: "close",
@@ -239,12 +266,13 @@ module.exports = {
         "ffmpeg",
         [
           "-hide_banner", "-loglevel", "error",
-          "-f", "gdigrab", "-framerate", String(fps), "-i", "desktop",
+          "-f", "gdigrab", "-draw_mouse", "1", "-framerate", String(fps), "-i", "desktop",
           "-vf", "scale=" + width + ":-2",
-          "-q:v", "6", "-f", "mjpeg", "pipe:1",
+          "-q:v", "6", "-flush_packets", "1", "-f", "mjpeg", "pipe:1",
         ],
         { windowsHide: true }
       );
+      proc.stderr.resume();
       let buf = Buffer.alloc(0);
       const SOI = Buffer.from([0xff, 0xd8]);
       const EOI = Buffer.from([0xff, 0xd9]);
@@ -256,7 +284,7 @@ module.exports = {
           if (end < 0) break;
           const frame = buf.subarray(start, end + 2);
           buf = buf.subarray(end + 2);
-          if (frame.length > 512) {
+          if (frame.length > 512 && !res.writableNeedDrain && !res.destroyed) {
             res.write("--jarvisframe\r\nContent-Type: image/jpeg\r\nContent-Length: " + frame.length + "\r\n\r\n");
             res.write(frame);
             res.write("\r\n");
@@ -265,16 +293,14 @@ module.exports = {
         }
         if (buf.length > 8_000_000) buf = Buffer.alloc(0);
       });
-      const stop = () => {
-        try { proc.kill(); } catch (e) {}
-        try { res.end(); } catch (e) {}
+      const end = (error) => {
+        if (res.destroyed || res.writableEnded) return;
+        if (!res.headersSent) res.status(503).type("json").json({ success: false, error });
+        else res.end();
       };
-      proc.on("error", () => {
-        if (!res.headersSent) res.status(500).json({ success: false, error: "ffmpeg missing" });
-        else stop();
-      });
-      proc.on("exit", () => { try { res.end(); } catch (e) {} });
-      req.on("close", stop);
+      proc.on("error", () => end("ffmpeg missing"));
+      proc.on("close", () => end("capture failed"));
+      res.on("close", () => proc.kill());
     });
 
     /* ── Single frame ────────────────────────────────────────── */
@@ -288,13 +314,18 @@ module.exports = {
         { windowsHide: true }
       );
       const parts = [];
+      proc.stderr.resume();
+      res.on("close", () => proc.kill());
       proc.stdout.on("data", (c) => parts.push(c));
       proc.on("close", () => {
+        if (res.destroyed || res.writableEnded) return;
         const body = Buffer.concat(parts);
         if (!body.length) return res.status(500).json({ success: false, error: "capture failed" });
         res.set("Cache-Control", "no-store").type("image/jpeg").send(body);
       });
-      proc.on("error", () => res.status(500).json({ success: false, error: "ffmpeg missing" }));
+      proc.on("error", () => {
+        if (!res.destroyed) res.status(503).json({ success: false, error: "ffmpeg missing" });
+      });
     });
 
     /* ── Tap: normalized point → real click ──────────────────── */
@@ -306,10 +337,12 @@ module.exports = {
       }
       try {
         const s = input.getMouseState();
-        const x = Math.round(Math.max(0, Math.min(1, nx)) * (s.screenWidth - 1));
-        const y = Math.round(Math.max(0, Math.min(1, ny)) * (s.screenHeight - 1));
+        const area = req.body.session ? rtc.bounds(req.remoteId,req.body.session)
+          : {x:0,y:0,width:s.screenWidth,height:s.screenHeight};
+        const x = area.x + Math.round(Math.max(0, Math.min(1, nx)) * (area.width - 1));
+        const y = area.y + Math.round(Math.max(0, Math.min(1, ny)) * (area.height - 1));
         input.moveMouse(x, y);
-        input.clickMouse("left");
+        if(req.body.moveOnly!==true)input.clickMouse("left");
         res.json({ success: true, x, y });
       } catch (e) {
         res.status(500).json({ success: false, error: String(e) });
@@ -320,7 +353,9 @@ module.exports = {
     app.get("/api/pc/system", async (req, res) => {
       try {
         const data = await sampleSystem();
-        res.json(Object.assign({ success: true }, data));
+        let volume = null;
+        try { volume = require("./volume.cjs").getMasterVolume(); } catch { /* no playback device */ }
+        res.json({ success: true, ...data, volume });
       } catch (e) {
         res.status(500).json({ success: false, error: String(e) });
       }
@@ -330,19 +365,52 @@ module.exports = {
     app.post("/api/pc/command", async (req, res) => {
       const text = String((req.body && req.body.text) || "").trim().slice(0, 2000);
       if (!text) return res.status(400).json({ success: false, error: "empty command" });
-      const h = history();
+      const h = history(req);
+      try {
+        const handoff = await ctx.continuity.command(text, req.remoteId, h);
+        if (handoff) return res.json({ success: true, ...handoff });
+      } catch (error) {
+        return res.json({ success: true, reply: error.message, problem: true });
+      }
       h.push({ role: "user", content: text });
       if (h.length > 24) h.splice(0, h.length - 24);
 
+      // Only dispatch a whole launch request for a known app. Never pass
+      // the transcript to the shell or treat a question as a launch.
+      const words = text.toLowerCase().replace(/[.,!?]/g, "").replace(/\s+/g, " ").trim();
+      const launch = /^(?:(?:hey )?jarvis )?(?:can you |could you )?(?:please )?(?:open|start|launch) (?:the )?(.+?)(?: app)?(?: on (?:my |the )?(?:laptop|computer|pc))?(?: please)?$/.exec(words);
+      const id = launch && appNames.get(launch[1]);
+      if (id) {
+        try {
+          const name = await ctx.launchApp(id);
+          const reply = "Opening " + name + " on your laptop.";
+          h.push({ role: "assistant", content: reply });
+          return res.json({ success: true, reply, source: "launcher" });
+        } catch {
+          return res.status(503).json({ success: false, error: "launch failed" });
+        }
+      }
+
       // Straight system questions get a real number, not a guess.
-      const local = await answerSystemQuestion(text);
+      const local = await answerSystemQuestion(text).catch(() => undefined);
+      if (local === undefined) return res.status(503).json({ success: false, error: "stats unavailable" });
       if (local) {
         h.push({ role: "assistant", content: local });
         return res.json({ success: true, reply: local, source: "system" });
       }
 
       try {
-        const facts = await liveFacts();
+        const routed = await fetch(APP_BASE + "/api/remote/command", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }), signal: AbortSignal.timeout(105000),
+        });
+        if (!routed.ok) throw new Error("desktop unavailable");
+        const result = await routed.json();
+        if (!result.chat) {
+          h.push({ role: "assistant", content: result.reply });
+          return res.json({ success: true, ...result, source: "desktop" });
+        }
+        const facts = cache.data ? await liveFacts() : "";
         const r = await fetch(APP_BASE + "/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -363,9 +431,16 @@ module.exports = {
       }
     });
 
-    app.get("/api/pc/history", (req, res) => res.json({ success: true, messages: history() }));
+    app.get("/api/pc/history", (req, res) => res.json({ success: true, messages: history(req) }));
+    app.post("/api/pc/history", (req, res) => {
+      const item = ctx.continuity.find(req.remoteId, req.body?.id);
+      if (!item || item.kind !== "chat" || item.from !== "desktop") return res.sendStatus(404);
+      const h = history(req);
+      h.splice(0, h.length, ...item.messages);
+      res.json({ success: true, messages: h });
+    });
     app.delete("/api/pc/history", (req, res) => {
-      history().length = 0;
+      history(req).length = 0;
       res.json({ success: true });
     });
 
@@ -374,7 +449,8 @@ module.exports = {
       try {
         const r = await fetch(APP_BASE + "/api/tasks", { signal: AbortSignal.timeout(15000) });
         const list = await r.json();
-        res.json(Array.isArray(list) ? list : []);
+        if (!r.ok || !Array.isArray(list)) throw new Error("tasks unavailable");
+        res.json(list);
       } catch (e) {
         res.status(502).json({ success: false, error: "tasks unreachable" });
       }
@@ -411,7 +487,8 @@ module.exports = {
             return res.json({ success: true, message: "LAPTOP LOCKED" });
           }
           if (action === "sleep") {
-            await run("rundll32.exe powrprof.dll,SetSuspendState 0,1,0");
+            const result = await run("rundll32.exe powrprof.dll,SetSuspendState 0,1,0");
+            if (result.err) throw result.err;
             return res.json({ success: true, message: "SLEEP SENT" });
           }
           if (action === "restart" || action === "shutdown") {
@@ -439,7 +516,7 @@ module.exports = {
     /* ── Files ───────────────────────────────────────────────── */
     app.get("/api/pc/files", (req, res) => {
       const ext = String(req.query.ext || "").replace(/[^a-z0-9]/gi, "").slice(0, 8);
-      const files = findFiles(safeDirs(), ext).map((f) => ({ name: f.name, size: f.size, at: f.at }));
+      const files = findFiles(safeDirs(), ext).map((f) => ({ name: f.name, folder: path.basename(f.dir), size: f.size, at: f.at }));
       res.json({ success: true, files: files.slice(0, 40) });
     });
 
