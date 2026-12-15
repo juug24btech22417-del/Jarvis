@@ -17,7 +17,7 @@
 // inference, same frames. Adding gesture recognition costs nothing extra.
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import { useHandControl, handTelemetry, type HandFrame } from "@/hooks/useHandControl";
+import { useHandControl, handTelemetry, airHandoffActive, type HandFrame } from "@/hooks/useHandControl";
 import { useJarvisStore } from "@/store/jarvis.store";
 
 // Gesture types
@@ -110,6 +110,10 @@ export function useGesture(enabled: boolean = true) {
   // Process hand frames from the shared engine.
   const onFrame = useCallback(
     (f: HandFrame) => {
+      if(airHandoffActive()){
+        gestureHistory.current=[];
+        return;
+      }
       // The engine publishes landmarks into telemetry before it hands the
       // frame out, so this is always the same frame the metrics came from.
       const landmarks = handTelemetry.landmarks;

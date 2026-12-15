@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import os from "os";
+import { startContinuityShortcut } from "@/lib/os/continuityShortcut";
 export const dynamic = "force-dynamic";
 
 // Phone-remote status — starts the LAN broker on demand and returns the
@@ -46,6 +47,7 @@ export async function GET(req: Request) {
     );
   }
 
+  startContinuityShortcut();
   const query = new URL(req.url).searchParams;
   if (query.has("devices")) return NextResponse.json({ devices: broker.listDevices() }, { headers: { "Cache-Control": "no-store" } });
   const port = Number(new URL(req.url).port) || 3000;

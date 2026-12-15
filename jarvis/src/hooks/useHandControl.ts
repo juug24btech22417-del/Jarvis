@@ -35,7 +35,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
 import type { NormalizedLandmark } from "@mediapipe/tasks-vision";
-import { getSharedCamera, releaseSharedCamera } from "@/lib/cameraCache";
+import { getSharedCamera, releaseSharedCamera, stopIdleCamera } from "@/lib/cameraCache";
 import { pipActive } from "@/lib/documentPiP";
 import { backgroundTicker } from "@/lib/backgroundTicker";
 
@@ -47,6 +47,11 @@ export type HandLandmark = NormalizedLandmark;
 // to tear state out from under them (the same rule the eye engine follows).
 let landmarkerSingleton: HandLandmarker | null = null;
 let landmarkerInitPromise: Promise<HandLandmarker> | null = null;
+
+export async function prepareAirHands() {
+  // Build the detector while the user chooses a file. This never opens a camera.
+  await getLandmarker();
+}
 
 async function getLandmarker(): Promise<HandLandmarker> {
   if (landmarkerSingleton) return landmarkerSingleton;
@@ -158,6 +163,7 @@ export interface HandFrame {
 export const handTelemetry: {
   videoEl: HTMLVideoElement | null;
   landmarks: HandLandmark[] | null;
+  world?: HandLandmark[] | null;
   fps: number;
   frame: HandFrame | null;
   /** Engine status — shared, since there is one engine for the whole app. */
@@ -209,6 +215,44 @@ function releaseEngine(): void {
   }
 }
 
+let airUsers=0;
+export const airHandoffActive = () => airUsers > 0;
+export function watchAirHands(preview:HTMLVideoElement, emit:(points:HandLandmark[] | null, world?:HandLandmark[]|null)=>void, failed:(reason:string)=>void) {
+  let disposed=false;
+  const ended=()=>{if(!disposed)failed("NotReadableError: Camera disconnected")};
+  let track:MediaStreamTrack|undefined;
+  const frame:FrameListener=f=>emit(f.handFound ? handTelemetry.landmarks : null,handTelemetry.world);
+  const sync=()=>{
+    if(disposed)return;
+    if(handTelemetry.error)return failed(handTelemetry.error);
+    const stream=handTelemetry.videoEl?.srcObject;
+    if(stream && preview.srcObject!==stream) {
+      track?.removeEventListener("ended",ended);
+      track=stream instanceof MediaStream ? stream.getVideoTracks()[0] : undefined;
+      track?.addEventListener("ended",ended,{once:true});
+      preview.srcObject=stream;
+      void preview.play().catch(()=>{if(!disposed)failed("Cannot show the camera preview.")});
+    }
+  };
+  airUsers++;
+  if(!engineConsumers)handTelemetry.error=null;
+  frameListeners.add(frame);
+  stateListeners.add(sync);
+  acquireEngine();
+  queueMicrotask(sync);
+  return ()=>{
+    if(disposed)return;
+    disposed=true;
+    track?.removeEventListener("ended",ended);
+    frameListeners.delete(frame);
+    stateListeners.delete(sync);
+    airUsers--;
+    preview.srcObject=null;
+    releaseEngine();
+    stopIdleCamera();
+  };
+}
+
 /** Start the one and only detection loop. Returns a disposer. */
 function startHandEngine(): () => void {
   let cancelled = false;
@@ -253,11 +297,16 @@ function startHandEngine(): () => void {
     video = null;
     handTelemetry.videoEl = null;
     handTelemetry.landmarks = null;
+    handTelemetry.world = null;
     handTelemetry.frame = null;
     handTelemetry.fps = 0;
-    releaseSharedCamera();
+    if (ownsCamera) {
+      ownsCamera=false;
+      releaseSharedCamera();
+    }
   };
 
+  let ownsCamera=false;
   const start = async () => {
     try {
       // getUserMedia only exists in secure contexts. Opening the app over a
@@ -267,11 +316,16 @@ function startHandEngine(): () => void {
           "InsecureContext: camera API unavailable — open the app via http://localhost:3000"
         );
       }
+      // Start the model while Windows negotiates camera access.
+      const model = getLandmarker();
+      void model.catch(()=>{});
       const stream = await getSharedCamera();
       if (cancelled) {
         releaseSharedCamera();
+        stopIdleCamera();
         return;
       }
+      ownsCamera=true;
       const v = document.createElement("video");
       v.srcObject = stream;
       v.muted = true;
@@ -285,12 +339,13 @@ function startHandEngine(): () => void {
       // Assigned before the first await so a disposer running mid-init can
       // always find and remove the element (and release the stream).
       video = v;
+      handTelemetry.videoEl = v;
+      publishState();
       await v.play();
       if (cancelled) return;
 
-      await getLandmarker();
+      await model;
       if (cancelled) return;
-      handTelemetry.videoEl = v;
       handTelemetry.ready = true;
       setError(null);
       publishState();
@@ -329,6 +384,7 @@ function startHandEngine(): () => void {
             const res = landmarkerSingleton.detectForVideo(v, ts);
             const lm = res.landmarks?.[0] ?? null;
             handTelemetry.landmarks = lm;
+            handTelemetry.world = res.worldLandmarks?.[0] ?? null;
 
             if (lm) {
               // Index tip 8, thumb tip 4.

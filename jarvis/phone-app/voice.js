@@ -10,7 +10,15 @@ window.setupVoice = function ({ $, JN, sayEl, onCommand, busy }) {
   if (!orb) canvas.hidden = true;
   const hint = $("#voice-hint");
   const title = $("#voice-title");
-  const greeting = title.innerHTML;
+  const greeting = window.createGreetings(title, $("#greeting-name"));
+  function greet(context) {
+    if(session || document.body.matches(".chat,.remote,.recording"))return;
+    greeting.next(context);
+    if(context && !matchMedia("(prefers-reduced-motion: reduce)").matches){
+      title.animate([{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"none"}],
+        {duration:390,easing:"cubic-bezier(.2,.85,.22,1)"});
+    }
+  }
   let settle;
   function state(mode) {
     clearTimeout(settle);
@@ -18,7 +26,7 @@ window.setupVoice = function ({ $, JN, sayEl, onCommand, busy }) {
     beam?.state(mode === "listening" ? mode : spokenPending ? "thinking" : "idle");
     orb?.wake();
     hint.textContent = ({ thinking: "Thinking…", done: "Done", error: "Needs attention" })[mode] || "Jarvis";
-    title.innerHTML = greeting;
+    greeting.paint();
     if (mode === "done" || mode === "error") settle = setTimeout(() => state("idle"), 2400);
   }
   // Keep the same orb moving between the welcome and conversation layouts.
@@ -45,6 +53,8 @@ window.setupVoice = function ({ $, JN, sayEl, onCommand, busy }) {
   function progress({ state, text }) {
     if (!session) return;
     const label = { starting: "Starting mic…", listening: "Listening…", speaking: "Listening…", processing: "Transcribing…" }[state];
+    title.removeAttribute("data-greeting");
+    title.style.removeProperty("font-size");
     title.textContent = label;
     if (state === "processing") beam?.state("thinking");
     hint.textContent = text || "Tap again to finish";
@@ -125,5 +135,5 @@ window.setupVoice = function ({ $, JN, sayEl, onCommand, busy }) {
   $("#voice-cancel").onclick = cancel;
   mic.onclick = $("#voice-small").onclick = listen;
   sayEl.oninput = () => { cancel(); message(""); };
-  return { cancel, state, transition, clear: () => message("") };
+  return { cancel, state, transition, greet, clear: () => message("") };
 };

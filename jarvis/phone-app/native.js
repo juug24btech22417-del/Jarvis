@@ -216,11 +216,45 @@
     return "Input failed. Unlock the laptop, focus the target window and retry. Restart Jarvis if it persists.";
   }
 
+  // Share a single lookup across the heartbeat, Handoff and remote controls.
+  // The plugin verifies the saved address first, then tries Wi-Fi discovery.
+  let locating, verifiedBase, verifiedToken, until = 0;
+  JN.checkLink = (force = false) => {
+    if (!isNative || !plugin || !JN.token) return;
+    const base = JN.base, token = JN.token;
+    if (locating) return locating;
+    if (!force && verifiedBase === base && verifiedToken === token && performance.now() < until) return;
+    locating = plugin.locateLaptop({ base, token, force }).then(result => {
+      if (!result?.base || token !== JN.token || base !== JN.base) throw Error("Pairing changed");
+      if (base !== result.base) {
+        JN.base = result.base;
+        localStorage.setItem("jarvis.lastHost", result.base);
+        window.dispatchEvent(new Event("jarvis:reconnected"));
+      }
+      verifiedBase = result.base;
+      verifiedToken = token;
+      until = performance.now() + 1200;
+    }).catch(() => {
+      until = 0;
+      throw Object.assign(new Error("Looking for your laptop. Start Jarvis and check Wi-Fi or Tailscale on both devices."), { discovery: true });
+    }).finally(() => { locating = null; });
+    return locating;
+  };
+  if (isNative) {
+    const invalidate = () => { until = 0; };
+    document.addEventListener("visibilitychange", invalidate);
+    window.addEventListener("online", invalidate);
+    window.addEventListener("offline", invalidate);
+    navigator.connection?.addEventListener("change", invalidate);
+  }
+
   JN.createApi = (connectionError = () => {}) => async function api(path, body, opts = {}) {
     let status, reason;
     try {
+      await JN.checkLink();
       const r = await fetch(JN.url(path), {
         method: opts.method || (body === undefined ? "GET" : "POST"),
+        redirect: "error",
         credentials: JN.isNative ? "omit" : "include",
         headers: { "Content-Type": "application/json", ...JN.headers() },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -230,7 +264,9 @@
       const data = await r.json();
       if (r.ok && data?.success !== false) return data;
       reason = data?.error;
-    } catch { /* Convert transport failures and non-JSON responses to guidance below. */ }
+    } catch (e) {
+      if (e?.discovery) { connectionError(e); throw e; }
+    }
     const err = Object.assign(new Error(guidance(path, status, reason)), { status });
     if (!status || status === 403 || status === 401) connectionError(err);
     throw err;

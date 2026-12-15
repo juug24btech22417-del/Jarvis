@@ -30,6 +30,23 @@ public class JarvisNativePlugin extends Plugin {
     // duplicate the pairing token for widget use.
     private static volatile boolean unlocked;
 
+    @Override public void load() {
+        handleOnNewIntent(getActivity().getIntent());
+    }
+
+    @PluginMethod
+    public void locateLaptop(PluginCall call) {
+        getBridge().execute(() -> {
+            try {
+                String base = LaptopDiscovery.resolve(getContext(), call.getString("base"),
+                    call.getString("token"), call.getBoolean("force", false));
+                JSObject result = new JSObject();
+                result.put("base", base);
+                call.resolve(result);
+            } catch (Exception e) { call.reject("Laptop unavailable"); }
+        });
+    }
+
     @PluginMethod
     public void session(PluginCall call) {
         if (call.hasOption("unlocked")) unlocked = call.getBoolean("unlocked", false);

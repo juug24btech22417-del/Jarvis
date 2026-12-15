@@ -19,6 +19,7 @@ const PORT = Number(process.env.JARVIS_REMOTE_PORT) || 3311;
 const { randomBytes, randomInt, randomUUID } = require("node:crypto");
 const invitations = new Map();
 const devices = new Map();
+const discovery = require("./remoteDiscovery.cjs").responder(devices, PORT);
 
 // Paired phones must survive a restart, or every `npm run dev` would force a
 // re-pair. The file holds tokens only — nothing readable about the phone.
@@ -128,6 +129,7 @@ app.use((req, res, next) => {
     if (req.method === "OPTIONS") return res.sendStatus(204);
   }
   if (origin && origin !== `http://${host}` && !nativeOrigin) return res.sendStatus(403);
+  if (req.method === "GET" && req.path === "/api/discovery") return discovery.http(req, res);
   if (req.method === "GET" && req.path.startsWith("/beam/")) {
     if (!pair(req, res, "beam")) return res.status(403).send("Open a fresh pairing QR on the desktop.");
     const params = new URLSearchParams();
@@ -179,13 +181,18 @@ app.use("/api/continuity/action",express.json({limit:"3mb"}));
 app.use(express.json());
 
 function lanIP() {
-  const ifs = os.networkInterfaces();
-  for (const list of Object.values(ifs)) {
-    for (const i of list || []) {
-      if (i.family === "IPv4" && !i.internal) return i.address;
+  // A disconnected virtual adapter may be first after sleep or a Wi-Fi change.
+  // Prefer a routable physical interface for pairing, never a link-local IP.
+  const choices=[];
+  for(const [name,list] of Object.entries(os.networkInterfaces())){
+    for(const i of list||[]){
+      if(i.family!=="IPv4"||i.internal||i.address.startsWith("169.254."))continue;
+      const priority=/tailscale|virtual|vpn|wsl|docker|vmware|hyper-v|zerotier/i.test(name)?1:
+        /wi-?fi|wlan|wireless/i.test(name)?100:/ethernet/i.test(name)?80:50;
+      choices.push({address:i.address,priority});
     }
   }
-  return "localhost";
+  return choices.sort((a,b)=>b.priority-a.priority)[0]?.address||"localhost";
 }
 
 // Health/identity — the remote page checks this to show the right title.
@@ -433,15 +440,20 @@ try {
 }
 const continuity = require("./continuity.cjs").mount(app, { listDevices, input, apps: APPS, launchApp });
 phoneApi.mount(app, { input, apps: APPS, launchApp, continuity });
+const pointerChannel=require("./pointerChannel.cjs").mount(app,{
+  input, devices, origins:NATIVE_ORIGINS, bounds:require("./liveRtc.cjs").bounds
+});
 
 let startup;
 function startBroker() {
   if (startup) return startup;
   startup = new Promise((resolve) => {
     const server = app.listen(PORT, "0.0.0.0", () => {
+      discovery.listen(server);
       console.log(`[RemoteBroker] listening on ${lanIP()}:${PORT}`);
       resolve({ port: PORT, ip: lanIP() });
     });
+    pointerChannel.attach(server);
     server.on("error", (e) => {
       startup = undefined;
       console.error("[RemoteBroker] failed:", e.message);

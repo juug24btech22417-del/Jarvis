@@ -69,6 +69,17 @@ try {
   /* ── talk ────────────────────────────────────────────────── */
   await page.waitForFunction(() => document.querySelector("#link").textContent === "Connected", null, { timeout: 8000 });
   check("voice home ready", await page.isVisible("#mic"));
+  const backdrop=()=>page.evaluate(()=>getComputedStyle(document.body,"::before").backgroundImage);
+  const graphite=await backdrop();
+  const headline=()=>page.locator("#voice-title").innerText();
+  const firstHeadline=await headline();
+  check("personal greeting spans two lines",firstHeadline.includes("Dhruv")&&firstHeadline.split("\n").length===2);
+  await page.click("#menu");
+  await page.click('[data-tab="touch"]');
+  check("trackpad uses home graphite",await backdrop()===graphite);
+  await page.click('[data-tab="talk"]');
+  const greeting=await headline();
+  check("returning home changes the greeting",greeting!==firstHeadline);
   const firstOrb = await page.locator("#orb").evaluate(canvas => canvas.toDataURL());
   await page.waitForFunction(first => document.querySelector("#orb").toDataURL() !== first, firstOrb, { timeout: 4000 });
   check("home orb animates", true);
@@ -89,6 +100,7 @@ try {
   await page.click("#voice-cancel");
   await mobileBeam.waitFor({ state: "detached", timeout: 4000 });
   check("cancelling stops the phone beam", await page.getAttribute("#voice-beam", "data-mode") === "idle");
+  check("mic cancellation restores the current greeting",await headline()===greeting);
   await page.evaluate(() => window.testSpeech.onresult({ results: [[{ transcript: "CPU usage" }]] }));
   await page.click("#mic");
   await page.waitForSelector("body.recording");
@@ -132,6 +144,7 @@ try {
   /* ── live screen ─────────────────────────────────────────── */
   await page.click('#nav button[data-tab="view"]');
   check("live view includes mouse controls", await page.isVisible("#live-controls #pad"));
+  check("live view uses home graphite",await backdrop()===graphite);
   await page.waitForFunction(() => {
     const img = document.querySelector("#stream");
     return img && img.complete && img.naturalWidth > 100;
@@ -156,6 +169,7 @@ try {
     procs: document.querySelectorAll("#procs .proc").length,
   }));
   check("system panel shows live numbers", sys.cpu.includes("%") && sys.procs > 0, JSON.stringify(sys));
+  check("system uses home graphite",await backdrop()===graphite);
   // A single measurement draws one dot at the right edge. Look for a
   // segment farther left, ignoring the faint horizontal grid lines.
   await page.waitForFunction(() => [...document.querySelectorAll("canvas.trend")].every(canvas => {
@@ -172,11 +186,13 @@ try {
   await page.waitForFunction(() => document.querySelectorAll("#apps button").length > 0, { timeout: 10000 });
   const apps = await page.evaluate(() => document.querySelectorAll("#apps button").length);
   check("app launcher lists apps", apps >= 5, apps + " apps");
+  check("More uses home graphite",await backdrop()===graphite);
 
   await page.click("#browse-files");
   const downloads = page.locator('[data-act="browse"]').filter({hasText:"Downloads"});
   await downloads.waitFor({timeout:10000});
   check("file explorer shows Downloads", await downloads.isVisible());
+  check("Handoff uses home graphite",await page.locator("#surface").evaluate(el=>getComputedStyle(el).backgroundImage)===graphite);
   await downloads.click();
   await page.locator("#pane p").filter({hasText:"Downloads"}).first().waitFor();
   check("Downloads opens in the explorer", await page.locator("#find").isVisible());
@@ -220,6 +236,7 @@ try {
     localStorage.setItem("jarvis.base", location.origin);
     window.Capacitor = { isNativePlatform: () => true, Plugins: {
       JarvisNative: {
+        locateLaptop: async ({base}) => ({base}),
         session: async () => ({ ok: location.hash !== "#locked" }),
         authenticate: async () => ({ ok: false }),
         dismissWidget: () => { window.dismissed = true; },

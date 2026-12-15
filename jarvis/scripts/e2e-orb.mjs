@@ -92,31 +92,25 @@ check("CommandBar is mounted (real pipeline, not a copy)", hiddenBar.present, JS
 check("CommandBar is not painted", hiddenBar.display === "none", hiddenBar.display);
 
 // ── 3. The orb art ───────────────────────────────────────────────────────
-const art = await page.evaluate(() => {
-  // .orb-svg, not the first <svg> in <main> — the hidden CommandBar's lucide
-  // icons are SVGs too and come first in document order.
-  const svg = document.querySelector("main.orb-surface .orb-svg");
-  return {
-    svg: !!svg,
-    eyes: svg ? svg.querySelectorAll(".orb-eyes ellipse").length : 0,
-    rings: svg ? svg.querySelectorAll("[data-orb-spin]").length : 0,
-  };
+const surface=page.locator(".island-glass canvas");
+await surface.waitFor({state:"visible"});
+await page.locator('.jarvis-island:not([data-orb-state="booting"])').waitFor();
+const art=await surface.evaluate(canvas=>{
+  const rgba=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
+  let light=0,dark=0;
+  for(let i=0;i<rgba.length;i+=4){
+    if(rgba[i+3]<200)continue;
+    if(rgba[i]>210)light++;
+    if(rgba[i]<60)dark++;
+  }
+  return {light,dark,transparent:rgba[3]===0};
 });
-check("orb renders (sphere + two eyes + hairline ring)", art.svg && art.eyes === 2 && art.rings >= 2, JSON.stringify(art));
+check("the lens has bright reflections, a dark center and transparent corners",art.light>80&&art.dark>5000&&art.transparent,JSON.stringify(art));
+const idle=page.locator(".jarvis-island");
+if(await idle.getAttribute("data-wide")==="false"){
+  check("collapsed orb hides captions",await idle.locator(".island-readout").getAttribute("aria-hidden")==="true");
+}
 
-// Minimal by design: at rest the orb carries no caption at all.
-const idleLabel = await page.evaluate(() => {
-  const el = document.querySelector("[data-orb-state]");
-  if (!el) return { present: false };
-  return { present: true, opacity: getComputedStyle(el).opacity, text: (el.textContent ?? "").trim() };
-});
-check(
-  "idle orb shows no caption",
-  idleLabel.present && Number(idleLabel.opacity) === 0,
-  JSON.stringify(idleLabel)
-);
-
-// ── 4. The animation loop is actually running ────────────────────────────
 const fps = await page.evaluate(
   () =>
     new Promise((resolve) => {
@@ -142,22 +136,23 @@ const fps = await page.evaluate(
 check("animation loop is smooth", fps.fps >= 45, JSON.stringify(fps));
 
 // ── 5. Motion is happening (the orb is not a static image) ───────────────
-const moved = await page.evaluate(async () => {
-  const label = () => document.querySelector("[data-orb-spin]")?.getAttribute("transform") ?? "";
-  const a = label();
-  await new Promise((r) => setTimeout(r, 400));
-  return { a, b: label(), changed: a !== label() };
+const moved=await surface.evaluate(async c=>{
+  const first=c.toDataURL();
+  await new Promise(resolve=>setTimeout(resolve,400));
+  return first!==c.toDataURL();
 });
-check("rings are rotating", moved.changed, JSON.stringify(moved));
+check("glass reflections move unless reduced motion is enabled",moved||await page.evaluate(()=>matchMedia("(prefers-reduced-motion:reduce)").matches));
 
 await page.screenshot({ path: path.join(OUT, "01-idle.png"), omitBackground: true });
 
 // ── 6. Click the orb → the input opens ───────────────────────────────────
-const orbBox = await page.locator("[data-orb-hit]").first().boundingBox();
-if (!orbBox) throw new Error("the orb has no hit box");
-await page.mouse.move(orbBox.x + orbBox.width / 2, orbBox.y + orbBox.height / 2);
-await page.mouse.down();
-await page.mouse.up();
+await idle.hover();
+await page.getByRole("button",{name:"Universal Keyboard"}).waitFor({timeout:4000});
+check("hover opens the device controls",await page.getByRole("button",{name:"Spatial Drop"}).isVisible());
+await page.getByRole("button",{name:"Media controls"}).click();
+check("media controls open",await page.getByRole("button",{name:"Play or pause"}).isVisible());
+await surface.click();
+await page.mouse.move(4,240);
 
 const input = page.locator("main.orb-surface form input");
 await input.waitFor({ state: "visible", timeout: 5000 });
@@ -169,73 +164,12 @@ await input.fill("what time is it");
 await input.press("Enter");
 
 // The orb should leave standby immediately — that is the reaction.
-const reacted = await page
-  .waitForFunction(
-    () => /THINKING|SPEAKING|LISTENING/.test(document.querySelector("main.orb-surface")?.textContent ?? ""),
-    null,
-    { timeout: 8000 }
-  )
-  .then(() => true)
-  .catch(() => false);
-check("orb reacts to the instruction (state changes)", reacted);
-
-// …and the reaction must be on the orb, not only in the card. A still sphere
-// with three dots in a panel is what "it does nothing while thinking" looks
-// like, so this asserts the state arc is actually lit.
-// NOTE: the loop writes opacity on the spinning <g>, not on the circle inside
-// it, so read the group. The circle carries the dash length.
-const arcLit = await page
-  .waitForFunction(
-    () => {
-      const g = document.querySelector('[data-orb-spin="fast"]');
-      return !!g && Number(g.getAttribute("opacity")) > 0.35;
-    },
-    null,
-    { timeout: 10_000 }
-  )
-  .then(() => true)
-  .catch(() => false);
-const arcNow = await page.evaluate(() => {
-  const g = document.querySelector('[data-orb-spin="fast"]');
-  const c = g?.querySelector("circle:last-child");
-  return g
-    ? { opacity: g.getAttribute("opacity"), dash: c?.getAttribute("stroke-dasharray"), r: c?.getAttribute("r") }
-    : null;
-});
-check("the orb's state arc lights up while it works", arcLit, JSON.stringify(arcNow));
-
-// The whole ball has to react, not just the ring around it: interior plasma lit
-// and the sphere out of round (squashing on a slow cycle).
-// Plasma eases in over ~0.7s, so wait for it rather than sampling the fade.
-const plasmaLit = await page
-  .waitForFunction(
-    () => {
-      const p = document.querySelector("[data-orb-plasma]");
-      return !!p && Number(getComputedStyle(p).opacity) > 0.6;
-    },
-    null,
-    { timeout: 4000 }
-  )
-  .then(() => true)
-  .catch(() => false);
-
-const whole = await page.evaluate(() => {
-  const plasma = document.querySelector("[data-orb-plasma]");
-  const sp = document.querySelector("[data-orb-sphere]")?.getAttribute("transform") ?? "";
-  const m = sp.match(/scale\(([-\d.]+) ([-\d.]+)\)/);
-  return {
-    plasma: plasma ? Number(getComputedStyle(plasma).opacity) : null,
-    sx: m ? Number(m[1]) : null,
-    sy: m ? Number(m[2]) : null,
-    transform: sp,
-  };
-});
-check("the sphere's interior lights up while working", plasmaLit, `plasma=${whole.plasma}`);
-check(
-  "the sphere deforms while working (alive, not a still ball)",
-  whole.sx !== null && whole.sy !== null && Math.abs(whole.sx - whole.sy) > 0.004,
-  `sx=${whole.sx} sy=${whole.sy}`
-);
+const reacted=await page.waitForFunction(()=>{
+  const node=document.querySelector(".jarvis-island");
+  return node?.dataset.wide==="true"&&["thinking","speaking","listening"].includes(node.dataset.orbState)
+    &&node.querySelector(".island-wave")!==null;
+},null,{timeout:8000}).then(()=>true).catch(()=>false);
+check("a voice or thinking state expands the orb and shows the waveform",reacted);
 
 await page.screenshot({ path: path.join(OUT, "03-thinking.png"), omitBackground: true });
 

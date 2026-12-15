@@ -11,6 +11,8 @@ const { Transform } = require("node:stream");
 const base = process.env.JARVIS_APP_URL || "http://127.0.0.1:3000";
 const limit = 256 * 1024 * 1024;
 const remoteFiles = require("./remoteFiles.cjs");
+const keyboard = require("./phoneKeyboard.cjs");
+const folders = require("./folderTransfer.cjs");
 const inbox = require("./phoneInbox.cjs");
 const files = remoteFiles.create(process.env.JARVIS_LIBRARY_ROOT || os.homedir());
 const ttl = 3600000;
@@ -42,10 +44,10 @@ async function api(route,body,method="POST") {
       "Couldn’t reach " + route.split("?")[0] + ". Open Jarvis on the laptop and retry.");
   return result;
 }
-async function windows(action) {
+async function windows(action,handle=0) {
   try {
     const {stdout} = await run("powershell.exe", ["-NoProfile","-NonInteractive","-File",
-      path.join(process.cwd(),"scripts","continuity.ps1"),action],{timeout:9500,windowsHide:true,encoding:"utf8"});
+      path.join(process.cwd(),"scripts","continuity.ps1"),action,String(handle)],{timeout:9500,windowsHide:true,encoding:"utf8"});
     return JSON.parse(stdout);
   } catch { fail("Windows couldn’t read that activity. Keep the app visible or share a link directly."); }
 }
@@ -59,6 +61,9 @@ function mount(app,ctx) {
   });
   const prefix = "/api/continuity/";
   const desktop = {seen:0,active:0};
+  const sideFile=path.join(process.env.JARVIS_LIBRARY_ROOT||os.homedir(),".jarvis-spatial.json");
+  let side="right";
+  try{const saved=JSON.parse(fs.readFileSync(sideFile,"utf8"));if(["off","left","right"].includes(saved.side))side=saved.side}catch{}
   let nextStage=0, used=0;
   const peer = id => {
     if (!peers.has(id)) peers.set(id,{seen:0,active:0,connected:0,near:false,arrive:"",leave:""});
@@ -67,7 +72,7 @@ function mount(app,ctx) {
   function target(id) {
     const list=phones();
     if (id && list.some(d=>d.id===id)) return id;
-    const active = list.filter(d=>Date.now()-peer(d.id).seen<6000);
+    const active = list.filter(d=>Date.now()-peer(d.id).connected<20000);
     if (!id && active.length===1) return active[0].id;
     if (!id && list.length===1) return list[0].id;
     fail(list.length ? "Select a paired phone in Continuity." : "Pair your phone in Phone Remote first.");
@@ -89,7 +94,7 @@ function mount(app,ctx) {
     return item;
   }
   function metadata(item) {
-    const {file,text,messages,...info}=item;
+    const {file,text,messages,tree,...info}=item;
     return info;
   }
   async function deliver(id,from,fields) {
@@ -103,42 +108,73 @@ function mount(app,ctx) {
         if(!find(id,item.id))fail("Transfer cancelled.");
         target(id);
       });
-      item.savedAs=name;item.pending=false;
+      if(Array.isArray(name)){
+        item.batch.forEach((part,i)=>part.savedAs=name[i]);
+        item.savedAs=name.length+" files";
+      }else item.savedAs=name;
+      item.pending=false;
       try{inbox.open(item)}catch{item.openError="Saved. Choose a default app in Windows to open this file."}
       return item;
     }catch(e){if(item)items.delete(item.id);throw e}
   }
   function content(id,from,b) {
+    const air=b.air===true;
     const kind=b.kind, text=kind==="clip" && typeof b.text==="string"?b.text.slice(0,48000):short(b.text,48000), title=short(b.title,128);
     if (kind==="link") {
       const url=link(text,b.seconds,b.page);
-      return deliver(id,from,{kind,text:url,title:title||new URL(url).hostname,open:b.open===true && from==="desktop"});
+      return deliver(id,from,{air,kind,text:url,title:title||new URL(url).hostname,open:b.open===true && from==="desktop"});
     }
     if (kind==="chat") {
       const messages=(Array.isArray(b.messages)?b.messages:[]).slice(-16)
         .filter(x=>["user","assistant"].includes(x?.role) && short(x.content))
         .map(x=>({role:x.role,content:short(x.content,2800)}));
       if (!messages.length) fail("Start a Jarvis conversation first.");
-      return deliver(id,from,{kind,messages,title:"Jarvis conversation · "+messages.length+" messages"});
+      return deliver(id,from,{air,kind,messages,title:"Jarvis conversation · "+messages.length+" messages"});
     }
     if (!["clip","note","alert"].includes(kind)||!text) fail("Type or paste something to share.");
     if(kind==="alert" && from==="phone") fail("Send a note instead.");
-    return deliver(id,from,{kind,text,title:title||({clip:"Clipboard",note:"Shared note",alert:"Jarvis alert"})[kind]});
+    return deliver(id,from,{air,kind,text,title:title||({clip:"Clipboard",note:"Shared note",alert:"Jarvis alert"})[kind]});
   }
-  async function store(id,from,stream,name,page) {
+  // A bundle is a length-prefixed UTF-8 directory and raw file bytes.
+  // No archive expansion, absolute paths or full-file buffers.
+  async function batchInfo(file,size){
+    const handle=await fs.promises.open(file,"r");
+    try{
+      const prefix=Buffer.alloc(4);
+      await handle.read(prefix,0,4,0);
+      const length=prefix.readUInt32BE();
+      if(!length||length>65536||length+4>size)throw Error();
+      const bytes=Buffer.alloc(length);
+      if((await handle.read(bytes,0,length,4)).bytesRead!==length)throw Error();
+      const entries=JSON.parse(bytes.toString("utf8"));
+      if(!Array.isArray(entries)||entries.length<2||entries.length>35)throw Error();
+      const batch=entries.map(entry=>{
+        if(!Number.isSafeInteger(entry.size)||entry.size<0||entry.size>limit||typeof entry.name!=="string")throw Error();
+        return {name:filename(path.win32.basename(entry.name)),size:entry.size};
+      });
+      const offset=4+length;
+      if(batch.reduce((n,f)=>n+f.size,offset)!==size)throw Error();
+      return {kind:"batch",title:batch.length+" files",batch,offset,size,file};
+    }catch{fail("Incomplete file group. Choose 2–35 files up to 256 MB each and send again.")}
+    finally{await handle.close()}
+  }
+  async function store(id,from,stream,name,page,batchSize=1,bundle=false,air=false,spatial="") {
     const file=path.join(folder,randomUUID());
     fs.mkdirSync(folder,{recursive:true});
     let size=0;
     const count=new Transform({transform(buf,enc,cb){
-      if (size+buf.length>limit || used+buf.length>2*limit) return cb(new Error("File too large"));
+      if ((!bundle&&size+buf.length>limit) || used+buf.length>2*limit) return cb(new Error("File too large"));
       size+=buf.length;used+=buf.length;cb(null,buf);
     }});
     let complete=false;
     try {
       await pipeline(stream,count,fs.createWriteStream(file,{flags:"wx"}));
       complete=true;
+      if(bundle==="tree")return await deliver(id,from,{air,spatial,...await folders.read(file,size)});
+      if(bundle)return await deliver(id,from,{air,spatial,...await batchInfo(file,size)});
       const title=filename(typeof name==="string"?path.win32.basename(name):"");
-      return await deliver(id,from,{kind:"file",title,size,file,page:pageNumber(page)});
+      return await deliver(id,from,{air,spatial,kind:"file",title,size,file,page:pageNumber(page),
+        ...(Number.isInteger(batchSize)&&batchSize>1&&batchSize<=35?{batchSize}:{})});
     } catch (err) {
       used-=size;
       await fs.promises.unlink(file).catch(()=>{});
@@ -146,11 +182,11 @@ function mount(app,ctx) {
       fail("Transfer interrupted. Check Wi-Fi, free space and the 256 MB file limit.");
     }
   }
-  async function laptopFile(id,parts,page,open=false) {
+  async function laptopFile(id,parts,page,open=false,air=false) {
     const {file,stat}=await files.resolve(parts);
     if(!stat.isFile()) fail("Choose a regular file.");
     if(stat.size>limit) fail("Choose a file under 256 MB.");
-    const item=await store(id,"desktop",fs.createReadStream(file),parts.at(-1),page);
+    const item=await store(id,"desktop",fs.createReadStream(file),parts.at(-1),page,1,false,air);
     item.open=open;
     return item;
   }
@@ -158,21 +194,39 @@ function mount(app,ctx) {
     return laptopFile(id,await files.newest(pdf?"pdf":"file"),1,pdf);
   }
   const agent=require("./phoneAgent.cjs")({ctx,api,latest});
-  async function context(id){
-    const t=await windows("context");
+  let foregroundWindow;
+  async function captureContext(foreground=false){
+    let handle=0;
+    if(foreground){
+      foregroundWindow??=require("koffi").load("user32.dll").func("uintptr_t __stdcall GetForegroundWindow()");
+      handle=Number(foregroundWindow());
+      if(!handle)fail("Bring the item you want to share to the front, then try again.");
+    }
+    const t=await windows("context",handle);
+    if(foreground&&Number(foregroundWindow())!==handle)fail("The active window changed. Keep the item in front while you grab it.");
+    const pick=async parts=>{
+      const {stat}=await files.resolve(parts);
+      if(!stat.isFile())fail("Select one file, then repeat the gesture.");
+      if(stat.size>limit)fail("This file is over 256 MB. Share a link or choose a smaller file.");
+      return {parts,page:t.page,title:parts.at(-1)};
+    };
     if(t.file){
       const root=process.env.JARVIS_LIBRARY_ROOT||os.homedir();
+      if(!path.isAbsolute(t.file)||t.file.startsWith("\\\\"))fail("Open a local file in one of your shared folders.");
       const parts=path.relative(root,t.file).split(path.sep);
-      return laptopFile(id,parts,t.page,true);
+      return pick(parts);
     }
     if(t.name){
-      const result=await files.list([],t.name);
-      const matches=result.entries.filter(f=>!f.dir&&f.name.toLowerCase()===t.name.toLowerCase());
-      if(matches.length===1&&!result.limited&&!result.more)return laptopFile(id,matches[0].parts,1,true);
-      fail("Select that file in Windows Explorer, or search for it under Laptop files.");
+      const parts=await files.uniqueFile(t.name);
+      if(parts)return pick(parts);
+      fail("Couldn’t verify a unique file for this window. Select just that file in File Explorer and repeat the gesture.");
     }
-    if(t.url)return content(id,"desktop",{kind:"link",text:t.url,title:t.title,seconds:t.seconds,page:t.page,open:true});
+    if(t.url)return {kind:"link",text:link(t.url,t.seconds,t.page),title:t.title||new URL(t.url).hostname,open:true};
     fail("Select one item in File Explorer, or bring a supported document or browser tab to the front.");
+  }
+  async function context(id){
+    const selected=await captureContext();
+    return selected.parts?laptopFile(id,selected.parts,selected.page,true):content(id,"desktop",selected);
   }
   async function tab(id,open) {
     const t=await windows("tab");
@@ -274,7 +328,7 @@ function mount(app,ctx) {
   function stage(item) {
     if(item.at) return;
     const now=Date.now();
-    const overlay=!(now-desktop.focused<3500) && process.platform==="win32" && !process.env.JARVIS_NO_HANDOFF_WINDOW;
+    const overlay=(!!item.spatial||!(now-desktop.focused<3500)) && process.platform==="win32" && !process.env.JARVIS_NO_HANDOFF_WINDOW;
     const exe=path.join(process.cwd(),"node_modules","electron","dist","electron.exe");
     item.at=Math.max(now+(overlay?2100:1150),nextStage);
     nextStage=item.at+3100;
@@ -283,7 +337,7 @@ function mount(app,ctx) {
     const show=()=>{
       if(!items.has(item.id))return;
       const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
-      const child=spawn(exe,[path.join(process.cwd(),"overlay","handoff.js"),item.from,String(item.at),item.kind],{windowsHide:true,stdio:"ignore",env});
+      const child=spawn(exe,[path.join(process.cwd(),"overlay","handoff.js"),item.from,String(item.at),item.kind,item.air?"1":"0",item.spatial||"none"],{windowsHide:true,stdio:"ignore",env});
       child.once("error",()=>{item.overlay=false;});
       child.unref();
     };
@@ -307,6 +361,7 @@ function mount(app,ctx) {
       if(!valid.has(id)) peers.delete(id);
       else try{
         const p=peer(id);
+        if(p.keyboard&&!keyboard.active(p.keyboard))keyboard.reset(p);
         if(p.notices&&now-p.notices.at>10000){delete p.notices;delete p.reply}
         if(p.camera&&now-p.camera.at>90000)delete p.camera;
         presence(id,now);
@@ -325,8 +380,9 @@ function mount(app,ctx) {
   }
   route("get","sync",(req,res,id)=>{
     const now=Date.now(), self=id?peer(id):desktop;
+    const island=!id&&req.query.island==="1";
     const background=req.query.background==="1";
-    if(!background) self.seen=now;
+    if(!background&&!island) self.seen=now;
     if(req.query.focus==="1") self.focused=now;
     if(req.query.active==="1") self.active=now;
     if(id) {
@@ -340,23 +396,54 @@ function mount(app,ctx) {
       if(next && nextStage<now+2200) stage(next);
     }
     if(background) {
+      if (id && req.query.receive==="1") {
+        // Give foreground sync first choice so it keeps the two-screen animation.
+        const canSaveFolders=req.query.folders==="1";
+        const item = list.find(i => i.from==="desktop" && !i.received && (canSaveFolders||i.kind!=="folder") &&
+          (i.background || (!i.at && (i.kind!=="alert" || i.time>self.seen))));
+        if (!item && !canSaveFolders && now-self.seen>=3500) {
+          const waiting=list.find(i=>i.from==="desktop"&&i.kind==="folder"&&!i.at);
+          return {now,waiting:waiting&&metadata(waiting)};
+        }
+        if (!item || (!item.background && (now-self.seen<3500 || nextStage>now+2200))) return {now};
+        item.background=true;
+        if (item.kind!=="alert") stage(item);
+        return {now,item:metadata(item)};
+      }
       const last=list.filter(i=>i.from==="desktop").at(-1);
       return {latest:last&&!last.at ? last.id : ""};
     }
     const devices=phones().filter(d=>!id||d.id===id).map(d=>{
       const p=peer(d.id);
-      return {id:d.id,name:p.model||d.address,online:now-p.connected<20000,active:p.active,seen:p.seen,arrive:p.arrive,leave:p.leave,alerts:!!p.alerts};
+      return {id:d.id,name:p.model||d.address,online:now-p.connected<20000,keyboard:!id&&keyboard.active(p.keyboard)?p.keyboard.session:null,active:p.active,seen:p.seen,arrive:p.arrive,leave:p.leave,alerts:!!p.alerts};
     });
-    return {now,host:os.hostname(),desktopActive:desktop.active,desktopSeen:desktop.seen,devices,items:list.map(metadata).reverse()};
+    if(island){
+      const last=list.filter(i=>i.kind!=="alert").at(-1);
+      return {now,side,request:desktop.request&&now-desktop.request.at<3500?desktop.request:null,devices:devices.map(({name,id,online,keyboard})=>({name,id,online,keyboard:!!keyboard})),
+        latest:last&&now-last.time<30000?{id:last.id,from:last.from,kind:last.kind,at:last.at,spatial:last.spatial,pending:last.pending,count:last.batch?.length}:null};
+    }
+    return {now,side,host:os.hostname(),desktopActive:desktop.active,desktopSeen:desktop.seen,devices,items:list.map(metadata).reverse()};
+  });
+  route("post","received",(req,res,id,b)=>{
+    const item=id && find(id,b.id);
+    if(!item || !item.background || item.from!=="desktop")fail("This transfer is unavailable.");
+    item.received=true;
+    return {ok:true};
   });
   route("post","send",async(req,res,id,b)=>metadata(await record(target(id||b.peer),id?"phone":"desktop",b)));
   route("post","file",async(req,res,id)=>{
     if(!req.is("application/octet-stream")) fail("Choose a file to send.");
-    if(Number(req.headers["content-length"])>limit) fail("Choose a file under 256 MB.");
+    const bundle=req.query.tree==="1"?"tree":req.query.bundle==="1";
+    const length=Number(req.headers["content-length"]);
+    if(!bundle && length>limit) fail("Choose a file under 256 MB.");
+    if(length+used>2*limit)fail("Not enough transfer space. Clear older transfers and try again.");
     const key=target(id||req.query.peer);
     if(creating.has(key)) fail("Finish the previous file transfer first.");
+    const spatial=req.query.spatial==="1";
+    if(spatial&&side==="off")fail("Choose Left or Right in Spatial Drop before sending.");
+    if(spatial&&!id&&Date.now()-peer(key).connected>=20000)fail("Your phone went offline. Reconnect it and drop the files again.");
     creating.set(key,true);
-    try { return metadata(await store(key,id?"phone":"desktop",req,req.query.name,req.query.page)); }
+    try { return metadata(await store(key,id?"phone":"desktop",req,req.query.name,req.query.page,Number(req.query.batch),bundle,req.query.air==="1",spatial?side:"")); }
     finally {creating.delete(key);}
   });
   route("get","data",(req,res,id)=>{
@@ -366,9 +453,18 @@ function mount(app,ctx) {
     if(!item.file) return item;
     res.set("X-Content-Type-Options","nosniff");
     res.set("Content-Security-Policy","default-src 'none'; sandbox");
-    res.type("application/octet-stream").attachment(item.title).type("application/octet-stream");
-    res.set("Content-Length",String(item.size));
-    fs.createReadStream(item.file).on("error",()=>res.destroy()).pipe(res);
+    if(item.kind==="folder"&&req.query.tree!=="1")return folders.zip(item,res);
+    let start=item.kind==="folder"?0:item.offset||0, length=item.size-start, name=item.title;
+    if(item.kind==="batch" && req.query.index!==undefined){
+      const index=Number(req.query.index);
+      if(!Number.isInteger(index)||index<0||index>=item.batch.length)fail("Choose a file from the group.");
+      start+=item.batch.slice(0,index).reduce((n,f)=>n+f.size,0);
+      length=item.batch[index].size;name=item.batch[index].name;
+    }
+    res.type("application/octet-stream").attachment(name).type("application/octet-stream");
+    res.set("Content-Length",String(length));
+    if(!length){res.end();return}
+    fs.createReadStream(item.file,{start,end:start+length-1}).on("error",()=>res.destroy()).pipe(res);
   });
   route("post","erase",(req,res,id,b)=>{
     const item=find(id,b.id);
@@ -385,6 +481,25 @@ function mount(app,ctx) {
   });
   route("post","action",async(req,res,id,b)=>{
     switch(b.action){
+      case "openPanel":
+        if(id||!["keyboard","spatial","send"].includes(b.view))fail("Open Continuity from the laptop.");
+        desktop.request={id:randomUUID(),at:Date.now(),view:b.view};
+        return {ok:true};
+      case "keyboardPoll":
+        if(!id)fail("Select the Jarvis keyboard on your phone.");
+        return keyboard.poll(peer(id),b,res);
+      case "keyboardType":
+        if(id)fail("Type from the laptop panel.");
+        return keyboard.type(peer(target(b.peer)),b);
+      case "spatialSide":
+        if(!["left","right","off"].includes(b.side))fail("Choose Left, Right or Off.");
+        fs.writeFileSync(sideFile,JSON.stringify({side:b.side}));
+        side=b.side;
+        return {side};
+      case "air":return require("./airHandoff.cjs").airHandoff(peer(target(id||b.peer)),id?"phone":"desktop",b);
+      case "airContext":
+        if(id)fail("Choose Current item on the laptop.");
+        return captureContext(true);
       case "analyzePhoto":{
         if(!id||typeof b.image!=="string"||!b.image.startsWith("data:image/jpeg;base64,"))fail("Take a photo first.");
         const d=await api("screenshot/analyze",{image:b.image,mode:b.ocr?"ocr":"analyze",query:b.ocr?"":short(b.question,500)||"Explain the question shown in this photo and work through its solution."});
@@ -445,7 +560,16 @@ function mount(app,ctx) {
         const image=await require("sharp")(file,{limitInputPixels:50000000}).rotate().resize(108,108,{fit:"cover"}).jpeg({quality:75}).toBuffer();
         return {image:"data:image/jpeg;base64,"+image.toString("base64")};
       }
-      case "openFile": return metadata(await laptopFile(target(id||b.peer),b.parts,b.page,true));
+      case "openFolder":{
+        const dest=target(id||b.peer);
+        if(creating.has(dest))fail("Finish the current transfer first.");
+        creating.set(dest,true);
+        try{
+          const stream=await folders.fromLibrary(files,b.parts);
+          return metadata(await store(dest,"desktop",stream,null,1,1,"tree"));
+        }finally{creating.delete(dest)}
+      }
+      case "openFile": return metadata(await laptopFile(target(id||b.peer),b.parts,b.page,true,b.air===true));
       case "library": {
         const [tasks,notes,memories,jobs]=await Promise.allSettled([api("tasks"),api("notes",{action:"list"}),api("memories"),api("agent?summary=1")]);
         return {tasks:tasks.value,notes:notes.value?.notes?.filter(n=>/\.txt$/i.test(n.filename)),memories:memories.value,jobs:jobs.value?.jobs};
@@ -494,6 +618,9 @@ function mount(app,ctx) {
         peer(target(id||b.peer)).alerts=b.enabled===true;
         return {ok:true};
       }
+      case "currentChat":
+        if(id)fail("Share the conversation from the laptop.");
+        return {messages:desktop.chat||[]};
       case "chat": {
         if(id) fail("Share the conversation from the laptop.");
         desktop.chat=b.messages;

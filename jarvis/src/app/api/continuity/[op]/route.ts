@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 async function handle(req: Request) {
   const url = new URL(req.url);
   const op = url.pathname.split("/").pop() || "";
-  if (req.method === "GET" && ["continuity.js", "bridges.js","continuity.css", "passage.js", "pdf.js", "pdf.worker.js"].includes(op)) {
+  if (req.method === "GET" && ["folders.js","continuity.js", "bridges.js","air.js","continuity.css", "passage.js", "pdf.js", "pdf.worker.js"].includes(op)) {
     const file = await readFile(path.join(process.cwd(), "phone-app", op));
     return new Response(new Uint8Array(file), { headers: {
       "Content-Type": op.endsWith(".css") ? "text/css" : "text/javascript", "Cache-Control": "no-store",

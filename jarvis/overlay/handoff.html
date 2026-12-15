@@ -3,6 +3,6 @@
 <script src="../phone-app/passage.js"></script>
 <script>
 const q=new URLSearchParams(location.search);
-jarvisPassage({outgoing:q.get("from")==="desktop",kind:q.get("kind"),overlay:true,
+jarvisPassage({outgoing:q.get("from")==="desktop",kind:q.get("kind"),air:q.get("air")==="1",overlay:true,spatial:q.get("spatial"),
   at:performance.now()+Number(q.get("at"))-Date.now()});
 </script>

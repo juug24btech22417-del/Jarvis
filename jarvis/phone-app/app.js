@@ -8,6 +8,7 @@
   let continuity;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   function revealHome() {
+    voice.greet();
     if (reducedMotion.matches) return;
     const timing = { duration: 850, easing: "cubic-bezier(.2,.78,.17,1)", fill: "backwards" };
     $("#mic").animate([
@@ -82,6 +83,7 @@
   const gateSetup = $("#gate-setup");
 
   function showGate(pinNeeded, hint) {
+    pointer.enable(false);
     continuity?.lock();
     if (JN.hasPlugin) window.Capacitor.Plugins.JarvisNative.session({ unlocked: false });
     gate.classList.add("on");
@@ -223,8 +225,11 @@
   $("#compose").onclick = () => {
     voice.cancel();
     voice.clear();
+    const fromChat = document.body.classList.contains("chat");
+    const onVoice = S.tab === "talk";
     tabs[0].click();
     document.body.classList.remove("chat");
+    if(fromChat || onVoice) voice.greet("compose");
     enter($("#welcome"));
     sayEl.focus();
   };
@@ -249,6 +254,7 @@
       });
       $$(".view").forEach((v) => v.classList.toggle("on", v.dataset.view === S.tab));
       if (index !== previous) {
+        if (S.tab === "talk") voice.greet(tabs[previous]?.dataset.tab);
         enter($(".view.on"), Math.sign(index - previous) * 32, 0);
         if (!reducedMotion.matches) {
           $$(".view.on .metric,.view.on .sec-h,.view.on .live-options,.view.on .keys").forEach((item, i) => {
@@ -278,6 +284,7 @@
   }, { passive: true });
 
   function onTab() {
+    pointer.enable(S.tab === "touch" || S.tab === "view");
     clearInterval(S.sysTimer);
     S.sysTimer = null;
     if (S.tab === "sys") {
@@ -370,7 +377,16 @@
     if (b.dataset.go === "view" && !S.streamOn) live.start();
   });
   const voice = window.setupVoice({ $, JN, sayEl, onCommand: text => send(text, true), busy: () => pendingCommands > 0 });
-  const live = window.setupLive({ $, $$, JN, S, api, toast, connectionError });
+  const pointer = window.createPointerChannel({
+    JN,api,
+    wanted:()=>!document.hidden && !gate.classList.contains("on") && !$("#alert").classList.contains("on"),
+    reset:resetPad,
+    status:online=>{
+      $("#pad .pad-hint b").textContent=online?"Slide to move · Tap to click":"Connecting trackpad…";
+      for(const button of $$(".pad-row button"))button.disabled=!online;
+    },
+  });
+  const live = window.setupLive({ $, $$, JN, S, api, toast, connectionError, pointer, releaseDrag });
 
   /* ── TOUCH ───────────────────────────────────────────────── */
   const pad = $("#pad");
@@ -380,44 +396,31 @@
   let pendX = 0;
   let pendY = 0;
   let scrollAcc = 0;
-  let scrollTimer = null;
-  let rafId = null;
   let downAt = 0;
   let moved = 0;
   let longTimer = null;
   let dragging = false;
-  function releaseDrag() {
+  function resetPad() {
     clearTimeout(longTimer);
+    pendX=pendY=scrollAcc=moved=0;
     pts.clear();
     mode = "none";
     pad.classList.remove("touched");
-    if (!dragging) return;
     dragging = false;
     $("#drag").classList.remove("on");
-    api("/api/mouse/up", {}).catch(failed);
   }
-
-  function flushMove() {
-    rafId = null;
-    if (Math.abs(pendX) + Math.abs(pendY) < 1) return;
-    api("/api/mouse/move", { dx: Math.round(pendX), dy: Math.round(pendY) }).catch(failed);
-    pendX = 0;
-    pendY = 0;
+  function releaseDrag() {
+    if (dragging) pointer.send("up");
+    resetPad();
   }
-  function queueMove() {
-    if (!rafId) rafId = requestAnimationFrame(flushMove);
-  }
-  function flushScroll() {
-    scrollTimer = null;
-    const n = Math.trunc(scrollAcc);
-    if (Math.abs(n) >= 1) {
-      scrollAcc -= n;
-      api("/api/mouse/scroll", { dy: -n }).catch(failed);
-    }
+  function canMove(event) {
+    return (!event || performance.now()-event.timeStamp<150) && pointer.ready() &&
+      (S.tab==="touch" || (S.tab==="view" && live.fresh()));
   }
 
   pad.addEventListener("pointerdown", (e) => {
     e.preventDefault();
+    if (!canMove(e)) return releaseDrag();
     pad.setPointerCapture(e.pointerId);
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     pad.classList.add("touched");
@@ -426,8 +429,8 @@
       moved = 0;
       longTimer = setTimeout(() => {
         if (!dragging && moved < 12 && pts.size === 1) {
+          if (!canMove() || !pointer.send("down"))return resetPad();
           dragging = true;
-          api("/api/mouse/down", {}).catch(err => { releaseDrag(); failed(err); });
           JN.vibrate(25);
           toast("DRAG");
         }
@@ -441,6 +444,7 @@
   pad.addEventListener("pointermove", (e) => {
     const p = pts.get(e.pointerId);
     if (!p) return;
+    if (!canMove(e)) return releaseDrag();
     const dx = e.clientX - p.x;
     const dy = e.clientY - p.y;
     p.x = e.clientX;
@@ -449,47 +453,48 @@
     if (mode === "scroll") {
       if (pts.size < 2) return;
       scrollAcc += dy * 0.011;
-      if (!scrollTimer) scrollTimer = setTimeout(flushScroll, 55);
+      const n=Math.trunc(scrollAcc);
+      if(n){scrollAcc-=n;pointer.send("scroll",{dy:-n})}
       return;
     }
     pendX += dx * SENS;
     pendY += dy * SENS;
-    queueMove();
+    const mx=Math.round(pendX),my=Math.round(pendY);
+    pendX-=mx;pendY-=my;
+    if(mx||my)pointer.send("move",{dx:mx,dy:my});
   });
 
   function endPad(e) {
     if (!pts.has(e.pointerId)) return;
     pts.delete(e.pointerId);
     clearTimeout(longTimer);
-    if (dragging || e.type === "pointercancel") return releaseDrag();
+    if (dragging || e.type === "pointercancel" || !canMove(e)) return releaseDrag();
     if (pts.size === 0) {
       const dt = performance.now() - downAt;
       pad.classList.remove("touched");
       if (mode !== "scroll" && dt < 220 && moved < 12) {
-        api("/api/mouse/click", {}).catch(failed);
-        JN.vibrate(10);
+        if(pointer.send("click"))JN.vibrate(10);
       }
-      mode = "none";
+      resetPad();
 
     }
   }
   pad.addEventListener("pointerup", endPad);
   pad.addEventListener("pointercancel", endPad);
+  pad.addEventListener("lostpointercapture", e=>{if(pts.has(e.pointerId))releaseDrag()});
 
   function padClick(button) {
-    api("/api/mouse/click", { button: button }).catch(failed);
+    if(canMove())pointer.send("click",{button});
   }
   $("#m1").addEventListener("click", () => padClick("left"));
   $("#m2").addEventListener("click", () => padClick("right"));
   $("#drag").addEventListener("click", () => {
     if (dragging) {
-      dragging = false;
-      api("/api/mouse/up", {}).catch(failed);
-      $("#drag").classList.remove("on");
+      releaseDrag();
       toast("DROPPED");
     } else {
+      if(!canMove()||!pointer.send("down"))return;
       dragging = true;
-      api("/api/mouse/down", {}).catch(err => { releaseDrag(); failed(err); });
       $("#drag").classList.add("on");
       toast("HOLDING");
     }
@@ -692,7 +697,7 @@
   $("#pdf").addEventListener("click", () => continuity.latest());
   $("#browse-files").addEventListener("click", () => continuity.files());
 
-  $("#audio-live").addEventListener("click", () => {
+  $("#audio-live").addEventListener("click", async () => {
     if (S.audio) {
       S.audio.pause();
       S.audio = null;
@@ -700,6 +705,7 @@
       $("#audio-live").classList.remove("on");
       return;
     }
+    try { await JN.checkLink(); } catch (e) { return connectionError(e); }
     const token = JN.token ? "&token=" + encodeURIComponent(JN.token) : "";
     const a = new Audio(JN.url("/api/pc/audio/stream?t=" + Date.now() + token));
     a.onerror = () => {
@@ -838,34 +844,46 @@
   let checking = false;
   let retryTimer;
   function connectionError(err) {
+    pointer.enable(false);
     const rejected = err.status === 401 || err.status === 403;
     $("#dot").classList.add("bad");
-    $("#link").textContent = rejected ? "Pair again" : "Offline";
-    $("#alert-title").textContent = rejected ? "Pairing expired" : "Laptop disconnected";
+    const searching = JN.isNative && JN.token && !rejected;
+    $("#link").textContent = rejected ? "Pair again" : searching ? "Reconnecting…" : "Offline";
+    $("#alert-title").textContent = rejected ? "Pairing expired" : searching ? "Looking for your laptop" : "Laptop disconnected";
     $("#alert-detail").textContent = rejected
       ? "Open Phone Remote on your laptop for a new code, then pair again."
-      : "No reply from " + (JN.base || location.host) + ". Start Jarvis and check Wi-Fi. If the IP changed, pair again.";
+      : searching ? "Leave Jarvis running on the laptop. Join its Wi-Fi or connect Tailscale on both devices. Retrying automatically. Pair again only if you removed this phone."
+      : "No reply from " + (JN.base || location.host) + ". Start Jarvis and check Wi-Fi.";
     $("#alert").classList.add("on");
-    if (!retryTimer && !gate.classList.contains("on")) retryTimer = setInterval(boot, 6000);
+    if (!retryTimer && !gate.classList.contains("on")) {
+      retryTimer = setInterval(boot, 6000);
+      if (searching && !err.discovery) setTimeout(() => boot(true), 250);
+    }
   }
-  $("#alert-retry").onclick = () => boot();
+  $("#alert-retry").onclick = () => boot(true);
+  window.addEventListener("online", () => boot(true));
+  window.addEventListener("jarvis:reconnected", () => {
+    $("#address").textContent = JN.base;
+    if (!checking) setTimeout(boot, 0);
+  });
   $("#alert-pair").onclick = () => {
     if (!JN.isNative) return toast("Open Phone Remote on your laptop and scan its new QR code.", true);
     $("#repair").click();
   };
 
-  async function boot() {
+  async function boot(force = false) {
     if (checking || gate.classList.contains("on")) return;
     checking = true;
     $("#alert-retry").disabled = true;
     $("#alert-retry").textContent = "Checking…";
     try {
+      if (force) await JN.checkLink(true);
       const d = await api("/api/info");
       if (d.app !== "jarvis-remote") throw new Error("Unexpected server");
       $("#device").textContent = d.host || "Laptop";
       $("#address").textContent = JN.base || location.host;
       $("#foot").textContent = (d.host || "Laptop") + " · " + (d.ip || "?");
-      $("#link").textContent = "Connected";
+      $("#link").textContent = /^http:\/\/100\./.test(JN.base) ? "Connected · VPN" : "Connected";
       $("#dot").classList.remove("bad");
       $("#alert").classList.remove("on");
       clearInterval(retryTimer);
@@ -887,6 +905,7 @@
     const target = shortcut;
     shortcut = null;
     if (target === "continuity") return continuity.open();
+    if (target.startsWith("inbox:")) return continuity.inbox(target.slice(6));
     if (target.startsWith("plan:")) return continuity.plan(target.slice(5));
     if (target.startsWith("files:")) {
       const { parts, query, kind } = JSON.parse(target.slice(6));
@@ -900,22 +919,28 @@
       if (target === "view" && !S.streamOn) live.start();
     }
   }
+  let awayAt;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
+      awayAt = Date.now();
       voice.cancel();
       releaseDrag();
+      pointer.enable(false);
       if (S.streamOn) live.pause();
       clearInterval(S.sysTimer);
     } else if (!gate.classList.contains("on")) {
+      if (awayAt && document.activeElement!==sayEl) voice.greet(Date.now()-awayAt < 120000 ? "back" : "");
+      awayAt = 0;
       onTab();
       runShortcut();
-      if ($("#alert").classList.contains("on")) boot();
+      if (JN.isNative || $("#alert").classList.contains("on")) boot(true);
     }
   });
 
   let ready = false;
   continuity = window.mountContinuity({
     phone:true,
+    onClose:()=>voice.greet("handoff"),
     unlocked: () => ready && !gate.classList.contains("on"),
     conversation: () => $$("#log .msg:not(.sys):not(.typing)").slice(-16).map(el => ({
       role: el.classList.contains("u") ? "user" : "assistant",

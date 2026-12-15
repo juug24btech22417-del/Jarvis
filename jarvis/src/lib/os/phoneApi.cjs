@@ -19,6 +19,7 @@ const PHONE_DIR = [
 const APP_BASE = process.env.JARVIS_APP_URL || "http://127.0.0.1:3000";
 
 const MIME = {
+  ".wasm": "application/wasm",
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",

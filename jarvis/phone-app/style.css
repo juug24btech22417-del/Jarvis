@@ -1,7 +1,10 @@
 /* Jarvis phone remote */
 :root {
   color-scheme:dark;
-  --bg:#070708;
+  --bg:#0b0b0c;
+  --jarvis-backdrop:radial-gradient(ellipse 80% 62% at 50% 34%,#15151780,transparent 74%),
+    radial-gradient(ellipse 100% 51% at 72% 106%,#2b2c2f,transparent 82%),
+    radial-gradient(ellipse 88% 30% at 0% 100%,#222325,transparent),var(--bg);
   --panel:#18181a;
   --line:#ffffff16;
   --soft:#a6a6ae;
@@ -35,11 +38,7 @@ body:before,body:after {
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   transition:opacity .85s ease,transform 1s var(--spring);
 }
-body:before {
-  background:radial-gradient(ellipse 80% 62% at 50% 34%,#15151780,transparent 74%),
-    radial-gradient(ellipse 100% 51% at 72% 106%,#343538,transparent 82%),
-    radial-gradient(ellipse 88% 30% at 0% 100%,#292a2c,transparent);
-}
+body:before {background:var(--jarvis-backdrop)}
 body:after {
   opacity:.11;
   background:radial-gradient(circle,#e3e5eb60 .75px,transparent 1px) center/11px 11px;
@@ -47,8 +46,6 @@ body:after {
 }
 body[data-orb=listening]:after {opacity:.2;transform:translateY(-4%)}
 body[data-orb=thinking]:after {opacity:.4}
-body.remote:before,body.chat:before {opacity:.33}
-body.remote:after,body.chat:after {opacity:0}
 .hdr {position:relative;z-index:12;padding:14px 18px 8px;flex:none}
 .logo {width:34px;height:34px;stroke-width:3}
 .gate-mark {font-size:29px;font-weight:640;gap:10px;letter-spacing:-1px}
@@ -93,6 +90,8 @@ nav .on {color:#111}
 .gate-btn svg {width:54%;height:54%}
 h1 {font-size:clamp(29px,8.65vw,42px);font-weight:430;letter-spacing:-1.6px;line-height:1.11;text-wrap:balance;background:linear-gradient(#fff 15%,#bfc0c4);background-clip:text;color:transparent}
 .welcome p {color:#b8b8c4;font-size:14px;margin:18px 0 9px;overflow-wrap:anywhere;max-height:3em;max-width:94%;overflow:hidden}
+#voice-title[data-greeting] {width:100%;min-width:0;white-space:nowrap;text-wrap:nowrap}
+#greeting-name {width:min(47%,174px);font-size:16px;background:#ffffff09;text-align:right;border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 body:not(.recording) .welcome p,.gate-mark {
   text-transform:uppercase;font-size:11px;line-height:1.6;font-weight:600;
   letter-spacing:.29em;padding-left:.29em;color:#b5b5b9;
@@ -325,11 +324,9 @@ body.keyboard {height:var(--viewport-height)}
 }
 
 /* Frosted graphite controls share a single highlight and a quiet focus color. */
-:root{--panel:#15171c;--soft:#adb3c0;--accent:linear-gradient(155deg,#fff,#cdd8e9);--surface:linear-gradient(150deg,#20232ac9,#14161bea);--spring:cubic-bezier(.2,.81,.2,1.02)}
-body:before{background:radial-gradient(ellipse 85% 42% at 52% 35%,#252c3b78,transparent 75%),radial-gradient(ellipse 99% 56% at 78% 111%,#384359,transparent 80%),radial-gradient(ellipse 91% 45% at 0% 115%,#31293e,transparent)}
-body.remote:before{opacity:.62}
+:root{--spring:cubic-bezier(.2,.81,.2,1.02)}
 .status,.icon-btn,.shortcuts button,.composer,.metric,nav,.pad,.btn:not(.accent):not(.on){box-shadow:inset 0 1px #ffffff0c,0 6px 24px #0000000d}
-#selection{background:linear-gradient(120deg,#e6eefe20,#b6c6ff0d);border:1px solid #fff1}
+#selection{background:linear-gradient(120deg,#ffffff20,#e1e1e50d);border:1px solid #fff1}
 button{transition:transform .26s var(--spring),background-color .3s,color .3s}
 button:active{transform:scale(.967)}
 #stream-wrap{isolation:isolate;touch-action:none;background:#06070b;box-shadow:0 0 0 1px #dce5ff22,0 14px 28px #0003}

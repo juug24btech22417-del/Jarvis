@@ -159,14 +159,10 @@ window.jarvisBridges=function({phone,native,JN,$,pane,tabScreen,action,btn,row,m
   async function network(){
     tabScreen("network");mode="network";
     const key=run;
-    const alt=localStorage.getItem("jarvis.alt");
-    pane.innerHTML='<h2>Connection</h2><p>For use away from home, connect both devices to your private mesh VPN. Never expose the Jarvis port to the public internet.</p>'+
-      (alt?row(btn("switchNetwork","Switch to "+alt)):"")+
+    pane.innerHTML='<h2>Automatic connection</h2><p>Jarvis prefers local Wi-Fi. To use mobile data or another network, leave Tailscale connected on both devices. Never expose the Jarvis port to the public internet.</p>'+
       (localStorage.getItem("jarvis.wake")?row(btn("wake","Wake laptop on local Wi-Fi")):"")+'<div id="adapters"></div>';
     const d=await action("network");if(key!==run)return;
-    const other=d.vpn?"http://"+d.vpn+":3311":"";
-    if(other&&other!==JN.base&&!alt)localStorage.setItem("jarvis.alt",other);
-    $("#adapters").innerHTML=(other&&other!==JN.base&&!alt?row(btn("switchNetwork","Switch to VPN")):!other?"<p>No compatible private VPN address detected on the laptop.</p>":"")+
+    $("#adapters").innerHTML='<p>'+(d.vpn?(JN.base.includes(d.vpn)?"Connected over Tailscale":"Local Wi-Fi · Tailscale available on laptop"):"Connect Tailscale on the laptop to enable remote access.")+'</p>'+
       '<h2>Wake-on-LAN</h2><p>Choose a laptop adapter that supports waking from sleep. The phone must be on the same local network.</p>'+
       '<select id="adapter">'+d.adapters.map(a=>'<option value="'+esc(a.mac)+'">'+esc(a.ip)+'</option>').join("")+'</select>'+row(btn("saveAdapter","Save adapter"));
   }
@@ -195,10 +191,6 @@ window.jarvisBridges=function({phone,native,JN,$,pane,tabScreen,action,btn,row,m
       case "network":await network();break;
       case "saveAdapter":localStorage.setItem("jarvis.wake",$("#adapter").value);await network();break;
       case "wake":await native.wake({mac:localStorage.getItem("jarvis.wake")});message("Wake request sent. Wait for Windows, then retry.");break;
-      case "switchNetwork":{
-        const alt=localStorage.getItem("jarvis.alt");if(!alt)throw Error("Connect the laptop to a mesh VPN first.");
-        const old=JN.base;JN.base=alt;localStorage.setItem("jarvis.alt",old);location.reload();break;
-      }
       default:return false;
     }
     return true;

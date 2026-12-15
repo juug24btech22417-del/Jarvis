@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jarvis • Screen Fusion</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 49% 31%,#23242a,transparent 71%),#0b0c0e;color:#f8f8fa;font:15px/1.5 "Segoe UI Variable",system-ui,sans-serif}
+main{width:min(1190px,95vw);padding:4vh 0}
+header,footer,.pair{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header,footer{padding:0 3.4%}
+small{font-size:10px;font-weight:650;letter-spacing:.24em;color:#b0b4c1}
+h1{font-size:clamp(27px,4vw,52px);font-weight:520;letter-spacing:-.055em;line-height:1.12;margin:6px 0}
+p{font-size:14px;color:#aeb1bc;margin:5px 0;max-width:44em}
+canvas{width:100%;height:auto;display:block;outline:0;touch-action:none;user-select:none}
+button{font:inherit;font-size:14px;font-weight:510;min-height:44px;border-radius:26px;padding:10px 19px;color:#ededf1;background:#ffffff0a;border:1px solid #ffffff24;cursor:pointer;transition:background .2s,transform .25s}
+button:hover{background:#ffffff1a}button:active{transform:scale(.95)}button:focus-visible,canvas:focus-visible{outline:2px solid #cad9ff}
+#send{background:#eff0f4;color:#111216;min-width:168px}
+#status{color:#eceef6;font-weight:580}
+.pair{gap:8px;flex:none}
+@media(max-width:740px){header,footer{align-items:start;flex-direction:column}p{font-size:13px}main{padding:22px 0}.pair{flex-wrap:wrap}button{font-size:13px;padding:9px 14px}canvas{margin:15px 0}}
+</style>
+</head>
+<body><main>
+<header><div><small>J A R V I S &nbsp; / &nbsp; INTERACTIVE CONCEPT</small><h1>Screen Fusion</h1></div>
+<div class="pair"><button id="kind">Try a window</button><button id="motion">Pause motion</button></div></header>
+<canvas width="1160" height="578" aria-label="Simulated Galaxy on the left and Lenovo on the right. Drag the floating card, or use the left and right arrows." tabindex="0"></canvas>
+<footer><div><div id="status" aria-live="polite">Jarvis is on the laptop</div>
+<p id="hint">Drag the glass panel across the gap or use the arrow keys. Both screens share one animation.</p>
+</div><div class="pair"><button id="pulse">Send a ripple</button><button id="send">← Move to phone</button></div></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d');
+const W=1160,H=578,pi=Math.PI,clamp=(x,l=0,r=1)=>Math.min(r,Math.max(x,l));
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const phone=[49,74,198,428],pc=[312,34,790,488],screens=[phone,pc];
+let paused=reduced,windowMode=false,t=.12,previous=0,drag=null,hover=false,where=1,pulse=-6,source=0;
+let box={x:635,y:277,w:344,h:144},from={...box},to={...box},start=-1500;
+const color=(a,b,x,y,z,w)=>{const grad=g.createLinearGradient(x,y,z,w);grad.addColorStop(0,a);grad.addColorStop(1,b);return grad};
+function rr(x,y,w,h,r,fill,line){
+ g.beginPath();g.roundRect(x,y,w,h,r);
+ if(fill){g.fillStyle=fill;g.fill()}
+ if(line){g.strokeStyle=line;g.lineWidth=1;g.stroke()}
+}
+function text(s,x,y,size,fill='#fff',weight=500,align='left'){
+ g.fillStyle=fill;g.font=weight+' '+size+'px "Segoe UI",system-ui,sans-serif';g.textAlign=align;g.fillText(s,x,y)
+}
+function glow(x,y,r,col){const v=g.createRadialGradient(x,y,0,x,y,r);v.addColorStop(0,col);v.addColorStop(1,'#abc0ea00');g.fillStyle=v;g.fillRect(x-r,y-r,2*r,2*r)}
+function fit(i,x,y){
+ const [l,u,w,h]=screens[i],a=i?(windowMode?464:344):178,b=i?(windowMode?266:144):(windowMode?243:185);
+ return {w:a,h:b,x:clamp(x,l+a/2+9,l+w-a/2-9),y:clamp(y,u+b/2+10,u+h-b/2-10)}
+}
+function wave(){pulse=t;source=box.x;if(paused){paused=false;setPause()}}
+function move(i,x=i?640:148,y=283){
+ const sending=i!==where;
+ if(sending&&!paused)wave();
+ from={...box};to=fit(i,x,y);where=i;start=performance.now();
+ if(paused)box={...to};
+ $('#send').textContent=where?'← Move to phone':'Move to laptop →';
+ $('#status').textContent=(windowMode?'Window':'Jarvis')+' is on the '+(i?'laptop':'phone');
+}
+function setPause(){$('#motion').textContent=paused?'Resume motion':'Pause motion'}
+setPause();
+$('#motion').onclick=()=>{paused=!paused;setPause()};
+$('#send').onclick=()=>move(1-where);
+$('#pulse').onclick=wave;
+$('#kind').onclick=()=>{
+ windowMode=!windowMode;$('#kind').textContent=windowMode?'Try the orb':'Try a window';
+ $('#hint').textContent=windowMode?'This simulated window adapts to portrait. Real desktop windows need an extended display.':'Drag the glass panel across the gap or use the arrow keys. Both screens share one animation.';
+ move(where)
+};
+function point(e){const r=c.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+const hit=(x,y)=>Math.abs(x-box.x)<box.w/2&&Math.abs(y-box.y)<box.h/2;
+c.onpointerdown=e=>{
+ const [x,y]=point(e);
+ if(hit(x,y)){c.setPointerCapture(e.pointerId);drag={dx:x-box.x,dy:y-box.y,id:e.pointerId};c.style.cursor='grabbing'}
+};
+c.onpointermove=e=>{
+ const [x,y]=point(e);hover=hit(x,y);
+ if(!drag){c.style.cursor=hover?'grab':'default';return}
+ if(drag.id!==e.pointerId)return;
+ box.x=clamp(x-drag.dx,96,1055);box.y=clamp(y-drag.dy,126,437);
+ const k=clamp((box.x-165)/315),a=fit(0,0,0),b=fit(1,0,0);
+ box.w=a.w+k*(b.w-a.w);box.h=a.h+k*(b.h-a.h);
+};
+c.onpointercancel=c.onpointerup=e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const [x,y]=point(e);drag=null;c.style.cursor='grab';
+ if(e.type==='pointercancel')move(where);else move(x<280?0:1,x,y);
+};
+c.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?0:1)}};
+function core(r){
+ g.save();g.scale(r/44,r/44);glow(0,0,49,'#dce4ff9c');
+ const steel=color('#f0f1f9','#8d97b3',-36,-23,31,39);
+ steel.addColorStop(.21,'#565e70');steel.addColorStop(.43,'#141926');steel.addColorStop(.62,'#d5dce8');steel.addColorStop(.84,'#454f62');
+ rr(-38,-38,76,76,38,'#0b101a',steel);
+ for(let j=0;j<3;j++){
+  g.save();g.rotate(t*(j%2?.52:-.39)+j*2);g.beginPath();
+  for(let k=0;k<=90;k++){const a=2*pi*k/90,r=30+5*Math.sin(3*a+t*.72+j);
+  g.lineTo(r*Math.cos(a),r*Math.sin(a))}g.closePath();
+  g.strokeStyle=steel;g.lineWidth=3.4-j;g.stroke();g.restore()
+ }
+ g.shadowColor='#baceff';g.shadowBlur=8;
+ for(let sign of [-1,1])rr(sign*8-2.7+Math.sin(t)*2,-6,5.4,12,3,'#fff');
+ g.restore()
+}
+function card(){
+ const {x,y,w,h}=box;g.save();g.translate(x,y);if(drag)g.rotate(-.026);
+ g.shadowColor='#000b';g.shadowBlur=28;g.shadowOffsetY=10;
+ rr(-w/2,-h/2,w,h,24,color('#272c37fa','#0b0d12fa',-w/2,-h/2,w/3,h/2),drag?'#e0eeff':'#ffffff46');
+ g.shadowBlur=g.shadowOffsetY=0;g.shadowColor='transparent';
+ rr(-17,-h/2+8,34,3,2,'#ffffff44');
+ if(windowMode){
+  const left=-w/2+17;
+  text('Field notes',left,-h/2+37,14,'#e9eef5',600);
+  rr(left,-h/2+51,w-34,81,12,color('#353e55','#181d29',0,-h/2+51,0,-h/2+132));
+  g.save();g.clip();
+  glow(23,-h/2+83,53,'#e4ebffcc');
+  for(let n=0;n<3;n++){
+   g.beginPath();g.moveTo(-w,124);
+   for(let xx=-w;xx<w;xx+=3)g.lineTo(xx,-h/2+98+10*n+Math.sin(xx*.033+n+t*.32)*10+Math.cos(xx*.052+n)*5);
+   g.lineTo(w,120);g.fillStyle=['#343d50','#222837','#12151c'][n];g.fill();
+  }g.restore();
+  text('Blue hour',left,-h/2+160,17,'#fff',560);
+  for(let j=0;j<3;j++)rr(left,-h/2+176+13*j,(w-34)*[.78,.97,.51][j],4,2,'#a6b3cf46');
+  text('01   /   03',left,h/2-12,10,'#adb7c8');
+ }else{
+  const small=w<247;
+  g.save();g.translate(small?0:-w/2+63,small?-29:0);core(small?39:49);g.restore();
+  const xx=small?0:-w/2+124,yy=small?31:-9;
+  text('Jarvis',xx,yy,small?20:25,'#fff',570,small?'center':'left');
+  text('Screen Fusion',xx,yy+21,13,'#afb8cc',420,small?'center':'left');
+  for(let n=0;n<13;n++){const height=4+(1+Math.sin(3*t+n*.67))*Math.sin(n*pi/13)*12;
+   rr((small?-32:w/2-94)+n*5, (small?72:0)-height/2,2.5,height,2,'#dbe2f2')}
+ }
+ g.restore()
+}
+function render(now){
+ const dt=Math.min(.08,(now-previous)/1000);previous=now;if(!paused)t+=dt;
+ if(!drag){const u=paused?1:clamp((now-start)/795),s=u===1?1:1-Math.pow(1-u,4)*Math.cos(4.9*u);
+  for(let k of ['w','h','x','y'])box[k]=from[k]+s*(to[k]-from[k])}
+ g.setTransform(c.width/W,0,0,c.height/H,0,0);g.clearRect(0,0,W,H);
+ for(let i=0;i<2;i++){
+  const [x,y,w,h]=screens[i],r=i?16:25;
+  g.save();g.shadowColor='#0009';g.shadowBlur=25;g.shadowOffsetY=12;
+  rr(x-9,y-9,w+18,h+18,r+8,'#060709',color('#8b8e96','#34363e',0,y,0,y+h));
+  g.restore();
+  if(i){rr(x-44,y+h+9,w+88,17,8,color('#979aa0','#25272d',0,y+h+9,0,y+h+26));rr(x+w/2-55,y+h+9,110,5,3,'#5e6168')}
+  g.save();rr(x,y,w,h,r,'#090b10');g.clip();
+  glow(410+330*Math.sin(t*.6),308,480,'#344868c5');
+  const age=t-pulse;
+  if(age<1.82){
+   const range=age*644;
+   for(let j=0;j<5;j++){
+    g.beginPath();g.ellipse(source,277,Math.max(0,range-14*j),Math.max(0,range*.48-6*j),0,0,2*pi);
+    g.strokeStyle='rgba(221,232,255,'+(1-age/1.82)*(.8-.14*j)+')';g.stroke();
+   }
+   glow(source+range*(source>280?-1:1),277,210,'#deeaff60');
+  }
+  for(let j=0;j<46;j++){
+   const f=j/45;
+   g.beginPath();
+   for(let q=x-1;q<=x+w+5;q+=5){
+    const phase=q*.007+t*.72;
+    const py=280+Math.sin(phase+f*2.7)*92+Math.sin(q*.014-t*.5+f)*39+(f-.5)*120;
+    g.lineTo(q,py)
+   }
+   g.strokeStyle='rgba(182,202,242,'+(.06+.33*Math.pow(Math.sin(f*6.28+t*.7),6))+')';g.stroke()
+  }
+  text(i?'LENOVO    /    WINDOWS':'GALAXY',x+20,y+29,10,'#d6dbea',600);
+  if(!i){rr(x+w/2-5,y+10,10,10,5,'#050608');rr(x+70,y+h-11,w-140,3,3,'#fff9')}
+  if(drag||age<1.35)glow(i?x:x+w,box.y,87,'#e6ecff82');
+  card();g.restore()
+ }
+ requestAnimationFrame(render)
+}
+function size(){const scale=Math.min(2,window.devicePixelRatio||1);c.width=W*scale;c.height=H*scale}
+size();window.addEventListener('resize',size);requestAnimationFrame(render)
+</script></body></html>

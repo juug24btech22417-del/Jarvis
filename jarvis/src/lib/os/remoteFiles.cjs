@@ -113,7 +113,35 @@ function create(root=os.homedir()){
     if(!best)throw Error("No matching file in "+folder+". Open Files to browse the other folders.");
     return best;
   }
-  return {resolve,list,newest};
+  // Viewer titles are literal filenames, never natural-language queries.
+  // Check the same visible library tree in bounded groups. A partial search
+  // or a second match cannot identify the user's file.
+  async function uniqueFile(name){
+    check(name);
+    const exact=name.toLowerCase(), todo=folders.map(f=>[f]);
+    let match,scanned=0;
+    while(todo.length){
+      if(scanned>120000)return null;
+      const batch=todo.splice(0,12);
+      const lists=await Promise.all(batch.map(async parts=>{
+        const found=await resolve(parts).catch(()=>null);
+        return found?.stat.isDirectory()?fs.promises.readdir(found.file,{withFileTypes:true}).catch(()=>[]):[];
+      }));
+      for(const [i,entries] of lists.entries()){
+        scanned+=entries.length;
+        for(const f of entries){
+          if(blocked.test(f.name)||f.isSymbolicLink())continue;
+          if(f.isDirectory()&&batch[i].length<6)todo.push(batch[i].concat(f.name));
+          if(f.isFile()&&f.name.toLowerCase()===exact){
+            if(match)return null;
+            match=batch[i].concat(f.name);
+          }
+        }
+      }
+    }
+    return match;
+  }
+  return {resolve,list,newest,uniqueFile};
 }
 function intent(raw){
   const s=raw.toLowerCase().replace(/\bp[\s.]*d[\s.]*f\b/g,"pdf").replace(/[?!.,]+$/,"").replace(/\s+/g," ");

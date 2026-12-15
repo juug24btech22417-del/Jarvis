@@ -1,5 +1,5 @@
-param([ValidateSet('tab','clipboard','media','context')][string]$Mode)
-# Only read the address bar, player clock or explicitly requested clipboard.
+param([ValidateSet('tab','clipboard','media','context')][string]$Mode,[long]$Handle=0)
+# For a gesture, inspect only the foreground window selected by its handle.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 if ($Mode -eq 'clipboard') {
@@ -39,11 +39,18 @@ $scope=[System.Windows.Automation.TreeScope]::Descendants
 $ae=[System.Windows.Automation.AutomationElement]
 $control=[System.Windows.Automation.ControlType]
 $root=$ae::RootElement
-$windows=$root.FindAll([System.Windows.Automation.TreeScope]::Children,[System.Windows.Automation.Condition]::TrueCondition)
+if ($Handle -gt 0) {
+    # A gesture is bound to the exact foreground window at the time of the grab.
+    $windows=@($ae::FromHandle([IntPtr]$Handle))
+} else {
+    $windows=$root.FindAll([System.Windows.Automation.TreeScope]::Children,[System.Windows.Automation.Condition]::TrueCondition)
+}
+$browsers=@("chrome","msedge","brave","firefox","vivaldi","opera","comet")
 foreach ($window in $windows) {
     try {
         $proc=Get-Process -Id $window.Current.ProcessId -ErrorAction SilentlyContinue
         $title=$window.Current.Name
+        if($Handle -gt 0 -and ($window.Current.IsOffscreen -or $title -match 'Incognito|InPrivate|Private Browsing|Jarvis Continuity')){break}
         if ($Mode -eq "context" -and $title -and !$window.Current.IsOffscreen) {
             if ($title -match 'InPrivate|Incognito|Private Browsing') { break }
             if ($proc.ProcessName -eq "explorer" -and $window.Current.ClassName -eq "CabinetWClass") {
@@ -62,16 +69,17 @@ foreach ($window in $windows) {
                     EXCEL { [Runtime.InteropServices.Marshal]::GetActiveObject('Excel.Application').ActiveWorkbook.FullName }
                     POWERPNT { [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application').ActivePresentation.FullName }
                 }
+                if ($Handle -and $file -and $title -notlike ("*"+[WildcardPattern]::Escape([IO.Path]::GetFileNameWithoutExtension($file))+"*")){break}
                 if ($file){@{file=$file} | ConvertTo-Json -Compress;exit}
                 break
             }
-            if ($proc.ProcessName -notin @("chrome","msedge","brave","firefox","vivaldi") -and
-                $title -match '^\*?([^\\/:*?"<>|]+\.(?:pdf|jpe?g|png|webp|gif|bmp|mp4|mov|mkv|webm|txt|docx?|xlsx?|pptx?))(?:\s+[-–—]|$)') {
+            if ($proc.ProcessName -in @('Photos','Microsoft.Photos','ApplicationFrameHost','Video.UI','Microsoft.Media.Player','Music.UI','vlc','mpv','mpc-hc64','Acrobat','AcroRd32','SumatraPDF','FoxitPDFReader','notepad','i_view64','ImageGlass','PotPlayerMini64') -and
+                $title -match '^(?:(?:Photos|Media Player|Movies & TV|VLC media player|Notepad)\s+[-\u2013\u2014]\s+)?\*?([^\\/:*?"<>|]+\.(?:pdf|jpe?g|png|webp|gif|bmp|heic|avif|tiff?|mp4|mov|mkv|webm|avi|m4v|mp3|wav|txt|docx?|xlsx?|pptx?))(?:\s+[-\u2013\u2014]|$)') {
                 @{name=$Matches[1]} | ConvertTo-Json -Compress
                 exit
             }
         }
-        if ($proc.ProcessName -notin @("chrome","msedge","brave","firefox","vivaldi")) { continue }
+        if ($proc.ProcessName -notin $browsers) { continue }
         $title=$window.Current.Name
         if (!$title -or $title -match 'InPrivate|Incognito|Private Browsing|^JARVIS \|' -or $window.Current.IsOffscreen) { continue }
         $fields=$window.FindAll($scope,[System.Windows.Automation.PropertyCondition]::new($ae::ControlTypeProperty,$control::Edit))
@@ -79,8 +87,12 @@ foreach ($window in $windows) {
             if ($field.Current.Name -notmatch '^(Address and search bar|Search or enter web address|Search with .* or enter address|Search or enter address|Address bar)$' -and $field.Current.AutomationId -ne "urlbar-input") { continue }
             $url=$field.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
             if ($url -notmatch '^https?://' -and $url -match '^[a-z0-9.-]+\.[a-z]+(/|$)') { $url="https://$url" }
-            if ($url -match '^file:///' -and $Mode -eq "context") {
-                $data=@{file=([uri]$url).LocalPath}
+            if ($url -match '^(?:file:///|[a-z]:[\\/])' -and $Mode -eq "context") {
+                # Chromium can expose a drive path instead of a file URI. On
+                # Windows a raw path would treat the page fragment as a filename.
+                $local=if ($url -match '^file:///') { ([uri]$url).LocalPath }
+                  else { $url -replace '(?i)(?<=\.pdf)#page=\d+(&.*)?$','' }
+                $data=@{file=$local}
             } elseif ($url -notmatch '^https?://' -or $url -match '^https?://(localhost|127\.0\.0\.1)(:|/)') { continue }
             else { $data=@{url=$url;title=$title} }
             if ($url -match '^https?://([a-z0-9-]+\.)?(youtube\.com|youtu\.be)/') {
@@ -98,6 +110,7 @@ foreach ($window in $windows) {
                 }
             }
             if ($url -match '\.pdf([?#]|$)') {
+                if ($url -match '#page=(\d+)') { $data.page=[int]$Matches[1] }
                 foreach($f in $fields) {
                     if($f.Current.Name -match '^Page( number)?$') {
                         try { $data.page=[int]$f.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value } catch {}

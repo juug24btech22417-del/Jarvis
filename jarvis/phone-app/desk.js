@@ -1,4 +1,4 @@
-window.jarvisDesktop=function({$,JN,api,toast,wrap,img,start,S,badge,res,mark}){
+window.jarvisDesktop=function({$,JN,api,toast,wrap,img,start,S,badge,res,mark,pointer,fresh,releaseDrag}){
   const v=$("#rtc-screen"),quality=$("#quality"),audio=$("#rtc-audio"),monitor=$("#monitor");
   const drawer=$("#keydrawer"),input=$("#remote-text");
   let id,peer,lease,unmuted=false,zoom=1,x=0,y=0,block=0,old,lastTap=0;
@@ -85,19 +85,17 @@ window.jarvisDesktop=function({$,JN,api,toast,wrap,img,start,S,badge,res,mark}){
     if(!mods.size||!e.data||!/^[a-z0-9]$/i.test(e.data))return;
     e.preventDefault();submit(e.data.toLowerCase());
   });
-  let moving=false;
-  wrap.addEventListener("pointermove",async e=>{
-    if(e.pointerType!=="mouse"||drawer.hidden||moving||!S.streamOn||!S.tapMode||!wrap.classList.contains("ready"))return;
+  wrap.addEventListener("pointermove",e=>{
+    if(e.pointerType!=="mouse"||drawer.hidden||!fresh()||!S.tapMode||performance.now()-e.timeStamp>150)return;
     if(e.target!==v&&e.target!==img)return;
     const b=e.target.getBoundingClientRect(),w=v.hidden?img.naturalWidth:v.videoWidth,h=v.hidden?img.naturalHeight:v.videoHeight;
     const scale=Math.min(b.width/w,b.height/h);
     const nx=(e.clientX-b.left-b.width/2)/(w*scale)+.5,ny=(e.clientY-b.top-b.height/2)/(h*scale)+.5;
     if(!(nx>=0&&nx<=1&&ny>=0&&ny<=1))return;
-    moving=true;
-    try{await api("/api/pc/tap",{nx,ny,session:id,moveOnly:true})}catch(e){fail(e)}finally{moving=false}
+    pointer.send("point",{nx,ny,session:id});
   });
-  wrap.oncontextmenu=e=>{e.preventDefault();if(!drawer.hidden&&S.tapMode&&S.streamOn)api("/api/mouse/click",{button:"right"}).catch(fail)};
-  wrap.addEventListener("wheel",e=>{if(!drawer.hidden){e.preventDefault();api("/api/mouse/scroll",{dy:-Math.sign(e.deltaY)*120}).catch(fail)}},{passive:false});
+  wrap.oncontextmenu=e=>{e.preventDefault();if(!drawer.hidden&&S.tapMode&&fresh())pointer.send("click",{button:"right"})};
+  wrap.addEventListener("wheel",e=>{if(!drawer.hidden){e.preventDefault();if(fresh())pointer.send("scroll",{dy:-Math.sign(e.deltaY)})}},{passive:false});
   audio.onclick=()=>{unmuted=!unmuted;v.muted=!unmuted;audio.textContent=unmuted?"Audio on":"Audio off";if(unmuted)v.play().catch(fail)};
   function stop(){
     if(wrap.classList.contains("expanded"))expand(false);
@@ -112,7 +110,18 @@ window.jarvisDesktop=function({$,JN,api,toast,wrap,img,start,S,badge,res,mark}){
     v.hidden=false;img.hidden=true;
     const alive=()=>!ctrl.signal.aborted&&pc===peer;
     const fallbackNow=()=>{if(alive())fallback()};
-    pc.ontrack=e=>{if(alive()){media.addTrack(e.track);v.play().catch(()=>{v.muted=true;v.play().catch(fallbackNow)})}};
+    pc.onconnectionstatechange=()=>{if(alive()&&pc.connectionState!=="connected")releaseDrag()};
+    pc.ontrack=e=>{
+      if(!alive())return;
+      if(e.track.kind==="video"){
+        try {
+          if("jitterBufferTarget" in e.receiver)e.receiver.jitterBufferTarget=0;
+          else if("playoutDelayHint" in e.receiver)e.receiver.playoutDelayHint=0;
+        }catch{}
+      }
+      media.addTrack(e.track);
+      v.play().catch(()=>{v.muted=true;v.play().catch(fallbackNow)});
+    };
     pc.addTransceiver("video",{direction:"recvonly"});pc.addTransceiver("audio",{direction:"recvonly"});
     await pc.setLocalDescription(await pc.createOffer());
     await new Promise(resolve=>{
@@ -144,5 +153,5 @@ window.jarvisDesktop=function({$,JN,api,toast,wrap,img,start,S,badge,res,mark}){
       if(now-heartbeat>4200){heartbeat=now;rtc({action:"keep",session:id}).catch(fallbackNow)}
     },650);
   }
-  return {enabled,compat,stop,play,expand,session:()=>id,suppressClick:()=>performance.now()<block};
+  return {enabled,compat,stop,play,expand,connected:()=>!peer||peer.connectionState==="connected",session:()=>id,suppressClick:()=>performance.now()<block};
 };

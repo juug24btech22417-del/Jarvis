@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8"><title>Jarvis Spatial Drop</title>
+<style>
+html,body{height:100%;margin:0;overflow:hidden;color:white;font:13px "Segoe UI",sans-serif}
+body{display:grid;align-items:center;justify-items:end}
+section{position:relative;pointer-events:none;text-align:center;padding:22px 14px 24px;width:106px;background:linear-gradient(130deg,#34363dfc,#101114fd 56%,#202226);border:1px solid #ffffff4a;border-right:none;border-radius:32px 0 0 32px;box-shadow:0 8px 24px #0005,inset 0 1px #fff2;transition:transform .25s,filter .3s}
+body.left{justify-items:start}
+.left section{border-radius:0 32px 32px 0;border:1px solid #ffffff4a;border-left:none}
+section:after{content:"";position:absolute;inset:10% 0 10% auto;width:3px;background:linear-gradient(transparent,#fff,transparent);filter:drop-shadow(0 0 6px white)}
+.left section:after{left:0;right:auto}
+svg{width:40px;margin-bottom:9px}
+b,span{display:block;overflow-wrap:anywhere}
+span{color:#c3c6cd;font-size:12px;margin-top:5px}
+.over section{transform:scale(1.08);filter:brightness(1.24)}
+progress{width:94px;height:4px;accent-color:white}
+</style>
+<section><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="10" y="2" width="20" height="36" rx="6"/><path d="M17 33h6M20 24V12m-5 5 5-5 5 5"/></svg><b>Spatial Drop</b><span>Drop to send</span><progress hidden max="1"></progress></section>
+<script src="/folders.js"></script>
+<script src="/edge.js"></script>

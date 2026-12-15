@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
@@ -37,6 +38,7 @@
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="*/*"/>
             </intent-filter>
@@ -50,7 +52,18 @@
             android:windowSoftInputMode="adjustResize"/>
         <activity-alias android:name=".WidgetLaunch" android:targetActivity=".MainActivity"
             android:exported="false"/>
-        <service android:name=".ContinuityService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+        <receiver android:name=".ReceiverBoot" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+        <service android:name=".LaptopKeyboard" android:exported="true"
+            android:label="Jarvis Keyboard" android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/laptop_keyboard"/>
+        </service>
+        <service android:name=".ContinuityService" android:stopWithTask="false" android:exported="false" android:foregroundServiceType="connectedDevice"/>
         <receiver android:name=".RemoteWidget$Handoff" android:exported="false" android:label="@string/widget_handoff">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_handoff"/>

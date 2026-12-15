@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#070708">
+<meta name="theme-color" content="#0b0b0c">
 <meta name="mobile-web-app-capable" content="yes">
 <title>J.A.R.V.I.S.</title>
 <link rel="stylesheet" href="style.css">
@@ -84,7 +84,7 @@
         <canvas id="orb" width="480" height="480" aria-hidden="true"></canvas>
       </button>
       <p id="voice-hint">Jarvis</p>
-      <h1 id="voice-title">How can I help<br>you today?</h1>
+      <h1 id="voice-title"></h1>
     </div>
 
     <div class="log" id="log" role="log"></div>
@@ -251,6 +251,10 @@
     <div class="files" id="files"></div>
 
     <div class="sec-h">PHONE</div>
+    <label class="setting" for="greeting-name">
+      <span class="s-title">Call me</span>
+      <input id="greeting-name" type="text" maxlength="14" placeholder="Dhruv" autocomplete="off" spellcheck="false">
+    </label>
     <div class="setting">
       <div>
         <div class="s-title">Presence beacon</div>
@@ -308,12 +312,16 @@
 <script src="native.js"></script>
 <script src="orb.js"></script>
 <script src="beam.js"></script>
+<script src="greetings.js"></script>
 <script src="voice.js"></script>
+<script src="pointer.js"></script>
 <script src="desk.js"></script>
 <script src="live.js"></script>
 <script src="charts.js"></script>
 <script src="passage.js"></script>
 <script src="bridges.js"></script>
+<script src="air.js"></script>
+<script src="folders.js"></script>
 <script src="continuity.js"></script>
 <script src="app.js"></script>
 </body>

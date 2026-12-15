@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jarvis · Motion preview</title><style>/*style*/</style></head>
+<body data-scene="home" data-look="0">
+<div id="universe">
+  <div id="wash"></div>
+  <canvas id="silk" aria-hidden="true"></canvas><div id="grain"></div><div id="weatherLight"></div><canvas id="weatherFX" aria-hidden="true"></canvas>
+  <header>
+    <div class="word"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="20" cy="20" rx="17" ry="12" transform="rotate(-50 20 20)"/><ellipse cx="20" cy="20" rx="17" ry="12" transform="rotate(10 20 20)"/><ellipse cx="20" cy="20" rx="17" ry="12" transform="rotate(70 20 20)"/></g><circle fill="currentColor" cx="20" cy="20" r="2.6"/></svg>JARVIS</div>
+    <div class="tools"><time></time><i></i><button id="mini" title="Collapse into island (I)" aria-label="Collapse into island">@icon:minimize-2</button><button id="weather" title="Atmosphere · Clear (W)" aria-label="Change atmosphere">@icon:cloud</button><button id="sound" title="Enable spatial sounds" aria-label="Enable spatial sounds" aria-pressed="false">@icon:volume-x</button><button id="full" title="Full screen (F)" aria-label="Full screen">@icon:maximize</button></div>
+  </header>
+  <main>
+    <div id="engine">
+      <div class="aura"></div><div class="ripple"></div><div class="ripple second"></div>
+      <canvas id="core" aria-hidden="true"></canvas>
+      <div class="readout"><span id="load">32</span><small>%</small><div>CPU LOAD</div></div>
+      <div id="voiceBars" aria-hidden="true"></div>
+    </div>
+    <div id="home" class="scene copy">
+      <p id="salute">Good evening, Dhruv.</p><h1>What are we pulling off?</h1>
+    </div>
+    <div id="voice" class="scene copy">
+      <p id="voiceState">Listening</p><h1 id="transcript"></h1>
+    </div>
+    <div id="music" class="scene">
+      <div class="record"><div class="vinyl"><b></b></div><div class="cover">
+        <canvas id="art" width="680" height="680" aria-label="Original landscape artwork"></canvas>
+        <div class="print"><i>Channa<br>Mereya</i><small>AR I J I T &nbsp; S I N G H</small></div>
+      </div></div>
+      <div class="player">
+        <div class="kicker"><span class="eq"><i></i><i></i><i></i><i></i></span>NOW PLAYING</div>
+        <h2>Channa Mereya</h2><p id="artist">Arijit Singh · Ae Dil Hai Mushkil</p>
+        <input id="track" aria-label="Playback position" type="range" min="0" max="289" value="79">
+        <div class="times"><span>1:19</span><span>4:49</span></div>
+        <div class="transport">
+          <button id="prev" aria-label="Previous track">@icon:skip-back</button>
+          <button id="pause" aria-label="Pause or play">@icon:pause</button>
+          <button id="next" aria-label="Next track">@icon:skip-forward</button>
+        </div>
+      </div>
+    </div>
+    <div id="system" class="scene">
+      <div class="stats"></div>
+      <div class="copy"><h2>System vitals</h2><p>Windows &nbsp; · &nbsp; Running smoothly</p></div>
+    </div>
+    <div id="handoff" class="scene">
+      <div id="receiver"><div class="notch"></div><div class="inbox">@icon:folder-check<span>Studio</span></div></div>
+      <div id="travel"><div id="parcel"><div class="back"></div><div class="cardface">@icon:folder-closed Studio</div><div class="paper a"></div><div class="paper b"></div><div class="paper c"></div><div class="front">Studio<span>18 files</span></div></div></div>
+      <div class="copy"><p id="dropNote">Studio · 18 files</p><h2 id="dropText">Sending to your left.</h2></div>
+      <div id="bloom"></div>
+    </div>
+  </main>
+  <div class="dock-area">
+    <nav aria-label="Preview an activity">
+      <button data-to="voice">@icon:audio-lines<span>Voice</span></button>
+      <button data-to="think">@icon:orbit<span>Think</span></button>
+      <button data-to="handoff">@icon:send<span>Handoff</span></button>
+      <button data-to="home" title="Return to idle (Esc)" aria-label="Return to idle">@icon:rotate-ccw</button>
+    </nav>
+    <div class="more"><button data-to="music">@icon:music-2 Music</button><button data-to="system">@icon:activity System</button><button data-to="mini">@icon:minimize-2 Island</button></div>
+  </div>
+  <footer>
+    <div class="looks" aria-label="Reactor style">
+      <button data-style="0" title="Mercury" aria-label="Mercury"><i></i></button>
+      <button data-style="1" title="Midnight" aria-label="Midnight"><i></i></button>
+      <button data-style="2" title="Solar" aria-label="Solar"><i></i></button>
+      <span id="finish">Mercury</span>
+    </div>
+    <div class="demo"><span>Motion preview</span><button id="tour">@icon:play Play tour</button></div>
+  </footer>
+  <div class="progress"></div>
+</div>
+<button id="island" aria-label="Preview connected phone">
+  <span class="phoneGlyph">@icon:smartphone</span><span id="islandLabel">S24 Ultra</span><i class="signal"></i>
+  <span class="extra">On your left &nbsp; · &nbsp; Connected</span>
+</button>
+<div class="tinyHint">Click the island to restore Jarvis</div>
+<div id="announce" aria-live="polite"></div>
+<template id="icons">@icon:play @icon:pause @icon:square @icon:check @icon:audio-lines @icon:orbit @icon:music-2 @icon:activity @icon:send @icon:smartphone @icon:cpu @icon:memory-stick @icon:hard-drive @icon:battery-charging @icon:wifi @icon:rotate-ccw @icon:volume-x @icon:volume-2 @icon:cloud @icon:cloud-rain @icon:sunrise @icon:moon</template>
+<script>/*script*/</script>
+</body></html>

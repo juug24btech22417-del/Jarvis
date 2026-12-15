@@ -68,10 +68,11 @@ async function acquireOnce(deviceId?: string, loose = false): Promise<MediaStrea
  * fully-loose constraints, with growing backoff between rounds (a camera
  * that refuses at 0ms usually opens at 1.5–3s). Only then do we surface an
  * error — with honest guidance. */
-async function acquireWithRetry(): Promise<MediaStream> {
+async function acquireWithRetry(cancelled:()=>boolean): Promise<MediaStream> {
   let lastErr: unknown;
   const tryOnce = async (fn: () => Promise<MediaStream>): Promise<MediaStream | null> => {
     try {
+      if (cancelled()) return null;
       return await fn();
     } catch (e) {
       lastErr = e;
@@ -79,12 +80,34 @@ async function acquireWithRetry(): Promise<MediaStream> {
     }
   };
 
+  // Windows may list the paired phone's virtual webcam before the built-in
+  // camera. A handoff needs distinct views on the two devices.
+  const integrated = (devices:MediaDeviceInfo[]) => devices.find(d =>
+    d.kind==="videoinput" && /integrated camera|integrated webcam|built.in camera|facetime hd/i.test(d.label)
+    && !/virtual|infrared|\bir\b/i.test(d.label))?.deviceId;
+  const preferred = await navigator.mediaDevices.enumerateDevices().then(integrated).catch(()=>undefined);
   for (const waitMs of [0, 500, 1500, 3000]) {
+    if (cancelled()) break;
     if (waitMs) await sleep(waitMs);
 
-    // 1) Default device, ideal constraints.
-    const direct = await tryOnce(() => acquireOnce());
-    if (direct) return direct;
+    const direct = await tryOnce(() => acquireOnce(preferred));
+    if (direct) {
+      // On first use Chromium only reveals device labels after permission.
+      if (!preferred && !cancelled() && /virtual camera/i.test(direct.getVideoTracks()[0]?.label || "")) {
+        const builtIn = await Promise.race([
+          navigator.mediaDevices.enumerateDevices().then(integrated).catch(()=>undefined),
+          sleep(1200).then(()=>undefined)
+        ]);
+        if (builtIn) {
+          direct.getTracks().forEach(track=>track.stop());
+          const actual = await tryOnce(()=>acquireOnce(builtIn));
+          if(actual) return actual;
+          break;
+        }
+      }
+      return direct;
+    }
+    if (preferred || cancelled()) break;
 
     // Permanent failures never improve — bail to guidance immediately.
     if (lastErr && isPermanentCamError(lastErr)) break;
@@ -111,6 +134,7 @@ async function acquireWithRetry(): Promise<MediaStream> {
   }
 
   const cause = lastErr instanceof Error ? `${lastErr.name}: ${lastErr.message}` : String(lastErr);
+  if (isPermanentCamError(lastErr)) throw lastErr;
   const err = new Error(
     `NotReadableError: camera won't restart (${cause}) — check the shutter / F-key camera toggle, close camera apps, or wait 5s and toggle again.`
   );
@@ -141,9 +165,25 @@ export function getSharedCamera(): Promise<MediaStream> {
   // Dead cache (tracks ended) — drop and re-acquire.
   cached = null;
   if (!pending) {
-    pending = acquireWithRetry().finally(() => {
-      pending = null;
+    // A hung Windows capture service must not poison every later attempt.
+    // If the browser eventually resolves a timed-out request, close its tracks.
+    let timer: ReturnType<typeof setTimeout>;
+    let expired = false;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        expired = true;
+        reject(new DOMException("Camera startup timed out", "TimeoutError"));
+      }, 12000);
     });
+    const opening = acquireWithRetry(()=>expired).then(stream => {
+      if (expired) stream.getTracks().forEach(track => track.stop());
+      return stream;
+    });
+    const request = Promise.race([opening, deadline]).finally(() => {
+      clearTimeout(timer);
+      if (pending === request) pending = null;
+    });
+    pending = request;
   }
   return pending.then((s) => {
     // Whichever pass succeeded, register the stream in the cache here.
@@ -164,6 +204,16 @@ export function releaseSharedCamera() {
       idleStopTimer = 0;
       if (cached && cached.refCount <= 0) stopCachedTracks();
     }, IDLE_STOP_MS);
+  }
+}
+
+/** Skip the warm interval after an explicit camera-off gesture, without
+ * interrupting another camera feature that the user left running. */
+export function stopIdleCamera() {
+  if (cached && cached.refCount === 0) {
+    clearTimeout(idleStopTimer);
+    idleStopTimer = 0;
+    stopCachedTracks();
   }
 }
 

@@ -35,7 +35,8 @@ import {
   Paperclip,
 } from "lucide-react";
 import CommandBar from "@/components/panels/CommandBar";
-import OrbCore, { ORB_TONES, type Gaze } from "@/components/orb/OrbCore";
+import Island, {type IslandData} from "@/components/orb/Island";
+import type { Gaze } from "@/components/orb/OrbCore";
 import { useJarvisStore, type Message, type StashedClip, type GhostWorker } from "@/store/jarvis.store";
 
 type DevourTarget = {
@@ -78,6 +79,7 @@ declare global {
   interface Window {
     jarvisOrb?: {
       host: "electron";
+      island?(action:"sync"|"open"|"media",key?:string):Promise<IslandData|{ok:boolean}|null>;
       onCursor(cb: (p: { x: number; y: number; bx: number; by: number; w: number; h: number }) => void): () => void;
       onClipboardChange?(cb: (text: string) => void): () => void;
       getClipboard?(): Promise<string>;
@@ -101,15 +103,6 @@ declare global {
     };
   }
 }
-
-const LABELS: Record<string, string> = {
-  booting: "STARTING",
-  idle: "STANDBY",
-  listening: "LISTENING",
-  thinking: "THINKING",
-  speaking: "SPEAKING",
-  sleep: "DORMANT",
-};
 
 function formatOrbContent(text: string): React.ReactNode {
   if (!text) return "";
@@ -397,7 +390,7 @@ export default function OrbPage() {
 
     const stopCursor = host.onCursor((p) => {
       const cx = p.bx + p.w / 2;
-      const cy = p.by + p.h * 0.24;
+      const cy = p.by + 52;
       const range = 240;
       gazeRef.current = {
         x: Math.max(-1, Math.min(1, (p.x - cx) / range)),
@@ -1293,7 +1286,6 @@ export default function OrbPage() {
     setInputOpen(false);
   };
 
-  const accent = (ORB_TONES[state] ?? ORB_TONES.idle).accent;
   const activeGhost = ghostWorkers.find((w) => w.status === "running" || w.status === "waiting_approval");
   const cardOpen =
     showFeatures ||
@@ -1326,8 +1318,6 @@ export default function OrbPage() {
     }
   }, [cardOpen]);
 
-  const activeState = state !== "idle" && state !== "sleep";
-  const hintable = !activeState;
 
   let content: React.ReactNode = null;
   if (streamingMessage) {
@@ -1379,60 +1369,9 @@ export default function OrbPage() {
       </div>
 
       {/* ── The Orb Core ── */}
-      <div
-        ref={orbWrapRef}
-        data-orb-hit
-        onPointerDown={onOrbPointerDown}
-        onDragOver={(e) => {
-          e.preventDefault();
-          e.dataTransfer.dropEffect = "copy";
-          setIsDraggingOver(true);
-        }}
-        onDragEnter={(e) => {
-          e.preventDefault();
-          setIsDraggingOver(true);
-        }}
-        onDrop={handleDrop}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          window.jarvisOrb?.menu();
-        }}
-        className="group relative mt-3 h-[92px] w-[92px] cursor-grab touch-none active:cursor-grabbing"
-        title="Click to talk · Drag to move · Drop file to ingest"
-      >
-        <OrbCore
-          gazeRef={gazeRef}
-          isIngesting={isDraggingOver}
-          devour={
-            devourPhase === "swallow" ? "swallow" : devourPhase === "digest" ? "digest" : "idle"
-          }
-          devourImage={devourShot}
-        />
-
-        <div className="pointer-events-none absolute inset-x-0 -bottom-1 h-3 text-center">
-          <span
-            data-orb-state
-            className={`absolute inset-0 font-orbitron text-[7px] tracking-[0.28em] transition-opacity duration-500 ${
-              activeState ? "opacity-45" : "opacity-0"
-            } ${hintable ? "group-hover:opacity-0" : ""}`}
-            style={{ color: accent }}
-          >
-            {isDraggingOver ? "DROP TO ABSORB" : LABELS[state] ?? ""}
-          </span>
-          {hintable && !isDraggingOver && (
-            <span className="absolute inset-0 font-orbitron text-[7px] tracking-[0.2em] text-white/30 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-              CLICK TO TALK
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Toast Notification */}
-      {statusNotification && (
-        <div className="pointer-events-none absolute top-1 z-30 rounded-full border border-cyan-500/30 bg-black/80 px-2.5 py-0.5 text-[9.5px] text-cyan-300 shadow-lg backdrop-blur">
-          {statusNotification}
-        </div>
-      )}
+      <Island wrap={orbWrapRef} gaze={gazeRef} onPress={onOrbPointerDown}
+        ingest={isDraggingOver} devour={devourPhase} shot={devourShot}
+        worker={activeGhost} toast={statusNotification} panel={cardOpen} />
 
       {/* ── Window Devourer: the window the orb is about to eat ── */}
       {devourPhase !== "idle" && devourTarget && (

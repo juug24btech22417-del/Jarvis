@@ -1,6 +1,6 @@
 // Decode the broker's multipart JPEG stream ourselves. Android WebView can
 // fetch it, but doesn't reliably animate a multipart <img>.
-window.setupLive = function ({ $, $$, JN, S, api, toast, connectionError }) {
+window.setupLive = function ({ $, $$, JN, S, api, toast, connectionError, pointer, releaseDrag }) {
   const img = $("#stream");
   const wrap = $("#stream-wrap");
   const status = $("#stream-tag");
@@ -8,7 +8,10 @@ window.setupLive = function ({ $, $$, JN, S, api, toast, connectionError }) {
   const toggle = $("#stream-toggle");
   const res = $("#stream-res");
   let active, url, lastFrame = 0, frames = 0, measuredAt = 0, speed = "";
-  const desk=window.jarvisDesktop({$,JN,api,toast,wrap,img,start,pause,S,badge,res,issue,
+  function fresh(){
+    return S.streamOn && lastFrame>0 && performance.now()-lastFrame<1200 && desk.connected();
+  }
+  const desk=window.jarvisDesktop({$,JN,api,toast,wrap,img,start,pause,S,badge,res,issue,pointer,fresh,releaseDrag,
     mark:()=>{lastFrame=performance.now()}});
 
   function badge(text, live = false) {
@@ -18,6 +21,7 @@ window.setupLive = function ({ $, $$, JN, S, api, toast, connectionError }) {
   }
 
   function clearPicture() {
+    releaseDrag();
     img.removeAttribute("src");
     wrap.classList.remove("ready", "expanded");
     if (url) URL.revokeObjectURL(url);
@@ -26,6 +30,7 @@ window.setupLive = function ({ $, $$, JN, S, api, toast, connectionError }) {
   }
 
   function pause(clear = false) {
+    releaseDrag();
     desk.stop();
     active?.abort();
     active = null;
@@ -71,6 +76,7 @@ window.setupLive = function ({ $, $$, JN, S, api, toast, connectionError }) {
   }
 
   async function request(path, ctrl) {
+    await JN.checkLink?.();
     const response = await fetch(JN.url("/api/pc/" + path), {
       signal: ctrl.signal, headers: JN.headers(), cache: "no-store",
     });
@@ -122,7 +128,7 @@ window.setupLive = function ({ $, $$, JN, S, api, toast, connectionError }) {
     if (/ffmpeg missing/i.test(err.message)) return "FFmpeg is missing. Install FFmpeg on the laptop, add it to PATH and restart Jarvis.";
     if (err.status >= 500) return "Windows couldn’t capture the screen. Unlock the laptop, close any Windows permission prompt and retry.";
     if (err.name === "EncodingError") return "The picture couldn’t be decoded. Try a snapshot or switch to 4 FPS.";
-    return "No picture received. Check that Jarvis is running, keep both devices on the same Wi-Fi and retry.";
+    return "No picture received. Check Wi-Fi or Tailscale on both devices, then retry Live View.";
   }
 
   async function start(snapshot = false, fallback = false,compat=false) {
@@ -204,10 +210,15 @@ window.setupLive = function ({ $, $$, JN, S, api, toast, connectionError }) {
     e.currentTarget.setAttribute("aria-pressed", S.tapMode);
   };
 
-  img.onclick = $("#rtc-screen").onclick = async e => {
+  let tapGeneration;
+  wrap.addEventListener("pointerdown",()=>{
+    tapGeneration=fresh()&&pointer.ready()?pointer.generation():null;
+  },true);
+  wrap.addEventListener("pointercancel",()=>{tapGeneration=null},true);
+  img.onclick = $("#rtc-screen").onclick = e => {
     if(desk.suppressClick())return;
     if (!S.tapMode) return;
-    if (!S.streamOn || !lastFrame || performance.now() - lastFrame > 2000) {
+    if (!fresh() || tapGeneration!==pointer.generation() || !pointer.ready()) {
       return toast("Start live view and wait for a fresh picture before clicking.", true);
     }
     const el=e.currentTarget,r = el.getBoundingClientRect();
@@ -216,15 +227,12 @@ window.setupLive = function ({ $, $$, JN, S, api, toast, connectionError }) {
     const nx = (e.clientX - r.left - r.width / 2) / (width * scale) + 0.5;
     const ny = (e.clientY - r.top - r.height / 2) / (height * scale) + 0.5;
     if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
-    try {
-      await api("/api/pc/tap", { nx, ny,session:desk.session() });
-      JN.vibrate(12);
-    } catch (err) { toast(err.message, true); }
+    if(pointer.send("tap",{nx,ny,session:desk.session()}))JN.vibrate(12);
   };
   $$("#fps-seg button").forEach(b => b.onclick = () => {
     S.fps = Number(b.dataset.fps);
     $$("#fps-seg button").forEach(x => x.classList.toggle("on", x === b));
     if (S.streamWant) start();
   });
-  return { start, pause };
+  return { start, pause, fresh };
 };

@@ -1,6 +1,7 @@
 package com.starkindustries.jarvis;
 
 import android.Manifest;
+import androidx.activity.result.ActivityResult;
 import android.content.*;
 import android.database.Cursor;
 import android.net.Uri;
@@ -22,8 +23,13 @@ import java.util.concurrent.ExecutorService;
 })
 public class ContinuityPlugin extends Plugin {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
-    private volatile Uri shared;
-    private volatile String displayName;
+    private static final class SharedFile {
+        final Uri uri;
+        final String name;
+        SharedFile(Uri uri,String name){this.uri=uri;this.name=name;}
+    }
+    private final java.util.Map<String,SharedFile> shared=new java.util.concurrent.ConcurrentHashMap<>();
+    @Override public void load(){handleOnNewIntent(getActivity().getIntent());}
 
     @PluginMethod public void camera(PluginCall call){
         if(getPermissionState("camera")==PermissionState.GRANTED)call.resolve();
@@ -65,26 +71,51 @@ public class ContinuityPlugin extends Plugin {
     }
 
     @Override protected void handleOnNewIntent(Intent intent) {
-        if (!Intent.ACTION_SEND.equals(intent.getAction())) return;
+        boolean multiple=Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
+        if (!multiple && !Intent.ACTION_SEND.equals(intent.getAction())) return;
         JSObject data=new JSObject();
-        shared=null;
+        shared.clear();
         try {
-            Uri uri=intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            java.util.ArrayList<Uri> uris=new java.util.ArrayList<>();
+            if(multiple){
+                java.util.ArrayList<Uri> list=intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if(list!=null)uris.addAll(list);
+            } else {
+                Uri uri=intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if(uri!=null)uris.add(uri);
+            }
+            ClipData clip=intent.getClipData();
+            if(uris.isEmpty() && clip!=null){
+                for(int i=0;i<clip.getItemCount();i++){
+                    Uri uri=clip.getItemAt(i).getUri();
+                    if(uri!=null)uris.add(uri);
+                }
+            }
             String text=intent.getStringExtra(Intent.EXTRA_TEXT);
-            if (uri!=null && "content".equals(uri.getScheme()) && uri.getAuthority()!=null
-                && !uri.getAuthority().endsWith(getContext().getPackageName()+".fileprovider")
-                && getContext().checkUriPermission(uri,android.os.Process.myPid(),android.os.Process.myUid(),
-                  Intent.FLAG_GRANT_READ_URI_PERMISSION)==android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            JSArray files=new JSArray();
+            if(uris.size()>35)data.put("error","Select up to 35 files per transfer.");
+            else for(Uri uri:uris){
+                if(uri==null || !"content".equals(uri.getScheme()) || uri.getAuthority()==null
+                    || uri.getAuthority().endsWith(getContext().getPackageName()+".fileprovider")
+                    || getContext().checkUriPermission(uri,android.os.Process.myPid(),android.os.Process.myUid(),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+                    data.put("error","Allow read access to each selected file and share again.");
+                    break;
+                }
                 String name="Shared file";
                 try(Cursor c=getContext().getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
                     if(c!=null && c.moveToFirst() && c.getString(0)!=null) name=c.getString(0);
                 }
-                shared=uri;
-                displayName=name;
-                data.put("file",name);
-            } else if(text!=null) data.put("text",text.substring(0,Math.min(text.length(),48000)));
-            else data.put("error",true);
-        } catch(Exception ignored) { data.put("error",true); }
+                String key=java.util.UUID.randomUUID().toString();
+                shared.put(key,new SharedFile(uri,name));
+                JSObject file=new JSObject();
+                file.put("shareKey",key);file.put("name",name);files.put(file);
+            }
+            if(data.has("error"))shared.clear();
+            else if(files.length()>0)data.put("files",files);
+            else if(text!=null)data.put("text",text.substring(0,Math.min(text.length(),48000)));
+            else data.put("error","Select a file or text and share again.");
+        } catch(Exception ignored) {shared.clear();data.put("error","Couldn’t read the selection. Share it again from My Files.");}
         intent.setAction(null);
         notifyListeners("share",data,true);
     }
@@ -125,7 +156,7 @@ public class ContinuityPlugin extends Plugin {
         h.setRequestProperty("Authorization","Bearer "+token);
         return h;
     }
-    private void copy(InputStream input,OutputStream output) throws IOException {
+    static long copy(InputStream input,OutputStream output) throws IOException {
         try (InputStream in=input; OutputStream out=output) {
             byte[] buffer=new byte[65536];
             int n;long total=0;
@@ -134,21 +165,141 @@ public class ContinuityPlugin extends Plugin {
                 if(total>268435456L) throw new IOException();
                 out.write(buffer,0,n);
             }
+            return total;
         }
     }
-    @PluginMethod public void upload(PluginCall call) {
-        final Uri uri=shared;
-        final String name=displayName;
-        if(uri==null){call.reject("Share the file to Jarvis again.");return;}
+    @PluginMethod public void keyboard(PluginCall call){
+        try{
+            ReceiverStore.save(getContext(),"keyboard",new org.json.JSONObject()
+                .put("base",call.getString("base")).put("token",call.getString("token")));
+            getActivity().runOnUiThread(()->{
+                try{
+                    if(call.getBoolean("settings",false))
+                        getActivity().startActivity(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS));
+                    else getContext().getSystemService(android.view.inputmethod.InputMethodManager.class).showInputMethodPicker();
+                    call.resolve();
+                }catch(Exception e){call.reject("Open Settings → General management → Keyboard list and default.");}
+            });
+        }catch(Exception e){call.reject("Reconnect Jarvis and try again.");}
+    }
+    private String transferFlags(PluginCall call){
+        return call.getBoolean("spatial",false)?"&spatial=1":call.getBoolean("air",false)?"&air=1":"";
+    }
+    private FolderFiles folder;
+    private String folderKey;
+    @PluginMethod public void pickFolder(PluginCall call){
+        int flags=Intent.FLAG_GRANT_READ_URI_PERMISSION;
+        if(call.getBoolean("destination",false))
+            flags|=Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION;
+        try{startActivityForResult(call,new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(flags),"folderResult");}
+        catch(Exception e){call.reject("Enable the Android Files app to choose folders.");}
+    }
+    @ActivityCallback private void folderResult(PluginCall call,ActivityResult result){
+        if(call==null)return;
+        JSObject out=new JSObject();
+        if(result.getResultCode()!=android.app.Activity.RESULT_OK||result.getData()==null||result.getData().getData()==null){
+            out.put("cancelled",true);call.resolve(out);return;
+        }
+        Uri tree=result.getData().getData();
+        worker.execute(()->{
+            try{
+                if(call.getBoolean("destination",false)){
+                    FolderFiles.setDestination(getContext(),tree);
+                }else{
+                    FolderFiles selected=new FolderFiles(getContext(),tree);
+                    folderKey=java.util.UUID.randomUUID().toString();
+                    folder=selected;
+                    out.put("folder",true);
+                    out.put("folderKey",folderKey);
+                    out.put("count",selected.count);
+                    out.put("size",selected.size);
+                    out.put("name",selected.title);
+                }
+                call.resolve(out);
+            }catch(Exception e){
+                call.reject(e instanceof IOException&&e.getMessage()!=null?e.getMessage():"Choose a local folder and allow access in Files.");
+            }
+        });
+    }
+    @PluginMethod public void uploadFolder(PluginCall call){
+        worker.execute(()->{
+            if(folder==null||!folderKey.equals(call.getString("folderKey"))){call.reject("Choose the folder again before sending.");return;}
+            HttpURLConnection h=null;
+            try{
+                h=connection(call.getString("base"),"file?tree=1"+transferFlags(call),call.getString("token"));
+                GroupFiles.upload(h,getContext().getContentResolver(),folder.entries,folder.sources);
+                int code=h.getResponseCode();
+                try(BufferedReader reader=new BufferedReader(new InputStreamReader(code==200?h.getInputStream():h.getErrorStream(),java.nio.charset.StandardCharsets.UTF_8))){
+                    JSObject data=new JSObject(reader.readLine());
+                    if(code!=200){call.reject(data.optString("error","Check the laptop and retry."));return;}
+                    folder=null;folderKey=null;
+                    call.resolve(data);
+                }
+            }catch(Exception e){call.reject("Check your connection. If a file changed, select the folder again.");}
+            finally{if(h!=null)h.disconnect();}
+        });
+    }
+    @PluginMethod public void downloadFolder(PluginCall call){
+        worker.execute(()->{
+            try{
+                JSObject out=new JSObject();
+                out.put("savedAs",FolderFiles.download(getContext(),call.getString("base"),call.getString("token"),call.getString("id"),false));
+                call.resolve(out);
+            }catch(Exception e){call.reject("Folder couldn't be saved. Check your connection, free space and save location, then retry.");}
+        });
+    }
+    @PluginMethod public void uploadGroup(PluginCall call){
         worker.execute(()->{
             HttpURLConnection h=null;
             try {
-                h=connection(call.getString("base"),"file?name="+Uri.encode(name),call.getString("token"));
+                JSArray keys=call.getArray("keys");
+                if(keys.length()<2||keys.length()>35)throw new IOException();
+                ContentResolver resolver=getContext().getContentResolver();
+                java.util.List<Uri> sources=new java.util.ArrayList<>();
+                org.json.JSONArray entries=new org.json.JSONArray();
+                for(int i=0;i<keys.length();i++){
+                    SharedFile f=shared.get(keys.getString(i));
+                    if(f==null)throw new IOException();
+                    long size=GroupFiles.length(resolver,f.uri);
+                    if(size>268435456L)throw new IOException();
+                    sources.add(f.uri);
+                    entries.put(new org.json.JSONObject().put("name",f.name).put("size",size));
+                }
+                h=connection(call.getString("base"),"file?bundle=1"+transferFlags(call),call.getString("token"));
+                GroupFiles.upload(h,resolver,entries,sources);
+                int code=h.getResponseCode();
+                try(BufferedReader reader=new BufferedReader(new InputStreamReader(code==200?h.getInputStream():h.getErrorStream(),java.nio.charset.StandardCharsets.UTF_8))){
+                    JSObject data=new JSObject(reader.readLine());
+                    if(code!=200){call.reject(data.optString("error","Check the laptop and try again."));return;}
+                    for(int i=0;i<keys.length();i++)shared.remove(keys.getString(i));
+                    call.resolve(data);
+                }
+            }catch(Exception e){call.reject("Check file access, the connection and the 256 MB per file limit. Then retry the group.");}
+            finally{if(h!=null)h.disconnect();}
+        });
+    }
+    @PluginMethod public void downloadGroup(PluginCall call){
+        final long at=android.os.SystemClock.elapsedRealtime()+call.getInt("delay",0);
+        worker.execute(()->{
+            try{
+                GroupFiles.download(getContext(),call.getString("base"),call.getString("token"),call.getString("id"),call.getArray("batch"),at,false);
+                call.resolve();
+            }catch(Exception e){call.reject("Couldn’t save the group. Check free space and your connection, then retry.");}
+        });
+    }
+    @PluginMethod public void upload(PluginCall call) {
+        final String key=call.getString("shareKey","");
+        final SharedFile file=shared.get(key);
+        if(file==null){call.reject("Share the file to Jarvis again.");return;}
+        worker.execute(()->{
+            HttpURLConnection h=null;
+            try {
+                h=connection(call.getString("base"),"file?name="+Uri.encode(file.name)+transferFlags(call),call.getString("token"));
                 h.setRequestMethod("POST");
                 h.setChunkedStreamingMode(65536);
                 h.setDoOutput(true);
                 h.setRequestProperty("Content-Type","application/octet-stream");
-                copy(getContext().getContentResolver().openInputStream(uri),h.getOutputStream());
+                copy(getContext().getContentResolver().openInputStream(file.uri),h.getOutputStream());
                 int status=h.getResponseCode();
                 if(status==403){call.reject("Pair this phone again in Phone Remote, then resend.");return;}
                 try (BufferedReader reader=new BufferedReader(new InputStreamReader(
@@ -157,7 +308,8 @@ public class ContinuityPlugin extends Plugin {
                     if(status!=200){call.reject(data.optString("error","Transfer failed. Check Wi-Fi and retry."));return;}
                     JSObject result=new JSObject();
                     result.put("savedAs",data.optString("savedAs"));
-                    if(shared==uri) shared=null;
+                    if(data.has("openError"))result.put("openError",data.optString("openError"));
+                    shared.remove(key);
                     call.resolve(result);
                 }
             } catch(Exception e){call.reject("Share failed. Check Wi-Fi and choose a file up to 256 MB.");}
@@ -178,21 +330,26 @@ public class ContinuityPlugin extends Plugin {
                 String mime=MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
                 ContentValues values=new ContentValues();
                 values.put(MediaStore.Downloads.DISPLAY_NAME,name);
+                if(call.getBoolean("batch",false))values.put(MediaStore.Downloads.RELATIVE_PATH,
+                    android.os.Environment.DIRECTORY_DOWNLOADS+"/Jarvis");
                 values.put(MediaStore.Downloads.MIME_TYPE,mime==null?"application/octet-stream":mime);
                 values.put(MediaStore.Downloads.IS_PENDING,1);
                 uri=resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
                 if(uri==null) throw new IOException();
-                copy(h.getInputStream(),resolver.openOutputStream(uri));
+                long downloaded=copy(h.getInputStream(),resolver.openOutputStream(uri));
+                if(h.getContentLengthLong()>=0 && downloaded!=h.getContentLengthLong())throw new IOException();
                 values.clear();
                 values.put(MediaStore.Downloads.IS_PENDING,0);
-                resolver.update(uri,values,null,null);
+                if(resolver.update(uri,values,null,null)!=1)throw new IOException("Could not publish the file");
                 if(call.getBoolean("open",false)&&name.toLowerCase(java.util.Locale.ROOT).matches(".*\\.(docx|xlsx|pptx|heic|m4a|mov|mkv|pdf|mp4|webm|mp3|wav|png|jpe?g)")){
                     Intent view=new Intent(Intent.ACTION_VIEW).setDataAndType(uri,mime==null?"application/octet-stream":mime)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     try{getActivity().startActivity(view);}
                     catch(Exception unavailable){call.reject("Saved in Downloads. Install a compatible viewer to open it.");return;}
                 }
-                call.resolve();
+                JSObject result=new JSObject();
+                result.put("uri",uri.toString());
+                call.resolve(result);
             } catch(Exception e) {
                 if(uri!=null) try {resolver.delete(uri,null,null);} catch(Exception ignored) {}
                 call.reject("Couldn’t save to Downloads. Check free space and ask for a fresh transfer.");
@@ -202,9 +359,10 @@ public class ContinuityPlugin extends Plugin {
 
     @PluginMethod public void link(PluginCall call) {
         if(!call.getBoolean("enabled",false)) {
-            getContext().stopService(new Intent(getContext(),ContinuityService.class));
+            ReceiverStore.disable(getContext());
             call.resolve();return;
         }
+        ReceiverStore.prefs(getContext()).edit().putBoolean("asked",true).apply();
         if(Build.VERSION.SDK_INT>=33 && getPermissionState("alerts")!=PermissionState.GRANTED)
             requestPermissionForAlias("alerts",call,"afterPermission");
         else afterPermission(call);
@@ -214,15 +372,30 @@ public class ContinuityPlugin extends Plugin {
             call.reject("Allow notifications in Android settings to receive background alerts.");return;
         }
         try {
-            Intent service=new Intent(getContext(),ContinuityService.class)
-                .putExtra("base",call.getString("base")).putExtra("token",call.getString("token"));
-            androidx.core.content.ContextCompat.startForegroundService(getContext(),service);
+            ReceiverStore.save(getContext(),"link",new org.json.JSONObject()
+                .put("base",call.getString("base")).put("token",call.getString("token")));
+            ReceiverStore.start(getContext());
             call.resolve();
         } catch(Exception e){call.reject("Open Jarvis in the foreground and retry.");}
     }
     @PluginMethod public void status(PluginCall call) {
         JSObject out=new JSObject();out.put("running",ContinuityService.running);
+        out.put("asked",ReceiverStore.prefs(getContext()).getBoolean("asked",false));
+        out.put("enabled",ReceiverStore.prefs(getContext()).contains("link"));
+        out.put("supported",Build.VERSION.SDK_INT>=29);
+        out.put("folderReady",!FolderFiles.destination(getContext()).isEmpty());
         out.put("model",Build.MODEL);call.resolve(out);
     }
-    @Override protected void handleOnDestroy(){worker.shutdownNow();}
+    @PluginMethod public void received(PluginCall call) {
+        String id=call.getString("id","");
+        worker.execute(()->{
+            try {
+                if(!id.matches("[0-9a-f-]{36}"))throw new IOException();
+                org.json.JSONObject item=ReceiverStore.read(getContext(),id);
+                if(item.optLong("expires")<System.currentTimeMillis())throw new IOException();
+                call.resolve(new JSObject(item.toString()));
+            } catch(Exception e){call.reject("Open Handoff history or check Downloads → Jarvis.");}
+        });
+    }
+    @Override protected void handleOnDestroy(){shared.clear();worker.shutdownNow();}
 }

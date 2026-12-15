@@ -1,0 +1,150 @@
+<div id="ja-concept" aria-label="Jarvis desktop concept">
+  <div class="ja-scene">
+    <div class="ja-top">
+      <div class="ja-word">JARVIS</div>
+      <div class="ja-device"><i data-lucide="smartphone" aria-hidden="true"></i> S24 Ultra <span></span></div>
+    </div>
+    <div class="ja-main">
+      <canvas role="img" aria-label="Sculpted silver reactor changing shape with the selected activity"></canvas>
+      <div class="ja-flight"><i data-lucide="folder-closed" aria-hidden="true"></i> Studio</div>
+    </div>
+    <div class="ja-out" aria-live="polite">
+      <div class="ja-note">Good evening, Dhruv.</div>
+      <div class="ja-line">What are we pulling off?</div>
+    </div>
+    <div class="ja-dock">
+      <button data-go="listen"><i data-lucide="audio-lines" aria-hidden="true"></i> Voice</button>
+      <button data-go="think"><i data-lucide="orbit" aria-hidden="true"></i> Think</button>
+      <button data-go="send"><i data-lucide="send" aria-hidden="true"></i> Handoff</button>
+      <button data-go="home" aria-label="Return to idle"><i data-lucide="rotate-ccw" aria-hidden="true"></i></button>
+    </div>
+    <div class="ja-edge"></div>
+  </div>
+</div>
+<style>
+#ja-concept{container-type:inline-size;--metal:#b4cafa;--speed:1;color-scheme:dark}
+#ja-concept *{box-sizing:border-box}
+#ja-concept .ja-scene{font:400 14px/1.35 'Segoe UI',system-ui,sans-serif;color:#f7f7fa;isolation:isolate;background:radial-gradient(ellipse 48% 74% at 50% 36%,color-mix(in srgb,var(--metal) 10%,#0b0c10),transparent),linear-gradient(150deg,#14161b,#090a0c 62%,#101116);position:relative;overflow:hidden;border-radius:18px;padding:0 clamp(15px,3.8cqw,40px) 30px}
+#ja-concept .ja-top,#ja-concept .ja-device,#ja-concept .ja-dock,#ja-concept button,#ja-concept .ja-flight{display:flex;align-items:center}
+#ja-concept .ja-top{height:76px;justify-content:space-between;padding-right:74px}
+#ja-concept .ja-word{font-size:13px;letter-spacing:.36em;font-weight:600}
+#ja-concept .ja-device{gap:8px;font-size:12px;color:#ced0d7}
+#ja-concept .ja-device span{background:var(--metal);width:6px;height:6px;border-radius:50%;box-shadow:0 0 10px var(--metal)}
+#ja-concept .ja-main{position:relative;height:clamp(250px,36cqw,363px);display:grid;place-items:center}
+#ja-concept canvas{position:absolute;inset:0;width:100%;height:100%}
+#ja-concept .ja-flight{position:absolute;opacity:0;gap:9px;padding:10px 18px;border-radius:13px;background:#e5e9f2;color:#171b23;box-shadow:0px 0px 40px #bbcaff45}
+#ja-concept .ja-edge{position:absolute;pointer-events:none;inset:0 auto 0 0;width:30%;opacity:0;background:radial-gradient(ellipse 81% 52% at 0% 45%,var(--metal),transparent 88%)}
+#ja-concept .ja-out{text-align:center;margin:14px 0 28px}
+#ja-concept .ja-note{color:#afb3be;font-size:clamp(13px,1.6cqw,15px);margin-bottom:6px}
+#ja-concept .ja-line{font-size:clamp(20px,3.6cqw,35px);font-weight:400;line-height:1.3;letter-spacing:-.046em}
+#ja-concept .ja-dock{gap:4px;width:max-content;max-width:100%;margin:auto;border-radius:40px;background:linear-gradient(165deg,#24252b,#141519);padding:5px;box-shadow:inset 0 1px 0 #ffffff21,0 12px 35px #0005;border:1px solid #ffffff0d}
+#ja-concept button{font:inherit;font-size:13px;gap:8px;justify-content:center;min-height:44px;padding:0 18px;border:0;background:transparent;color:#d0d0d6;border-radius:40px;cursor:var(--cursor-interactive);transition:background .24s,color .24s,transform .24s}
+#ja-concept button:last-child{padding:0;width:44px}
+#ja-concept button:hover{background:#ffffff0d}
+#ja-concept button:active{transform:scale(.94)}
+#ja-concept button[aria-pressed=true]{color:#111318;background:#e9edf4}
+#ja-concept svg{width:16px;height:16px;stroke-width:1.6}
+@container(max-width:460px){
+  #ja-concept .ja-top{padding-right:0;height:84px;padding-top:32px}
+  #ja-concept button{font-size:12px;padding:0 9px;gap:5px}
+  #ja-concept button:not(:last-child) svg{display:none}
+}
+</style>
+<script>
+(()=>{
+ const root=document.getElementById('ja-concept'),q=s=>root.querySelector(s),canvas=q('canvas'),g=canvas.getContext('2d');
+ const state={metal:'#b4cafa',duration:1,detail:42};
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const tau=Math.PI*2, sin=Math.sin,cos=Math.cos,clamp=x=>Math.max(0,Math.min(x,1)),ease=x=>.5-.5*cos(Math.PI*clamp(x));
+ let W=0,H=0,frame,mode='home',phase=0,voice=0,thinking=0,scale=1;
+ function size(){
+   W=canvas.clientWidth;H=canvas.clientHeight;
+   const d=Math.min(2,devicePixelRatio);
+   canvas.width=W*d;canvas.height=H*d;g.setTransform(d,0,0,d,W*d/2,H*d/2);paint();
+ }
+ function paint(){
+   g.clearRect(-W/2,-H/2,W,H);
+   const R=Math.min(H*.35,W*.33);
+   if(!R||scale<.005)return;
+   g.save();g.scale(scale,scale);
+   const halo=g.createRadialGradient(0,0,0,0,0,R*1.44);
+   halo.addColorStop(0,'#05060980');halo.addColorStop(.64,state.metal+'17');halo.addColorStop(1,state.metal+'00');
+   g.fillStyle=halo;g.fillRect(-R*1.5,-R*1.5,3*R,3*R);
+   const lines=[],N=state.detail,steps=196;
+   for(let i=0;i<N;i++){
+     const a=tau*i/N;
+     let x0,y0,z0;
+     for(let j=0;j<=steps;j++){
+       const t=j*tau/steps;
+       const wave=voice*(.062*sin(17*t+phase*5)+.05*cos(24*t-phase*6))*(1+.6*cos(2*t));
+       const twist=a+3*t+.46*sin(t*2+phase)+phase;
+       const r=.84+.08*cos(3*t+phase)+(.25+thinking*.05)*cos(twist)+wave;
+       const u=r*cos(t),v=r*sin(t),d=.32*sin(twist)+(.17+thinking*.22)*sin(3*t+phase);
+       const tilt=.34+thinking*.8,xt=u*cos(.28)+d*sin(.28),zt=d*cos(.28)-u*sin(.28);
+       const yt=v*cos(tilt)-zt*sin(tilt),z=zt*cos(tilt)+v*sin(tilt);
+       const f=R*3.6/(3.6-z),x=xt*f,y=yt*f;
+       if(j){
+         const spec=clamp(.54+.42*cos(t*2.8+.8*sin(a+t)-.7)+.18*cos(a-1.2*t+phase)+.2*z);
+         const light=Math.pow(spec,3);
+         lines.push([x0,y0,x,y,(z+z0)/2,light,i]);
+       }
+       x0=x;y0=y;z0=z;
+     }
+   }
+   lines.sort((a,b)=>a[4]-b[4]);g.lineCap='round';
+   const silver=parseInt(state.metal.slice(1),16),channels=[silver>>16,silver>>8&255,silver&255];
+   const inks=Array.from({length:80},(_,i)=>{
+     const s=i/79;
+     return 'rgb('+channels.map(c=>Math.round(15+(c-15)*Math.sqrt(s)+(254-c)*s**4)).join(',')+')';
+   });
+   for(const [a,b,c,d,z,l,i] of lines){
+     const power=clamp((.028+.97*l)*(.81+.32*z)*(i%5===0?1.15:.88));
+     g.strokeStyle=inks[Math.round(power*79)];g.lineWidth=(i%5===0?1.28:.75)*(.91+.32*z);
+     g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();
+   }
+   if(voice>.01){
+     g.fillStyle=state.metal;g.globalAlpha=voice;
+     for(let k=-7;k<=7;k++){
+       const h=R*(.03+.19*(.5+.5*sin(phase*8+k*1.7))*(1-Math.abs(k)/9));
+       g.beginPath();g.roundRect(k*R*.045-1.2,-h,2.4,2*h,2);g.fill();
+     }
+   }
+   g.restore();
+ }
+ const copy={home:['Good evening, Dhruv.','What are we pulling off?'],listen:['Listening','“Send Studio to my phone.”'],think:['Finding the right folder','Checking recent downloads…'],send:['Studio · 18 files','Sending to your left.'],done:['Studio · S24 Ultra','Consider it delivered.']};
+ function label(key){
+   q('.ja-note').textContent=copy[key][0];q('.ja-line').textContent=copy[key][1];
+   if(!reduced.matches)q('.ja-out').animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});
+ }
+ function run(next){
+   cancelAnimationFrame(frame);mode=next;
+   for(const el of root.querySelectorAll('.ja-flight,.ja-edge,.ja-out'))for(const a of el.getAnimations())a.cancel();
+   for(const b of root.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.go===next));
+   label(next);
+   const v=voice,k=thinking,p=phase,s=scale,send=mode==='send',ms=state.duration*(send?2350:1850),start=performance.now();
+   let landed=false;
+   if(send&&!reduced.matches){
+     q('.ja-flight').animate([{opacity:0,transform:'scale(.1)',offset:0},{opacity:0,transform:'scale(.1)',offset:.21},{opacity:1,transform:'scale(1.1)',offset:.34},{opacity:1,transform:'translateX(8px)',offset:.45},{opacity:1,transform:'translateX(-'+(W*.56+70)+'px) scale(.54) rotate(-12deg)',offset:.65},{opacity:0,offset:1}],{duration:ms,easing:'linear'});
+     q('.ja-edge').animate([{opacity:0},{opacity:.68},{opacity:0}],{delay:ms*.48,duration:ms*.35});
+   }
+   function update(t){
+     const f=reduced.matches?1:clamp((t-start)/ms),b=ease(f*3);
+     phase=p+ease(f)*(next==='think'?6.28:next==='listen'?2.7:1.35);
+     voice=v+(Number(next==='listen')-v)*b;thinking=k+(Number(next==='think')-k)*b;
+     scale=send?s*(1-ease((f-.055)*4.2))+ease((f-.64)*3.1):s+(1-s)*b;
+     if(send&&!landed&&f>=.65){landed=true;label('done')}
+     paint();if(f<1)frame=requestAnimationFrame(update);
+   }
+   update(start);
+ }
+ for(const b of root.querySelectorAll('button'))b.onclick=()=>run(b.dataset.go);
+ new ResizeObserver(size).observe(q('.ja-main'));size();
+ function render(){root.style.setProperty('--metal',state.metal);paint()}
+ if(globalThis.Tweak){
+   const tweak=new Tweak({container:root,onChange:render});
+   tweak.addColorPicker(state,'metal',{label:'Titanium tint',reference:'--metal'});
+   tweak.addSlider(state,'detail',{label:'Filaments',min:18,max:64,step:2});
+   tweak.addSlider(state,'duration',{label:'Motion duration',min:.6,max:1.5,step:.1,unit:'×'});
+ }
+})();
+</script>

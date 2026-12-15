@@ -407,8 +407,8 @@ function writeBounds() {
 function defaultPosition() {
   const wa = screen.getPrimaryDisplay().workArea;
   return {
-    x: Math.round(wa.x + wa.width - WIDTH - 40),
-    y: Math.round(wa.y + wa.height - HEIGHT - 40),
+    x: Math.round(wa.x + (wa.width - WIDTH) / 2),
+    y: wa.y,
   };
 }
 
@@ -687,6 +687,22 @@ ipcMain.handle("orb:get-clipboard", () => {
 });
 
 // ── Window control ─────────────────────────────────────────────────────────
+ipcMain.handle("orb:island",async(event,action,key)=>{
+  if(!liveWindow()||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||
+     new URL(event.senderFrame.url).origin!==new URL(ORB_URL).origin)return null;
+  const base="http://127.0.0.1:"+(Number(process.env.JARVIS_REMOTE_PORT)||3311)+"/api/continuity/";
+  let body;
+  if(action==="open"&&["spatial","keyboard","send"].includes(key))body={action:"openPanel",view:key};
+  else if(action==="media"&&["prev","play-pause","next"].includes(key))body={action:"media",key};
+  else if(action!=="sync")return null;
+  try{
+    const result=await fetch(base+(body?"action":"sync?island=1"),{
+      method:body?"POST":"GET",body:body?JSON.stringify(body):undefined,
+      headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(2200)
+    });
+    return result.ok?await result.json():null;
+  }catch{return null}
+});
 ipcMain.handle("orb:resize", (_e, { width, height }) => {
   if (!liveWindow()) return { ok: false };
   win.setSize(Math.round(width || WIDTH), Math.round(height || HEIGHT));

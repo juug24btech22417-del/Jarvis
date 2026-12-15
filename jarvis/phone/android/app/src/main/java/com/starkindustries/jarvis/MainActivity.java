@@ -12,4 +12,18 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ContinuityPlugin.class);
         super.onCreate(savedInstanceState);
     }
+
+    @Override public void onResume() {
+        super.onResume();
+        // Some Samsung builds skip MY_PACKAGE_REPLACED on in-place updates.
+        // Only resume a link the user previously enabled and never disconnected.
+        if (!ContinuityService.running && ReceiverStore.prefs(this).contains("link")) {
+            try { ReceiverStore.start(this); }
+            catch (RuntimeException restricted) {
+                android.widget.Toast.makeText(this,
+                    "Background receiving paused. Open Handoff → Devices to reconnect.",
+                    android.widget.Toast.LENGTH_LONG).show();
+            }
+        }
+    }
 }

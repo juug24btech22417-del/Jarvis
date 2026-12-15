@@ -6,6 +6,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("jarvisOrb", {
   host: "electron",
+  island:(action,key)=>ipcRenderer.invoke("orb:island",action,key),
 
   /**
    * Cursor streaming. The orb is always-on-top and almost never focused, so
