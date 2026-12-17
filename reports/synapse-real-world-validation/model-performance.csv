@@ -1,0 +1,8 @@
+provider,model,category,status,ttft_ms,latency_ms,valid_json,accurate
+openrouter,nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free,vision,200,2025.2,2025.2,true,true
+groq,qwen/qwen3.8-27b,intent,200,200.4,200.4,true,true
+groq,openai/gpt-oss-120b,intent,200,798.6,798.6,true,false
+groq,qwen/qwen3.8-27b,tool_select,200,155.8,155.8,true,true
+groq,openai/gpt-oss-120b,tool_select,200,452.6,452.6,true,true
+groq,qwen/qwen3.8-27b,coding,200,300.1,300.1,true,true
+groq,openai/gpt-oss-120b,coding,200,722.3,722.3,true,true

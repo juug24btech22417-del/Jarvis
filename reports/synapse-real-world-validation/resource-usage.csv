@@ -1,0 +1,7 @@
+condition,rss_mb,heap_mb,system_free_ram_mb,cpu_load_ratio,active_workers
+idle,85,11,812,0.07,1
+3_concurrent_tasks,81,16,873,0.07,1
+5_concurrent_tasks,79,16,893,0.07,1
+stability_cycle_0,80,17,916,0.07,1
+stability_cycle_5,81,18,1024,0.07,1
+stability_cycle_10,80,17,1029,0.07,1

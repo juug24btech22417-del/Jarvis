@@ -1,0 +1,263 @@
+[
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 42,
+    "id": "exp_1797533265301_o1aw",
+    "at": 1797533265301
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2400,
+    "id": "exp_1797533265303_c4qy",
+    "at": 1797533265303
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 42,
+    "id": "exp_1797533402778_qsqh",
+    "at": 1797533402778
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2400,
+    "id": "exp_1797533402780_ww6f",
+    "at": 1797533402780
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 42,
+    "id": "exp_1797533823838_uqpk",
+    "at": 1797533823838
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2400,
+    "id": "exp_1797533823840_sdya",
+    "at": 1797533823841
+  },
+  {
+    "intentCategory": "find_element",
+    "app": "Antigravity IDE",
+    "strategy": "native_api",
+    "ok": false,
+    "durationMs": 15410.27,
+    "id": "exp_1797533842539_rbd0",
+    "at": 1797533842539
+  },
+  {
+    "intentCategory": "scroll",
+    "app": "electron",
+    "strategy": "native_api",
+    "ok": true,
+    "durationMs": 1.65,
+    "id": "exp_1797534450537_lfib",
+    "at": 1797534450537
+  },
+  {
+    "intentCategory": "bench_op",
+    "app": "explorer",
+    "strategy": "filesystem",
+    "ok": true,
+    "durationMs": 5,
+    "id": "exp_1797534450544_5vxu",
+    "at": 1797534450544
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 42,
+    "id": "exp_1797534531596_wcmr",
+    "at": 1797534531596
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2400,
+    "id": "exp_1797534531599_lh1y",
+    "at": 1797534531599
+  },
+  {
+    "intentCategory": "find_element",
+    "app": "electron",
+    "strategy": "native_api",
+    "ok": false,
+    "durationMs": 1308.25,
+    "id": "exp_1797534536378_r7gf",
+    "at": 1797534536378
+  },
+  {
+    "intentCategory": "bandit_test",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 35,
+    "id": "exp_1797535172796_3qsq",
+    "at": 1797535172796
+  },
+  {
+    "intentCategory": "bandit_test",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2200,
+    "id": "exp_1797535172799_i4xo",
+    "at": 1797535172799
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 42,
+    "id": "exp_1797535188207_xkbd",
+    "at": 1797535188208
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2400,
+    "id": "exp_1797535188211_b9c1",
+    "at": 1797535188211
+  },
+  {
+    "intentCategory": "find_element",
+    "app": "Antigravity IDE",
+    "strategy": "native_api",
+    "ok": false,
+    "durationMs": 18113.18,
+    "id": "exp_1797535212634_dhzu",
+    "at": 1797535212634
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 42,
+    "id": "exp_1797536246277_ci36",
+    "at": 1797536246277
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2400,
+    "id": "exp_1797536246279_8mb7",
+    "at": 1797536246279
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 42,
+    "id": "exp_1797536338403_1azq",
+    "at": 1797536338403
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2400,
+    "id": "exp_1797536338406_4ggy",
+    "at": 1797536338406
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 42,
+    "id": "exp_1797536399771_jsqi",
+    "at": 1797536399771
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2400,
+    "id": "exp_1797536399774_fvoi",
+    "at": 1797536399774
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 42,
+    "id": "exp_1797536466376_48rg",
+    "at": 1797536466376
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2400,
+    "id": "exp_1797536466379_c8j6",
+    "at": 1797536466379
+  },
+  {
+    "intentCategory": "find_element",
+    "app": "Antigravity IDE",
+    "strategy": "native_api",
+    "ok": false,
+    "durationMs": 18252.62,
+    "id": "exp_1797536490433_6wmu",
+    "at": 1797536490433
+  },
+  {
+    "intentCategory": "rw_ground",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 25,
+    "id": "exp_1797537268127_levc",
+    "at": 1797537268127
+  },
+  {
+    "intentCategory": "rw_ground",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2100,
+    "id": "exp_1797537268130_xpmb",
+    "at": 1797537268130
+  },
+  {
+    "intentCategory": "scroll",
+    "app": "Antigravity IDE",
+    "strategy": "native_api",
+    "ok": true,
+    "durationMs": 4.1,
+    "id": "exp_1797537268155_rs6q",
+    "at": 1797537268155
+  }
+]

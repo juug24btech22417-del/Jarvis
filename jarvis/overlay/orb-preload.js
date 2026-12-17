@@ -77,4 +77,10 @@ contextBridge.exposeInMainWorld("jarvisOrb", {
   openApp: () => ipcRenderer.send("orb:open-app"),
   /** Native right-click menu: show/hide, open the full app, reload, quit. */
   menu: () => ipcRenderer.send("orb:menu"),
+  /** Emergency stop broadcast from Electron (works even if backend is unresponsive). */
+  onEmergencyStop: (cb) => {
+    const handler = (_e, payload) => cb(payload);
+    ipcRenderer.on("orb:emergency-stop", handler);
+    return () => ipcRenderer.removeListener("orb:emergency-stop", handler);
+  },
 });

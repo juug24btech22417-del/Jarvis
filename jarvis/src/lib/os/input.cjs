@@ -140,6 +140,26 @@ function mouseUp(button = 'left') {
   return { up: button };
 }
 
+/** Double-click at the current cursor position. */
+function doubleClickMouse(button = 'left') {
+  clickMouse(button);
+  clickMouse(button);
+  return { doubleClicked: button };
+}
+
+/** Drag from (x1,y1) to (x2,y2) smoothly in small steps. */
+function dragMouse(x1, y1, x2, y2, steps = 8) {
+  moveMouse(x1, y1);
+  mouseDown('left');
+  const n = Math.max(1, Math.min(30, Math.round(steps)));
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    moveMouse(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t);
+  }
+  mouseUp('left');
+  return { from: [Math.round(x1), Math.round(y1)], to: [Math.round(x2), Math.round(y2)] };
+}
+
 /** Scroll by wheel notches (±120 each). Positive dy scrolls content up. */
 function scrollWheel(dy, dx = 0) {
   const nDy = Math.round(Number(dy) || 0);
@@ -232,7 +252,7 @@ function lockWorkstation() {
 
 module.exports = {
   moveMouse, moveMouseRelative, getMouseState,
-  clickMouse, mouseDown, mouseUp, scrollWheel,
+  clickMouse, doubleClickMouse, dragMouse, mouseDown, mouseUp, scrollWheel,
   keyChord, typeText, sendMediaKey, lockWorkstation,
 };
 

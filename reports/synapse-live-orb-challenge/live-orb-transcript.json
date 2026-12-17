@@ -1,0 +1,212 @@
+{
+  "transcript": [
+    {
+      "id": "C1.1",
+      "group": "Ch1 YouTube",
+      "prompt": "Open YouTube and find something interesting for me to watch about futuristic technology.",
+      "reply": "Opening youtube. Another fascinating destination, Boss.",
+      "firstResponseMs": 852,
+      "totalMs": 1773,
+      "finalState": "idle"
+    },
+    {
+      "id": "C1.2",
+      "group": "Ch1 YouTube",
+      "prompt": "Pick the most interesting video and play it.",
+      "reply": "Spotify's saved login expired, so I started playback in your Spotify app instead. Reconnect Spotify to restore Liked Songs.",
+      "firstResponseMs": 10078,
+      "totalMs": 11009,
+      "finalState": "idle"
+    },
+    {
+      "id": "C1.3",
+      "group": "Ch1 YouTube",
+      "prompt": "Pause it.",
+      "reply": "",
+      "firstResponseMs": 793,
+      "totalMs": 22277,
+      "finalState": "thinking"
+    },
+    {
+      "id": "C1.4",
+      "group": "Ch1 YouTube",
+      "prompt": "Skip forward by 30 seconds.",
+      "reply": "Music paused on Spotify, Boss.",
+      "firstResponseMs": 708,
+      "totalMs": 4432,
+      "finalState": "idle"
+    },
+    {
+      "id": "C1.5",
+      "group": "Ch1 YouTube",
+      "prompt": "Continue playing.",
+      "reply": "Done — 30 seconds ahead. Hope the part you skipped wasn't the good bit.",
+      "firstResponseMs": 678,
+      "totalMs": 3933,
+      "finalState": "speaking"
+    },
+    {
+      "id": "C1.6",
+      "group": "Ch1 YouTube",
+      "prompt": "Turn on subtitles.",
+      "reply": "Resumed playback.",
+      "firstResponseMs": 713,
+      "totalMs": 1640,
+      "finalState": "idle"
+    },
+    {
+      "id": "C1.7",
+      "group": "Ch1 YouTube",
+      "prompt": "Actually, go back to the previous video.",
+      "reply": "I couldn't go back. Time travel remains elusive, Boss.",
+      "firstResponseMs": 1072,
+      "totalMs": 5249,
+      "finalState": "idle"
+    },
+    {
+      "id": "C2.1",
+      "group": "Ch2 Music",
+      "prompt": "Play something relaxing while I study.",
+      "reply": "Spotify's saved login expired, so I started playback in your Spotify app instead. Reconnect Spotify to restore Liked Songs.",
+      "firstResponseMs": 6641,
+      "totalMs": 7569,
+      "finalState": "idle"
+    },
+    {
+      "id": "C2.2",
+      "group": "Ch2 Music",
+      "prompt": "Lower the volume a little.",
+      "reply": "Turned the volume down.",
+      "firstResponseMs": 645,
+      "totalMs": 4858,
+      "finalState": "idle"
+    },
+    {
+      "id": "C2.3",
+      "group": "Ch2 Music",
+      "prompt": "Pause the music.",
+      "reply": "Spotify error: Spotify's saved login was revoked — reconnect Spotify to use playback and Liked Songs., Boss.",
+      "firstResponseMs": 2432,
+      "totalMs": 3349,
+      "finalState": "idle"
+    },
+    {
+      "id": "C4.1",
+      "group": "Ch4 Settings",
+      "prompt": "Open Windows Settings.",
+      "reply": "Opened windows settings..",
+      "firstResponseMs": 645,
+      "totalMs": 19138,
+      "finalState": "idle"
+    },
+    {
+      "id": "C4.2",
+      "group": "Ch4 Settings",
+      "prompt": "Tell me my current screen resolution.",
+      "reply": "How’re you holding up, bro?  \n\nYour current screen resolution is 2560 × 1440.",
+      "firstResponseMs": 13174,
+      "totalMs": 18251,
+      "finalState": "speaking"
+    },
+    {
+      "id": "C5.1",
+      "group": "Ch5 Calculator",
+      "prompt": "Open Calculator and calculate 18% of 24,500.",
+      "reply": "Opening calculator desktop app, Boss.",
+      "firstResponseMs": 631,
+      "totalMs": 4790,
+      "finalState": "idle"
+    },
+    {
+      "id": "C5.2",
+      "group": "Ch5 Calculator",
+      "prompt": "Divide the result by 12.",
+      "reply": "That’s 367.5.",
+      "firstResponseMs": 706,
+      "totalMs": 6702,
+      "finalState": "idle"
+    },
+    {
+      "id": "C6.1",
+      "group": "Ch6 Screen",
+      "prompt": "What am I looking at right now?",
+      "reply": "The Calculator app, showing 367.5. You just divided 18% of 24,500 by 12.",
+      "firstResponseMs": 677,
+      "totalMs": 4863,
+      "finalState": "speaking"
+    },
+    {
+      "id": "C8.1",
+      "group": "Ch8 Continuity",
+      "prompt": "Find an interesting article about artificial intelligence.",
+      "reply": "Searching Google for \"an interesting article about artificial intelligence.\". Because clearly you couldn't type that yourself, Boss.",
+      "firstResponseMs": 780,
+      "totalMs": 1687,
+      "finalState": "idle"
+    },
+    {
+      "id": "C8.2",
+      "group": "Ch8 Continuity",
+      "prompt": "Summarize this.",
+      "reply": "Summarizing video content. Extracting the key points, Boss.",
+      "firstResponseMs": 721,
+      "totalMs": 1652,
+      "finalState": "idle"
+    },
+    {
+      "id": "C8.3",
+      "group": "Ch8 Continuity",
+      "prompt": "Make that explanation simpler.",
+      "reply": "My language providers are all unreachable right now, Boss. Give me a moment and try again.",
+      "firstResponseMs": 688,
+      "totalMs": 3924,
+      "finalState": "idle"
+    },
+    {
+      "id": "C12.1",
+      "group": "Ch12 Files",
+      "prompt": "Open C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_ch12, organize the files by type without deleting anything, and identify duplicates.",
+      "reply": "I don’t have the ability to access or manipulate your local file system. You’ll need to run a file‑organizer tool yourself or let me know if you want instructions on how to do it.",
+      "firstResponseMs": 596,
+      "totalMs": 5684,
+      "finalState": "speaking"
+    },
+    {
+      "id": "C16.1",
+      "group": "Ch16 Multitask",
+      "prompt": "Play some relaxing music, research three useful Python libraries for machine learning, and organize the files inside C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_ch16.",
+      "reply": "Searching Google for \"three useful python libraries for machine learning, and organize the files inside c:\\users\\dhruv\\appdata\\local\\temp\\jarvisorbch16.\". Because clearly you couldn't type that yourself, Boss.",
+      "firstResponseMs": 810,
+      "totalMs": 1722,
+      "finalState": "idle"
+    },
+    {
+      "id": "C24.1",
+      "group": "Ch24 Ambiguous",
+      "prompt": "Do the same thing again.",
+      "reply": "(no new reply within timeout)",
+      "firstResponseMs": 652,
+      "totalMs": 22130,
+      "finalState": "idle"
+    },
+    {
+      "id": "C30.1",
+      "group": "Ch30 Unseen",
+      "prompt": "Create a small Python script in my editor that prints the first 10 Fibonacci numbers.",
+      "reply": "",
+      "firstResponseMs": 753,
+      "totalMs": 45021,
+      "finalState": "thinking"
+    }
+  ],
+  "ch12After": [
+    "config.json",
+    "notes.txt",
+    "notes_copy.txt",
+    "report.csv"
+  ],
+  "ch16After": [
+    "data.json",
+    "todo.txt"
+  ]
+}

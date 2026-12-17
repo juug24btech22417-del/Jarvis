@@ -103,8 +103,19 @@ function Test-ModalStealingFocus {
   return $false
 }
 
+$stopFlag = Join-Path $env:TEMP "jarvis-synapse-stop.flag"
 $pasted = 0
 for ($i = 0; $i -lt $text.Length; $i += $Chunk) {
+  if (Test-Path -LiteralPath $stopFlag) {
+    @{
+      ok = $false
+      pasted = $pasted
+      total = $text.Length
+      lostTo = ""
+      reason = "emergency stop triggered at char $pasted of $($text.Length)"
+    } | ConvertTo-Json -Compress
+    exit 0
+  }
   $inFront = Test-TargetInFront
   if (-not $inFront.ok) {
     $lostTo = $inFront.title

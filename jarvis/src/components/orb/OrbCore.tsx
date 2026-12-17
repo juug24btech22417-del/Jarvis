@@ -42,6 +42,12 @@ export const ORB_TONES: Record<JarvisState, Tone> = {
   thinking: { accent: "#FFAC4D" },
   speaking: { accent: "#B9F1FF" },
   sleep: { accent: "#5B7C8C" },
+  executing: { accent: "#38BDF8" },
+  multitasking: { accent: "#A78BFA" },
+  awaiting_approval: { accent: "#FBBF24" },
+  recovering: { accent: "#FB923C" },
+  offline: { accent: "#64748B" },
+  rate_limited: { accent: "#F87171" },
 };
 
 /** Sphere radius in the 100×100 viewBox. */

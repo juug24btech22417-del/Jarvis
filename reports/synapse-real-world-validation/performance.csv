@@ -1,0 +1,14 @@
+category,operation,samples,p50_ms,p95_ms
+Local,open_and_focus_notepad,1,1800,1800
+Local,reflex_volume,2,8.56,8.56
+Local,reflex_scroll,1,4.99,4.99
+Local,reflex_open_app,1,8684.43,8684.43
+Visual,capture_screen,1,2927.83,2927.83
+Visual,uia_tree,1,1457.04,1457.04
+Visual,winrt_ocr,1,2133.75,2133.75
+VisionModel,openrouter_vision,1,2025.2,2025.2
+Multitasking,parallel_3_tasks,1,125.81,125.81
+Cancellation,selective_cancel,1,0.15,0.15
+TextModel,qwen/qwen3.8-27b,3,200.4,300.1
+TextModel,openai/gpt-oss-120b,3,722.3,798.6
+Cancellation,emergency_stop_all,1,13.76,13.76

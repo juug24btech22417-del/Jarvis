@@ -10,6 +10,7 @@ import { namedSiteUrl } from "@/lib/jarvis/commandRouting";
 import { detectMcq, mcqChatDirective } from "@/lib/agent/mcq";
 import { detectComputerTask, runComputerTask, type ComputerTask } from "@/lib/computer";
 import { handleRingCommand } from "@/lib/computer/rings";
+import { routeWithSynapse } from "@/lib/synapse/unifiedRouter";
 
 const execAsync = promisify(exec);
 
@@ -1299,6 +1300,15 @@ export async function POST(request: Request) {
       const ring = await handleRingCommand(lastUserMessage);
       if (ring) {
         return NextResponse.json({ content: ring.reply, ring: { index: ring.index, total: ring.total } });
+      }
+
+      // Authoritative Synapse Unified Router (Reflex, Live Screen Grounding, Media Context, Files, Compound DAG)
+      const syn = await routeWithSynapse(lastUserMessage);
+      if (syn.handled && syn.reply) {
+        return NextResponse.json({
+          content: syn.reply,
+          synapse: syn.trace,
+        });
       }
 
       const task = await detectComputerTask(lastUserMessage);

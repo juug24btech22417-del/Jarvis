@@ -86,6 +86,29 @@ export async function listElements(timeoutMs = 12_000): Promise<UiElement[]> {
 }
 
 async function readTree(timeoutMs: number): Promise<UiElement[]> {
+  try {
+    const { getWinHelper } = await import("@/lib/synapse/winHelper");
+    const res = await getWinHelper().request<{ ok?: boolean; elements?: any[] }>(
+      "uia_tree",
+      {},
+      timeoutMs
+    );
+    if (res?.ok && Array.isArray(res.elements)) {
+      return res.elements
+        .map((e: any) => ({
+          name: String(e?.name ?? "").trim(),
+          type: String(e?.type ?? "").replace("ControlType.", ""),
+          x: Number(e?.x ?? 0),
+          y: Number(e?.y ?? 0),
+          w: Number(e?.w ?? 0),
+          h: Number(e?.h ?? 0),
+        }))
+        .filter((e) => e.name && e.w > 1 && e.h > 1);
+    }
+  } catch {
+    // fall through to PowerShell fallback
+  }
+
   const raw = await runPwsh(TREE_SCRIPT, timeoutMs).catch(() => "");
   if (!raw || raw === "NO_WINDOW" || raw === "NO_ROOT" || raw === "EMPTY") return [];
   let parsed: unknown;
@@ -105,6 +128,44 @@ async function readTree(timeoutMs: number): Promise<UiElement[]> {
       h: Number(e?.h ?? 0),
     }))
     .filter((e) => e.name && e.w > 1 && e.h > 1);
+}
+
+/** Query the currently focused UI Automation element (via warm helper). */
+export async function getFocusedElement(): Promise<UiElement | null> {
+  if (!IS_WINDOWS) return null;
+  try {
+    const { getWinHelper } = await import("@/lib/synapse/winHelper");
+    const res = await getWinHelper().request<{ ok?: boolean; focused?: any }>("uia_focused", {}, 4000);
+    const f = res?.focused;
+    if (!f) return null;
+    return {
+      name: String(f.name ?? ""),
+      type: String(f.type ?? ""),
+      x: Number(f.x ?? 0),
+      y: Number(f.y ?? 0),
+      w: Number(f.w ?? 0),
+      h: Number(f.h ?? 0),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Invoke or set value on a semantic UIA control without moving the mouse. */
+export async function invokeElement(opts: {
+  name?: string;
+  automationId?: string;
+  hwnd?: number;
+  action?: "invoke" | "value" | "focus";
+  value?: string;
+}): Promise<{ ok: boolean; method?: string; error?: string }> {
+  if (!IS_WINDOWS) return { ok: false, error: "win32 only" };
+  try {
+    const { getWinHelper } = await import("@/lib/synapse/winHelper");
+    return await getWinHelper().request("uia_invoke", opts as Record<string, unknown>, 5000);
+  } catch (e: any) {
+    return { ok: false, error: e?.message || "uia_invoke failed" };
+  }
 }
 
 // ── Matching ────────────────────────────────────────────────────────────────

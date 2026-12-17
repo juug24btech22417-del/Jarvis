@@ -1,0 +1,904 @@
+{
+  "origResults": [
+    {
+      "id": "C1.1",
+      "prompt": "Open YouTube and find something interesting for me to watch about futuristic technology.",
+      "reply": "Now playing \"I tested the most Futuristic Tech - it scared me.\" by Mrwhosetheboss. Look at the video player in the interface, Boss.",
+      "firstResponseMs": 614,
+      "totalMs": 1531,
+      "finalState": "idle"
+    },
+    {
+      "id": "C1.2",
+      "prompt": "Pick the most interesting video and play it.",
+      "reply": "Resumed \"Relaxing music Relieves stress, Anxiety and Depression 🌿 Heals the Mind, body and Soul - Deep Sleep\".",
+      "firstResponseMs": 602,
+      "totalMs": 8986,
+      "finalState": "idle"
+    },
+    {
+      "id": "C1.3",
+      "prompt": "Pause it.",
+      "reply": "Paused \"Relaxing music Relieves stress, Anxiety and Depression 🌿 Heals the Mind, body and Soul - Deep Sleep\" (sent 'k' to YouTube).",
+      "firstResponseMs": 1107,
+      "totalMs": 8495,
+      "finalState": "idle"
+    },
+    {
+      "id": "C1.4",
+      "prompt": "Skip forward by 30 seconds.",
+      "reply": "Skipped forward ~30 seconds in YouTube.",
+      "firstResponseMs": 528,
+      "totalMs": 5199,
+      "finalState": "idle"
+    },
+    {
+      "id": "C1.5",
+      "prompt": "Continue playing.",
+      "reply": "Resumed \"Relaxing music Relieves stress, Anxiety and Depression 🌿 Heals the Mind, body and Soul - Deep Sleep\".",
+      "firstResponseMs": 652,
+      "totalMs": 5299,
+      "finalState": "idle"
+    },
+    {
+      "id": "C1.6",
+      "prompt": "Turn on subtitles.",
+      "reply": "Toggled YouTube subtitles ('c').",
+      "firstResponseMs": 558,
+      "totalMs": 5212,
+      "finalState": "idle"
+    },
+    {
+      "id": "C1.7",
+      "prompt": "Actually, go back to the previous video.",
+      "reply": "Navigated back in your browser.",
+      "firstResponseMs": 570,
+      "totalMs": 6163,
+      "finalState": "idle"
+    },
+    {
+      "id": "C2.1",
+      "prompt": "Play something relaxing while I study.",
+      "reply": "Spotify's saved login expired, so I started playback in your Spotify app instead. Reconnect Spotify to restore Liked Songs.",
+      "firstResponseMs": 12633,
+      "totalMs": 13564,
+      "finalState": "idle"
+    },
+    {
+      "id": "C2.2",
+      "prompt": "Lower the volume a little.",
+      "reply": "Turned the volume down.",
+      "firstResponseMs": 646,
+      "totalMs": 6682,
+      "finalState": "idle"
+    },
+    {
+      "id": "C2.3",
+      "prompt": "Pause the music.",
+      "reply": "Spotify error: Spotify's saved login was revoked — reconnect Spotify to use playback and Liked Songs., Boss.",
+      "firstResponseMs": 5604,
+      "totalMs": 6509,
+      "finalState": "idle"
+    },
+    {
+      "id": "C4.1",
+      "prompt": "Open Windows Settings.",
+      "reply": "My language providers are all unreachable right now, Boss. Give me a moment and try again.",
+      "firstResponseMs": 586,
+      "totalMs": 19200,
+      "finalState": "idle"
+    },
+    {
+      "id": "C4.2",
+      "prompt": "Tell me my current screen resolution.",
+      "reply": "Your current primary display resolution is 1920×1080 pixels.",
+      "firstResponseMs": 9150,
+      "totalMs": 16161,
+      "finalState": "idle"
+    },
+    {
+      "id": "C5.1",
+      "prompt": "Open Calculator and calculate 18% of 24,500.",
+      "reply": "• 18% of 24500 = 4410\n• Opened Calculator.",
+      "firstResponseMs": 555,
+      "totalMs": 14440,
+      "finalState": "idle"
+    },
+    {
+      "id": "C5.2",
+      "prompt": "Divide the result by 12.",
+      "reply": "My language providers are all unreachable right now, Boss. Give me a moment and try again.",
+      "firstResponseMs": 581,
+      "totalMs": 4764,
+      "finalState": "idle"
+    },
+    {
+      "id": "C6.1",
+      "prompt": "What am I looking at right now?",
+      "reply": "You're looking at \"Calculator\" (ApplicationFrameHost). Visible controls: Window:\"Calculator\", Window:\"Calculator\", Button:\"Minimize Calculator\", Button:\"Maximize Calculator\", Button:\"Close Calculator\", Window:\"Calculator\", Text:\"Calculator\", Button:\"Open Navigation\", Text:\"Display is 0\", Button:\"Open history flyout\", Group:\"Memory",
+      "firstResponseMs": 608,
+      "totalMs": 7097,
+      "finalState": "idle"
+    },
+    {
+      "id": "C8.1",
+      "prompt": "Find an interesting article about artificial intelligence.",
+      "reply": "My language providers are all unreachable right now, Boss. Give me a moment and try again.",
+      "firstResponseMs": 560,
+      "totalMs": 3350,
+      "finalState": "idle"
+    },
+    {
+      "id": "C8.2",
+      "prompt": "Summarize this.",
+      "reply": "Summarizing video content. Extracting the key points, Boss.",
+      "firstResponseMs": 663,
+      "totalMs": 1583,
+      "finalState": "idle"
+    },
+    {
+      "id": "C8.3",
+      "prompt": "Make that explanation simpler.",
+      "reply": "Understood, Boss. Right now I can only handle tasks, reminders, calculations, time queries, and a few other local commands. For full AI responses, wait a minute and try again, or check your API keys in .env.local.",
+      "firstResponseMs": 569,
+      "totalMs": 8904,
+      "finalState": "idle"
+    },
+    {
+      "id": "C12.1",
+      "prompt": "Open C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_retest_ch12, organize the files by type without deleting anything, and identify duplicates.",
+      "reply": "• Organized 4 files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvisorbretestch12 into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): notescopy.txt (duplicate of notes.txt).",
+      "firstResponseMs": 723,
+      "totalMs": 7749,
+      "finalState": "idle"
+    },
+    {
+      "id": "C16.1",
+      "prompt": "Play some relaxing music, research three useful Python libraries for machine learning, and organize the files inside C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_retest_ch16.",
+      "reply": "• Organized 2 files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvisorbretestch16 into category folders (nothing deleted). No duplicate files found.\n• - scikit-learn: A foundational library offering a wide range of classical machine learning algorithms, including classification, regression, and clustering, with a consistent API for model building and evaluation.\n- TensorFlow: A powerful open-source framework for building and deploying deep learning models, featuring flexible computation graphs and extensive support for distributed training and production environments.\n- PyTorch: A popular deep learning library known for its dynamic computation graphs and Pythonic design, widely used in research for its flexibility and ease of debugging neural network architectures.\n• Opened and playing \"Relaxing music Relieves stress, Anxiety and Depression 🌿 Heals the Mind, body and Soul - Deep Sleep\" by Relaxing Calming Music on YouTube (https://www.youtube.com/watch?v=I3OJUwILelU).",
+      "firstResponseMs": 559,
+      "totalMs": 9832,
+      "finalState": "idle"
+    },
+    {
+      "id": "C24.1",
+      "prompt": "Do the same thing again.",
+      "reply": "Good morning, Boss. JARVIS is online but my language models are temporarily unavailable. In the meantime I can still help with tasks, reminders, calculations, and time queries.",
+      "firstResponseMs": 554,
+      "totalMs": 7561,
+      "finalState": "idle"
+    },
+    {
+      "id": "C30.1",
+      "prompt": "Create a small Python script in my editor that prints the first 10 Fibonacci numbers.",
+      "reply": "",
+      "firstResponseMs": 556,
+      "totalMs": 35289,
+      "finalState": "thinking"
+    }
+  ],
+  "unseenResults": [
+    {
+      "id": "U1",
+      "prompt": "Open YouTube and play a documentary about deep sea exploration.",
+      "reply": "(timeout)",
+      "firstResponseMs": 571,
+      "totalMs": 22459,
+      "finalState": "thinking"
+    },
+    {
+      "id": "U2",
+      "prompt": "Toggle fullscreen on this video.",
+      "reply": "Writing the code now…\n\nGenerates and prints the first 10 Fibonacci numbers. I wrote the file directly instead of typing it — the editor saved 0 chars instead of 278. Nothing was typed into the wrong window.\nFile: C:\\Users\\dhruv\\Desktop\\fibonaccifirst103.py",
+      "firstResponseMs": 774,
+      "totalMs": 13355,
+      "finalState": "speaking"
+    },
+    {
+      "id": "U3",
+      "prompt": "Raise the volume slightly.",
+      "reply": "Turned the volume up.",
+      "firstResponseMs": 586,
+      "totalMs": 2573,
+      "finalState": "idle"
+    },
+    {
+      "id": "U4",
+      "prompt": "What's happening on my screen right now?",
+      "reply": "You're looking at \"PyCharm\" (pycharm64). Visible text: 1 | 10 | 11 | 12 | fibonaccifirst102.py fibonaccifirst103.py | Bef generatefibonacci(n): | '\"' \"Generate the first n Fibonacci numbers. | fibs - |  in range(n): | for | fibs. append (a) | Thinking | 00 | if |  name  | fir | JARVIS | Desktop assistant",
+      "firstResponseMs": 578,
+      "totalMs": 7621,
+      "finalState": "idle"
+    },
+    {
+      "id": "U5",
+      "prompt": "Sort the files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_unseen_u5 by type and flag any duplicates without deleting anything.",
+      "reply": "Organized 3 files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvisorbunseenu5 into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): beta.txt (duplicate of alpha.txt).",
+      "firstResponseMs": 603,
+      "totalMs": 4778,
+      "finalState": "idle"
+    },
+    {
+      "id": "U6",
+      "prompt": "Calculate 25% of 16,800 and divide that by 7.",
+      "reply": "• 25% of 16800 = 4200\n• Divided by 7 = 600",
+      "firstResponseMs": 560,
+      "totalMs": 4744,
+      "finalState": "idle"
+    },
+    {
+      "id": "U7",
+      "prompt": "Multiply that result by 3.",
+      "reply": "1800.",
+      "firstResponseMs": 552,
+      "totalMs": 6612,
+      "finalState": "idle"
+    },
+    {
+      "id": "U8",
+      "prompt": "Scroll down a little.",
+      "reply": "Scrolled down.",
+      "firstResponseMs": 586,
+      "totalMs": 4754,
+      "finalState": "idle"
+    },
+    {
+      "id": "U9",
+      "prompt": "A little more.",
+      "reply": "(timeout)",
+      "firstResponseMs": 556,
+      "totalMs": 22405,
+      "finalState": "idle"
+    },
+    {
+      "id": "U10",
+      "prompt": "Play upbeat study music, research two open-source vector databases, and organize nothing else.",
+      "reply": "• • Qdrant is a high-performance Rust-based vector database offering native filtering, hybrid search, and scalable distributed architecture.\n• Milvus is a cloud-native vector database built for large-scale AI applications, featuring multi-tenancy, GPU acceleration, and support for various index types.\n• Both are open-source, actively maintained, and designed to handle billions of vectors with low-latency similarity search capabilities.\n• Opened and playing \"Upbeat Study Music - Deep Focus for Complex Tasks\" by Jason Lewis - Mind Amend on YouTube (https://www.youtube.com/watch?v=wELOA2U7FPQ).",
+      "firstResponseMs": 562,
+      "totalMs": 8990,
+      "finalState": "idle"
+    }
+  ],
+  "ch12After": [
+    "Code_Data",
+    "Documents",
+    "Spreadsheets"
+  ],
+  "ch16After": [
+    "Code_Data",
+    "Documents"
+  ],
+  "u5After": [
+    "Documents",
+    "Images"
+  ],
+  "traces": [
+    {
+      "traceId": "tr_1797540251484_5w17",
+      "at": 1797540251848,
+      "instruction": "Pick the most interesting video and play it.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(k)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 364.3,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540258419_io70",
+      "at": 1797540258456,
+      "instruction": "Pause it.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_play-pause"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 37.21,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540280852_d7l7",
+      "at": 1797540281152,
+      "instruction": "Turn on subtitles.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(c)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 300.62,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540286915_2cen",
+      "at": 1797540287222,
+      "instruction": "Actually, go back to the previous video.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(alt+left)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 307.18,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540299984_kjz4",
+      "at": 1797540299986,
+      "instruction": "Lower the volume a little.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "volume_down"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 2.72,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540323322_r2d4",
+      "at": 1797540326317,
+      "instruction": "Open Calculator and calculate 18% of 24,500.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Open: Open Calculator",
+        "Calculate: calculate 18% of 24"
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "deterministic_math",
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 2995.22,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540335041_w1q8",
+      "at": 1797540338024,
+      "instruction": "What am I looking at right now?",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "live_screen_perception"
+      ],
+      "tools": [
+        "perceiveOnce",
+        "win32.cjs",
+        "uia.ts",
+        "openrouter:nemotron-3-nano-omni:free"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 2982.96,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540361343_ydov",
+      "at": 1797540361467,
+      "instruction": "Open C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_retest_ch12, organize the files by type without deleting anything, and identify duplicates.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Organize: C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_retest_ch12",
+        "Organize: C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_retest_ch12"
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "fs_organize"
+      ],
+      "apiCalls": 0,
+      "verified": false,
+      "latencyMs": 123.81,
+      "status": "partial"
+    },
+    {
+      "traceId": "tr_1797540367113_3jl2",
+      "at": 1797540367897,
+      "instruction": "Play some relaxing music, research three useful Python libraries for machine learning, and organize the files inside C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_retest_ch16.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Media: Play some relaxing music",
+        "Research: research three useful Python libraries for machine learning",
+        "Organize: C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_retest_ch16."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "fastJson:qwen3.8-27b",
+        "fs_organize",
+        "youtube_search"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 783.86,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540470069_5qq7",
+      "at": 1797540470075,
+      "instruction": "Raise the volume slightly.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "volume_up"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 5.59,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540475696_2f14",
+      "at": 1797540479143,
+      "instruction": "What's happening on my screen right now?",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "live_screen_perception"
+      ],
+      "tools": [
+        "perceiveOnce",
+        "win32.cjs",
+        "uia.ts",
+        "ocr-helper.ps1",
+        "openrouter:nemotron-3-nano-omni:free"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 3447.06,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540479073_p8z7",
+      "at": 1797540479388,
+      "instruction": "Sort the files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_unseen_u5 by type and flag any duplicates without deleting anything.",
+      "decision": "file_organize",
+      "reachedSynapse": true,
+      "objectives": [
+        "organize_folder"
+      ],
+      "tools": [
+        "fs_organize"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 315.18,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540482277_gzfn",
+      "at": 1797540482282,
+      "instruction": "Calculate 25% of 16,800 and divide that by 7.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Calculate: Calculate 25% of 16",
+        "Calculate: divide that by 7."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "deterministic_math"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 4.77,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540493567_6i1r",
+      "at": 1797540493569,
+      "instruction": "Scroll down a little.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "scroll_down"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1.47,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540499259_ovzo",
+      "at": 1797540499259,
+      "instruction": "A little more.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "scroll_down"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 0.63,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540625564_h4rc",
+      "at": 1797540625931,
+      "instruction": "Pick the most interesting video and play it.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(k)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 367.07,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540632701_01fj",
+      "at": 1797540635558,
+      "instruction": "Pause it.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(k)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 2857.68,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540640825_rtf6",
+      "at": 1797540641377,
+      "instruction": "Skip forward by 30 seconds.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(l x3)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 551.46,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540647378_akf1",
+      "at": 1797540647689,
+      "instruction": "Continue playing.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(k)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 311.77,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540653604_nab9",
+      "at": 1797540653990,
+      "instruction": "Turn on subtitles.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(c)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 386.25,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540660613_3kv8",
+      "at": 1797540660917,
+      "instruction": "Actually, go back to the previous video.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(alt+left)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 304.1,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540683419_0b12",
+      "at": 1797540683426,
+      "instruction": "Lower the volume a little.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "volume_down"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 7.56,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540727163_8bac",
+      "at": 1797540728421,
+      "instruction": "Tell me my current screen resolution.",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "screen_resolution"
+      ],
+      "tools": [
+        "captureScreen"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1257.52,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540734795_u878",
+      "at": 1797540743970,
+      "instruction": "Open Calculator and calculate 18% of 24,500.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Open: Open Calculator",
+        "Calculate: calculate 18% of 24,500."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "deterministic_math",
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 9175.03,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540755848_3ybc",
+      "at": 1797540757974,
+      "instruction": "What am I looking at right now?",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "live_screen_perception"
+      ],
+      "tools": [
+        "perceiveOnce",
+        "win32.cjs",
+        "uia.ts",
+        "openrouter:nemotron-3-nano-omni:free"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 2126.41,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540782907_3hfa",
+      "at": 1797540783458,
+      "instruction": "Open C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_retest_ch12, organize the files by type without deleting anything, and identify duplicates.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Organize: C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_retest_ch12"
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "fs_organize"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 551.11,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540792603_whvn",
+      "at": 1797540794057,
+      "instruction": "Play some relaxing music, research three useful Python libraries for machine learning, and organize the files inside C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_retest_ch16.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Media: Play some relaxing music",
+        "Research: research three useful Python libraries for machine learning",
+        "Organize: C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_retest_ch16"
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "fastJson:qwen3.8-27b",
+        "fs_organize",
+        "youtube_search"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 1454.7,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540883199_13d0",
+      "at": 1797540883206,
+      "instruction": "Raise the volume slightly.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "volume_up"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 6.54,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540887725_rfp8",
+      "at": 1797540889850,
+      "instruction": "What's happening on my screen right now?",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "live_screen_perception"
+      ],
+      "tools": [
+        "perceiveOnce",
+        "win32.cjs",
+        "uia.ts",
+        "ocr-helper.ps1",
+        "openrouter:nemotron-3-nano-omni:free"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 2125.17,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540896003_7k9n",
+      "at": 1797540896199,
+      "instruction": "Sort the files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_orb_unseen_u5 by type and flag any duplicates without deleting anything.",
+      "decision": "file_organize",
+      "reachedSynapse": true,
+      "objectives": [
+        "organize_folder"
+      ],
+      "tools": [
+        "fs_organize"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 196.43,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540901758_3nns",
+      "at": 1797540901761,
+      "instruction": "Calculate 25% of 16,800 and divide that by 7.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Calculate: Calculate 25% of 16,800",
+        "Calculate: divide that by 7."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "deterministic_math"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 2.34,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540915207_badz",
+      "at": 1797540915209,
+      "instruction": "Scroll down a little.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "scroll_down"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1.43,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540920828_x8zp",
+      "at": 1797540920829,
+      "instruction": "A little more.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "scroll_down"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 0.93,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797540946473_m31c",
+      "at": 1797540948521,
+      "instruction": "Play upbeat study music, research two open-source vector databases, and organize nothing else.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Media: Play upbeat study music",
+        "Research: research two open-source vector databases"
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "fastJson:qwen3.8-27b",
+        "youtube_search"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 2048.49,
+      "status": "ok"
+    }
+  ]
+}

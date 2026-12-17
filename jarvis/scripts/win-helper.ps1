@@ -1,0 +1,310 @@
+# Persistent warm Windows helper for UI Automation, Screen Capture, OCR, and Clipboard.
+# Communicates via newline-delimited JSON on stdin/stdout so JARVIS pays the
+# .NET / WinRT / UIA initialization cost ONCE instead of spawning PowerShell per call.
+
+$ErrorActionPreference = 'Stop'
+
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing, System.Runtime.WindowsRuntime
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+
+public class JSynapseWin {
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+}
+"@
+
+[JSynapseWin]::SetProcessDPIAware() | Out-Null
+
+# Warm WinRT OCR engine once
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+  $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
+})[0]
+
+function AwaitWinRt($WinRtTask, $ResultType) {
+  $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
+  $netTask = $asTask.Invoke($null, @($WinRtTask))
+  while (-not $netTask.IsCompleted) {
+    [System.Windows.Forms.Application]::DoEvents()
+    Start-Sleep -Milliseconds 5
+  }
+  $netTask.GetAwaiter().GetResult()
+}
+
+[void][Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
+[void][Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics.Imaging, ContentType = WindowsRuntime]
+[void][Windows.Media.Ocr.OcrEngine, Windows.Media.Ocr, ContentType = WindowsRuntime]
+
+$script:OcrEngine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+if (-not $script:OcrEngine) {
+  try {
+    $script:OcrEngine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globalization.Language]::new('en-US'))
+  } catch { }
+}
+
+$script:LastThumb = $null
+
+function Handle-UiaTree($req) {
+  $hwndVal = if ($req.hwnd) { [long]$req.hwnd } else { 0 }
+  $h = if ($hwndVal -gt 0) { [IntPtr]::new($hwndVal) } else { [JSynapseWin]::GetForegroundWindow() }
+  if ($h -eq [IntPtr]::Zero) { return @{ ok = $true; elements = @() } }
+
+  $root = $null
+  try { $root = [System.Windows.Automation.AutomationElement]::FromHandle($h) } catch { }
+  if (-not $root) { return @{ ok = $true; elements = @() } }
+
+  $maxItems = if ($req.maxItems) { [int]$req.maxItems } else { 1200 }
+  $maxDepth = if ($req.maxDepth) { [int]$req.maxDepth } else { 16 }
+  $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+  $out = New-Object System.Collections.ArrayList
+
+  function Walk($el, $depth) {
+    if ($depth -gt $maxDepth -or $out.Count -ge $maxItems) { return }
+    try {
+      $cur = $el.Current
+      $name = $cur.Name
+      $r = $cur.BoundingRectangle
+      $type = $cur.ControlType.ProgrammaticName
+      if ($name -and -not $cur.IsOffscreen -and $r.Width -ge 2 -and $r.Height -ge 2) {
+        [void]$out.Add(@{
+          name = $name
+          type = $type.Replace('ControlType.', '')
+          automationId = $cur.AutomationId
+          enabled = [bool]$cur.IsEnabled
+          focused = [bool]$cur.HasKeyboardFocus
+          x = [int][math]::Round($r.X)
+          y = [int][math]::Round($r.Y)
+          w = [int][math]::Round($r.Width)
+          h = [int][math]::Round($r.Height)
+        })
+      }
+    } catch { }
+    $c = $null
+    try { $c = $walker.GetFirstChild($el) } catch { }
+    while ($c) {
+      Walk $c ($depth + 1)
+      try { $c = $walker.GetNextSibling($c) } catch { $c = $null }
+    }
+  }
+
+  Walk $root 0
+  return @{ ok = $true; elements = @($out) }
+}
+
+function Handle-UiaFocused {
+  try {
+    $el = [System.Windows.Automation.AutomationElement]::FocusedElement
+    if ($null -eq $el) { return @{ ok = $true; focused = $null } }
+    $cur = $el.Current
+    $r = $cur.BoundingRectangle
+    return @{
+      ok = $true
+      focused = @{
+        name = $cur.Name
+        type = $cur.ControlType.ProgrammaticName.Replace('ControlType.', '')
+        automationId = $cur.AutomationId
+        x = [int][math]::Round($r.X)
+        y = [int][math]::Round($r.Y)
+        w = [int][math]::Round($r.Width)
+        h = [int][math]::Round($r.Height)
+      }
+    }
+  } catch {
+    return @{ ok = $true; focused = $null }
+  }
+}
+
+function Handle-UiaInvoke($req) {
+  $targetName = [string]$req.name
+  $targetAutoId = [string]$req.automationId
+  $hwndVal = if ($req.hwnd) { [long]$req.hwnd } else { 0 }
+  $h = if ($hwndVal -gt 0) { [IntPtr]::new($hwndVal) } else { [JSynapseWin]::GetForegroundWindow() }
+  if ($h -eq [IntPtr]::Zero) { return @{ ok = $false; error = 'no target window' } }
+
+  $root = [System.Windows.Automation.AutomationElement]::FromHandle($h)
+  if (-not $root) { return @{ ok = $false; error = 'no automation root' } }
+
+  $cond = $null
+  if ($targetAutoId) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $targetAutoId)
+  } elseif ($targetName) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $targetName)
+  } else {
+    return @{ ok = $false; error = 'name or automationId required' }
+  }
+
+  $found = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+  if (-not $found) { return @{ ok = $false; error = 'element not found' } }
+
+  $action = if ($req.action) { [string]$req.action } else { 'invoke' }
+  if ($action -eq 'value' -and $null -ne $req.value) {
+    $vp = $null
+    if ($found.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+      $vp.SetValue([string]$req.value)
+      return @{ ok = $true; method = 'ValuePattern' }
+    }
+  }
+  if ($action -eq 'focus') {
+    $found.SetFocus()
+    return @{ ok = $true; method = 'SetFocus' }
+  }
+
+  $ip = $null
+  if ($found.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$ip)) {
+    $ip.Invoke()
+    return @{ ok = $true; method = 'InvokePattern' }
+  }
+  return @{ ok = $false; error = 'element does not support InvokePattern' }
+}
+
+function Handle-Capture($req) {
+  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $x = if ($null -ne $req.x) { [int]$req.x } else { $b.X }
+  $y = if ($null -ne $req.y) { [int]$req.y } else { $b.Y }
+  $w = if ($null -ne $req.w) { [int]$req.w } else { $b.Width }
+  $h = if ($null -ne $req.h) { [int]$req.h } else { $b.Height }
+
+  if ($req.activeWindow -eq $true) {
+    $fg = [JSynapseWin]::GetForegroundWindow()
+    if ($fg -ne [IntPtr]::Zero) {
+      $r = New-Object JSynapseWin+RECT
+      if ([JSynapseWin]::GetWindowRect($fg, [ref]$r)) {
+        $rw = $r.Right - $r.Left
+        $rh = $r.Bottom - $r.Top
+        if ($rw -gt 20 -and $rh -gt 20) {
+          $x = $r.Left; $y = $r.Top; $w = $rw; $h = $rh
+        }
+      }
+    }
+  }
+
+  $bmp = New-Object System.Drawing.Bitmap $w, $h
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  try {
+    $g.CopyFromScreen($x, $y, 0, 0, $bmp.Size)
+  } catch {
+    $bmp.Dispose(); $g.Dispose()
+    return @{ ok = $false; error = 'capture failed' }
+  }
+
+  # Fast 64x36 perceptual diff score (0..255)
+  $diffScore = 255.0
+  $tw = 64; $th = 36
+  $thumbBmp = New-Object System.Drawing.Bitmap $tw, $th
+  $tg = [System.Drawing.Graphics]::FromImage($thumbBmp)
+  $tg.DrawImage($bmp, 0, 0, $tw, $th)
+  $curBytes = New-Object byte[] ($tw * $th)
+  $idx = 0
+  for ($ty = 0; $ty -lt $th; $ty++) {
+    for ($tx = 0; $tx -lt $tw; $tx++) {
+      $c = $thumbBmp.GetPixel($tx, $ty)
+      $curBytes[$idx++] = [byte][math]::Round(0.299 * $c.R + 0.587 * $c.G + 0.114 * $c.B)
+    }
+  }
+  $tg.Dispose(); $thumbBmp.Dispose()
+
+  if ($null -ne $script:LastThumb -and $script:LastThumb.Length -eq $curBytes.Length) {
+    $sum = 0
+    for ($i = 0; $i -lt $curBytes.Length; $i++) {
+      $sum += [math]::Abs([int]$curBytes[$i] - [int]$script:LastThumb[$i])
+    }
+    $diffScore = [math]::Round($sum / $curBytes.Length, 2)
+  }
+  $script:LastThumb = $curBytes
+
+  $ms = New-Object System.IO.MemoryStream
+  $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+  $b64 = [Convert]::ToBase64String($ms.ToArray())
+  $bmp.Dispose(); $g.Dispose(); $ms.Dispose()
+
+  return @{
+    ok = $true
+    width = $w
+    height = $h
+    x = $x
+    y = $y
+    diffScore = $diffScore
+    ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+    png = $b64
+  }
+}
+
+function Handle-Ocr($req) {
+  if (-not $script:OcrEngine) { return @{ ok = $false; error = 'no OCR engine' } }
+  $pngPath = [string]$req.path
+  if (-not $pngPath -or -not (Test-Path -LiteralPath $pngPath)) {
+    return @{ ok = $false; error = 'missing image file' }
+  }
+  $file = AwaitWinRt ([Windows.Storage.StorageFile]::GetFileFromPathAsync($pngPath)) ([Windows.Storage.StorageFile])
+  $stream = AwaitWinRt ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+  $decoder = AwaitWinRt ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+  $bitmap = AwaitWinRt ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+  $result = AwaitWinRt ($script:OcrEngine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+  $stream.Dispose()
+
+  $lines = New-Object System.Collections.ArrayList
+  foreach ($line in $result.Lines) {
+    $minX = [double]::MaxValue; $minY = [double]::MaxValue
+    $maxX = 0.0; $maxY = 0.0
+    $text = ''
+    foreach ($w in $line.Words) {
+      $r = $w.BoundingRect
+      if ($r.X -lt $minX) { $minX = $r.X }
+      if ($r.Y -lt $minY) { $minY = $r.Y }
+      if (($r.X + $r.Width) -gt $maxX) { $maxX = $r.X + $r.Width }
+      if (($r.Y + $r.Height) -gt $maxY) { $maxY = $r.Y + $r.Height }
+      $text += $w.Text + ' '
+    }
+    $text = $text.Trim()
+    if (-not $text) { continue }
+    $x = [int][Math]::Round($minX); $y = [int][Math]::Round($minY)
+    $w = [int][Math]::Round($maxX - $minX); $h = [int][Math]::Round($maxY - $minY)
+    if ($w -lt 4 -or $h -lt 6) { continue }
+    [void]$lines.Add(@{ name = $text; type = 'Text'; x = $x; y = $y; w = $w; h = $h })
+  }
+  return @{ ok = $true; elements = @($lines) }
+}
+
+[Console]::Out.WriteLine('{"ready":true}')
+[Console]::Out.Flush()
+
+while ($true) {
+  $line = [Console]::In.ReadLine()
+  if ($null -eq $line) { break }
+  if ([string]::IsNullOrWhiteSpace($line)) { continue }
+  $id = $null
+  try {
+    $req = $line | ConvertFrom-Json
+    $id = $req.id
+    $op = [string]$req.op
+    $res = switch ($op) {
+      'ping' { @{ ok = $true; pong = $true } }
+      'uia_tree' { Handle-UiaTree $req }
+      'uia_focused' { Handle-UiaFocused }
+      'uia_invoke' { Handle-UiaInvoke $req }
+      'capture' { Handle-Capture $req }
+      'ocr' { Handle-Ocr $req }
+      'clipboard_set' {
+        [System.Windows.Forms.Clipboard]::SetDataObject([string]$req.text, $true, 5, 20)
+        @{ ok = $true }
+      }
+      'clipboard_get' {
+        $t = [System.Windows.Forms.Clipboard]::GetText()
+        @{ ok = $true; text = $t }
+      }
+      'quit' { break }
+      default { @{ ok = $false; error = "unknown op: $op" } }
+    }
+    if ($op -eq 'quit') { break }
+    $res.id = $id
+    [Console]::Out.WriteLine(($res | ConvertTo-Json -Compress -Depth 5))
+    [Console]::Out.Flush()
+  } catch {
+    $errObj = @{ id = $id; ok = $false; error = $_.Exception.Message }
+    [Console]::Out.WriteLine(($errObj | ConvertTo-Json -Compress))
+    [Console]::Out.Flush()
+  }
+}

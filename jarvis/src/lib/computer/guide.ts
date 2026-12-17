@@ -40,6 +40,10 @@ import {
 import { findElementOffline, listElements, matchElement, type OfflineMatch } from "./uia";
 import { ocrElements } from "./ocr";
 import { startWalkthrough, type RingPoint } from "./rings";
+import { recordExperience, selectStrategyBandit } from "@/lib/synapse/experience";
+import { streamFreeModelTokens } from "@/lib/synapse/modelStream";
+import { dispatchStreamedActions } from "@/lib/synapse/streamActions";
+import { createTaskToken } from "@/lib/synapse/cancellation";
 
 export interface GuideResult {
   ok: boolean;
@@ -66,12 +70,36 @@ async function locate(
   elements?: Awaited<ReturnType<typeof listElements>>
 ): Promise<OfflineMatch | { rect: { x: number; y: number; w: number; h: number }; label: string; confidence: number; type: string } | null> {
   const els = elements ?? (await listElements().catch(() => []));
-  const offline = matchElement(target, els);
-  if (offline) return offline;
-  if (frame && visionAvailable()) {
-    const rect = await groundTarget(frame, target).catch(() => null);
-    if (rect && (rect.confidence ?? 0) >= 0.25) {
-      return { rect, label: rect.label || target, confidence: rect.confidence ?? 0.5, type: "vision" };
+  const ranked = await selectStrategyBandit("desktop", "ground_target", ["uia", "vision_mouse"]).catch(() => [
+    { strategy: "uia" as const },
+    { strategy: "vision_mouse" as const },
+  ]);
+
+  for (const arm of ranked) {
+    const t0 = performance.now();
+    if (arm.strategy === "uia") {
+      const offline = matchElement(target, els);
+      void recordExperience({
+        intentCategory: "ground_target",
+        app: "desktop",
+        strategy: "uia",
+        ok: Boolean(offline),
+        durationMs: Math.round(performance.now() - t0),
+      });
+      if (offline) return offline;
+    } else if (arm.strategy === "vision_mouse" && frame && visionAvailable()) {
+      const rect = await groundTarget(frame, target).catch(() => null);
+      const ok = Boolean(rect && (rect.confidence ?? 0) >= 0.25);
+      void recordExperience({
+        intentCategory: "ground_target",
+        app: "desktop",
+        strategy: "vision_mouse",
+        ok,
+        durationMs: Math.round(performance.now() - t0),
+      });
+      if (ok && rect) {
+        return { rect, label: rect.label || target, confidence: rect.confidence ?? 0.5, type: "vision" };
+      }
     }
   }
   return null;
@@ -439,6 +467,34 @@ export async function runPerform(
   let elements = await listElements().catch(() => []);
   if (!frame && !elements.length) {
     return { ok: false, reply: "I couldn't see your screen, so I won't act blind. Nothing was changed.", actions };
+  }
+
+  // Fast streaming action path when UIA controls are present (avoids vision-model latency)
+  if (elements.length > 0) {
+    const tok = createTaskToken(`perform_${Date.now()}`, "orb_desktop", 1);
+    const controlList = elements.slice(0, 40).map((e) => `${e.type}:"${e.name}"`).join(", ");
+    const stream = streamFreeModelTokens({
+      system: `You output 1 to 3 JSON action objects (no markdown) to complete the user's goal using these controls: ${controlList}.
+Schema per object: {"action_type":"click_element"|"type_text"|"press_shortcut"|"scroll","target":"exact control name or key","arguments":{}}`,
+      user: `Goal: ${goal}`,
+      maxTokens: 250,
+      timeoutMs: 12_000,
+      signal: tok.controller.signal,
+    });
+    const streamedResults = await dispatchStreamedActions(stream, {
+      taskId: tok.taskId,
+      sessionId: "orb_desktop",
+      planRevision: 1,
+    }).catch(() => []);
+    if (streamedResults.length > 0 && streamedResults.every((r) => r.ok)) {
+      const details = streamedResults.map((r) => r.detail);
+      actions.push(...details);
+      return {
+        ok: true,
+        reply: `Done.\n\nSteps I took:\n${actions.map((a, i) => `${i + 1}. ${a}`).join("\n")}`,
+        actions,
+      };
+    }
   }
 
   for (let step = 0; step < maxSteps; step++) {

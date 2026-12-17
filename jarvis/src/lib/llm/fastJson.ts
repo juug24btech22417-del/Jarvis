@@ -1,3 +1,6 @@
+import { isModelHealthy, recordModelOutcome, recordOutboundRequest, type FreeProvider } from "@/lib/synapse/cortex";
+import { redactSecrets } from "@/lib/synapse/privacy";
+
 // Shared fast JSON-LLM helper for JARVIS's feature routes.
 //
 // Why this exists: routes used to call providers SEQUENTIALLY —
@@ -37,8 +40,15 @@ const GROQ_MODELS = [
 type ProviderStatus = number | "ok" | "empty" | "error";
 const providerStatus: Record<string, ProviderStatus> = {};
 
-function noteStatus(provider: string, status: ProviderStatus): void {
+function noteStatus(provider: string, status: ProviderStatus, model = "", latencyMs = 400): void {
   providerStatus[provider] = status;
+  if (model && (provider === "groq" || provider === "gemini" || provider === "nvidia" || provider === "openrouter")) {
+    recordModelOutcome(provider as FreeProvider, model, {
+      ok: status === "ok",
+      latencyMs,
+      status,
+    });
+  }
 }
 
 /** One line describing the last failure, in plain language. */
@@ -138,6 +148,7 @@ async function tryGeminiJson(opts: JsonLlmOptions): Promise<string | null> {
   if (!key || key.trim() === "" || key === "your-api-key-here") return null;
 
   for (const model of GEMINI_MODELS) {
+    if (!isModelHealthy("gemini", model)) continue;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 10000);
     try {
@@ -201,9 +212,13 @@ async function tryGroqJson(opts: JsonLlmOptions): Promise<string | null> {
   // extracted from free text with parseJsonLoose. Each model gets its own
   // deadline so one dead id cannot consume the whole budget.
   for (const model of GROQ_MODELS) {
+    if (!isModelHealthy("groq", model)) continue;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 10000);
+    const t0 = performance.now();
     try {
+      recordOutboundRequest();
+      const isGptOss = model.includes("gpt-oss");
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
@@ -212,27 +227,29 @@ async function tryGroqJson(opts: JsonLlmOptions): Promise<string | null> {
           model,
           temperature: opts.temperature ?? 0.2,
           max_tokens: opts.maxTokens ?? 900,
+          ...(isGptOss ? { response_format: { type: "json_object" }, reasoning_effort: "low" } : {}),
           messages: [
-            { role: "user", content: `/no_think\n${opts.system}\n\n${opts.user}` },
+            { role: "user", content: isGptOss ? `${opts.system}\n\n${opts.user}` : `/no_think\n${opts.system}\n\n${opts.user}` },
           ],
         }),
       });
+      const lat = Math.round(performance.now() - t0);
       if (!res.ok) {
-        noteStatus("groq", res.status);
+        noteStatus("groq", res.status, model, lat);
         console.warn(`[fastJson] Groq ${model} HTTP ${res.status} — trying next model`);
         continue;
       }
       const data = await res.json();
       const raw: string | undefined = data?.choices?.[0]?.message?.content;
       if (!raw || !raw.trim()) continue;
-      const cleaned = raw.replace(/ thinking[\s\S]*?<\/think>/gi, "").trim();
+      const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
       if (cleaned) {
-        noteStatus("groq", "ok");
+        noteStatus("groq", "ok", model, lat);
         return cleaned;
       }
-      noteStatus("groq", "empty");
+      noteStatus("groq", "empty", model, lat);
     } catch (e: unknown) {
-      noteStatus("groq", "error");
+      noteStatus("groq", "error", model, Math.round(performance.now() - t0));
       console.warn(`[fastJson] Groq ${model} failed:`, (e as Error)?.name ?? (e as Error)?.message);
     } finally {
       clearTimeout(timer);
@@ -254,10 +271,10 @@ async function tryGroqJson(opts: JsonLlmOptions): Promise<string | null> {
  */
 const OPENROUTER_MODELS = [
   process.env.OPENROUTER_JSON_MODEL,
-  "nvidia/nemotron-3.5-lightning:free",
-  "nvidia/nemotron-3-ultra-550b-a55b:free",
-  "nvidia/nemotron-3-super-120b-a12b:free",
-  "dots-studio/dots-3-note-preview:free",
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "nvidia/nemotron-3.5-super-vl:free",
+  "google/gemma-4-26b-a4b-it:free",
+  "google/gemma-4-31b-it:free",
 ].filter(Boolean) as string[];
 
 async function tryOpenRouterJson(opts: JsonLlmOptions): Promise<string | null> {
@@ -269,6 +286,7 @@ async function tryOpenRouterJson(opts: JsonLlmOptions): Promise<string | null> {
   // exist for. /no_think suppresses the reasoning preamble the way it does for
   // Groq's qwen, so parseJsonLoose gets a bare object.
   for (const model of OPENROUTER_MODELS) {
+    if (!isModelHealthy("openrouter", model)) continue;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), Math.max(opts.timeoutMs ?? 10000, 15000));
     try {
@@ -320,17 +338,37 @@ async function tryOpenRouterJson(opts: JsonLlmOptions): Promise<string | null> {
  * Resolves `null` (never throws) when every provider fails, so callers can
  * serve their deterministic fallback immediately.
  */
+/**
+ * Quota-aware hedged model execution:
+ *  1. Try primary healthy provider (Groq) first — saves 2x-3x free-tier API calls.
+ *  2. Only launch backup providers (Gemini / OpenRouter) if primary fails OR
+ *     exceeds 1,400ms (delayed hedge).
+ */
 export async function callJsonLlm<T = Record<string, unknown>>(
   opts: JsonLlmOptions
 ): Promise<T | null> {
-  const label = opts.label ?? "fastJson";
+  const safeOpts: JsonLlmOptions = {
+    ...opts,
+    user: redactSecrets(opts.user),
+  };
+  const label = safeOpts.label ?? "fastJson";
+
+  // Try primary fast provider (Groq) first to conserve free-tier quotas
+  const groqRaw = await Promise.race([
+    tryGroqJson(safeOpts).then((raw) => ({ kind: "groq" as const, raw })),
+    new Promise<{ kind: "timeout"; raw: null }>((r) => setTimeout(() => r({ kind: "timeout", raw: null }), 1600)),
+  ]);
+  if (groqRaw.kind === "groq" && groqRaw.raw) {
+    const parsed = parseJsonLoose<T>(groqRaw.raw);
+    if (parsed) return parsed;
+  }
+
+  // Primary failed or slow: try healthy backups
   const attempts: Array<Promise<string | null>> = [
-    tryGeminiJson(opts),
-    tryGroqJson(opts),
-    tryOpenRouterJson(opts),
+    tryGeminiJson(safeOpts),
+    tryOpenRouterJson(safeOpts),
   ];
   try {
-    // First valid JSON wins; a provider that returns junk simply loses.
     const first = await new Promise<T>((resolve, reject) => {
       let pending = attempts.length;
       let done = false;

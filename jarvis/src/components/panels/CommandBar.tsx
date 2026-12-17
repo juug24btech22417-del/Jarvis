@@ -492,10 +492,30 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     inputRef.current?.focus();
   }, []);
 
-  // Update input with voice transcript while in listening state
+  // Update input with voice transcript while in listening state + stream to Synapse Act-While-Listening / Barge-In
   useEffect(() => {
-    if (isActivelyListening && interimTranscript) {
-      setInput(interimTranscript);
+    if (interimTranscript) {
+      if (isActivelyListening) setInput(interimTranscript);
+      const t = interimTranscript.trim();
+      if (t.length >= 3) {
+        const speakingNow =
+          useJarvisStore.getState().state === "speaking" ||
+          (typeof window !== "undefined" && Boolean(window.speechSynthesis?.speaking));
+        if (speakingNow) {
+          try { window.speechSynthesis?.cancel(); } catch {}
+          void fetch("/api/synapse", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "barge_in", sessionId: "orb_desktop", text: t }),
+          }).catch(() => {});
+        } else if (isActivelyListening && t.length >= 8) {
+          void fetch("/api/synapse", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "partial_transcript", sessionId: "orb_desktop", text: t }),
+          }).catch(() => {});
+        }
+      }
     }
   }, [interimTranscript, isActivelyListening]);
 
@@ -793,11 +813,20 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
       }
     }
 
-    const missionGoal = matchMissionCommand(text);
-    if (missionGoal) {
-      setPendingMissionGoal(missionGoal);
-      setActivePanel("mission");
-      return "Engaging Mission Control, Boss. I'll research it, open the best pages and summarize what matters — watch the panel.";
+    // Bypass legacy client-side Spotify/Mission/Calculator hijacks when request is compound,
+    // targets a local filesystem path, or asks about the live screen — let Synapse handle it.
+    const isCompound = /\b(and|then|,|while)\b/i.test(lower) && (lower.match(/\b(open|find|search|research|play|pause|calculate|divide|organize|identify|summarize|compare|turn\s+on|skip|write|create)\b/gi)?.length ?? 0) >= 2;
+    const hasFsPath = /[a-z]:\\|\/(?:users|tmp|temp)\//i.test(lower);
+    const isScreenAwareness = /\b(what am i looking at|what'?s happening on (?:this|my) screen|what is on (?:this|my) screen|what'?s on (?:this|my) screen|what can i do here)\b/i.test(lower);
+    const bypassLegacyClient = isCompound || hasFsPath || isScreenAwareness;
+
+    if (!bypassLegacyClient) {
+      const missionGoal = matchMissionCommand(text);
+      if (missionGoal) {
+        setPendingMissionGoal(missionGoal);
+        setActivePanel("mission");
+        return "Engaging Mission Control, Boss. I'll research it, open the best pages and summarize what matters — watch the panel.";
+      }
     }
 
     // ─── SPOTIFY DESKTOP AUTOMATION (PyAutoGUI) ──────────────────────────────
@@ -1047,10 +1076,11 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
         : "I couldn't access the clipboard, Boss.";
     }
 
-    // Open website/app with desktop app support
+    // Open website/app with desktop app support — ONLY for simple single-target "open X" commands,
+    // never hijack compound instructions ("Open YouTube and find...", "Open Calculator and calculate...")
     const isSpotifyPlay = lower.includes("spotify") && (lower.includes("play") || lower.includes("search"));
-    const isYouTubeMediaReq = lower.includes("youtube") && (lower.includes("play") || lower.includes("search") || lower.includes("show"));
-    const openMatch = (isSpotifyPlay || isYouTubeMediaReq) ? null : lower.match(/open\s+(?:the\s+)?(whatsapp|telegram|instagram|spotify|discord|youtube|chrome|vs code|code|notepad|calculator|file explorer|settings|twitter|x\.com|github|gmail|maps)/);
+    const isYouTubeMediaReq = lower.includes("youtube") && (lower.includes("play") || lower.includes("search") || lower.includes("show") || lower.includes("find"));
+    const openMatch = (isCompound || hasFsPath || isSpotifyPlay || isYouTubeMediaReq) ? null : lower.match(/^\s*(?:hey\s+jarvis[,\s]+)?open\s+(?:the\s+)?(whatsapp|telegram|instagram|spotify|discord|youtube|chrome|vs code|code|notepad|calculator|file explorer|settings|twitter|x\.com|github|gmail|maps)\s*[.!?]*$/);
     if (openMatch) {
       const app = openMatch[1].replace(/\s+/g, "");
 
@@ -1143,7 +1173,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     const isTracking = /(?:track|where is)\s+(?:my\s+)?(?:package|order|delivery)/i.test(lower);
     const isAutomationCmd = isPlaywrightCmd || isYouTubePlay || isDirections || isJobSearchCmd || isEmailCompose || isMovieSearch || isWebScrape || isTracking;
     
-    if (searchMatch && !lower.includes("youtube") && !hasFileExtension && !isAutomationCmd) {
+    if (searchMatch && !isCompound && !hasFsPath && !lower.includes("youtube") && !lower.includes("article") && !lower.includes("organize") && !hasFileExtension && !isAutomationCmd) {
       // Naming a real site is a browse errand, not a Google query. Without this
       // the whole sentence ("search for umbrella, add it to cart and proceed to
       // buy it …") was dumped into a Google tab instead of being worked live.
@@ -1558,7 +1588,9 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     // NOTE: bare "play back ..." is deliberately NOT matched — it almost always
     // means "play this", not "previous track", so matching it hijacked ordinary
     // playback requests ("play back-to-back songs").
-    if (allowSpotifyTransport && lower.match(/\b(previous|last)\s+(song|track|music)|\b(?:go|skip)\s+back\b/)) {
+    // Only hijack to Spotify when user explicitly asks for music/song/track/spotify (never generic "play it" or "video")
+    const explicitlyMusic = /\b(spotify|song|songs|track|tracks|music|album|playlist|relaxing|study)\b/i.test(lower);
+    if (allowSpotifyTransport && explicitlyMusic && lower.match(/\b(previous|last)\s+(song|track|music)|\b(?:go|skip)\s+back\b/)) {
       try {
         const response = await fetch("/api/spotify", {
           method: "POST",
@@ -1578,7 +1610,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     // Skip if contains automation/task keywords to avoid interfering with Direct API commands
     const spotifySearchMatch = lower.match(/\b(play|search for|find|look for)\s+(?:the\s+)?(?:song\s+)?(.+)/);
     const hasAutomationKeywords = /\b(todoist|notion|task|email|remind|add to|save to|jobs?|movie|movies|film|tickets?|flights?|book|scrape|track|directions?)\b/.test(lower);
-    if (spotifySearchMatch && !lower.includes("youtube") && !hasAutomationKeywords) {
+    if (spotifySearchMatch && !isCompound && explicitlyMusic && !lower.includes("youtube") && !lower.includes("video") && !hasAutomationKeywords) {
       const query = spotifySearchMatch[2]?.trim() || spotifySearchMatch[1]?.trim();
       let searchAuthRequired = false;
       // "play the first song", "play my liked songs", "open my playlist" are
@@ -1794,7 +1826,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     const startsWithCalc = /^(?:what\s+is|what's|calculate|compute|solve|find|evaluate|\d)/i.test(lowerFixed);
     const isSimpleExpr = /^[\d\s+\-*/().^%!\s]+$/.test(fixedText.trim());
 
-    if ((hasNumbers && (hasMathWords || startsWithCalc)) || isSimpleExpr) {
+    if (!bypassLegacyClient && ((hasNumbers && (hasMathWords || startsWithCalc)) || isSimpleExpr)) {
       try {
         console.log("[Calculator] Detected math query:", fixedText);
         const response = await fetch("/api/calculator", {
@@ -2035,7 +2067,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     }
 
     // TIER 2: SPOTIFY COMMANDS
-    if (lower.includes("spotify") || lower.includes("music") || lower.includes("song") || lower.includes("playlist")) {
+    if (!bypassLegacyClient && (lower.includes("spotify") || lower.includes("music") || lower.includes("song") || lower.includes("playlist"))) {
       if (lower.includes("open") || lower.includes("show") || lower.includes("control") || lower.includes("play")) {
         onOpenSpotify?.();
         return "Opening Spotify Control. Let's get the tunes flowing, Boss.";
@@ -2194,7 +2226,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     // ===== TIER 2 IMPLEMENTATION: NEW FEATURES =====
 
     // SKILL TRAINER
-    if (lower.match(/\b(skill trainer|learn|learning plan|study|course|tutorial|lesson)\b/)) {
+    if (!bypassLegacyClient && lower.match(/\b(skill trainer|learn|learning plan|study|course|tutorial|lesson)\b/)) {
       if (lower.includes("open") || lower.includes("start") || lower.includes("create") || lower.includes("show")) {
         setActivePanel("skill-trainer");
         return "Opening Skill Trainer. Knowledge is power, Boss.";
@@ -3354,6 +3386,17 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     // zero rate-limit pressure on the chat request that fires alongside it.
     const FAST_PATH_CHAT = /^(whats up|what'?s up|wassup|sup|yo|hey+|hi+|hello+|howdy|how are you|how are ya|how'?s it going|good (?:morning|afternoon|evening|night)|you (?:there|awake|good)|you up|thanks|thank you|good ?bye|goodnight|gn)\s*[!.?]*\s*$/i;
     if (FAST_PATH_CHAT.test(text.trim())) return null;
+
+    // Route compound instructions, live screen queries, file organization, YouTube/deictic media, and scroll follow-ups straight to /api/chat -> Synapse.
+    const tLow = text.toLowerCase();
+    const isCompoundReq =
+      /\b(and|then|,|while)\b/i.test(tLow) &&
+      (tLow.match(/\b(open|launch|start|find|search|research|play|pause|resume|lower|raise|mute|calculate|compute|divide|multiply|add|subtract|organize|sort|identify|create|write|summarize|compare|turn\s+on|change|skip|explain|check|run|fix|save)\b/gi)?.length ?? 0) >= 2;
+    const isSynapseDirect =
+      isCompoundReq ||
+      /[a-zA-Z]:\\/.test(text) ||
+      /\b(what am i looking at|what'?s happening on (?:this|my) screen|what is on (?:this|my) screen|what'?s on (?:this|my) screen|what can i do here|pause it|resume it|continue playing|skip forward|previous video|youtube|organize|duplicates?|scroll\b|a little more)\b/i.test(tLow);
+    if (isSynapseDirect) return null;
 
     // Cross-turn mission follow-up — handled before intent parsing so
     // "open the second one" never becomes a device intent.

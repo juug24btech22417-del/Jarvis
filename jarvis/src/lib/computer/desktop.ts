@@ -83,6 +83,22 @@ export interface ScreenFrame {
  */
 export async function captureScreen(): Promise<ScreenFrame | null> {
   if (!IS_WINDOWS) return null;
+  // Fast path: warm persistent Windows helper (no PowerShell spawn).
+  try {
+    const { getWinHelper } = await import("@/lib/synapse/winHelper");
+    const res = await getWinHelper().request<{
+      ok?: boolean;
+      png?: string;
+      width?: number;
+      height?: number;
+    }>("capture", {}, 8000);
+    if (res?.ok && res.png && res.png.length > 1000 && res.width && res.height) {
+      return { png: res.png, width: Number(res.width), height: Number(res.height) };
+    }
+  } catch {
+    // fall through to PowerShell fallback
+  }
+
   const script = [
     "Add-Type -AssemblyName System.Windows.Forms, System.Drawing",
     "$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds",
@@ -145,9 +161,55 @@ function parseContextJson(raw: string): DesktopContext | null {
   }
 }
 
+type Win32Module = {
+  getDesktopContextNative: (limit?: number) => DesktopContext;
+  focusWindowNative: (match: string) => DesktopWindow | null;
+  getWindowStateNative: (hwnd: number) => {
+    hwnd: number;
+    title: string;
+    visible: boolean;
+    minimized: boolean;
+    maximized: boolean;
+    dpi: number;
+    rect: { x: number; y: number; w: number; h: number } | null;
+  } | null;
+  setWindowBoundsNative: (hwnd: number, x: number, y: number, w: number, h: number) => boolean;
+  getDisplaysNative: () => Array<{
+    primary: boolean;
+    bounds: { x: number; y: number; w: number; h: number };
+    workArea: { x: number; y: number; w: number; h: number };
+  }>;
+};
+
+let win32Mod: Win32Module | null | false = null;
+function win32(): Win32Module | null {
+  if (win32Mod === false) return null;
+  if (!win32Mod) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      win32Mod = require("@/lib/os/win32.cjs") as Win32Module;
+    } catch {
+      win32Mod = false;
+      return null;
+    }
+  }
+  return win32Mod;
+}
+
 /** Foreground window + every window with a title. */
 export async function getDesktopContext(): Promise<DesktopContext | null> {
   if (!IS_WINDOWS) return null;
+  const native = win32();
+  if (native) {
+    try {
+      const ctx = native.getDesktopContextNative(30);
+      if (ctx && (ctx.windows.length > 0 || ctx.foregroundTitle || ctx.foregroundHwnd)) {
+        return ctx;
+      }
+    } catch {
+      // fall through to PowerShell fallback
+    }
+  }
   const script = [
     "Add-Type @'",
     "using System;",
@@ -188,6 +250,20 @@ export async function focusWindow(
   opts?: { exact?: boolean }
 ): Promise<DesktopWindow | null> {
   if (!IS_WINDOWS || !match.trim()) return null;
+  if (!opts?.exact) {
+    const native = win32();
+    if (native) {
+      try {
+        const hit = native.focusWindowNative(match);
+        if (hit) {
+          await sleep(140);
+          return hit;
+        }
+      } catch {
+        // fall through to PowerShell fallback
+      }
+    }
+  }
   const safe = match.replace(/["'`]/g, "").slice(0, 120);
   const exact = opts?.exact ? "$true" : "$false";
   const script = [
@@ -243,6 +319,9 @@ export async function focusWindow(
 type InputModule = {
   moveMouse: (x: number, y: number) => { x: number; y: number };
   clickMouse: (button?: string) => { clicked: string };
+  doubleClickMouse: (button?: string) => { doubleClicked: string };
+  dragMouse: (x1: number, y1: number, x2: number, y2: number, steps?: number) => { from: number[]; to: number[] };
+  scrollWheel: (dy: number, dx?: number) => { dy: number; dx: number };
   keyChord: (keys: string) => { keys: string };
   typeText: (text: string) => { chars: number };
 };
@@ -532,9 +611,39 @@ export function clickAt(x: number, y: number) {
   return input().clickMouse("left");
 }
 
+export function doubleClickAt(x: number, y: number) {
+  input().moveMouse(Math.round(x), Math.round(y));
+  return input().doubleClickMouse("left");
+}
+
+export function dragAt(x1: number, y1: number, x2: number, y2: number, steps = 8) {
+  return input().dragMouse(x1, y1, x2, y2, steps);
+}
+
+export function scrollAt(dy: number, dx = 0) {
+  return input().scrollWheel(dy, dx);
+}
+
+export function getDisplays() {
+  const native = win32();
+  return native ? native.getDisplaysNative() : [];
+}
+
+export function getWindowState(hwnd: number) {
+  const native = win32();
+  return native ? native.getWindowStateNative(hwnd) : null;
+}
+
 /** Put text on the clipboard (used for exact, auto-pair-proof insertion). */
 export async function setClipboard(text: string): Promise<boolean> {
   if (!IS_WINDOWS) return false;
+  try {
+    const { getWinHelper } = await import("@/lib/synapse/winHelper");
+    const res = await getWinHelper().request<{ ok?: boolean }>("clipboard_set", { text }, 5000);
+    if (res?.ok) return true;
+  } catch {
+    // fall through to PowerShell fallback
+  }
   // The payload goes into a .txt file, never a .ps1 — it is data, not a script.
   const file = path.join(os.tmpdir(), `jarvis_clip_${Date.now()}_${Math.random().toString(36).slice(2)}.txt`);
   try {

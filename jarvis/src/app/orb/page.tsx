@@ -100,6 +100,7 @@ declare global {
       quit(): void;
       openApp(): void;
       menu(): void;
+      onEmergencyStop?(cb: (payload: { at: number }) => void): () => void;
     };
   }
 }
@@ -365,6 +366,68 @@ export default function OrbPage() {
     return () => window.clearTimeout(id);
   }, [state]);
 
+  // ── Synapse Live WebSocket Session ──────────────────────────────────────
+  useEffect(() => {
+    let ws: WebSocket | null = null;
+    let closed = false;
+    let reconnectTimer: number | null = null;
+
+    const connect = async () => {
+      if (closed) return;
+      try {
+        const res = await fetch("/api/synapse?mode=ws_ensure");
+        const data = (await res.json()) as { ok?: boolean; ws?: { url?: string } };
+        const wsUrl = data?.ws?.url || "ws://127.0.0.1:3099";
+        if (closed) return;
+
+        ws = new WebSocket(`${wsUrl}?sessionId=orb_desktop`);
+        ws.onmessage = (msg) => {
+          try {
+            const ev = JSON.parse(String(msg.data)) as { type?: string; payload?: Record<string, any> };
+            const store = useJarvisStore.getState();
+            if (ev.type === "action.started") {
+              store.setState("executing");
+            } else if (ev.type === "task.progress" && Number(ev.payload?.activeTasks ?? 0) > 1) {
+              store.setState("multitasking");
+            } else if (ev.type === "approval.required") {
+              store.setState("awaiting_approval");
+              notify(String(ev.payload?.reason || "Approval required"));
+            } else if (ev.type === "user.interrupted" || ev.type === "task.cancelled") {
+              store.setState("idle");
+              notify("Interrupted");
+            } else if (ev.type === "action.completed") {
+              store.setState("idle");
+            } else if (ev.type === "session.error") {
+              store.setState(ev.payload?.rateLimited ? "rate_limited" : "recovering");
+            }
+          } catch {
+            // ignore malformed frame
+          }
+        };
+        ws.onclose = () => {
+          if (!closed) {
+            reconnectTimer = window.setTimeout(connect, 5000);
+          }
+        };
+      } catch {
+        if (!closed) {
+          reconnectTimer = window.setTimeout(connect, 8000);
+        }
+      }
+    };
+
+    void connect();
+    return () => {
+      closed = true;
+      if (reconnectTimer) window.clearTimeout(reconnectTimer);
+      try {
+        ws?.close();
+      } catch {
+        // ignore
+      }
+    };
+  }, [notify]);
+
   // ── Shell wiring ─────────────────────────────────────────────────────────
   useEffect(() => {
     const host = window.jarvisOrb;
@@ -406,12 +469,25 @@ export default function OrbPage() {
       }
     });
 
+    const stopEmergency = host.onEmergencyStop?.(() => {
+      try {
+        window.speechSynthesis?.cancel();
+      } catch {
+        // ignore
+      }
+      const s = useJarvisStore.getState();
+      s.setState("idle");
+      s.setStreamingMessage("");
+      notify("Emergency stop triggered");
+    });
+
     const onMove = (e: MouseEvent) => applyHitTest(e.clientX, e.clientY);
     window.addEventListener("mousemove", onMove);
 
     return () => {
       stopCursor();
       stopClip?.();
+      stopEmergency?.();
       window.removeEventListener("mousemove", onMove);
     };
   }, []);

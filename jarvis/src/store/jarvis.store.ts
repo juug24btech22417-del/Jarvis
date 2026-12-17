@@ -6,7 +6,13 @@ export type JarvisState =
   | "listening"
   | "thinking"
   | "speaking"
-  | "sleep";
+  | "sleep"
+  | "executing"
+  | "multitasking"
+  | "awaiting_approval"
+  | "recovering"
+  | "offline"
+  | "rate_limited";
 
 export type Theme = "arc-blue" | "crimson" | "stealth" | "quantum" | "batman" | "ironman";
 

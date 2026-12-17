@@ -874,6 +874,30 @@ app.whenReady().then(async () => {
     } catch {}
   }
 
+  // Offline-capable Emergency Stop shortcut (Control+Shift+X)
+  try {
+    const okStop = globalShortcut.register("Control+Shift+X", () => {
+      console.log("[orb] EMERGENCY STOP triggered via Control+Shift+X");
+      // 0. Write OS-level kill-switch flag immediately (works even if Node backend is hung)
+      try {
+        const os = require("os");
+        fs.writeFileSync(path.join(os.tmpdir(), "jarvis-synapse-stop.flag"), String(Date.now()), "utf8");
+      } catch {}
+      // 1. Immediately notify the renderer (works even if backend is unresponsive)
+      send("orb:emergency-stop", { at: Date.now() });
+      // 2. Also notify backend Synapse cancellation registry
+      const req = http.request(
+        `${SERVER}/api/synapse`,
+        { method: "POST", headers: { "Content-Type": "application/json" }, timeout: 2000 },
+        (res) => res.resume()
+      );
+      req.on("error", () => {});
+      req.write(JSON.stringify({ action: "emergency_stop", sessionId: "orb_desktop" }));
+      req.end();
+    });
+    if (okStop) console.log("[orb] Control+Shift+X triggers emergency stop");
+  } catch {}
+
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
