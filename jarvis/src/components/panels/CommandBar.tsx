@@ -4457,6 +4457,32 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
 
   // Send message to Claude API
   const sendToClaude = async (userMessage: string, signal?: AbortSignal, requestId?: string, tSubmit?: number) => {
+    const recordClientResponse = (content: string, extra?: { timings?: unknown; synapse?: unknown }) => {
+      if (typeof window !== "undefined" && requestId) {
+        const w = window as unknown as {
+          __jarvisResponses?: Record<string, { requestId: string; content: string; timings?: unknown; synapse?: unknown; clientTotalMs: number | null; at: number }>;
+          __jarvisLastRequestId?: string;
+          __jarvisLastTimings?: unknown;
+        };
+        if (!w.__jarvisResponses) w.__jarvisResponses = {};
+        const clientTotalMs = tSubmit ? Number((performance.now() - tSubmit).toFixed(2)) : null;
+        w.__jarvisResponses[requestId] = {
+          requestId,
+          content,
+          timings: extra?.timings ?? null,
+          synapse: extra?.synapse ?? null,
+          clientTotalMs,
+          at: Date.now(),
+        };
+        w.__jarvisLastRequestId = requestId;
+        w.__jarvisLastTimings = {
+          requestId,
+          clientTotalMs,
+          serverTimings: extra?.timings ?? null,
+          synapse: extra?.synapse ?? null,
+        };
+      }
+    };
     // ── Turn timing ──────────────────────────────────────────────────────
     // The server bounds its own provider chain (9s budget) and measured TTFB
     // is ~0.2-1.0s even with three requests in flight. So a stall here is a
@@ -4574,22 +4600,17 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
       if (contentType?.includes("application/json")) {
         const data = await response.json();
         if (data.content) {
-          if (typeof window !== "undefined") {
-            (window as any).__jarvisLastTimings = {
-              requestId: data.requestId || requestId,
-              clientTotalMs: tSubmit ? Number((performance.now() - tSubmit).toFixed(2)) : null,
-              serverTimings: data.timings || null,
-              synapse: data.synapse || null,
-            };
-          }
-          // Offline/mock response — still Code Forge-aware.
-          const { chatContent, forged } = routeCodeToForge(data.content, setGeneratedCode, setActivePanel);
+          const finalText = (() => {
+            const { chatContent, forged } = routeCodeToForge(data.content, setGeneratedCode, setActivePanel);
+            return chatContent || (forged ? "Done, Boss — it's in the Code Forge panel." : data.content);
+          })();
+          recordClientResponse(finalText, { timings: data.timings, synapse: data.synapse });
           addMessage({
             role: "assistant",
-            content: chatContent || (forged ? "Done, Boss — it's in the Code Forge panel." : data.content),
+            content: finalText,
           });
           setState("idle");
-          speak(chatContent || data.content);
+          speak(finalText);
           return;
         } else if (data.error) {
           // API error - fall back to offline message
@@ -4691,9 +4712,11 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
         // Code Forge: pull code out of the reply into the panel before it
         // ever lands in the chat. JARVIS confirms in prose; the panel opens.
         const { chatContent, forged } = routeCodeToForge(fullResponse, setGeneratedCode, setActivePanel);
+        const finalText = chatContent || (forged ? "Done, Boss — it's in the Code Forge panel." : fullResponse);
+        recordClientResponse(finalText);
         addMessage({
           role: "assistant",
-          content: chatContent || (forged ? "Done, Boss — it's in the Code Forge panel." : fullResponse),
+          content: finalText,
         });
 
         // Speak the full response using browser TTS (streaming WS bridge is offline)
@@ -4778,48 +4801,19 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
       content: text,
     });
 
-    // First check for system commands (volume, battery, clipboard, etc.)
-    const systemResponse = await processSystemCommand(text);
-    if (systemResponse) {
-      addMessage({
-        role: "assistant",
-        content: systemResponse,
-      });
-      speak(systemResponse);
-      return;
+    // Only explicit staged-file UI actions run client-side; all natural-language
+    // requests route authoritatively through /api/chat -> Synapse.
+    const currentStaged = useJarvisStore.getState().stagedFile;
+    if (currentStaged && /\b(rename|delete|remove|trash|move|copy|duplicate|reveal|open|show|what|check)\b/i.test(text)) {
+      const systemResponse = await processSystemCommand(text);
+      if (systemResponse) {
+        addMessage({ role: "assistant", content: systemResponse });
+        speak(systemResponse);
+        return;
+      }
     }
 
-    // Process offline commands (tasks, memories)
-    await processOfflineCommand(text);
-
-    // Run intent parse in the background, but don't gate the chat on it.
-    // The intent exists only to *replace* the chat for specialized commands
-    // (e.g. "play X on Spotify") — for generic chat like "what's up" the user
-    // is waiting on the LLM, not on intent classification.
-    //
-    // The previous Promise.race([intent, chat]) pattern didn't actually cancel
-    // the slower one, so a slow /api/intent call would keep NVIDIA busy and
-    // the chat would still race against it for the shared rate limit.
-    // Run intent parse only when not a Synapse-direct prompt
-    const tLow = text.toLowerCase();
-    const skipLegacyIntent =
-      (/[a-zA-Z]:\\/.test(text)) ||
-      /\b(what am i looking at|what'?s happening on (?:this|my) screen|what is on (?:this|my) screen|what'?s on (?:this|my) screen|what can i do here|screen resolution|display resolution|pause|resume|continue playing|skip|next\s+(?:song|track)|previous\s+(?:song|track|video)|subtitles|captions|fullscreen|youtube|organize|duplicates?|scroll\b|a little more|do the same thing|summarize this|make that .* simpler|divide (?:that|the result)|multiply (?:that|the result))\b/i.test(tLow);
-    let intentProcessed = false;
-    if (!skipLegacyIntent) {
-      processFlexibleCommand(text).then((flexibleResponse) => {
-        if (flexibleResponse && !intentProcessed) {
-          intentProcessed = true;
-          addMessage({
-            role: "assistant",
-            content: flexibleResponse,
-          });
-          speak(flexibleResponse);
-        }
-      });
-    }
-
-    // Fire the chat immediately — no abort signal, no race.
+    // Fire the authoritative Synapse / chat pipeline immediately with requestId correlation.
     await sendToClaude(text, undefined, requestId, tSubmit);
   };
 

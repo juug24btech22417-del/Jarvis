@@ -26,6 +26,34 @@ export interface ActionRecord {
   windowTitle?: string;
 }
 
+export interface VerifiedCalculationRecord {
+  expression: string;
+  value: number;
+  verifiedAt: number;
+  requestId?: string;
+}
+
+export interface SemanticTaskRecord {
+  requestId: string;
+  instruction: string;
+  decision: string;
+  objectives: string[];
+  targets: string[];
+  completed: string[];
+  failed: string[];
+  unresolved: string[];
+  evidence: string[];
+  verified: boolean;
+  at: number;
+}
+
+export interface ReferencedDocumentRecord {
+  title?: string;
+  path?: string;
+  summary?: string;
+  updatedAt: number;
+}
+
 export interface WorkingMemory {
   currentGoal: string;
   activeSubgoals: string[];
@@ -33,6 +61,11 @@ export interface WorkingMemory {
   verifiedResults: string[];
   unresolvedErrors: string[];
   userCorrections: string[];
+  lastVerifiedCalculation?: VerifiedCalculationRecord;
+  lastSemanticTask?: SemanticTaskRecord;
+  referencedDocument?: ReferencedDocumentRecord;
+  activeTaskIds: string[];
+  taskRecords: Record<string, SemanticTaskRecord>;
   updatedAt: number;
 }
 
@@ -83,6 +116,8 @@ export class WorldModel {
     verifiedResults: [],
     unresolvedErrors: [],
     userCorrections: [],
+    activeTaskIds: [],
+    taskRecords: {},
     updatedAt: 0,
   };
   private mediaContext: MediaContextState = {
@@ -113,6 +148,7 @@ export class WorldModel {
 
   public setWorkingGoal(goal: string, subgoals: string[] = []): void {
     this.workingMemory = {
+      ...this.workingMemory,
       currentGoal: goal.slice(0, 300),
       activeSubgoals: subgoals.slice(0, 8),
       completedSubgoals: [],
@@ -121,6 +157,59 @@ export class WorldModel {
       userCorrections: [],
       updatedAt: Date.now(),
     };
+  }
+
+  public recordVerifiedCalculation(expression: string, value: number, requestId?: string): void {
+    if (!Number.isFinite(value)) return;
+    this.workingMemory.lastVerifiedCalculation = {
+      expression: expression.slice(0, 120),
+      value,
+      verifiedAt: Date.now(),
+      requestId,
+    };
+    this.recordVerifiedResult(`${expression} = ${value}`);
+  }
+
+  public getLastVerifiedCalculation(): VerifiedCalculationRecord | undefined {
+    return this.workingMemory.lastVerifiedCalculation
+      ? { ...this.workingMemory.lastVerifiedCalculation }
+      : undefined;
+  }
+
+  public recordReferencedDocument(doc: Partial<ReferencedDocumentRecord>): void {
+    this.workingMemory.referencedDocument = {
+      ...this.workingMemory.referencedDocument,
+      ...doc,
+      updatedAt: Date.now(),
+    };
+  }
+
+  public getReferencedDocument(): ReferencedDocumentRecord | undefined {
+    return this.workingMemory.referencedDocument
+      ? { ...this.workingMemory.referencedDocument }
+      : undefined;
+  }
+
+  public recordSemanticTask(rec: SemanticTaskRecord): void {
+    this.workingMemory.taskRecords[rec.requestId] = rec;
+    const keys = Object.keys(this.workingMemory.taskRecords);
+    if (keys.length > 40) {
+      delete this.workingMemory.taskRecords[keys[0]];
+    }
+    if (rec.decision !== "passthrough" && rec.decision !== "repeat_last") {
+      this.workingMemory.lastSemanticTask = rec;
+    }
+    this.workingMemory.updatedAt = Date.now();
+  }
+
+  public getLastSemanticTask(): SemanticTaskRecord | undefined {
+    return this.workingMemory.lastSemanticTask
+      ? { ...this.workingMemory.lastSemanticTask }
+      : undefined;
+  }
+
+  public getTaskRecord(requestId: string): SemanticTaskRecord | undefined {
+    return this.workingMemory.taskRecords[requestId];
   }
 
   public recordVerifiedResult(summary: string): void {

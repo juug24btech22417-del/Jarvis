@@ -429,10 +429,7 @@ export async function handleRingCommand(text: string): Promise<RingCommandResult
 
   const s = getSession();
   if (!s || Date.now() - s.at > SESSION_TTL_MS || !s.points.length) {
-    return {
-      reply:
-        "I'm not pointing at anything right now. Ask me to teach you something on screen first — then \"click 2\" will light up that step.",
-    };
+    return null;
   }
 
   const total = s.points.length;

@@ -1,0 +1,2479 @@
+{
+  "mediaResults": [
+    {
+      "id": "M1",
+      "prompt": "pause",
+      "requestId": "req_1797577405446_qtrg",
+      "reply": "Paused playback.",
+      "wallMs": 244,
+      "clientTotalMs": 45.4,
+      "timings": {
+        "serverTotalMs": 4.94,
+        "synapseMs": 1.94
+      },
+      "synapse": {
+        "traceId": "tr_1797577405476_6dx8",
+        "requestId": "req_1797577405446_qtrg",
+        "at": 1797577405478,
+        "instruction": "pause",
+        "decision": "reflex",
+        "reachedSynapse": true,
+        "objectives": [
+          "media_play-pause"
+        ],
+        "completedObjectives": [
+          "media_play-pause"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Paused playback."
+        ],
+        "tools": [
+          "reflex.ts"
+        ],
+        "apiCalls": 0,
+        "verified": true,
+        "latencyMs": 1.94,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "M2",
+      "prompt": "resume",
+      "requestId": "req_1797577406211_3cnk",
+      "reply": "Resumed playback.",
+      "wallMs": 178,
+      "clientTotalMs": 15.7,
+      "timings": {
+        "serverTotalMs": 2.8,
+        "synapseMs": 1.23
+      },
+      "synapse": {
+        "traceId": "tr_1797577406223_jruf",
+        "requestId": "req_1797577406211_3cnk",
+        "at": 1797577406224,
+        "instruction": "resume",
+        "decision": "reflex",
+        "reachedSynapse": true,
+        "objectives": [
+          "media_play-pause"
+        ],
+        "completedObjectives": [
+          "media_play-pause"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Resumed playback."
+        ],
+        "tools": [
+          "reflex.ts"
+        ],
+        "apiCalls": 0,
+        "verified": true,
+        "latencyMs": 1.23,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "M3",
+      "prompt": "pause the music",
+      "requestId": "req_1797577406928_8ndv",
+      "reply": "Paused playback.",
+      "wallMs": 176,
+      "clientTotalMs": 25.4,
+      "timings": {
+        "serverTotalMs": 2.05,
+        "synapseMs": 1.03
+      },
+      "synapse": {
+        "traceId": "tr_1797577406949_gbn5",
+        "requestId": "req_1797577406928_8ndv",
+        "at": 1797577406950,
+        "instruction": "pause the music",
+        "decision": "reflex",
+        "reachedSynapse": true,
+        "objectives": [
+          "media_play-pause"
+        ],
+        "completedObjectives": [
+          "media_play-pause"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Paused playback."
+        ],
+        "tools": [
+          "reflex.ts"
+        ],
+        "apiCalls": 0,
+        "verified": true,
+        "latencyMs": 1.03,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "M4",
+      "prompt": "resume the music",
+      "requestId": "req_1797577407645_ejni",
+      "reply": "Resumed playback.",
+      "wallMs": 200,
+      "clientTotalMs": 21,
+      "timings": {
+        "serverTotalMs": 2.44,
+        "synapseMs": 1.33
+      },
+      "synapse": {
+        "traceId": "tr_1797577407661_4ldq",
+        "requestId": "req_1797577407645_ejni",
+        "at": 1797577407662,
+        "instruction": "resume the music",
+        "decision": "reflex",
+        "reachedSynapse": true,
+        "objectives": [
+          "media_play-pause"
+        ],
+        "completedObjectives": [
+          "media_play-pause"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Resumed playback."
+        ],
+        "tools": [
+          "reflex.ts"
+        ],
+        "apiCalls": 0,
+        "verified": true,
+        "latencyMs": 1.33,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "M5",
+      "prompt": "next song",
+      "requestId": "req_1797577408390_98x3",
+      "reply": "Skipped to the next track.",
+      "wallMs": 202,
+      "clientTotalMs": 19.7,
+      "timings": {
+        "serverTotalMs": 2.87,
+        "synapseMs": 1.71
+      },
+      "synapse": {
+        "traceId": "tr_1797577408405_v5k3",
+        "requestId": "req_1797577408390_98x3",
+        "at": 1797577408406,
+        "instruction": "next song",
+        "decision": "reflex",
+        "reachedSynapse": true,
+        "objectives": [
+          "media_next"
+        ],
+        "completedObjectives": [
+          "media_next"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Skipped to the next track."
+        ],
+        "tools": [
+          "reflex.ts"
+        ],
+        "apiCalls": 0,
+        "verified": true,
+        "latencyMs": 1.71,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "M6",
+      "prompt": "previous song",
+      "requestId": "req_1797577409108_wlx2",
+      "reply": "Navigated back in Skydive Announcement - Google Chrome (alt+left).",
+      "wallMs": 685,
+      "clientTotalMs": 621.9,
+      "timings": {
+        "serverTotalMs": 602.07,
+        "synapseMs": 600.97
+      },
+      "synapse": {
+        "traceId": "tr_1797577409126_d4v4",
+        "requestId": "req_1797577409108_wlx2",
+        "at": 1797577409727,
+        "instruction": "previous song",
+        "decision": "media_control",
+        "reachedSynapse": true,
+        "objectives": [
+          "Go back to previous song"
+        ],
+        "completedObjectives": [
+          "Go back to previous song"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Navigated back in Skydive Announcement - Google Chrome (alt+left)."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "keyChord(alt+left)"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 600.97,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "M7",
+      "prompt": "pause spotify",
+      "requestId": "req_1797577410334_knmq",
+      "reply": "Paused \"ChatGPT - Google Chrome\" (focused ChatGPT - Google Chrome, sent 'k').",
+      "wallMs": 683,
+      "clientTotalMs": 548.3,
+      "timings": {
+        "serverTotalMs": 527.6,
+        "synapseMs": 526.62
+      },
+      "synapse": {
+        "traceId": "tr_1797577410353_dwcy",
+        "requestId": "req_1797577410334_knmq",
+        "at": 1797577410879,
+        "instruction": "pause spotify",
+        "decision": "media_control",
+        "reachedSynapse": true,
+        "objectives": [
+          "Pause Spotify"
+        ],
+        "completedObjectives": [
+          "Pause Spotify"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Paused \"ChatGPT - Google Chrome\" (focused ChatGPT - Google Chrome, sent 'k')."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "getDesktopContext",
+          "keyChord(k)"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 526.62,
+        "status": "ok"
+      }
+    }
+  ],
+  "affectedResults": [
+    {
+      "id": "C4.1",
+      "prompt": "Open Windows Settings.",
+      "requestId": "req_1797577411561_m45n",
+      "reply": "Opened Windows Settings.",
+      "wallMs": 415,
+      "clientTotalMs": 344.4,
+      "timings": {
+        "serverTotalMs": 327.91,
+        "synapseMs": 327.19
+      },
+      "synapse": {
+        "traceId": "tr_1797577411577_xkdo",
+        "requestId": "req_1797577411561_m45n",
+        "at": 1797577411904,
+        "instruction": "Open Windows Settings.",
+        "decision": "reflex",
+        "reachedSynapse": true,
+        "objectives": [
+          "open_app"
+        ],
+        "completedObjectives": [
+          "open_app"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Opened Windows Settings."
+        ],
+        "tools": [
+          "reflex.ts"
+        ],
+        "apiCalls": 0,
+        "verified": true,
+        "latencyMs": 327.19,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "C4.2",
+      "prompt": "Tell me my current screen resolution.",
+      "requestId": "req_1797577412562_t7n1",
+      "reply": "Your current primary display resolution is 1920×1080 pixels.",
+      "wallMs": 2963,
+      "clientTotalMs": 2933.4,
+      "timings": {
+        "serverTotalMs": 2920.25,
+        "synapseMs": 2918.67
+      },
+      "synapse": {
+        "traceId": "tr_1797577412573_vj06",
+        "requestId": "req_1797577412562_t7n1",
+        "at": 1797577415492,
+        "instruction": "Tell me my current screen resolution.",
+        "decision": "screen_grounding",
+        "reachedSynapse": true,
+        "objectives": [
+          "Get current screen resolution"
+        ],
+        "completedObjectives": [
+          "Get current screen resolution"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Your current primary display resolution is 1920×1080 pixels."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "captureScreen"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 2918.67,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "C5.1",
+      "prompt": "Open Calculator and calculate 18% of 24,500.",
+      "requestId": "req_1797577416115_itgc",
+      "reply": "• 18% of 24500 = 4410\n• Opened Calculator.",
+      "wallMs": 6499,
+      "clientTotalMs": 6413.8,
+      "timings": {
+        "serverTotalMs": 6399.87,
+        "synapseMs": 6398.93
+      },
+      "synapse": {
+        "traceId": "tr_1797577416127_11q6",
+        "requestId": "req_1797577416115_itgc",
+        "at": 1797577422526,
+        "instruction": "Open Calculator and calculate 18% of 24,500.",
+        "decision": "compound_dag",
+        "reachedSynapse": true,
+        "objectives": [
+          "Open Calculator",
+          "Calculate 18% of 24,500"
+        ],
+        "completedObjectives": [
+          "Calculate 18% of 24,500",
+          "Open Calculator"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "18% of 24500 = 4410",
+          "Opened Calculator."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "reflex.ts",
+          "deterministic_math"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 6398.93,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "C5.2",
+      "prompt": "Divide the result by 12.",
+      "requestId": "req_1797577423178_z9n0",
+      "reply": "4410 / 12 = 367.5",
+      "wallMs": 404,
+      "clientTotalMs": 281.1,
+      "timings": {
+        "serverTotalMs": 267.42,
+        "synapseMs": 266.97
+      },
+      "synapse": {
+        "traceId": "tr_1797577423191_qq4o",
+        "requestId": "req_1797577423178_z9n0",
+        "at": 1797577423458,
+        "instruction": "Divide the result by 12.",
+        "decision": "calculator_task",
+        "reachedSynapse": true,
+        "objectives": [
+          "Divide previous result by 12"
+        ],
+        "completedObjectives": [
+          "Divide previous result by 12"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "4410 / 12 = 367.5"
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "deterministic_math"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 266.97,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "C8.1",
+      "prompt": "Find an interesting article about artificial intelligence.",
+      "requestId": "req_1797577424194_aehz",
+      "reply": "No retrieved sources were provided to ground the response; therefore, a specific article cannot be cited.",
+      "wallMs": 671,
+      "clientTotalMs": 612.3,
+      "timings": {
+        "serverTotalMs": 595.3,
+        "synapseMs": 594.63
+      },
+      "synapse": {
+        "traceId": "tr_1797577424209_c7cv",
+        "requestId": "req_1797577424194_aehz",
+        "at": 1797577424804,
+        "instruction": "Find an interesting article about artificial intelligence.",
+        "decision": "research",
+        "reachedSynapse": true,
+        "objectives": [
+          "Find interesting AI article"
+        ],
+        "completedObjectives": [
+          "Find interesting AI article"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "No retrieved sources were provided to ground the response; therefore, a specific article cannot be cited."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "fastJson:qwen3.8-27b"
+        ],
+        "apiCalls": 2,
+        "verified": true,
+        "latencyMs": 594.63,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "C8.2",
+      "prompt": "Summarize this.",
+      "requestId": "req_1797577425507_rupp",
+      "reply": "What would you like me to summarize? Please provide the text, a URL, or specify if you want me to summarize the current screen content.",
+      "wallMs": 432,
+      "clientTotalMs": 332,
+      "timings": {
+        "serverTotalMs": 315.37,
+        "synapseMs": 314.54
+      },
+      "synapse": {
+        "traceId": "tr_1797577425522_eaho",
+        "requestId": "req_1797577425507_rupp",
+        "at": 1797577425837,
+        "instruction": "Summarize this.",
+        "decision": "compound_dag",
+        "reachedSynapse": true,
+        "objectives": [
+          "Clarify summary target"
+        ],
+        "completedObjectives": [
+          "Clarify summary target"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "What would you like me to summarize? Please provide the text, a URL, or specify if you want me to summarize the current screen content."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 314.54,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "C8.3",
+      "prompt": "Make that explanation simpler.",
+      "requestId": "req_1797577426506_94d2",
+      "reply": "You're looking at \"Calculator\" (ApplicationFrameHost). Visible controls: Window:\"Calculator\", Window:\"Calculator\", Button:\"Minimize Calculator\", Button:\"Maximize Calculator\", Button:\"Close Calculator\", Window:\"Calculator\", Text:\"Calculator\", Button:\"Open Navigation\", Text:\"Display is 0\", Button:\"Open history flyout\", Group:\"Memory ",
+      "wallMs": 1932,
+      "clientTotalMs": 1897.8,
+      "timings": {
+        "serverTotalMs": 1879.01,
+        "synapseMs": 1878.14
+      },
+      "synapse": {
+        "traceId": "tr_1797577426523_ewck",
+        "requestId": "req_1797577426506_94d2",
+        "at": 1797577428401,
+        "instruction": "Make that explanation simpler.",
+        "decision": "screen_grounding",
+        "reachedSynapse": true,
+        "objectives": [
+          "Simplify current screen content"
+        ],
+        "completedObjectives": [
+          "Simplify current screen content"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "You're looking at \"Calculator\" (ApplicationFrameHost). Visible controls: Window:\"Calculator\", Window:\"Calculator\", Button:\"Minimize Calculator\", Button:\"Maximize Calculator\", Button:\"Close Calculator\", Window:\"Calculator\", Text:\"Calculator\", Button:\"Open Navigation\", Text:\"Display is 0\", Button:\"Open history flyout\", Group:\"Memory "
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "perceiveOnce",
+          "win32.cjs",
+          "uia.ts",
+          "openrouter:nemotron-3-nano-omni:free"
+        ],
+        "apiCalls": 2,
+        "verified": true,
+        "latencyMs": 1878.14,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "C12.1",
+      "prompt": "Open C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_sem_retest, organize the files by type without deleting anything, and identify duplicates.",
+      "requestId": "req_1797577429047_8dt0",
+      "reply": "Organized 3 files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_sem_retest into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): notes_copy.txt (duplicate of notes.txt).",
+      "wallMs": 685,
+      "clientTotalMs": 566.7,
+      "timings": {
+        "serverTotalMs": 542.2,
+        "synapseMs": 541.13
+      },
+      "synapse": {
+        "traceId": "tr_1797577429069_duvi",
+        "requestId": "req_1797577429047_8dt0",
+        "at": 1797577429610,
+        "instruction": "Open C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_sem_retest, organize the files by type without deleting anything, and identify duplicates.",
+        "decision": "file_organize",
+        "reachedSynapse": true,
+        "objectives": [
+          "Organize files by type and flag duplicates"
+        ],
+        "completedObjectives": [
+          "Organize files by type and flag duplicates"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Organized 3 files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_sem_retest into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): notes_copy.txt (duplicate of notes.txt)."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "fs_organize"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 541.13,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "C30.1",
+      "prompt": "Create a small Python script in my editor that prints the first 10 Fibonacci numbers.",
+      "requestId": null,
+      "reply": "(timeout)",
+      "wallMs": 30053,
+      "clientTotalMs": null,
+      "timings": null,
+      "synapse": null
+    }
+  ],
+  "unseenResults": [
+    {
+      "id": "S1",
+      "prompt": "Open YouTube and find a lecture about quantum computing.",
+      "requestId": "req_1797577461100_jtgw",
+      "reply": "Opened and playing \"Quantum Computing Course – Math and Theory for Beginners\" by freeCodeCamp.org on YouTube (https://www.youtube.com/watch?v=tsbCSkvHhMo).",
+      "wallMs": 4838,
+      "clientTotalMs": 2444.1,
+      "timings": {
+        "serverTotalMs": 2420.4,
+        "synapseMs": 2416.79
+      },
+      "synapse": {
+        "traceId": "tr_1797577461125_ahwq",
+        "requestId": "req_1797577461100_jtgw",
+        "at": 1797577463542,
+        "instruction": "Open YouTube and find a lecture about quantum computing.",
+        "decision": "compound_dag",
+        "reachedSynapse": true,
+        "objectives": [
+          "Find and play quantum computing lecture"
+        ],
+        "completedObjectives": [
+          "Find and play quantum computing lecture"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Opened and playing \"Quantum Computing Course – Math and Theory for Beginners\" by freeCodeCamp.org on YouTube (https://www.youtube.com/watch?v=tsbCSkvHhMo)."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "youtube_search"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 2416.79,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S2",
+      "prompt": "Actually, search for neural networks instead.",
+      "requestId": "req_1797577470285_zutr",
+      "reply": "Opened and playing \"Neural Networks Explained in 5 minutes\" by IBM Technology on YouTube (https://www.youtube.com/watch?v=jmmW0F0biz0).",
+      "wallMs": 4238,
+      "clientTotalMs": 1873.3,
+      "timings": {
+        "serverTotalMs": 1856.51,
+        "synapseMs": 1855.62
+      },
+      "synapse": {
+        "traceId": "tr_1797577470301_cxhk",
+        "requestId": "req_1797577470285_zutr",
+        "at": 1797577472156,
+        "instruction": "Actually, search for neural networks instead.",
+        "decision": "compound_dag",
+        "reachedSynapse": true,
+        "objectives": [
+          "Search for neural networks video"
+        ],
+        "completedObjectives": [
+          "Search for neural networks video"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Opened and playing \"Neural Networks Explained in 5 minutes\" by IBM Technology on YouTube (https://www.youtube.com/watch?v=jmmW0F0biz0)."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "youtube_search"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 1855.62,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S3",
+      "prompt": "Raise the volume a bit.",
+      "requestId": "req_1797577473209_d97z",
+      "reply": "Turned the volume up.",
+      "wallMs": 172,
+      "clientTotalMs": 18.5,
+      "timings": {
+        "serverTotalMs": 3.76,
+        "synapseMs": 2.25
+      },
+      "synapse": {
+        "traceId": "tr_1797577473224_xacw",
+        "requestId": "req_1797577473209_d97z",
+        "at": 1797577473226,
+        "instruction": "Raise the volume a bit.",
+        "decision": "reflex",
+        "reachedSynapse": true,
+        "objectives": [
+          "volume_up"
+        ],
+        "completedObjectives": [
+          "volume_up"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Turned the volume up."
+        ],
+        "tools": [
+          "reflex.ts"
+        ],
+        "apiCalls": 0,
+        "verified": true,
+        "latencyMs": 2.25,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S4",
+      "prompt": "What is currently open on my screen?",
+      "requestId": "req_1797577474293_l6uu",
+      "reply": "You're looking at \"Neural Networks Explained in 5 minutes - YouTube - Google Chrome\" (chrome). Visible controls: Window:\"Neural Networks Explained in 5 minutes - YouTube - Google Chrome\", Pane:\"Neural Networks Explained in 5 minutes - YouTube - Audio playing - Google Chrome - Dhruv\", Button:\"Minimize\", Button:\"Restore\", Button:\"Close\", Button:\"Back\", Button:\"Forward\", Bu",
+      "wallMs": 10248,
+      "clientTotalMs": 10006,
+      "timings": {
+        "serverTotalMs": 9977.46,
+        "synapseMs": 9974.21
+      },
+      "synapse": {
+        "traceId": "tr_1797577474316_7n0i",
+        "requestId": "req_1797577474293_l6uu",
+        "at": 1797577484290,
+        "instruction": "What is currently open on my screen?",
+        "decision": "screen_grounding",
+        "reachedSynapse": true,
+        "objectives": [
+          "Identify open windows"
+        ],
+        "completedObjectives": [
+          "Identify open windows"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "You're looking at \"Neural Networks Explained in 5 minutes - YouTube - Google Chrome\" (chrome). Visible controls: Window:\"Neural Networks Explained in 5 minutes - YouTube - Google Chrome\", Pane:\"Neural Networks Explained in 5 minutes - YouTube - Audio playing - Google Chrome - Dhruv\", Button:\"Minimize\", Button:\"Restore\", Button:\"Close\", Button:\"Back\", Button:\"Forward\", Bu"
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "perceiveOnce",
+          "win32.cjs",
+          "uia.ts",
+          "openrouter:nemotron-3-nano-omni:free"
+        ],
+        "apiCalls": 2,
+        "verified": true,
+        "latencyMs": 9974.21,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S5",
+      "prompt": "Organize C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_sem_s5 by file type and report any duplicates without deleting anything.",
+      "requestId": "req_1797577485662_ymfm",
+      "reply": "Organized 3 files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_sem_s5 into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): beta.txt (duplicate of alpha.txt).",
+      "wallMs": 816,
+      "clientTotalMs": 757.1,
+      "timings": {
+        "serverTotalMs": 737.92,
+        "synapseMs": 734.29
+      },
+      "synapse": {
+        "traceId": "tr_1797577485683_0520",
+        "requestId": "req_1797577485662_ymfm",
+        "at": 1797577486417,
+        "instruction": "Organize C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_sem_s5 by file type and report any duplicates without deleting anything.",
+        "decision": "file_organize",
+        "reachedSynapse": true,
+        "objectives": [
+          "Organize temp folder by type and flag duplicates"
+        ],
+        "completedObjectives": [
+          "Organize temp folder by type and flag duplicates"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Organized 3 files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_sem_s5 into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): beta.txt (duplicate of alpha.txt)."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "fs_organize"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 734.29,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S6",
+      "prompt": "Calculate 15% of 42,000 and subtract 300 from that.",
+      "requestId": "req_1797577487359_fxie",
+      "reply": "• 15% of 42000 = 6300\n• 6300 - 300 = 6000",
+      "wallMs": 4668,
+      "clientTotalMs": 2651.1,
+      "timings": {
+        "serverTotalMs": 1016.88,
+        "synapseMs": 1015.9
+      },
+      "synapse": {
+        "traceId": "tr_1797577488992_wo8a",
+        "requestId": "req_1797577487359_fxie",
+        "at": 1797577490008,
+        "instruction": "Calculate 15% of 42,000 and subtract 300 from that.",
+        "decision": "compound_dag",
+        "reachedSynapse": true,
+        "objectives": [
+          "calculate 15% of 42,000",
+          "subtract 300 from result"
+        ],
+        "completedObjectives": [
+          "calculate 15% of 42,000",
+          "subtract 300 from result"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "15% of 42000 = 6300",
+          "6300 - 300 = 6000"
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "deterministic_math"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 1015.9,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S7",
+      "prompt": "Divide that by 6.",
+      "requestId": "req_1797577495079_dk2g",
+      "reply": "6000 / 6 = 1000",
+      "wallMs": 3155,
+      "clientTotalMs": 933.4,
+      "timings": {
+        "serverTotalMs": 866.35,
+        "synapseMs": 859.29
+      },
+      "synapse": {
+        "traceId": "tr_1797577495151_jz8h",
+        "requestId": "req_1797577495079_dk2g",
+        "at": 1797577496010,
+        "instruction": "Divide that by 6.",
+        "decision": "calculator_task",
+        "reachedSynapse": true,
+        "objectives": [
+          "divide 6000 by 6"
+        ],
+        "completedObjectives": [
+          "divide 6000 by 6"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "6000 / 6 = 1000"
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "deterministic_math"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 859.29,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S8",
+      "prompt": "Open Notepad.",
+      "requestId": "req_1797577502305_vylj",
+      "reply": "Opened Notepad.",
+      "wallMs": 14272,
+      "clientTotalMs": 14034.7,
+      "timings": {
+        "serverTotalMs": 13986.48,
+        "synapseMs": 13985.54
+      },
+      "synapse": {
+        "traceId": "tr_1797577502352_f58n",
+        "requestId": "req_1797577502305_vylj",
+        "at": 1797577516340,
+        "instruction": "Open Notepad.",
+        "decision": "reflex",
+        "reachedSynapse": true,
+        "objectives": [
+          "open_app"
+        ],
+        "completedObjectives": [
+          "open_app"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Opened Notepad."
+        ],
+        "tools": [
+          "reflex.ts"
+        ],
+        "apiCalls": 0,
+        "verified": true,
+        "latencyMs": 13985.54,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S9",
+      "prompt": "Repeat that.",
+      "requestId": "req_1797577517180_khid",
+      "reply": "Focused \"Note 2026-12-15-07-19-33.txt - Notepad\".",
+      "wallMs": 604,
+      "clientTotalMs": 496.8,
+      "timings": {
+        "serverTotalMs": 476.74,
+        "synapseMs": 473.75
+      },
+      "synapse": {
+        "traceId": "tr_1797577517201_i2fj",
+        "requestId": "req_1797577517180_khid",
+        "at": 1797577517675,
+        "instruction": "Repeat that.",
+        "decision": "repeat_last",
+        "reachedSynapse": true,
+        "objectives": [
+          "Repeat opening Notepad"
+        ],
+        "completedObjectives": [
+          "Repeat opening Notepad"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Focused \"Note 2026-12-15-07-19-33.txt - Notepad\"."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 473.75,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S10",
+      "prompt": "Scroll down a little.",
+      "requestId": "req_1797577518769_01e4",
+      "reply": "Scrolled down.",
+      "wallMs": 2629,
+      "clientTotalMs": 225.5,
+      "timings": {
+        "serverTotalMs": 49.26,
+        "synapseMs": 48.24
+      },
+      "synapse": {
+        "traceId": "tr_1797577518943_37rp",
+        "requestId": "req_1797577518769_01e4",
+        "at": 1797577518991,
+        "instruction": "Scroll down a little.",
+        "decision": "reflex",
+        "reachedSynapse": true,
+        "objectives": [
+          "scroll_down"
+        ],
+        "completedObjectives": [
+          "scroll_down"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Scrolled down."
+        ],
+        "tools": [
+          "reflex.ts"
+        ],
+        "apiCalls": 0,
+        "verified": true,
+        "latencyMs": 48.24,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S11",
+      "prompt": "A little more.",
+      "requestId": "req_1797577521658_v3h3",
+      "reply": "Scrolled down a little more.",
+      "wallMs": 248,
+      "clientTotalMs": 30,
+      "timings": {
+        "serverTotalMs": 4.04,
+        "synapseMs": 3.28
+      },
+      "synapse": {
+        "traceId": "tr_1797577521682_ke93",
+        "requestId": "req_1797577521658_v3h3",
+        "at": 1797577521685,
+        "instruction": "A little more.",
+        "decision": "reflex",
+        "reachedSynapse": true,
+        "objectives": [
+          "scroll_down"
+        ],
+        "completedObjectives": [
+          "scroll_down"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Scrolled down a little more."
+        ],
+        "tools": [
+          "reflex.ts"
+        ],
+        "apiCalls": 0,
+        "verified": true,
+        "latencyMs": 3.28,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S12",
+      "prompt": "Play lo-fi study beats, compare two open-source SQLite alternatives, and check my screen resolution.",
+      "requestId": "req_1797577522562_dcuj",
+      "reply": "• Your current primary display resolution is 1920×1080 pixels.\n• The provided context does not contain information to compare open-source SQLite alternatives.\n• Opened and playing \"1 A.M Study Session 📚 [lofi hip hop]\" by Lofi Girl on YouTube (https://www.youtube.com/watch?v=lTRiuFIWV54).",
+      "wallMs": 2828,
+      "clientTotalMs": 1842,
+      "timings": {
+        "serverTotalMs": 1816.07,
+        "synapseMs": 1814.75
+      },
+      "synapse": {
+        "traceId": "tr_1797577522586_sfe2",
+        "requestId": "req_1797577522562_dcuj",
+        "at": 1797577524401,
+        "instruction": "Play lo-fi study beats, compare two open-source SQLite alternatives, and check my screen resolution.",
+        "decision": "compound_dag",
+        "reachedSynapse": true,
+        "objectives": [
+          "Play lo-fi study beats",
+          "Compare two open-source SQLite alternatives",
+          "Check screen resolution"
+        ],
+        "completedObjectives": [
+          "Check screen resolution",
+          "Compare two open-source SQLite alternatives",
+          "Play lo-fi study beats"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Your current primary display resolution is 1920×1080 pixels.",
+          "The provided context does not contain information to compare open-source SQLite alternatives.",
+          "Opened and playing \"1 A.M Study Session 📚 [lofi hip hop]\" by Lofi Girl on YouTube (https://www.youtube.com/watch?v=lTRiuFIWV54)."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "youtube_search",
+          "fastJson:qwen3.8-27b",
+          "captureScreen"
+        ],
+        "apiCalls": 2,
+        "verified": true,
+        "latencyMs": 1814.75,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S13",
+      "prompt": "Calculate 12% of 5,000, add 400, and multiply the result by 2.",
+      "requestId": "req_1797577529881_3xlk",
+      "reply": "• 12% of 5000 = 600\n• 600 + 400 = 1000\n• 1000 * 2 = 2000",
+      "wallMs": 930,
+      "clientTotalMs": 501,
+      "timings": {
+        "serverTotalMs": 472.11,
+        "synapseMs": 470.46
+      },
+      "synapse": {
+        "traceId": "tr_1797577529899_q9hd",
+        "requestId": "req_1797577529881_3xlk",
+        "at": 1797577530370,
+        "instruction": "Calculate 12% of 5,000, add 400, and multiply the result by 2.",
+        "decision": "compound_dag",
+        "reachedSynapse": true,
+        "objectives": [
+          "Calculate 12% of 5000",
+          "Add 400 to previous result",
+          "Multiply previous result by 2"
+        ],
+        "completedObjectives": [
+          "Calculate 12% of 5000",
+          "Add 400 to previous result",
+          "Multiply previous result by 2"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "12% of 5000 = 600",
+          "600 + 400 = 1000",
+          "1000 * 2 = 2000"
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "deterministic_math"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 470.46,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S14",
+      "prompt": "What is 85 divided by 0?",
+      "requestId": "req_1797577531562_n9x1",
+      "reply": "Undefined, bro. You can't divide by zero. It's not a number, it's a concept that makes mathematicians reach for whiskey.",
+      "wallMs": 7460,
+      "clientTotalMs": 3210.1,
+      "timings": null,
+      "synapse": null
+    },
+    {
+      "id": "S15",
+      "prompt": "Tell me what's on my screen right now without guessing.",
+      "requestId": "req_1797577540746_p40w",
+      "reply": "You're looking at \"Desktop\" (window). Visible controls: Window:\"(109) 1 A.M Study Session ?? [lofi hip hop] - YouTube - Google Chrome\", Pane:\"(109) 1 A.M Study Session ?? [lofi hip hop] - YouTube - Audio playing - Google Chrome - Dhruv\", Button:\"Minimize\", Button:\"Restore\", Button:\"Close\", Button:\"Back\", Button:\"Fo",
+      "wallMs": 21719,
+      "clientTotalMs": 17522.6,
+      "timings": {
+        "serverTotalMs": 17504.08,
+        "synapseMs": 17503.2
+      },
+      "synapse": {
+        "traceId": "tr_1797577540762_bz21",
+        "requestId": "req_1797577540746_p40w",
+        "at": 1797577558265,
+        "instruction": "Tell me what's on my screen right now without guessing.",
+        "decision": "screen_grounding",
+        "reachedSynapse": true,
+        "objectives": [
+          "Inspect live screen content"
+        ],
+        "completedObjectives": [
+          "Inspect live screen content"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "You're looking at \"Desktop\" (window). Visible controls: Window:\"(109) 1 A.M Study Session ?? [lofi hip hop] - YouTube - Google Chrome\", Pane:\"(109) 1 A.M Study Session ?? [lofi hip hop] - YouTube - Audio playing - Google Chrome - Dhruv\", Button:\"Minimize\", Button:\"Restore\", Button:\"Close\", Button:\"Back\", Button:\"Fo"
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "perceiveOnce",
+          "win32.cjs",
+          "uia.ts",
+          "openrouter:nemotron-3-nano-omni:free"
+        ],
+        "apiCalls": 2,
+        "verified": true,
+        "latencyMs": 17503.2,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S16",
+      "prompt": "Research two lightweight Python web frameworks and check my screen resolution.",
+      "requestId": "req_1797577564017_n44m",
+      "reply": "• Flask is a micro-framework prioritizing simplicity and ease of use, making it ideal for small to medium-sized applications and rapid prototyping, though it generally has lower raw performance. FastAPI is a modern framework built on Starlette and Pydantic, offering high performance comparable to Go or Node.js, automatic OpenAPI documentation, and strong type-hinting support, making it better suited for high-throughput APIs and complex data validation scenarios.\n• Your current primary display resolution is 1920×1080 pixels.",
+      "wallMs": 8849,
+      "clientTotalMs": 3625.2,
+      "timings": {
+        "serverTotalMs": 3585.34,
+        "synapseMs": 3583.68
+      },
+      "synapse": {
+        "traceId": "tr_1797577564040_cryy",
+        "requestId": "req_1797577564017_n44m",
+        "at": 1797577567626,
+        "instruction": "Research two lightweight Python web frameworks and check my screen resolution.",
+        "decision": "compound_dag",
+        "reachedSynapse": true,
+        "objectives": [
+          "Research lightweight Python web frameworks",
+          "Check screen resolution"
+        ],
+        "completedObjectives": [
+          "Research lightweight Python web frameworks",
+          "Check screen resolution"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Flask is a micro-framework prioritizing simplicity and ease of use, making it ideal for small to medium-sized applications and rapid prototyping, though it generally has lower raw performance. FastAPI is a modern framework built on Starlette and Pydantic, offering high performance comparable to Go or Node.js, automatic OpenAPI documentation, and strong type-hinting support, making it better suited for high-throughput APIs and complex data validation scenarios.",
+          "Your current primary display resolution is 1920×1080 pixels."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "fastJson:qwen3.8-27b",
+          "captureScreen"
+        ],
+        "apiCalls": 2,
+        "verified": true,
+        "latencyMs": 3583.68,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S17",
+      "prompt": "Write a small Node.js script that prints 2 + 2 and run it to verify.",
+      "requestId": null,
+      "reply": "(timeout)",
+      "wallMs": 31447,
+      "clientTotalMs": null,
+      "timings": null,
+      "synapse": null
+    },
+    {
+      "id": "S18",
+      "prompt": "Open Calculator.",
+      "requestId": null,
+      "reply": "(timeout)",
+      "wallMs": 22101,
+      "clientTotalMs": null,
+      "timings": null,
+      "synapse": null
+    },
+    {
+      "id": "S19",
+      "prompt": "Lower the volume slightly.",
+      "requestId": "req_1797577660628_dh25",
+      "reply": "Turned the volume down.",
+      "wallMs": 169,
+      "clientTotalMs": 16.2,
+      "timings": {
+        "serverTotalMs": 3.33,
+        "synapseMs": 2.28
+      },
+      "synapse": {
+        "traceId": "tr_1797577660639_2iua",
+        "requestId": "req_1797577660628_dh25",
+        "at": 1797577660641,
+        "instruction": "Lower the volume slightly.",
+        "decision": "reflex",
+        "reachedSynapse": true,
+        "objectives": [
+          "volume_down"
+        ],
+        "completedObjectives": [
+          "volume_down"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Turned the volume down."
+        ],
+        "tools": [
+          "reflex.ts"
+        ],
+        "apiCalls": 0,
+        "verified": true,
+        "latencyMs": 2.28,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "S20a",
+      "prompt": "Write a Python script that prints hello world.",
+      "reply": "(completed async)",
+      "wallMs": 0,
+      "synapse": null
+    },
+    {
+      "id": "S20b-CONCURRENT",
+      "prompt": "What is my current screen resolution?",
+      "requestId": "req_1797577662342_sdbj",
+      "reply": "Your current primary display resolution is 1920×1080 pixels.",
+      "wallMs": 553,
+      "clientTotalMs": 500.6,
+      "timings": {
+        "serverTotalMs": 488.6,
+        "synapseMs": 487.94
+      },
+      "synapse": {
+        "traceId": "tr_1797577662352_4ofu",
+        "requestId": "req_1797577662342_sdbj",
+        "at": 1797577662840,
+        "instruction": "What is my current screen resolution?",
+        "decision": "screen_grounding",
+        "reachedSynapse": true,
+        "objectives": [
+          "Get current screen resolution"
+        ],
+        "completedObjectives": [
+          "Get current screen resolution"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [
+          "Your current primary display resolution is 1920×1080 pixels."
+        ],
+        "tools": [
+          "orchestrator.ts",
+          "runTaskGraph",
+          "cortex_semantic_planner",
+          "captureScreen"
+        ],
+        "apiCalls": 1,
+        "verified": true,
+        "latencyMs": 487.94,
+        "status": "ok"
+      }
+    }
+  ],
+  "retestAfter": [
+    "Code_Data",
+    "Documents"
+  ],
+  "s5After": [
+    "Documents",
+    "Images"
+  ],
+  "traces": [
+    {
+      "traceId": "tr_1797577405476_6dx8",
+      "requestId": "req_1797577405446_qtrg",
+      "at": 1797577405478,
+      "instruction": "pause",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_play-pause"
+      ],
+      "completedObjectives": [
+        "media_play-pause"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Paused playback."
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1.94,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577406223_jruf",
+      "requestId": "req_1797577406211_3cnk",
+      "at": 1797577406224,
+      "instruction": "resume",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_play-pause"
+      ],
+      "completedObjectives": [
+        "media_play-pause"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Resumed playback."
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1.23,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577406949_gbn5",
+      "requestId": "req_1797577406928_8ndv",
+      "at": 1797577406950,
+      "instruction": "pause the music",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_play-pause"
+      ],
+      "completedObjectives": [
+        "media_play-pause"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Paused playback."
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1.03,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577407661_4ldq",
+      "requestId": "req_1797577407645_ejni",
+      "at": 1797577407662,
+      "instruction": "resume the music",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_play-pause"
+      ],
+      "completedObjectives": [
+        "media_play-pause"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Resumed playback."
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1.33,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577408405_v5k3",
+      "requestId": "req_1797577408390_98x3",
+      "at": 1797577408406,
+      "instruction": "next song",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_next"
+      ],
+      "completedObjectives": [
+        "media_next"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Skipped to the next track."
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1.71,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577409126_d4v4",
+      "requestId": "req_1797577409108_wlx2",
+      "at": 1797577409727,
+      "instruction": "previous song",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "Go back to previous song"
+      ],
+      "completedObjectives": [
+        "Go back to previous song"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Navigated back in Skydive Announcement - Google Chrome (alt+left)."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "keyChord(alt+left)"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 600.97,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577410353_dwcy",
+      "requestId": "req_1797577410334_knmq",
+      "at": 1797577410879,
+      "instruction": "pause spotify",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "Pause Spotify"
+      ],
+      "completedObjectives": [
+        "Pause Spotify"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Paused \"ChatGPT - Google Chrome\" (focused ChatGPT - Google Chrome, sent 'k')."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "getDesktopContext",
+        "keyChord(k)"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 526.62,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577411577_xkdo",
+      "requestId": "req_1797577411561_m45n",
+      "at": 1797577411904,
+      "instruction": "Open Windows Settings.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "open_app"
+      ],
+      "completedObjectives": [
+        "open_app"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Opened Windows Settings."
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 327.19,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577412573_vj06",
+      "requestId": "req_1797577412562_t7n1",
+      "at": 1797577415492,
+      "instruction": "Tell me my current screen resolution.",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "Get current screen resolution"
+      ],
+      "completedObjectives": [
+        "Get current screen resolution"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Your current primary display resolution is 1920×1080 pixels."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "captureScreen"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 2918.67,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577416127_11q6",
+      "requestId": "req_1797577416115_itgc",
+      "at": 1797577422526,
+      "instruction": "Open Calculator and calculate 18% of 24,500.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Open Calculator",
+        "Calculate 18% of 24,500"
+      ],
+      "completedObjectives": [
+        "Calculate 18% of 24,500",
+        "Open Calculator"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "18% of 24500 = 4410",
+        "Opened Calculator."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "reflex.ts",
+        "deterministic_math"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 6398.93,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577423191_qq4o",
+      "requestId": "req_1797577423178_z9n0",
+      "at": 1797577423458,
+      "instruction": "Divide the result by 12.",
+      "decision": "calculator_task",
+      "reachedSynapse": true,
+      "objectives": [
+        "Divide previous result by 12"
+      ],
+      "completedObjectives": [
+        "Divide previous result by 12"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "4410 / 12 = 367.5"
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "deterministic_math"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 266.97,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577424209_c7cv",
+      "requestId": "req_1797577424194_aehz",
+      "at": 1797577424804,
+      "instruction": "Find an interesting article about artificial intelligence.",
+      "decision": "research",
+      "reachedSynapse": true,
+      "objectives": [
+        "Find interesting AI article"
+      ],
+      "completedObjectives": [
+        "Find interesting AI article"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "No retrieved sources were provided to ground the response; therefore, a specific article cannot be cited."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "fastJson:qwen3.8-27b"
+      ],
+      "apiCalls": 2,
+      "verified": true,
+      "latencyMs": 594.63,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577425522_eaho",
+      "requestId": "req_1797577425507_rupp",
+      "at": 1797577425837,
+      "instruction": "Summarize this.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Clarify summary target"
+      ],
+      "completedObjectives": [
+        "Clarify summary target"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "What would you like me to summarize? Please provide the text, a URL, or specify if you want me to summarize the current screen content."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 314.54,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577426523_ewck",
+      "requestId": "req_1797577426506_94d2",
+      "at": 1797577428401,
+      "instruction": "Make that explanation simpler.",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "Simplify current screen content"
+      ],
+      "completedObjectives": [
+        "Simplify current screen content"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "You're looking at \"Calculator\" (ApplicationFrameHost). Visible controls: Window:\"Calculator\", Window:\"Calculator\", Button:\"Minimize Calculator\", Button:\"Maximize Calculator\", Button:\"Close Calculator\", Window:\"Calculator\", Text:\"Calculator\", Button:\"Open Navigation\", Text:\"Display is 0\", Button:\"Open history flyout\", Group:\"Memory "
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "perceiveOnce",
+        "win32.cjs",
+        "uia.ts",
+        "openrouter:nemotron-3-nano-omni:free"
+      ],
+      "apiCalls": 2,
+      "verified": true,
+      "latencyMs": 1878.14,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577429069_duvi",
+      "requestId": "req_1797577429047_8dt0",
+      "at": 1797577429610,
+      "instruction": "Open C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_sem_retest, organize the files by type without deleting anything, and identify duplicates.",
+      "decision": "file_organize",
+      "reachedSynapse": true,
+      "objectives": [
+        "Organize files by type and flag duplicates"
+      ],
+      "completedObjectives": [
+        "Organize files by type and flag duplicates"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Organized 3 files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_sem_retest into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): notes_copy.txt (duplicate of notes.txt)."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "fs_organize"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 541.13,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577461125_ahwq",
+      "requestId": "req_1797577461100_jtgw",
+      "at": 1797577463542,
+      "instruction": "Open YouTube and find a lecture about quantum computing.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Find and play quantum computing lecture"
+      ],
+      "completedObjectives": [
+        "Find and play quantum computing lecture"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Opened and playing \"Quantum Computing Course – Math and Theory for Beginners\" by freeCodeCamp.org on YouTube (https://www.youtube.com/watch?v=tsbCSkvHhMo)."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "youtube_search"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 2416.79,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577470301_cxhk",
+      "requestId": "req_1797577470285_zutr",
+      "at": 1797577472156,
+      "instruction": "Actually, search for neural networks instead.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Search for neural networks video"
+      ],
+      "completedObjectives": [
+        "Search for neural networks video"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Opened and playing \"Neural Networks Explained in 5 minutes\" by IBM Technology on YouTube (https://www.youtube.com/watch?v=jmmW0F0biz0)."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "youtube_search"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 1855.62,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577473224_xacw",
+      "requestId": "req_1797577473209_d97z",
+      "at": 1797577473226,
+      "instruction": "Raise the volume a bit.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "volume_up"
+      ],
+      "completedObjectives": [
+        "volume_up"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Turned the volume up."
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 2.25,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577430384_08w3",
+      "requestId": "req_1797577430370_ui52",
+      "at": 1797577481256,
+      "instruction": "Create a small Python script in my editor that prints the first 10 Fibonacci numbers.",
+      "decision": "code_write",
+      "reachedSynapse": true,
+      "objectives": [
+        "Write and open Python Fibonacci script"
+      ],
+      "completedObjectives": [
+        "Write and open Python Fibonacci script"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Prints the first 10 numbers of the Fibonacci sequence. Verified 197 chars on disk at C:\\Users\\dhruv\\Desktop\\fibonacci.py. Saved cleanly on disk (no running editor window needed)."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "fs.writeFile",
+        "fs.readFile"
+      ],
+      "apiCalls": 2,
+      "verified": true,
+      "latencyMs": 50869.74,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577474316_7n0i",
+      "requestId": "req_1797577474293_l6uu",
+      "at": 1797577484290,
+      "instruction": "What is currently open on my screen?",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "Identify open windows"
+      ],
+      "completedObjectives": [
+        "Identify open windows"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "You're looking at \"Neural Networks Explained in 5 minutes - YouTube - Google Chrome\" (chrome). Visible controls: Window:\"Neural Networks Explained in 5 minutes - YouTube - Google Chrome\", Pane:\"Neural Networks Explained in 5 minutes - YouTube - Audio playing - Google Chrome - Dhruv\", Button:\"Minimize\", Button:\"Restore\", Button:\"Close\", Button:\"Back\", Button:\"Forward\", Bu"
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "perceiveOnce",
+        "win32.cjs",
+        "uia.ts",
+        "openrouter:nemotron-3-nano-omni:free"
+      ],
+      "apiCalls": 2,
+      "verified": true,
+      "latencyMs": 9974.21,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577485683_0520",
+      "requestId": "req_1797577485662_ymfm",
+      "at": 1797577486417,
+      "instruction": "Organize C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_sem_s5 by file type and report any duplicates without deleting anything.",
+      "decision": "file_organize",
+      "reachedSynapse": true,
+      "objectives": [
+        "Organize temp folder by type and flag duplicates"
+      ],
+      "completedObjectives": [
+        "Organize temp folder by type and flag duplicates"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Organized 3 files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_sem_s5 into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): beta.txt (duplicate of alpha.txt)."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "fs_organize"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 734.29,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577488992_wo8a",
+      "requestId": "req_1797577487359_fxie",
+      "at": 1797577490008,
+      "instruction": "Calculate 15% of 42,000 and subtract 300 from that.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "calculate 15% of 42,000",
+        "subtract 300 from result"
+      ],
+      "completedObjectives": [
+        "calculate 15% of 42,000",
+        "subtract 300 from result"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "15% of 42000 = 6300",
+        "6300 - 300 = 6000"
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "deterministic_math"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 1015.9,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577495151_jz8h",
+      "requestId": "req_1797577495079_dk2g",
+      "at": 1797577496010,
+      "instruction": "Divide that by 6.",
+      "decision": "calculator_task",
+      "reachedSynapse": true,
+      "objectives": [
+        "divide 6000 by 6"
+      ],
+      "completedObjectives": [
+        "divide 6000 by 6"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "6000 / 6 = 1000"
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "deterministic_math"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 859.29,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577460693_0rp6",
+      "requestId": "req_1797577430370_ui52",
+      "at": 1797577515851,
+      "instruction": "Create a small Python script in my editor that prints the first 10 Fibonacci numbers.",
+      "decision": "code_write",
+      "reachedSynapse": true,
+      "objectives": [
+        "Write and open Python Fibonacci script"
+      ],
+      "completedObjectives": [
+        "Write and open Python Fibonacci script"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "This script defines a function to generate and print the first 10 Fibonacci numbers using an iterative approach. Verified 144 chars on disk at C:\\Users\\dhruv\\Desktop\\fibonacci_2.py. Opened in Code."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "fs.writeFile",
+        "fs.readFile",
+        "editor:Code"
+      ],
+      "apiCalls": 2,
+      "verified": true,
+      "latencyMs": 55155.65,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577502352_f58n",
+      "requestId": "req_1797577502305_vylj",
+      "at": 1797577516340,
+      "instruction": "Open Notepad.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "open_app"
+      ],
+      "completedObjectives": [
+        "open_app"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Opened Notepad."
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 13985.54,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577517492_nr0i",
+      "requestId": "req_1797577517180_khid_rep",
+      "at": 1797577517675,
+      "instruction": "Open Notepad.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "focus_window"
+      ],
+      "completedObjectives": [
+        "focus_window"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Focused \"Note 2026-12-15-07-19-33.txt - Notepad\"."
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 182.63,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577517201_i2fj",
+      "requestId": "req_1797577517180_khid",
+      "at": 1797577517675,
+      "instruction": "Repeat that.",
+      "decision": "repeat_last",
+      "reachedSynapse": true,
+      "objectives": [
+        "Repeat opening Notepad"
+      ],
+      "completedObjectives": [
+        "Repeat opening Notepad"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Focused \"Note 2026-12-15-07-19-33.txt - Notepad\"."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 473.75,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577518943_37rp",
+      "requestId": "req_1797577518769_01e4",
+      "at": 1797577518991,
+      "instruction": "Scroll down a little.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "scroll_down"
+      ],
+      "completedObjectives": [
+        "scroll_down"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Scrolled down."
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 48.24,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577521682_ke93",
+      "requestId": "req_1797577521658_v3h3",
+      "at": 1797577521685,
+      "instruction": "A little more.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "scroll_down"
+      ],
+      "completedObjectives": [
+        "scroll_down"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Scrolled down a little more."
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 3.28,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577522586_sfe2",
+      "requestId": "req_1797577522562_dcuj",
+      "at": 1797577524401,
+      "instruction": "Play lo-fi study beats, compare two open-source SQLite alternatives, and check my screen resolution.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Play lo-fi study beats",
+        "Compare two open-source SQLite alternatives",
+        "Check screen resolution"
+      ],
+      "completedObjectives": [
+        "Check screen resolution",
+        "Compare two open-source SQLite alternatives",
+        "Play lo-fi study beats"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Your current primary display resolution is 1920×1080 pixels.",
+        "The provided context does not contain information to compare open-source SQLite alternatives.",
+        "Opened and playing \"1 A.M Study Session 📚 [lofi hip hop]\" by Lofi Girl on YouTube (https://www.youtube.com/watch?v=lTRiuFIWV54)."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "youtube_search",
+        "fastJson:qwen3.8-27b",
+        "captureScreen"
+      ],
+      "apiCalls": 2,
+      "verified": true,
+      "latencyMs": 1814.75,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577529899_q9hd",
+      "requestId": "req_1797577529881_3xlk",
+      "at": 1797577530370,
+      "instruction": "Calculate 12% of 5,000, add 400, and multiply the result by 2.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Calculate 12% of 5000",
+        "Add 400 to previous result",
+        "Multiply previous result by 2"
+      ],
+      "completedObjectives": [
+        "Calculate 12% of 5000",
+        "Add 400 to previous result",
+        "Multiply previous result by 2"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "12% of 5000 = 600",
+        "600 + 400 = 1000",
+        "1000 * 2 = 2000"
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "deterministic_math"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 470.46,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577540762_bz21",
+      "requestId": "req_1797577540746_p40w",
+      "at": 1797577558265,
+      "instruction": "Tell me what's on my screen right now without guessing.",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "Inspect live screen content"
+      ],
+      "completedObjectives": [
+        "Inspect live screen content"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "You're looking at \"Desktop\" (window). Visible controls: Window:\"(109) 1 A.M Study Session ?? [lofi hip hop] - YouTube - Google Chrome\", Pane:\"(109) 1 A.M Study Session ?? [lofi hip hop] - YouTube - Audio playing - Google Chrome - Dhruv\", Button:\"Minimize\", Button:\"Restore\", Button:\"Close\", Button:\"Back\", Button:\"Fo"
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "perceiveOnce",
+        "win32.cjs",
+        "uia.ts",
+        "openrouter:nemotron-3-nano-omni:free"
+      ],
+      "apiCalls": 2,
+      "verified": true,
+      "latencyMs": 17503.2,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577564040_cryy",
+      "requestId": "req_1797577564017_n44m",
+      "at": 1797577567626,
+      "instruction": "Research two lightweight Python web frameworks and check my screen resolution.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Research lightweight Python web frameworks",
+        "Check screen resolution"
+      ],
+      "completedObjectives": [
+        "Research lightweight Python web frameworks",
+        "Check screen resolution"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Flask is a micro-framework prioritizing simplicity and ease of use, making it ideal for small to medium-sized applications and rapid prototyping, though it generally has lower raw performance. FastAPI is a modern framework built on Starlette and Pydantic, offering high performance comparable to Go or Node.js, automatic OpenAPI documentation, and strong type-hinting support, making it better suited for high-throughput APIs and complex data validation scenarios.",
+        "Your current primary display resolution is 1920×1080 pixels."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "fastJson:qwen3.8-27b",
+        "captureScreen"
+      ],
+      "apiCalls": 2,
+      "verified": true,
+      "latencyMs": 3583.68,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577580492_cl7h",
+      "requestId": "req_1797577580470_7u9r",
+      "at": 1797577629541,
+      "instruction": "Write a small Node.js script that prints 2 + 2 and run it to verify.",
+      "decision": "code_write",
+      "reachedSynapse": true,
+      "objectives": [
+        "Write and run Node.js script"
+      ],
+      "completedObjectives": [
+        "Write and run Node.js script"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "This Node.js script prints the result of 2 + 2 to the console. Verified 19 chars on disk at C:\\Users\\dhruv\\Desktop\\addition.js. Opened in vscode."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "fs.writeFile",
+        "fs.readFile",
+        "editor:vscode"
+      ],
+      "apiCalls": 2,
+      "verified": true,
+      "latencyMs": 49047.7,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577660639_2iua",
+      "requestId": "req_1797577660628_dh25",
+      "at": 1797577660641,
+      "instruction": "Lower the volume slightly.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "volume_down"
+      ],
+      "completedObjectives": [
+        "volume_down"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Turned the volume down."
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 2.28,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577610815_splh",
+      "requestId": "req_1797577580470_7u9r",
+      "at": 1797577661302,
+      "instruction": "Write a small Node.js script that prints 2 + 2 and run it to verify.",
+      "decision": "code_write",
+      "reachedSynapse": true,
+      "objectives": [
+        "Write and run Node.js script"
+      ],
+      "completedObjectives": [
+        "Write and run Node.js script"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "This Node.js script prints the result of 2 + 2 to the console. Verified 19 chars on disk at C:\\Users\\dhruv\\Desktop\\addition_2.js. Saved cleanly on disk (no running editor window needed)."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "fs.writeFile",
+        "fs.readFile"
+      ],
+      "apiCalls": 2,
+      "verified": true,
+      "latencyMs": 50485.52,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577637973_mtxt",
+      "requestId": "req_1797577637930_oit8",
+      "at": 1797577661323,
+      "instruction": "Open Calculator.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "open_app"
+      ],
+      "completedObjectives": [
+        "open_app"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Opened Calculator."
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 23350.74,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797577662352_4ofu",
+      "requestId": "req_1797577662342_sdbj",
+      "at": 1797577662840,
+      "instruction": "What is my current screen resolution?",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "Get current screen resolution"
+      ],
+      "completedObjectives": [
+        "Get current screen resolution"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Your current primary display resolution is 1920×1080 pixels."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "cortex_semantic_planner",
+        "captureScreen"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 487.94,
+      "status": "ok"
+    }
+  ]
+}

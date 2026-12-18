@@ -1303,8 +1303,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ content: ring.reply, ring: { index: ring.index, total: ring.total } });
       }
 
-      // Authoritative Synapse Unified Router (Reflex, Live Screen Grounding, Media Context, Files, Compound DAG)
-      const syn = await routeWithSynapse(lastUserMessage);
+      // Authoritative Synapse Unified Router (Reflex, Semantic Cortex Planner, WorkingMemory, DAG)
+      const syn = await routeWithSynapse(lastUserMessage, { requestId: body?.requestId });
       if (syn.handled && syn.reply) {
         return NextResponse.json({
           requestId: body?.requestId,
