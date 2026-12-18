@@ -646,13 +646,15 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     // Explicit only: a plain "play …" always starts from the beginning.
     if (isResumeRequest(lower)) {
       const saved = readVideoPosition();
-      if (!saved) return "There's no song to resume yet, Boss.";
-      const { video, seconds } = saved;
-      startVideo(video);
-      requestVideoSeek(seconds);
-      const mm = Math.floor(seconds / 60);
-      const ss = String(Math.floor(seconds % 60)).padStart(2, "0");
-      return `Picking up "${video.title}" at ${mm}:${ss}, Boss.`;
+      if (saved) {
+        const { video, seconds } = saved;
+        startVideo(video);
+        requestVideoSeek(seconds);
+        const mm = Math.floor(seconds / 60);
+        const ss = String(Math.floor(seconds % 60)).padStart(2, "0");
+        return `Picking up "${video.title}" at ${mm}:${ss}, Boss.`;
+      }
+      // If no internal VideoPlayer position is saved, fall through to Synapse OS/YouTube media resume.
     }
 
     // ─── VIDEO TRANSPORT ──────────────────────────────────────────────────
@@ -813,14 +815,20 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
       }
     }
 
-    // Bypass legacy client-side Spotify/Mission/Calculator hijacks when request is compound,
-    // targets a local filesystem path, or asks about the live screen — let Synapse handle it.
-    const isCompound = /\b(and|then|,|while)\b/i.test(lower) && (lower.match(/\b(open|find|search|research|play|pause|calculate|divide|organize|identify|summarize|compare|turn\s+on|skip|write|create)\b/gi)?.length ?? 0) >= 2;
+    // Bypass legacy client-side hijacks when request is compound, targets a local path,
+    // asks about the live screen, is a media/scroll/math follow-up, or asks to summarize/research — let Synapse handle it.
+    const isCompound = /\b(and|then|,|while)\b/i.test(lower) && (lower.match(/\b(open|find|search|research|play|pause|calculate|divide|multiply|add|subtract|organize|sort|identify|create|write|summarize|compare|turn\s+on|change|skip|explain|check|run|fix|save)\b/gi)?.length ?? 0) >= 2;
     const hasFsPath = /[a-z]:\\|\/(?:users|tmp|temp)\//i.test(lower);
-    const isScreenAwareness = /\b(what am i looking at|what'?s happening on (?:this|my) screen|what is on (?:this|my) screen|what'?s on (?:this|my) screen|what can i do here)\b/i.test(lower);
-    const bypassLegacyClient = isCompound || hasFsPath || isScreenAwareness;
+    const isScreenAwareness = /\b(what am i looking at|what'?s happening on (?:this|my) screen|what is on (?:this|my) screen|what'?s on (?:this|my) screen|what can i do here|screen resolution|display resolution)\b/i.test(lower);
+    const isMediaFollowUp = /\b(pause it|resume it|continue playing|skip forward|previous video|subtitles|captions|fullscreen|youtube|scroll\b|a little more|do the same thing|summarize this|make that .* simpler)\b/i.test(lower);
+    const isContextualFollowUp = /\b(divide (?:that|the result)|multiply (?:that|the result)|add (?:that|it)|subtract (?:that|it)|open the (?:first|second|third) one|compare (?:it|them))\b/i.test(lower);
+    const bypassLegacyClient = isCompound || hasFsPath || isScreenAwareness || isMediaFollowUp || isContextualFollowUp;
 
-    if (!bypassLegacyClient) {
+    if (bypassLegacyClient) {
+      return null;
+    }
+
+    {
       const missionGoal = matchMissionCommand(text);
       if (missionGoal) {
         setPendingMissionGoal(missionGoal);
@@ -1453,7 +1461,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     // hijacked into a Spotify "previous" call that fails with the nonsense
     // "time travel" error. One guard, applied to every transport action, so a
     // different site or phrasing cannot regress it later.
-    const allowSpotifyTransport = allowsSpotifyTransport(lower);
+    const allowSpotifyTransport = allowsSpotifyTransport(lower) && /\bspotify\b/i.test(lower);
 
     // Liked Songs / "play the first song" — use the LOCAL Spotify client via the
     // Web API, never a browser tab. "go to spotify and head to liked songs and
@@ -1560,6 +1568,10 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
         }
         if (data.error?.includes("Device")) {
           return "No active Spotify device found. Please open Spotify first, Boss.";
+        }
+        // If Spotify OAuth is revoked/expired, fall through to Synapse native OS media control
+        if (data.authRequired || /revoked|expired|reconnect|login/i.test(String(data.error || ""))) {
+          return null;
         }
         return `Spotify error: ${data.error || "Unknown error"}, Boss.`;
       } catch (e) {
@@ -2262,8 +2274,8 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
         setActivePanel("summarizer");
         return "Opening Content Summarizer. TL;DR generator ready, Boss.";
       }
-      // Summarize YouTube
-      const ytMatch = lower.match(/summarize\s+(?:this\s+)?(?:youtube\s+)?(?:video\s+)?(?:https?:\/\/\S+)?/i);
+      // Summarize YouTube only when YouTube or a URL is explicitly named
+      const ytMatch = lower.match(/summarize\s+(?:this\s+)?(?:youtube\s+video|youtube|https?:\/\/\S+)/i);
       if (ytMatch) {
         setActivePanel("summarizer");
         return "Summarizing video content. Extracting the key points, Boss.";
@@ -3395,7 +3407,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     const isSynapseDirect =
       isCompoundReq ||
       /[a-zA-Z]:\\/.test(text) ||
-      /\b(what am i looking at|what'?s happening on (?:this|my) screen|what is on (?:this|my) screen|what'?s on (?:this|my) screen|what can i do here|pause it|resume it|continue playing|skip forward|previous video|youtube|organize|duplicates?|scroll\b|a little more)\b/i.test(tLow);
+      /\b(what am i looking at|what'?s happening on (?:this|my) screen|what is on (?:this|my) screen|what'?s on (?:this|my) screen|what can i do here|screen resolution|display resolution|pause it|resume it|continue playing|skip forward|previous video|subtitles|captions|fullscreen|youtube|organize|duplicates?|scroll\b|a little more|do the same thing|summarize this|make that .* simpler|divide (?:that|the result)|multiply (?:that|the result))\b/i.test(tLow);
     if (isSynapseDirect) return null;
 
     // Cross-turn mission follow-up — handled before intent parsing so
@@ -4444,7 +4456,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
   }, [userName, memories, tasks, messages]);
 
   // Send message to Claude API
-  const sendToClaude = async (userMessage: string, signal?: AbortSignal) => {
+  const sendToClaude = async (userMessage: string, signal?: AbortSignal, requestId?: string, tSubmit?: number) => {
     // ── Turn timing ──────────────────────────────────────────────────────
     // The server bounds its own provider chain (9s budget) and measured TTFB
     // is ~0.2-1.0s even with three requests in flight. So a stall here is a
@@ -4509,6 +4521,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            requestId,
             messages: [...messages, { role: "user", content: userMessage }],
             systemPrompt,
             location: geo || undefined,
@@ -4561,14 +4574,22 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
       if (contentType?.includes("application/json")) {
         const data = await response.json();
         if (data.content) {
+          if (typeof window !== "undefined") {
+            (window as any).__jarvisLastTimings = {
+              requestId: data.requestId || requestId,
+              clientTotalMs: tSubmit ? Number((performance.now() - tSubmit).toFixed(2)) : null,
+              serverTimings: data.timings || null,
+              synapse: data.synapse || null,
+            };
+          }
           // Offline/mock response — still Code Forge-aware.
           const { chatContent, forged } = routeCodeToForge(data.content, setGeneratedCode, setActivePanel);
           addMessage({
             role: "assistant",
             content: chatContent || (forged ? "Done, Boss — it's in the Code Forge panel." : data.content),
           });
+          setState("idle");
           speak(chatContent || data.content);
-          setTimeout(() => setState("idle"), 3000);
           return;
         } else if (data.error) {
           // API error - fall back to offline message
@@ -4578,8 +4599,8 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
             role: "assistant",
             content: fallbackMsg,
           });
+          setState("idle");
           speak(fallbackMsg);
-          setTimeout(() => setState("idle"), 3000);
           return;
         }
       }
@@ -4676,8 +4697,8 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
         });
 
         // Speak the full response using browser TTS (streaming WS bridge is offline)
+        setState("idle");
         speak(chatContent || "Done, Boss.");
-        setTimeout(() => setState("idle"), 3000);
       } else {
         // Nothing came back from any provider. NEVER fake an acknowledgment
         // ("I received your message...") — that read as a reply while the
@@ -4741,7 +4762,9 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
   };
 
   const handleSubmit = async (text: string = input) => {
-    if (!text.trim() || isStreaming) return;
+    if (!text.trim()) return;
+    const tSubmit = performance.now();
+    const requestId = `req_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
     // Don't stop recognition - let it keep running for wake word detection
     // The mic should stay ON always
@@ -4777,20 +4800,27 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     // The previous Promise.race([intent, chat]) pattern didn't actually cancel
     // the slower one, so a slow /api/intent call would keep NVIDIA busy and
     // the chat would still race against it for the shared rate limit.
+    // Run intent parse only when not a Synapse-direct prompt
+    const tLow = text.toLowerCase();
+    const skipLegacyIntent =
+      (/[a-zA-Z]:\\/.test(text)) ||
+      /\b(what am i looking at|what'?s happening on (?:this|my) screen|what is on (?:this|my) screen|what'?s on (?:this|my) screen|what can i do here|screen resolution|display resolution|pause|resume|continue playing|skip|next\s+(?:song|track)|previous\s+(?:song|track|video)|subtitles|captions|fullscreen|youtube|organize|duplicates?|scroll\b|a little more|do the same thing|summarize this|make that .* simpler|divide (?:that|the result)|multiply (?:that|the result))\b/i.test(tLow);
     let intentProcessed = false;
-    processFlexibleCommand(text).then((flexibleResponse) => {
-      if (flexibleResponse && !intentProcessed) {
-        intentProcessed = true;
-        addMessage({
-          role: "assistant",
-          content: flexibleResponse,
-        });
-        speak(flexibleResponse);
-      }
-    });
+    if (!skipLegacyIntent) {
+      processFlexibleCommand(text).then((flexibleResponse) => {
+        if (flexibleResponse && !intentProcessed) {
+          intentProcessed = true;
+          addMessage({
+            role: "assistant",
+            content: flexibleResponse,
+          });
+          speak(flexibleResponse);
+        }
+      });
+    }
 
     // Fire the chat immediately — no abort signal, no race.
-    await sendToClaude(text);
+    await sendToClaude(text, undefined, requestId, tSubmit);
   };
 
   // Paired phones use these very same desktop handlers. Only fall back

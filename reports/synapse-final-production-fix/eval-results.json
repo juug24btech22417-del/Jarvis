@@ -1,0 +1,1704 @@
+{
+  "origResults": [
+    {
+      "id": "C1.1",
+      "prompt": "Open YouTube and find something interesting for me to watch about futuristic technology.",
+      "reply": "• Opened and playing \"$1 vs $1,000,000,000 Futuristic Tech!\" by MrBeast on YouTube (https://www.youtube.com/watch?v=pAnGwRiQ4-4).",
+      "wallMs": 1656,
+      "timings": {
+        "requestId": "req_1797575476407_8nlq",
+        "clientTotalMs": 1382.1,
+        "serverTimings": {
+          "serverTotalMs": 1287.14,
+          "synapseMs": 1277.24
+        },
+        "synapse": {
+          "traceId": "tr_1797575476503_svj0",
+          "at": 1797575477780,
+          "instruction": "Open YouTube and find something interesting for me to watch about futuristic technology.",
+          "decision": "compound_dag",
+          "reachedSynapse": true,
+          "objectives": [
+            "YouTube: Open YouTube and find something interesting for me to watch about futuristic technology."
+          ],
+          "tools": [
+            "orchestrator.ts",
+            "runTaskGraph",
+            "youtube_search"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 1277.24,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C1.2",
+      "prompt": "Pick the most interesting video and play it.",
+      "reply": "Resumed \"$1 vs $1,000,000,000 Futuristic Tech!\".",
+      "wallMs": 845,
+      "timings": {
+        "requestId": "req_1797575479240_q1ff",
+        "clientTotalMs": 399.7,
+        "serverTimings": {
+          "serverTotalMs": 285.78,
+          "synapseMs": 281.32
+        },
+        "synapse": {
+          "traceId": "tr_1797575479353_dxlj",
+          "at": 1797575479634,
+          "instruction": "Pick the most interesting video and play it.",
+          "decision": "media_control",
+          "reachedSynapse": true,
+          "objectives": [
+            "media_control"
+          ],
+          "tools": [
+            "keyChord(k)"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 281.32,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C1.3",
+      "prompt": "Pause it.",
+      "reply": "Paused \"$1 vs $1,000,000,000 Futuristic Tech!\" (sent 'k' to YouTube).",
+      "wallMs": 463,
+      "timings": {
+        "requestId": "req_1797575481325_hrjt",
+        "clientTotalMs": 315.6,
+        "serverTimings": {
+          "serverTotalMs": 277.47,
+          "synapseMs": 275.55
+        },
+        "synapse": {
+          "traceId": "tr_1797575481360_s760",
+          "at": 1797575481636,
+          "instruction": "Pause it.",
+          "decision": "media_control",
+          "reachedSynapse": true,
+          "objectives": [
+            "media_control"
+          ],
+          "tools": [
+            "keyChord(k)"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 275.55,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C1.4",
+      "prompt": "Skip forward by 30 seconds.",
+      "reply": "Skipped forward ~30 seconds in YouTube.",
+      "wallMs": 726,
+      "timings": {
+        "requestId": "req_1797575482678_xnd5",
+        "clientTotalMs": 580.1,
+        "serverTimings": {
+          "serverTotalMs": 549.16,
+          "synapseMs": 548.25
+        },
+        "synapse": {
+          "traceId": "tr_1797575482705_gslj",
+          "at": 1797575483253,
+          "instruction": "Skip forward by 30 seconds.",
+          "decision": "media_control",
+          "reachedSynapse": true,
+          "objectives": [
+            "media_control"
+          ],
+          "tools": [
+            "keyChord(l x3)"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 548.25,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C1.5",
+      "prompt": "Continue playing.",
+      "reply": "Resumed \"$1 vs $1,000,000,000 Futuristic Tech!\".",
+      "wallMs": 403,
+      "timings": {
+        "requestId": "req_1797575484154_uzh5",
+        "clientTotalMs": 308.8,
+        "serverTimings": {
+          "serverTotalMs": 275.61,
+          "synapseMs": 274.65
+        },
+        "synapse": {
+          "traceId": "tr_1797575484184_kxyq",
+          "at": 1797575484459,
+          "instruction": "Continue playing.",
+          "decision": "media_control",
+          "reachedSynapse": true,
+          "objectives": [
+            "media_control"
+          ],
+          "tools": [
+            "keyChord(k)"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 274.65,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C1.6",
+      "prompt": "Turn on subtitles.",
+      "reply": "Toggled YouTube subtitles ('c').",
+      "wallMs": 400,
+      "timings": {
+        "requestId": "req_1797575485271_u9fp",
+        "clientTotalMs": 300.8,
+        "serverTimings": {
+          "serverTotalMs": 267.67,
+          "synapseMs": 266.48
+        },
+        "synapse": {
+          "traceId": "tr_1797575485299_bunc",
+          "at": 1797575485566,
+          "instruction": "Turn on subtitles.",
+          "decision": "media_control",
+          "reachedSynapse": true,
+          "objectives": [
+            "media_control"
+          ],
+          "tools": [
+            "keyChord(c)"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 266.48,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C1.7",
+      "prompt": "Actually, go back to the previous video.",
+      "reply": "Navigated back in your browser.",
+      "wallMs": 818,
+      "timings": {
+        "requestId": "req_1797575487223_qdv5",
+        "clientTotalMs": 323.7,
+        "serverTimings": {
+          "serverTotalMs": 285.2,
+          "synapseMs": 284.11
+        },
+        "synapse": {
+          "traceId": "tr_1797575487259_rqc7",
+          "at": 1797575487543,
+          "instruction": "Actually, go back to the previous video.",
+          "decision": "media_control",
+          "reachedSynapse": true,
+          "objectives": [
+            "media_control"
+          ],
+          "tools": [
+            "keyChord(alt+left)"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 284.11,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C2.1",
+      "prompt": "Play something relaxing while I study.",
+      "reply": "Spotify's saved login expired, so I started playback in your Spotify app instead. Reconnect Spotify to restore Liked Songs.",
+      "wallMs": 4697,
+      "timings": {
+        "requestId": "req_1797575487223_qdv5",
+        "clientTotalMs": 323.7,
+        "serverTimings": {
+          "serverTotalMs": 285.2,
+          "synapseMs": 284.11
+        },
+        "synapse": {
+          "traceId": "tr_1797575487259_rqc7",
+          "at": 1797575487543,
+          "instruction": "Actually, go back to the previous video.",
+          "decision": "media_control",
+          "reachedSynapse": true,
+          "objectives": [
+            "media_control"
+          ],
+          "tools": [
+            "keyChord(alt+left)"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 284.11,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C2.2",
+      "prompt": "Lower the volume a little.",
+      "reply": "Turned the volume down.",
+      "wallMs": 514,
+      "timings": {
+        "requestId": "req_1797575494193_9zug",
+        "clientTotalMs": 112.1,
+        "serverTimings": {
+          "serverTotalMs": 10.94,
+          "synapseMs": 9.23
+        },
+        "synapse": {
+          "traceId": "tr_1797575494288_4v7v",
+          "at": 1797575494297,
+          "instruction": "Lower the volume a little.",
+          "decision": "reflex",
+          "reachedSynapse": true,
+          "objectives": [
+            "volume_down"
+          ],
+          "tools": [
+            "reflex.ts"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 9.23,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C2.3",
+      "prompt": "Pause the music.",
+      "reply": "Spotify error: Spotify's saved login was revoked — reconnect Spotify to use playback and Liked Songs., Boss.",
+      "wallMs": 753,
+      "timings": {
+        "requestId": "req_1797575494193_9zug",
+        "clientTotalMs": 112.1,
+        "serverTimings": {
+          "serverTotalMs": 10.94,
+          "synapseMs": 9.23
+        },
+        "synapse": {
+          "traceId": "tr_1797575494288_4v7v",
+          "at": 1797575494297,
+          "instruction": "Lower the volume a little.",
+          "decision": "reflex",
+          "reachedSynapse": true,
+          "objectives": [
+            "volume_down"
+          ],
+          "tools": [
+            "reflex.ts"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 9.23,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C4.1",
+      "prompt": "Open Windows Settings.",
+      "reply": "Opened Windows Settings.",
+      "wallMs": 1358,
+      "timings": {
+        "requestId": "req_1797575510045_q8i8",
+        "clientTotalMs": 436.9,
+        "serverTimings": {
+          "serverTotalMs": 342.32,
+          "synapseMs": 339.61
+        },
+        "synapse": {
+          "traceId": "tr_1797575510139_vurm",
+          "at": 1797575510478,
+          "instruction": "Open Windows Settings.",
+          "decision": "reflex",
+          "reachedSynapse": true,
+          "objectives": [
+            "open_app"
+          ],
+          "tools": [
+            "reflex.ts"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 339.61,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C4.2",
+      "prompt": "Tell me my current screen resolution.",
+      "reply": "Your current primary display resolution is 1920×1080 pixels.",
+      "wallMs": 11589,
+      "timings": {
+        "requestId": "req_1797575513155_rr9y",
+        "clientTotalMs": 9816.6,
+        "serverTimings": {
+          "serverTotalMs": 9771.71,
+          "synapseMs": 9770.6
+        },
+        "synapse": {
+          "traceId": "tr_1797575513196_aiul",
+          "at": 1797575522967,
+          "instruction": "Tell me my current screen resolution.",
+          "decision": "screen_grounding",
+          "reachedSynapse": true,
+          "objectives": [
+            "screen_resolution"
+          ],
+          "tools": [
+            "captureScreen"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 9770.6,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C5.1",
+      "prompt": "Open Calculator and calculate 18% of 24,500.",
+      "reply": "• 18% of 24500 = 4410\n• Opened Calculator.",
+      "wallMs": 13022,
+      "timings": {
+        "requestId": "req_1797575525518_w8ex",
+        "clientTotalMs": 11818.9,
+        "serverTimings": {
+          "serverTotalMs": 11767.81,
+          "synapseMs": 11761.42
+        },
+        "synapse": {
+          "traceId": "tr_1797575525568_utjh",
+          "at": 1797575537329,
+          "instruction": "Open Calculator and calculate 18% of 24,500.",
+          "decision": "compound_dag",
+          "reachedSynapse": true,
+          "objectives": [
+            "Open: Open Calculator",
+            "Calculate: calculate 18% of 24,500."
+          ],
+          "tools": [
+            "orchestrator.ts",
+            "runTaskGraph",
+            "deterministic_math",
+            "reflex.ts"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 11761.42,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C5.2",
+      "prompt": "Divide the result by 12.",
+      "reply": "4410 ÷ 12 = 367.5",
+      "wallMs": 203,
+      "timings": {
+        "requestId": "req_1797575538179_d3oa",
+        "clientTotalMs": 23.8,
+        "serverTimings": {
+          "serverTotalMs": 0.88,
+          "synapseMs": 0.1
+        },
+        "synapse": {
+          "traceId": "tr_1797575538202_8b4i",
+          "at": 1797575538202,
+          "instruction": "Divide the result by 12.",
+          "decision": "calculator_task",
+          "reachedSynapse": true,
+          "objectives": [
+            "contextual_math"
+          ],
+          "tools": [
+            "deterministic_math",
+            "workingMemory"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 0.1,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C6.1",
+      "prompt": "What am I looking at right now?",
+      "reply": "You're looking at \"Calculator\" (ApplicationFrameHost). Visible controls: Window:\"Calculator\", Window:\"Calculator\", Button:\"Minimize Calculator\", Button:\"Maximize Calculator\", Button:\"Close Calculator\", Window:\"Calculator\", Text:\"Calculator\", Button:\"Open Navigation\", Text:\"Display is 0\", Button:\"Open history flyout\", Group:\"Memory",
+      "wallMs": 5129,
+      "timings": {
+        "requestId": "req_1797575539144_sjoh",
+        "clientTotalMs": 4999.7,
+        "serverTimings": {
+          "serverTotalMs": 4964.55,
+          "synapseMs": 4963.01
+        },
+        "synapse": {
+          "traceId": "tr_1797575539177_7sm9",
+          "at": 1797575544140,
+          "instruction": "What am I looking at right now?",
+          "decision": "screen_grounding",
+          "reachedSynapse": true,
+          "objectives": [
+            "live_screen_perception"
+          ],
+          "tools": [
+            "perceiveOnce",
+            "win32.cjs",
+            "uia.ts",
+            "openrouter:nemotron-3-nano-omni:free"
+          ],
+          "apiCalls": 1,
+          "verified": true,
+          "latencyMs": 4963.01,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C8.1",
+      "prompt": "Find an interesting article about artificial intelligence.",
+      "reply": "(timeout)",
+      "wallMs": 1032,
+      "timings": {
+        "requestId": "req_1797575539144_sjoh",
+        "clientTotalMs": 4999.7,
+        "serverTimings": {
+          "serverTotalMs": 4964.55,
+          "synapseMs": 4963.01
+        },
+        "synapse": {
+          "traceId": "tr_1797575539177_7sm9",
+          "at": 1797575544140,
+          "instruction": "What am I looking at right now?",
+          "decision": "screen_grounding",
+          "reachedSynapse": true,
+          "objectives": [
+            "live_screen_perception"
+          ],
+          "tools": [
+            "perceiveOnce",
+            "win32.cjs",
+            "uia.ts",
+            "openrouter:nemotron-3-nano-omni:free"
+          ],
+          "apiCalls": 1,
+          "verified": true,
+          "latencyMs": 4963.01,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C8.2",
+      "prompt": "Summarize this.",
+      "reply": "How's the study grind holding up?  \n\nHere's a solid read on AI trends: “The Next Wave of Artificial Intelligence: What to Expect in the Next Five Years” – it breaks down emerging models, ethical shifts, and real‑world applications.  \n\nRead it here",
+      "wallMs": 1279,
+      "timings": {
+        "requestId": "req_1797575539144_sjoh",
+        "clientTotalMs": 4999.7,
+        "serverTimings": {
+          "serverTotalMs": 4964.55,
+          "synapseMs": 4963.01
+        },
+        "synapse": {
+          "traceId": "tr_1797575539177_7sm9",
+          "at": 1797575544140,
+          "instruction": "What am I looking at right now?",
+          "decision": "screen_grounding",
+          "reachedSynapse": true,
+          "objectives": [
+            "live_screen_perception"
+          ],
+          "tools": [
+            "perceiveOnce",
+            "win32.cjs",
+            "uia.ts",
+            "openrouter:nemotron-3-nano-omni:free"
+          ],
+          "apiCalls": 1,
+          "verified": true,
+          "latencyMs": 4963.01,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C8.3",
+      "prompt": "Make that explanation simpler.",
+      "reply": "Based on what's currently on your screen: The Calculator application is open in the foreground with a display showing \"0\", while the Settings window is visible in the background displaying Bluetooth device management options. The Settings window also shows a user profile for \"Dhruv bijapur\" and various system categories like System, Bluetooth, and Network & internet in the left sidebar.",
+      "wallMs": 6166,
+      "timings": {
+        "requestId": "req_1797575546954_ecgf",
+        "clientTotalMs": 7553,
+        "serverTimings": {
+          "serverTotalMs": 6292.22,
+          "synapseMs": 6285.07
+        },
+        "synapse": {
+          "traceId": "tr_1797575548212_s6r7",
+          "at": 1797575554497,
+          "instruction": "Summarize this.",
+          "decision": "screen_grounding",
+          "reachedSynapse": true,
+          "objectives": [
+            "live_summarize"
+          ],
+          "tools": [
+            "perceiveOnce",
+            "win32.cjs",
+            "uia.ts",
+            "openrouter:nemotron-3-nano-omni:free"
+          ],
+          "apiCalls": 1,
+          "verified": true,
+          "latencyMs": 6285.07,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C12.1",
+      "prompt": "Open C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_final_ch12, organize the files by type without deleting anything, and identify duplicates.",
+      "reply": "• Organized 4 files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvisfinalch12 into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): notescopy.txt (duplicate of notes.txt).",
+      "wallMs": 934,
+      "timings": {
+        "requestId": "req_1797575556050_mh9t",
+        "clientTotalMs": 215.8,
+        "serverTimings": {
+          "serverTotalMs": 180.4,
+          "synapseMs": 179.32
+        },
+        "synapse": {
+          "traceId": "tr_1797575556084_1x9w",
+          "at": 1797575556263,
+          "instruction": "Open C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_final_ch12, organize the files by type without deleting anything, and identify duplicates.",
+          "decision": "compound_dag",
+          "reachedSynapse": true,
+          "objectives": [
+            "Organize: C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_final_ch12"
+          ],
+          "tools": [
+            "orchestrator.ts",
+            "runTaskGraph",
+            "fs_organize"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 179.32,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C16.1",
+      "prompt": "Play some relaxing music, research three useful Python libraries for machine learning, and organize the files inside C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_final_ch16.",
+      "reply": "(timeout)",
+      "wallMs": 865,
+      "timings": {
+        "requestId": "req_1797575549696_1x85",
+        "clientTotalMs": 8510.6,
+        "serverTimings": {
+          "serverTotalMs": 8403.53,
+          "synapseMs": 8397.78
+        },
+        "synapse": {
+          "traceId": "tr_1797575549806_5o5r",
+          "at": 1797575558204,
+          "instruction": "Make that explanation simpler.",
+          "decision": "screen_grounding",
+          "reachedSynapse": true,
+          "objectives": [
+            "live_summarize"
+          ],
+          "tools": [
+            "perceiveOnce",
+            "win32.cjs",
+            "uia.ts",
+            "openrouter:nemotron-3-nano-omni:free"
+          ],
+          "apiCalls": 1,
+          "verified": true,
+          "latencyMs": 8397.78,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C24.1",
+      "prompt": "Do the same thing again.",
+      "reply": "• Organized 2 files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvisfinalch16 into category folders (nothing deleted). No duplicate files found.\n• Scikit-learn provides a comprehensive suite of classical machine learning algorithms, including classification, regression, and clustering, with a consistent API for model building and evaluation.,TensorFlow is an open-source framework designed for building and deploying deep learning models, offering high-performance computation across CPUs, GPUs, and TPUs.,PyTorch is a dynamic deep learning library known for its Pythonic interface and flexible autograd system, widely used for research and production in computer vision and NLP.\n• Opened and playing \"Relaxing music Relieves stress, Anxiety and Depression 🌿 Heals the Mind, body and Soul - Deep Sleep\" by Relaxing Calming Music on YouTube (https://www.youtube.com/watch?v=I3OJUwILelU).",
+      "wallMs": 1534,
+      "timings": {
+        "requestId": "req_1797575558363_8fq9",
+        "clientTotalMs": 1230,
+        "serverTimings": {
+          "serverTotalMs": 1166.78,
+          "synapseMs": 1165.44
+        },
+        "synapse": {
+          "traceId": "tr_1797575558399_1o3z",
+          "at": 1797575559564,
+          "instruction": "Play some relaxing music, research three useful Python libraries for machine learning, and organize the files inside C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_final_ch16.",
+          "decision": "compound_dag",
+          "reachedSynapse": true,
+          "objectives": [
+            "Media: Play some relaxing music",
+            "Research: research three useful Python libraries for machine learning",
+            "Organize: C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_final_ch16"
+          ],
+          "tools": [
+            "orchestrator.ts",
+            "runTaskGraph",
+            "fs_organize",
+            "fastJson:qwen3.8-27b",
+            "youtube_search"
+          ],
+          "apiCalls": 1,
+          "verified": true,
+          "latencyMs": 1165.44,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "C30.1",
+      "prompt": "Create a small Python script in my editor that prints the first 10 Fibonacci numbers.",
+      "reply": "(timeout)",
+      "wallMs": 45035,
+      "timings": null
+    }
+  ],
+  "newResults": [
+    {
+      "id": "N1",
+      "prompt": "Open YouTube and find a lecture about quantum computing.",
+      "reply": "• Opened and playing \"Quantum Computing Course – Math and Theory for Beginners\" by freeCodeCamp.org on YouTube (https://www.youtube.com/watch?v=tsbCSkvHhMo).",
+      "wallMs": 6159,
+      "timings": {
+        "requestId": "req_1797575620051_19x8",
+        "clientTotalMs": 2757.5,
+        "serverTimings": {
+          "serverTotalMs": 2713.91,
+          "synapseMs": 2712.86
+        },
+        "synapse": {
+          "traceId": "tr_1797575620085_xagv",
+          "at": 1797575622797,
+          "instruction": "Open YouTube and find a lecture about quantum computing.",
+          "decision": "compound_dag",
+          "reachedSynapse": true,
+          "objectives": [
+            "YouTube: Open YouTube and find a lecture about quantum computing."
+          ],
+          "tools": [
+            "orchestrator.ts",
+            "runTaskGraph",
+            "youtube_search"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 2712.86,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "N2",
+      "prompt": "Actually, search for neural networks instead.",
+      "reply": "Network is connected. Estimated speed: 1.75 Mbps.",
+      "wallMs": 6981,
+      "timings": {
+        "requestId": "req_1797575620051_19x8",
+        "clientTotalMs": 2757.5,
+        "serverTimings": {
+          "serverTotalMs": 2713.91,
+          "synapseMs": 2712.86
+        },
+        "synapse": {
+          "traceId": "tr_1797575620085_xagv",
+          "at": 1797575622797,
+          "instruction": "Open YouTube and find a lecture about quantum computing.",
+          "decision": "compound_dag",
+          "reachedSynapse": true,
+          "objectives": [
+            "YouTube: Open YouTube and find a lecture about quantum computing."
+          ],
+          "tools": [
+            "orchestrator.ts",
+            "runTaskGraph",
+            "youtube_search"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 2712.86,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "N3",
+      "prompt": "Raise the volume a bit.",
+      "reply": "Turned the volume up.",
+      "wallMs": 1087,
+      "timings": {
+        "requestId": "req_1797575637287_paj7",
+        "clientTotalMs": 95.3,
+        "serverTimings": {
+          "serverTotalMs": 6.18,
+          "synapseMs": 4.35
+        },
+        "synapse": {
+          "traceId": "tr_1797575637374_bazf",
+          "at": 1797575637378,
+          "instruction": "Raise the volume a bit.",
+          "decision": "reflex",
+          "reachedSynapse": true,
+          "objectives": [
+            "volume_up"
+          ],
+          "tools": [
+            "reflex.ts"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 4.35,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "N4",
+      "prompt": "What is currently open on my screen?",
+      "reply": "You’re looking at a mix of Windows apps and a YouTube video. The windows on top are:\n\n- YouTube – playing a neural‑network lecture (volume just turned up).\n- Calculator – open in the foreground with the display showing 0.\n- Windows Settings – visible in the background, showing Bluetooth device options and a user profile for “Dhruv bijapur”.",
+      "wallMs": 2449,
+      "timings": {
+        "requestId": "req_1797575637287_paj7",
+        "clientTotalMs": 95.3,
+        "serverTimings": {
+          "serverTotalMs": 6.18,
+          "synapseMs": 4.35
+        },
+        "synapse": {
+          "traceId": "tr_1797575637374_bazf",
+          "at": 1797575637378,
+          "instruction": "Raise the volume a bit.",
+          "decision": "reflex",
+          "reachedSynapse": true,
+          "objectives": [
+            "volume_up"
+          ],
+          "tools": [
+            "reflex.ts"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 4.35,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "N5",
+      "prompt": "Organize C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_final_n5 by file type and report any duplicates without deleting anything.",
+      "reply": "Organized 3 files in C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvisfinaln5 into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): beta.txt (duplicate of alpha.txt).",
+      "wallMs": 468,
+      "timings": {
+        "requestId": "req_1797575642682_9auw",
+        "clientTotalMs": 137.8,
+        "serverTimings": {
+          "serverTotalMs": 90.25,
+          "synapseMs": 89.23
+        },
+        "synapse": {
+          "traceId": "tr_1797575642725_xtli",
+          "at": 1797575642814,
+          "instruction": "Organize C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_final_n5 by file type and report any duplicates without deleting anything.",
+          "decision": "file_organize",
+          "reachedSynapse": true,
+          "objectives": [
+            "organize_folder"
+          ],
+          "tools": [
+            "fs_organize"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 89.23,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "N6",
+      "prompt": "Calculate 15% of 42,000 and subtract 300 from that.",
+      "reply": "• 15% of 42000 = 6300\n• 0 (Assuming 'that' refers to 300 (as no prior context was provided), 300 - 300 = 0.)",
+      "wallMs": 1018,
+      "timings": {
+        "requestId": "req_1797575644279_d8te",
+        "clientTotalMs": 301.6,
+        "serverTimings": {
+          "serverTotalMs": 192.8,
+          "synapseMs": 190
+        },
+        "synapse": {
+          "traceId": "tr_1797575644387_69xy",
+          "at": 1797575644577,
+          "instruction": "Calculate 15% of 42,000 and subtract 300 from that.",
+          "decision": "compound_dag",
+          "reachedSynapse": true,
+          "objectives": [
+            "Calculate: Calculate 15% of 42,000",
+            "Calculate: subtract 300 from that."
+          ],
+          "tools": [
+            "orchestrator.ts",
+            "runTaskGraph",
+            "deterministic_math",
+            "fastJson:calc"
+          ],
+          "apiCalls": 1,
+          "verified": true,
+          "latencyMs": 190,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "N7",
+      "prompt": "Divide that by 6.",
+      "reply": "0 ÷ 6 = 0",
+      "wallMs": 352,
+      "timings": {
+        "requestId": "req_1797575646204_vrpa",
+        "clientTotalMs": 51.2,
+        "serverTimings": {
+          "serverTotalMs": 1.86,
+          "synapseMs": 0.1
+        },
+        "synapse": {
+          "traceId": "tr_1797575646249_ugd5",
+          "at": 1797575646249,
+          "instruction": "Divide that by 6.",
+          "decision": "calculator_task",
+          "reachedSynapse": true,
+          "objectives": [
+            "contextual_math"
+          ],
+          "tools": [
+            "deterministic_math",
+            "workingMemory"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 0.1,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "N8",
+      "prompt": "Open Notepad.",
+      "reply": "Opening notepad desktop app, Boss.",
+      "wallMs": 7404,
+      "timings": {
+        "requestId": "req_1797575646204_vrpa",
+        "clientTotalMs": 51.2,
+        "serverTimings": {
+          "serverTotalMs": 1.86,
+          "synapseMs": 0.1
+        },
+        "synapse": {
+          "traceId": "tr_1797575646249_ugd5",
+          "at": 1797575646249,
+          "instruction": "Divide that by 6.",
+          "decision": "calculator_task",
+          "reachedSynapse": true,
+          "objectives": [
+            "contextual_math"
+          ],
+          "tools": [
+            "deterministic_math",
+            "workingMemory"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 0.1,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "N9",
+      "prompt": "Repeat that.",
+      "reply": "I'm not pointing at anything right now. Ask me to teach you something on screen first — then \"click 2\" will light up that step.",
+      "wallMs": 1249,
+      "timings": {
+        "requestId": "req_1797575656609_10nx",
+        "clientTotalMs": 94.7,
+        "serverTimings": null,
+        "synapse": null
+      }
+    },
+    {
+      "id": "N10",
+      "prompt": "Scroll down a little.",
+      "reply": "Scrolled down.",
+      "wallMs": 943,
+      "timings": {
+        "requestId": "req_1797575657979_u7ds",
+        "clientTotalMs": 74.6,
+        "serverTimings": {
+          "serverTotalMs": 9.8,
+          "synapseMs": 6.31
+        },
+        "synapse": {
+          "traceId": "tr_1797575658044_tmba",
+          "at": 1797575658050,
+          "instruction": "Scroll down a little.",
+          "decision": "reflex",
+          "reachedSynapse": true,
+          "objectives": [
+            "scroll_down"
+          ],
+          "tools": [
+            "reflex.ts"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 6.31,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "N11",
+      "prompt": "A little more.",
+      "reply": "Scrolled down.",
+      "wallMs": 1361,
+      "timings": {
+        "requestId": "req_1797575661761_52n9",
+        "clientTotalMs": 91.9,
+        "serverTimings": {
+          "serverTotalMs": 5.9,
+          "synapseMs": 1.85
+        },
+        "synapse": {
+          "traceId": "tr_1797575661844_cm80",
+          "at": 1797575661846,
+          "instruction": "A little more.",
+          "decision": "reflex",
+          "reachedSynapse": true,
+          "objectives": [
+            "scroll_down"
+          ],
+          "tools": [
+            "reflex.ts"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 1.85,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "N12",
+      "prompt": "Play lo-fi study beats, compare two open-source SQLite alternatives, and check my screen resolution.",
+      "reply": "Your current primary display resolution is 1920×1080 pixels.",
+      "wallMs": 2418,
+      "timings": {
+        "requestId": "req_1797575665180_wwmh",
+        "clientTotalMs": 1464.5,
+        "serverTimings": {
+          "serverTotalMs": 1394.24,
+          "synapseMs": 1390.31
+        },
+        "synapse": {
+          "traceId": "tr_1797575665248_n7gf",
+          "at": 1797575666639,
+          "instruction": "Play lo-fi study beats, compare two open-source SQLite alternatives, and check my screen resolution.",
+          "decision": "screen_grounding",
+          "reachedSynapse": true,
+          "objectives": [
+            "screen_resolution"
+          ],
+          "tools": [
+            "captureScreen"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 1390.31,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "N13",
+      "prompt": "Summarize this.",
+      "reply": "Based on what's currently on your screen: You're looking at \"Desktop\" (OpenWith). Visible text: 00 | Desktop assistant | JARVIS | LightEdit mode. ccess | Get an app to open this 'notepad' link | Your PC doesn't have an app that can open this link. Try looking | for a compatible app in the Microsoft Store. | Browse Microsoft Store | c | 32 | ENG | IN | x",
+      "wallMs": 18141,
+      "timings": {
+        "requestId": "req_1797575668117_ue45",
+        "clientTotalMs": 17896.1,
+        "serverTimings": {
+          "serverTotalMs": 17806.65,
+          "synapseMs": 17804.98
+        },
+        "synapse": {
+          "traceId": "tr_1797575668193_058p",
+          "at": 1797575685998,
+          "instruction": "Summarize this.",
+          "decision": "screen_grounding",
+          "reachedSynapse": true,
+          "objectives": [
+            "live_summarize"
+          ],
+          "tools": [
+            "perceiveOnce",
+            "win32.cjs",
+            "ocr-helper.ps1",
+            "openrouter:nemotron-3-nano-omni:free"
+          ],
+          "apiCalls": 1,
+          "verified": true,
+          "latencyMs": 17804.98,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "N14",
+      "prompt": "Make that explanation simpler.",
+      "reply": "Your computer is showing an error because it does not have a program installed to open the file you clicked. You can fix this by clicking the button to find a compatible app in the Microsoft Store.",
+      "wallMs": 420,
+      "timings": {
+        "requestId": "req_1797575687005_ezuz",
+        "clientTotalMs": 297.2,
+        "serverTimings": {
+          "serverTotalMs": 255.33,
+          "synapseMs": 253.91
+        },
+        "synapse": {
+          "traceId": "tr_1797575687044_e7dw",
+          "at": 1797575687297,
+          "instruction": "Make that explanation simpler.",
+          "decision": "research",
+          "reachedSynapse": true,
+          "objectives": [
+            "simplify_summary"
+          ],
+          "tools": [
+            "workingMemory",
+            "fastJson"
+          ],
+          "apiCalls": 1,
+          "verified": true,
+          "latencyMs": 253.91,
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "N15",
+      "prompt": "Write a small Node.js script in my editor that prints the current date.",
+      "reply": "(timeout)",
+      "wallMs": 45119
+    },
+    {
+      "id": "N16-CONCURRENT",
+      "prompt": "What is my current screen resolution?",
+      "reply": "Your current primary display resolution is 1920×1080 pixels.",
+      "wallMs": 1170,
+      "timings": {
+        "requestId": "req_1797575704117_r0dr",
+        "clientTotalMs": 720.9,
+        "serverTimings": {
+          "serverTotalMs": 589.59,
+          "synapseMs": 588.15
+        },
+        "synapse": {
+          "traceId": "tr_1797575704250_m8s2",
+          "at": 1797575704838,
+          "instruction": "What is my current screen resolution?",
+          "decision": "screen_grounding",
+          "reachedSynapse": true,
+          "objectives": [
+            "screen_resolution"
+          ],
+          "tools": [
+            "captureScreen"
+          ],
+          "apiCalls": 0,
+          "verified": true,
+          "latencyMs": 588.15,
+          "status": "ok"
+        }
+      }
+    }
+  ],
+  "ch12After": [
+    "Code_Data",
+    "Documents",
+    "Spreadsheets"
+  ],
+  "ch16After": [
+    "Code_Data",
+    "Documents"
+  ],
+  "n5After": [
+    "Documents",
+    "Images"
+  ],
+  "traces": [
+    {
+      "traceId": "tr_1797575476503_svj0",
+      "at": 1797575477780,
+      "instruction": "Open YouTube and find something interesting for me to watch about futuristic technology.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "YouTube: Open YouTube and find something interesting for me to watch about futuristic technology."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "youtube_search"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1277.24,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575479353_dxlj",
+      "at": 1797575479634,
+      "instruction": "Pick the most interesting video and play it.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(k)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 281.32,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575481360_s760",
+      "at": 1797575481636,
+      "instruction": "Pause it.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(k)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 275.55,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575482705_gslj",
+      "at": 1797575483253,
+      "instruction": "Skip forward by 30 seconds.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(l x3)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 548.25,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575484184_kxyq",
+      "at": 1797575484459,
+      "instruction": "Continue playing.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(k)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 274.65,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575485299_bunc",
+      "at": 1797575485566,
+      "instruction": "Turn on subtitles.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(c)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 266.48,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575487259_rqc7",
+      "at": 1797575487543,
+      "instruction": "Actually, go back to the previous video.",
+      "decision": "media_control",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_control"
+      ],
+      "tools": [
+        "keyChord(alt+left)"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 284.11,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575494288_4v7v",
+      "at": 1797575494297,
+      "instruction": "Lower the volume a little.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "volume_down"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 9.23,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575510139_vurm",
+      "at": 1797575510478,
+      "instruction": "Open Windows Settings.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "open_app"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 339.61,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575513196_aiul",
+      "at": 1797575522967,
+      "instruction": "Tell me my current screen resolution.",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "screen_resolution"
+      ],
+      "tools": [
+        "captureScreen"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 9770.6,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575525568_utjh",
+      "at": 1797575537329,
+      "instruction": "Open Calculator and calculate 18% of 24,500.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Open: Open Calculator",
+        "Calculate: calculate 18% of 24,500."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "deterministic_math",
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 11761.42,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575538202_8b4i",
+      "at": 1797575538202,
+      "instruction": "Divide the result by 12.",
+      "decision": "calculator_task",
+      "reachedSynapse": true,
+      "objectives": [
+        "contextual_math"
+      ],
+      "tools": [
+        "deterministic_math",
+        "workingMemory"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 0.1,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575539177_7sm9",
+      "at": 1797575544140,
+      "instruction": "What am I looking at right now?",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "live_screen_perception"
+      ],
+      "tools": [
+        "perceiveOnce",
+        "win32.cjs",
+        "uia.ts",
+        "openrouter:nemotron-3-nano-omni:free"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 4963.01,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575548212_s6r7",
+      "at": 1797575554497,
+      "instruction": "Summarize this.",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "live_summarize"
+      ],
+      "tools": [
+        "perceiveOnce",
+        "win32.cjs",
+        "uia.ts",
+        "openrouter:nemotron-3-nano-omni:free"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 6285.07,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575556084_1x9w",
+      "at": 1797575556263,
+      "instruction": "Open C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_final_ch12, organize the files by type without deleting anything, and identify duplicates.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Organize: C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_final_ch12"
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "fs_organize"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 179.32,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575549806_5o5r",
+      "at": 1797575558204,
+      "instruction": "Make that explanation simpler.",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "live_summarize"
+      ],
+      "tools": [
+        "perceiveOnce",
+        "win32.cjs",
+        "uia.ts",
+        "openrouter:nemotron-3-nano-omni:free"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 8397.78,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575558399_1o3z",
+      "at": 1797575559564,
+      "instruction": "Play some relaxing music, research three useful Python libraries for machine learning, and organize the files inside C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_final_ch16.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Media: Play some relaxing music",
+        "Research: research three useful Python libraries for machine learning",
+        "Organize: C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_final_ch16"
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "fs_organize",
+        "fastJson:qwen3.8-27b",
+        "youtube_search"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 1165.44,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575559519_yo9m",
+      "at": 1797575560298,
+      "instruction": "Make that explanation simpler.",
+      "decision": "research",
+      "reachedSynapse": true,
+      "objectives": [
+        "simplify_summary"
+      ],
+      "tools": [
+        "workingMemory",
+        "fastJson"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 779.14,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575620085_xagv",
+      "at": 1797575622797,
+      "instruction": "Open YouTube and find a lecture about quantum computing.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "YouTube: Open YouTube and find a lecture about quantum computing."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "youtube_search"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 2712.86,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575637374_bazf",
+      "at": 1797575637378,
+      "instruction": "Raise the volume a bit.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "volume_up"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 4.35,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575642725_xtli",
+      "at": 1797575642814,
+      "instruction": "Organize C:\\Users\\dhruv\\AppData\\Local\\Temp\\jarvis_final_n5 by file type and report any duplicates without deleting anything.",
+      "decision": "file_organize",
+      "reachedSynapse": true,
+      "objectives": [
+        "organize_folder"
+      ],
+      "tools": [
+        "fs_organize"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 89.23,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575644387_69xy",
+      "at": 1797575644577,
+      "instruction": "Calculate 15% of 42,000 and subtract 300 from that.",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "Calculate: Calculate 15% of 42,000",
+        "Calculate: subtract 300 from that."
+      ],
+      "tools": [
+        "orchestrator.ts",
+        "runTaskGraph",
+        "deterministic_math",
+        "fastJson:calc"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 190,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575646249_ugd5",
+      "at": 1797575646249,
+      "instruction": "Divide that by 6.",
+      "decision": "calculator_task",
+      "reachedSynapse": true,
+      "objectives": [
+        "contextual_math"
+      ],
+      "tools": [
+        "deterministic_math",
+        "workingMemory"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 0.1,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575658044_tmba",
+      "at": 1797575658050,
+      "instruction": "Scroll down a little.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "scroll_down"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 6.31,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575661844_cm80",
+      "at": 1797575661846,
+      "instruction": "A little more.",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "scroll_down"
+      ],
+      "tools": [
+        "reflex.ts"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1.85,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575665248_n7gf",
+      "at": 1797575666639,
+      "instruction": "Play lo-fi study beats, compare two open-source SQLite alternatives, and check my screen resolution.",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "screen_resolution"
+      ],
+      "tools": [
+        "captureScreen"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1390.31,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575668193_058p",
+      "at": 1797575685998,
+      "instruction": "Summarize this.",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "live_summarize"
+      ],
+      "tools": [
+        "perceiveOnce",
+        "win32.cjs",
+        "ocr-helper.ps1",
+        "openrouter:nemotron-3-nano-omni:free"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 17804.98,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575687044_e7dw",
+      "at": 1797575687297,
+      "instruction": "Make that explanation simpler.",
+      "decision": "research",
+      "reachedSynapse": true,
+      "objectives": [
+        "simplify_summary"
+      ],
+      "tools": [
+        "workingMemory",
+        "fastJson"
+      ],
+      "apiCalls": 1,
+      "verified": true,
+      "latencyMs": 253.91,
+      "status": "ok"
+    },
+    {
+      "traceId": "tr_1797575704250_m8s2",
+      "at": 1797575704838,
+      "instruction": "What is my current screen resolution?",
+      "decision": "screen_grounding",
+      "reachedSynapse": true,
+      "objectives": [
+        "screen_resolution"
+      ],
+      "tools": [
+        "captureScreen"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 588.15,
+      "status": "ok"
+    }
+  ]
+}

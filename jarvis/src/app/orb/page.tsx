@@ -2174,6 +2174,7 @@ export default function OrbPage() {
                   <div
                     data-orb-selectable
                     data-orb-hit
+                    data-orb-reply-count={messages.filter((m) => m.role === "assistant").length}
                     className={`no-scrollbar overflow-y-auto text-[11px] leading-[1.55] text-white/[0.82] whitespace-pre-wrap select-text cursor-text ${
                       showFeatures ? "max-h-[88px]" : "max-h-[140px]"
                     }`}

@@ -28,7 +28,6 @@ export async function handoffToPhone(explicitText?: string): Promise<HandoffResu
   }
 
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const phoneApi = require("@/lib/os/phoneApi.cjs") as {
       getPairedDevices?: () => Array<{ id: string; name?: string }>;
       sendToDevice?: (id: string, payload: unknown) => Promise<boolean>;

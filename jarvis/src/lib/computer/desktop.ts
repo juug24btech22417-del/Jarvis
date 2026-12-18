@@ -186,7 +186,6 @@ function win32(): Win32Module | null {
   if (win32Mod === false) return null;
   if (!win32Mod) {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       win32Mod = require("@/lib/os/win32.cjs") as Win32Module;
     } catch {
       win32Mod = false;

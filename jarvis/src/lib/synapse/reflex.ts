@@ -35,7 +35,6 @@ type InputMod = {
 let cachedInput: InputMod | null = null;
 function getInput(): InputMod {
   if (!cachedInput) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     cachedInput = require("@/lib/os/input.cjs") as InputMod;
   }
   return cachedInput;
@@ -48,7 +47,7 @@ function getInput(): InputMod {
 export async function tryReflex(text: string): Promise<ReflexResult> {
   const t0 = performance.now();
   const raw = (text || "").trim();
-  const t = raw.toLowerCase().replace(/^(hey\s+)?jarvis[,\s]+/i, "").trim();
+  const t = raw.toLowerCase().replace(/^(hey\s+)?jarvis[,\s]+/i, "").replace(/[.!?]+$/, "").trim();
   if (!t) return { matched: false, latencyMs: performance.now() - t0 };
 
   const wm = getWorldModel();
@@ -90,19 +89,26 @@ export async function tryReflex(text: string): Promise<ReflexResult> {
     return { matched: true, ok: true, action: "volume_down", reply: "Turned the volume down.", latencyMs: Number((performance.now() - t0).toFixed(2)) };
   }
 
-  // 3. Media transport
-  if (/^(play|pause|resume|play music|pause music|resume music|stop music)\b/.test(t) && t.length < 30) {
+  // 3. Media transport (OS-native, zero Spotify OAuth dependency)
+  if (/^(?:play|pause|resume)(?:\s+(?:the\s+)?(?:music|song|songs|track|tracks|playback|audio|media|it|this))?$/i.test(t) || /^(?:stop)(?:\s+(?:the\s+)?(?:music|song|songs|track|tracks|playback|audio|media))$/i.test(t)) {
     const act = t.startsWith("stop") ? "stop" : "play-pause";
     getInput().sendMediaKey(act);
     wm.recordAction({ id: `ref_${Date.now()}`, type: "media", target: act, ok: true, at: Date.now() });
-    return { matched: true, ok: true, action: `media_${act}`, reply: act === "stop" ? "Stopped playback." : "Toggled playback.", latencyMs: Number((performance.now() - t0).toFixed(2)) };
+    const reply = t.startsWith("pause")
+      ? "Paused playback."
+      : t.startsWith("resume")
+      ? "Resumed playback."
+      : act === "stop"
+      ? "Stopped playback."
+      : "Toggled playback.";
+    return { matched: true, ok: true, action: `media_${act}`, reply, latencyMs: Number((performance.now() - t0).toFixed(2)) };
   }
-  if (/^(next track|next song|skip track|skip song|skip this)\b/.test(t)) {
+  if (/^(?:next|skip)(?:\s+(?:the\s+)?(?:track|song|music|this|one))?$/i.test(t)) {
     getInput().sendMediaKey("next");
     wm.recordAction({ id: `ref_${Date.now()}`, type: "media", target: "next", ok: true, at: Date.now() });
     return { matched: true, ok: true, action: "media_next", reply: "Skipped to the next track.", latencyMs: Number((performance.now() - t0).toFixed(2)) };
   }
-  if (/^(previous track|previous song|prev song|last song|go back track)\b/.test(t)) {
+  if (/^(?:previous|prev|last)(?:\s+(?:the\s+)?(?:track|song|music|one))?$|^go back track$/i.test(t)) {
     getInput().sendMediaKey("prev");
     wm.recordAction({ id: `ref_${Date.now()}`, type: "media", target: "prev", ok: true, at: Date.now() });
     return { matched: true, ok: true, action: "media_prev", reply: "Went back to the previous track.", latencyMs: Number((performance.now() - t0).toFixed(2)) };

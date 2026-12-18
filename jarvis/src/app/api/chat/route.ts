@@ -1203,6 +1203,7 @@ async function tryLiveInboxShortcut(
 }
 
 export async function POST(request: Request) {
+  const tPostStart = performance.now();
   try {
     const body = await request.json();
     const rawMessages = body?.messages;
@@ -1306,8 +1307,13 @@ export async function POST(request: Request) {
       const syn = await routeWithSynapse(lastUserMessage);
       if (syn.handled && syn.reply) {
         return NextResponse.json({
+          requestId: body?.requestId,
           content: syn.reply,
           synapse: syn.trace,
+          timings: {
+            serverTotalMs: Number((performance.now() - tPostStart).toFixed(2)),
+            synapseMs: syn.trace?.latencyMs ?? null,
+          },
         });
       }
 
