@@ -1,44 +1,18 @@
-// Authoritative Synapse Unified Router — Semantic-First with Fast Local Reflex.
-//
-// Routing pipeline:
-//   1. Receive complete instruction + unique requestId.
-//   2. Fast unambiguous low-risk local Reflex (volume, mute, scroll, OS media key,
-//      simple app launch, emergency stop) -> <15ms, 0 API calls.
-//   3. Otherwise Cortex Semantic Planner (callJsonLlm) decomposes the instruction
-//      into typed capability steps with explicit `dependsOn` dependencies.
-//   4. Execute via Orchestrator (`runTaskGraph`), passing verified outputs & numbers
-//      between dependent nodes, verifying real disk/window/application state, and
-//      recording full objective coverage in task-scoped `WorkingMemory`.
-
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
-import { exec } from "child_process";
-import { promisify } from "util";
-import {
-  captureScreen,
-  focusWindow,
-  getDesktopContext,
-  keyChord,
-  openInRunningEditor,
-  openPath,
-  sleep,
-} from "@/lib/computer/desktop";
-import { resolveWorkspaceDir, uniquePath } from "@/lib/computer/code";
-import { ocrElements } from "@/lib/computer/ocr";
-import { callJsonLlm, llmFailureMessage } from "@/lib/llm/fastJson";
-import { perceiveOnce } from "./perception";
+import {appName,openApp,display,screen,helperAction,volume} from "./nativeTools"
+import {streamFreeModelTokens,type Meter} from "./modelStream"
+import {createTaskToken,completeTask,clearEmergencyStop,isActionCurrent,emergencyStopAll} from "./cancellation"
+import {emitSessionEvent} from "./session"
+import {evaluateActionSafety} from "./safety"
+import {getResourceLocks} from "./orchestrator"
+import type {ResourceLockKind} from "./contracts"
 import { getWorldModel } from "./worldModel";
 import { runTaskGraph, type DagNode } from "./orchestrator";
 import { redactSecrets } from "./privacy";
-import { recordLatency } from "./profiler";
-import { tryReflex } from "./reflex";
-import { recordOutboundRequest } from "./cortex";
-
-const execAsync = promisify(exec);
-
 export type CapabilityTool =
-  | "media_discover"
+  | "control" | "display" | "volume" | "calculator" | "focus" | "note" | "media_discover"
   | "media_control"
   | "app_open"
   | "screen_inspect"
@@ -51,6 +25,8 @@ export type CapabilityTool =
   | "chat_passthrough";
 
 export interface RoutingTrace {
+  intervals?:{tool:string;start:number;end:number}[];
+  models?:Meter[];
   traceId: string;
   requestId?: string;
   at: number;
@@ -77,17 +53,6 @@ export interface RoutingTrace {
   verified: boolean;
   latencyMs: number;
   status: "ok" | "partial" | "error";
-}
-
-interface PlannedStep {
-  id: string;
-  tool: CapabilityTool;
-  objective: string;
-  input: string;
-  dependsOn?: string[];
-  targetPath?: string;
-  language?: string;
-  runAfter?: boolean;
 }
 
 const gTrace = globalThis as unknown as { __jarvisRoutingTraces?: RoutingTrace[] };
@@ -148,7 +113,7 @@ function safeEvalMath(exprRaw: string): number | null {
     if (s[pos] === "(") {
       pos++;
       const v = parseExpr();
-      if (s[pos] === ")") pos++;
+      if (s[pos++] !== ")") throw Error("Unclosed group");
       return v;
     }
     const start = pos;
@@ -168,117 +133,19 @@ function safeEvalMath(exprRaw: string): number | null {
 
 // ── Capability Implementations ──────────────────────────────────────────────
 
-async function handleLiveScreenGrounding(prompt: string): Promise<{
-  reply: string;
-  tools: string[];
-  apiCalls: number;
-  verified: boolean;
-}> {
-  if (/\b(screen resolution|display resolution|current resolution)\b/i.test(prompt)) {
-    const frame = await captureScreen().catch(() => null);
-    if (frame && frame.width > 0 && frame.height > 0) {
-      getWorldModel().recordVerifiedResult(`Resolution: ${frame.width}x${frame.height}`);
-      return {
-        reply: `Your current primary display resolution is ${frame.width}×${frame.height} pixels.`,
-        tools: ["captureScreen"],
-        apiCalls: 0,
-        verified: true,
-      };
-    }
-  }
-
-  const tools: string[] = ["perceiveOnce", "win32.cjs"];
-  let apiCalls = 0;
-
-  const sample = await perceiveOnce({ force: true, withUia: true });
-  const wm = getWorldModel();
-  const snap = wm.snapshot();
-  const fgTitle = snap.activeWindow?.value || "";
-  const fgApp = snap.activeApp?.value || "";
-  const uiEls = sample.elements ?? snap.uiElements?.value ?? [];
-  if (uiEls.length) tools.push("uia.ts");
-
-  let ocrText: string[] = [];
-  if (sample.frame && uiEls.length < 8) {
-    const ocr = await ocrElements(sample.frame, 8000).catch(() => []);
-    if (ocr.length) {
-      tools.push("ocr-helper.ps1");
-      ocrText = ocr.slice(0, 30).map((e) => e.name);
-    }
-  }
-
-  if (!fgTitle && !sample.frame && !uiEls.length) {
-    return {
-      reply: "I couldn't read your current screen right now (the desktop may be locked or isolated). Nothing was guessed.",
-      tools,
-      apiCalls,
-      verified: false,
-    };
-  }
-
-  const uiSummary = uiEls
-    .slice(0, 25)
-    .map((e) => `${e.type}:"${e.name}"`)
-    .join(", ");
-  const ocrSummary = ocrText.join(" | ");
-
-  const orKey = process.env.OPENROUTER_API_KEY;
-  if (sample.frame && orKey && orKey.trim()) {
-    try {
-      recordOutboundRequest();
-      apiCalls += 1;
-      tools.push("openrouter:nemotron-3-nano-omni:free");
-      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${orKey}` },
-        body: JSON.stringify({
-          model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-          max_tokens: 240,
-          messages: [
-            {
-              role: "user",
-              content: [
-                {
-                  type: "text",
-                  text: `User asked: "${prompt}". Active window: "${fgTitle}" (${fgApp}). UIA controls: ${uiSummary || "none"}. OCR text: ${ocrSummary || "none"}. Describe ONLY what is genuinely visible on this screen right now in 2-3 concise sentences.`,
-                },
-                { type: "image_url", image_url: { url: `data:image/png;base64,${sample.frame.png}` } },
-              ],
-            },
-          ],
-        }),
-        signal: AbortSignal.timeout(12_000),
-      });
-      if (res.ok) {
-        const j: any = await res.json();
-        const ans = String(j?.choices?.[0]?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-        if (ans) {
-          wm.recordReferencedDocument({ title: fgTitle, summary: ans });
-          wm.recordVerifiedResult(`Screen observed: ${fgTitle}`);
-          return { reply: ans, tools, apiCalls, verified: true };
-        }
-      }
-    } catch {
-      // Fall through to local grounded UIA+OCR summary
-    }
-  }
-
-  const parts = [`You're looking at "${fgTitle || "Desktop"}" (${fgApp || "window"}).`];
-  if (ocrSummary) parts.push(`Visible text: ${ocrSummary.slice(0, 260)}`);
-  else if (uiSummary) parts.push(`Visible controls: ${uiSummary.slice(0, 260)}`);
-  const reply = parts.join(" ");
-  wm.recordReferencedDocument({ title: fgTitle, summary: reply });
-  wm.recordVerifiedResult(`Screen observed locally: ${fgTitle}`);
-  return { reply, tools, apiCalls, verified: Boolean(fgTitle || uiEls.length || ocrText.length) };
+async function validateFolder(dir:string){
+ const home=process.env.USERPROFILE
+ if(!home||!path.isAbsolute(dir)||!path.resolve(dir).toLowerCase().startsWith(home.toLowerCase()+"\\")||!/^([a-z]:\\)[^:*?"<>|]+$/i.test(dir)||/(?:^|\\)(?:\.|AppData|Startup|OneDrive|Windows|node_modules)/i.test(dir)||path.relative(home,dir).split("\\").length<2)throw Error("Choose a dedicated local subfolder inside your user folder.")
+ if((await fs.realpath(dir)).toLowerCase()!==path.resolve(dir).toLowerCase())throw Error("Linked folders are excluded.")
 }
-
-async function organizeFolderSafely(folderPath: string, openAfter = false): Promise<{
+async function organizeFolderSafely(folderPath: string, signal:AbortSignal): Promise<{
   ok: boolean;
   reply: string;
   movedCount: number;
   duplicates: string[];
 }> {
   const cleanDir = folderPath.trim().replace(/^["']|["']$/g, "").replace(/[.,;!?]+$/, "");
+  await validateFolder(cleanDir)
   const st = await fs.stat(cleanDir).catch(() => null);
   if (!st || !st.isDirectory()) {
     return {
@@ -291,6 +158,7 @@ async function organizeFolderSafely(folderPath: string, openAfter = false): Prom
 
   const entries = await fs.readdir(cleanDir, { withFileTypes: true });
   const files = entries.filter((e) => e.isFile());
+  if(files.length>250||files.some(f=>/^\.|\.key$|\.pem$|\.env$|credentials|password/i.test(f.name)))throw Error("Use a small folder without hidden or sensitive files.")
   const seenHash = new Map<string, string>();
   const duplicates: string[] = [];
   let movedCount = 0;
@@ -307,7 +175,9 @@ async function organizeFolderSafely(folderPath: string, openAfter = false): Prom
 
   for (const f of files) {
     const src = path.join(cleanDir, f.name);
-    const buf = await fs.readFile(src);
+    signal.throwIfAborted()
+    if((await fs.lstat(src)).size>32000000)throw Error("File exceeds the 32 MB scan limit. Check the folder for partial moves.")
+    const buf = await fs.readFile(src,{signal});
     const hash = crypto.createHash("sha256").update(buf).digest("hex");
     if (seenHash.has(hash)) {
       duplicates.push(`${f.name} (duplicate of ${seenHash.get(hash)})`);
@@ -316,22 +186,29 @@ async function organizeFolderSafely(folderPath: string, openAfter = false): Prom
     }
     const cat = categoryOf(path.extname(f.name));
     const destDir = path.join(cleanDir, cat);
+    signal.throwIfAborted()
     await fs.mkdir(destDir, { recursive: true });
+    await validateFolder(destDir)
     let dest = path.join(destDir, f.name);
     if (await fs.stat(dest).catch(() => null)) {
       const parsed = path.parse(f.name);
       dest = path.join(destDir, `${parsed.name}_${Date.now()}${parsed.ext}`);
     }
-    await fs.rename(src, dest);
+    signal.throwIfAborted()
+    await fs.link(src,dest)
+    const a=await fs.stat(src,{bigint:true}),b=await fs.stat(dest,{bigint:true})
+    if(a.ino!==b.ino||crypto.createHash("sha256").update(await fs.readFile(dest,{signal})).digest("hex")!==hash)throw Error("File changed. Kept both paths.")
+    signal.throwIfAborted()
+    await fs.unlink(src);
     movedCount += 1;
   }
 
-  if (openAfter) openPath(cleanDir);
+
 
   const dupeMsg = duplicates.length
     ? `Duplicates detected (preserved, nothing deleted): ${duplicates.join("; ")}.`
     : "No duplicate files found.";
-  getWorldModel().recordVerifiedResult(`Organized ${movedCount} files in ${cleanDir}`);
+  getWorldModel().recordVerifiedResult("Organized "+movedCount+" files");
   return {
     ok: true,
     reply: `Organized ${movedCount} files in ${cleanDir} into category folders (nothing deleted). ${dupeMsg}`,
@@ -340,561 +217,226 @@ async function organizeFolderSafely(folderPath: string, openAfter = false): Prom
   };
 }
 
-async function playYouTubeSearch(query: string): Promise<{ ok: boolean; reply: string }> {
-  try {
-    const { resolveYouTube } = await import("@/lib/youtube/search");
-    const videos = await resolveYouTube(query, { max: 5, embeddableOnly: false });
-    const v = videos[0];
-    if (v) {
-      await execAsync(`cmd.exe /c start "" "${v.url}"`).catch(() => {});
-      getWorldModel().updateMedia({
-        activeApp: "youtube",
-        currentTitle: v.title,
-        currentUrl: v.url,
-        playbackState: "playing",
-      });
-      return {
-        ok: true,
-        reply: `Opened and playing "${v.title}" by ${v.channel} on YouTube (${v.url}).`,
-      };
-    }
-  } catch {
-    // Fallback to YouTube search URL
+
+type Step={tool:CapabilityTool,input:string,dep?:number}
+const memory=new Map<string,{value?:number;previous?:string;turn:string}>()
+const active=new Map<string,{session:string;tool:string;ctrl:AbortController}>()
+function parse(text:string):Step[]|null{
+ const clean=text.trim().replace(/^(?:(?:hey )?jarvis[,\s]+|please |can you |could you )+/i,"").replace(/[.!?]+$/,"").replace(/(\d),(?=\d{3}\b)/g,"$1")
+ if(/^(?:save|write) (?:the )?(?:result|report|output) (?:in|to|as) /i.test(clean))return [{tool:"clarify",input:"What should the file contain? Include the source request and a new filename."}]
+ const code=clean.match(/^(?:write|create|generate) (?:a )?(python|javascript|typescript) (?:script|function|module) (?:to |that )?(.+?) (?:in|as|at|to) "?([a-z]:\\[^"]+\.(?:py|js|ts))"?$/i)
+ if(code&&!/\b(?:run|execute|install|deploy|send|launch|overwrite)\b/i.test(code[2])&&code[3].endsWith(({python:".py",javascript:".js",typescript:".ts"} as Record<string,string>)[code[1].toLowerCase()]))return [{tool:"file_write_code",input:JSON.stringify(code.slice(1))}]
+ const parts=clean.split(/(?:,\s+|\s+(?:and |while |then |also )|;\s*)+(?:and |then |also )*/i)
+ if(parts.length>10)return null
+ const steps:Step[]=[]
+ let last=-1
+ for(const p of parts){
+  const s=p.trim().toLowerCase().replace(/^(?:now |please )/,"")
+  const push=(tool:CapabilityTool,input="",dep?:number)=>steps.push({tool,input,dep})
+  let m
+  const prev=steps.at(-1)
+  const application=prev?.tool==="control"?JSON.parse(prev.input).app:prev?.tool==="app_open"||prev?.tool==="focus"?prev.input:null
+  const control=(app:string,kind:string,name:string,change?:string)=>{
+   if(application===app&&prev?.tool==="app_open")steps.pop()
+   push("control",JSON.stringify({app,kind,name:name[0].toUpperCase()+name.slice(1),change}))
   }
-  const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
-  await execAsync(`cmd.exe /c start "" "${url}"`).catch(() => {});
-  getWorldModel().updateMedia({
-    activeApp: "youtube",
-    currentTitle: query,
-    currentUrl: url,
-    playbackState: "playing",
-  });
-  return { ok: true, reply: `Opened YouTube search for "${query}".` };
+  if((m=s.match(/^(open|launch|start|focus|switch to|bring up) (.+)$/))&&appName(m[2]))push(/focus|switch/.test(m[1])?"focus":"app_open",appName(m[2])!)
+  else if(/^(?:(?:what(?:'s| is)|show|check|tell me|read)(?: me)? )?(?:(?:the|my|current|primary) )*(?:screen|display|monitor)? ?resolution$/.test(s))push("display")
+  else if(/^(?:(?:what|which) (?:app|application|window|program) is (?:currently )?(?:open|active|in (?:the )?foreground|focused)|what am i looking at(?: right now)?|identify (?:the )?(?:active|current) (?:window|app))$/.test(s))push("screen_inspect")
+  else if(/^(?:read|inspect) (?:my |the )?(?:screen|visible text|active window)$/.test(s))push("screen_inspect","text")
+  else if((m=s.match(/^(mute|unmute|raise|lower|increase|decrease|check|what is|show)(?: (?:the |my )?(?:system )?volume(?: level)?)?$/))&&(/volume/.test(s)||/mute/.test(s)))push("volume",/mute/.test(s)?s.split(" ")[0]:/lower|decrease/.test(s)?"down":/increase|raise/.test(s)?"up":"level")
+  else if((m=s.match(/^set (?:the )?volume to (100|[0-9]{1,2})(?:%| percent)?$/)))push("volume",m[1])
+  else if((m=s.match(/^(pause|resume|continue playing|play|next|previous)(?: (?:the )?(music|song|track|spotify|youtube|video|it))?$/)))push("media_control",JSON.stringify({command:/resume|continue/.test(m[1])?"play":m[1],target:/song|track/.test(m[2])?"music":m[2]==="it"?"":m[2]||""}))
+  else if(/^(?:(?:find|show|open|go to|navigate to) )?(?:the )?display(?: settings| page)?$/.test(s)&&(application==="settings"||s.endsWith(" settings")))control("settings","Slider","Brightness","read")
+  else if((m=s.match(/^(increase|decrease|raise|lower|check|show|read|turn up|turn down) (?:the |my )?(?:screen |display )?brightness$/))){
+   if(prev?.tool==="control"&&JSON.parse(prev.input).change==="read")steps.pop()
+   control("settings","Slider","Brightness",/increase|raise|up/.test(m[1])?"up":/lower|decrease|down/.test(m[1])?"down":"read")
+  }
+  else if((m=s.match(/^(select|use|choose|click|pick|open|show|expand) (?:the )?([\p{L}\d][\p{L}\d -]{0,45}?) (tool|menu|tab)(?: in (.+))?$/u))){
+   const app=m[4]?appName(m[4]):application
+   if(!app||m[3]==="tool"&&app!=="paint"||m[4]&&!application&&!appName(m[4]))return null
+   control(app,m[3]==="tool"?"Button":m[3]==="tab"?"TabItem":"MenuItem",m[2])
+  }
+  else if((m=p.match(/^(?:organize|sort) (?:the )?(?:folder )?"?([a-z]:\\[^"]+)"?$/i)))push("file_organize",m[1])
+  else if((m=p.match(/^(?:save|write) (?:the )?(?:result|report|output) (?:in|to|as) "?([a-z]:\\[^"]+\.(?:md|txt))"?$/i))&&steps.length)push("note",m[1],steps.length-1)
+  else if((m=p.match(/^(?:compare|research) (npm|pypi) (?:packages? )?([\w.-]+(?:\s+(?:vs\.?|versus)\s+[\w.-]+)?)$/i)))push("web_research",m[1].toLowerCase()+" "+m[2])
+  else{
+   const words="zero one two three four five six seven eight nine ten eleven twelve".split(" ")
+   let e=s.replace(/^(?:calculate|compute|evaluate|what is|what's|work out|find) /,"").replace(/\b[a-z]+\b/g,w=>words.includes(w)?String(words.indexOf(w)):w)
+    .replace(/\b(?:that|it|(?:the )?(?:previous )?(?:result|answer|total))\b/g,"#")
+    .replace(/^(multiply|divide|add|subtract)(?: #)?(?: by)? ([\d.]+)(?: (?:to|from) #)?$/,(_,op,n)=>"#"+({multiply:"*",divide:"/",add:"+",subtract:"-"} as Record<string,string>)[op]+n)
+    .replace(/\b(?:times|multiplied by|x)\b/g,"*").replace(/divided by/g,"/").replace(/plus/g,"+").replace(/minus/g,"-").replace(/percent/g,"%")
+    .replace(/([\d.]+)\s*%\s*of\s*/g,(_,n)=>String(Number(n)/100)+"*")
+   if(!/^[\d #.+*/%×÷()-]+$/.test(e)||/\d\s+\d/.test(e)||!/\d/.test(e))return null
+   const calc=steps.at(-1)?.tool==="app_open"&&steps.at(-1)?.input==="calculator"
+   if(calc)steps.pop()
+   push(calc?"calculator":"math_eval",e,e.includes("#")?last:undefined)
+   last=steps.length-1
+  }
+ }
+ return steps
 }
-
-async function controlActiveMedia(instruction: string): Promise<{ ok: boolean; reply: string; tools: string[] }> {
-  const lower = instruction.toLowerCase();
-  const wm = getWorldModel();
-  const media = wm.getMediaContext();
-  const ctx = await getDesktopContext();
-  const browserWin = ctx?.windows.find((w) => /youtube|chrome|edge|firefox|comet|brave/i.test(w.title + " " + w.process));
-
-  if (!browserWin && !/\b(previous|back)\b/i.test(lower)) {
-    return {
-      ok: false,
-      reply: "No active browser or YouTube window was detected on your desktop, so I did not send blind media keys.",
-      tools: ["getDesktopContext"],
-    };
-  }
-
-  if (browserWin) {
-    await focusWindow(browserWin.title).catch(() => null);
-    await sleep(120);
-  }
-
-  const afterCtx = await getDesktopContext();
-  const verifiedBrowser = afterCtx?.foregroundTitle || browserWin?.title || "browser";
-
-  if (/\b(previous|go back)\b/i.test(lower)) {
-    if (media.previousUrl) {
-      await execAsync(`cmd.exe /c start "" "${media.previousUrl}"`).catch(() => {});
-      wm.updateMedia({ currentTitle: media.previousTitle || "Previous video", currentUrl: media.previousUrl, playbackState: "playing" });
-      return { ok: true, reply: `Returned to "${media.previousTitle || media.previousUrl}" in ${verifiedBrowser}.`, tools: ["worldModel", "browser"] };
-    }
-    keyChord("alt+left");
-    return { ok: true, reply: `Navigated back in ${verifiedBrowser} (alt+left).`, tools: ["keyChord(alt+left)"] };
-  }
-
-  if (/\b(pause|stop)\b/i.test(lower)) {
-    keyChord("k");
-    wm.updateMedia({ playbackState: "paused" });
-    return { ok: true, reply: `Paused "${media.currentTitle || verifiedBrowser}" (focused ${verifiedBrowser}, sent 'k').`, tools: ["getDesktopContext", "keyChord(k)"] };
-  }
-  if (/\b(resume|continue|play)\b/i.test(lower)) {
-    keyChord("k");
-    wm.updateMedia({ playbackState: "playing" });
-    return { ok: true, reply: `Resumed "${media.currentTitle || verifiedBrowser}" (focused ${verifiedBrowser}, sent 'k').`, tools: ["getDesktopContext", "keyChord(k)"] };
-  }
-  if (/\b(skip|forward|ahead)\b/i.test(lower)) {
-    for (let i = 0; i < 3; i++) {
-      keyChord("l");
-      await sleep(70);
-    }
-    return { ok: true, reply: `Skipped forward ~30s in ${verifiedBrowser}.`, tools: ["getDesktopContext", "keyChord(l x3)"] };
-  }
-  if (/\b(subtitle|caption)\b/i.test(lower)) {
-    keyChord("c");
-    return { ok: true, reply: `Toggled subtitles ('c') in ${verifiedBrowser}.`, tools: ["getDesktopContext", "keyChord(c)"] };
-  }
-  if (/\bfullscreen\b/i.test(lower)) {
-    keyChord("f");
-    return { ok: true, reply: `Toggled fullscreen ('f') in ${verifiedBrowser}.`, tools: ["getDesktopContext", "keyChord(f)"] };
-  }
-  return { ok: false, reply: `Focused ${verifiedBrowser}, but could not determine the exact media action.`, tools: ["getDesktopContext"] };
+async function research(input:string,signal:AbortSignal){
+ const [kind,...rest]=input.split(" ")
+ const rows=[]
+ for(const name of rest.join(" ").split(/\s+(?:vs\.?|versus)\s+/i)){
+   if(!/^[a-z0-9][a-z0-9._-]{0,90}$/i.test(name))throw Error("Invalid package name.")
+   const url=kind==="npm"?"https://registry.npmjs.org/"+name+"/latest":"https://pypi.org/pypi/"+name+"/json"
+   const r=await fetch(url,{redirect:"error",signal,cache:"no-store"})
+   if(!r.ok)throw Error(name+" metadata unavailable ("+r.status+").")
+   const raw=await r.json(),data=kind==="npm"?raw:raw.info
+   if(!data?.version||!(data.summary||data.description))throw Error("Incomplete registry metadata.")
+   rows.push(name+" "+data.version+" — "+String(data.summary||data.description).slice(0,220)+"\n"+url)
+ }
+ return rows.join("\n")
 }
-
-async function writeAndVerifyCodeSafe(
-  goal: string,
-  opts?: { targetPath?: string; language?: string; runAfter?: boolean }
-): Promise<{ ok: boolean; reply: string; tools: string[]; apiCalls: number }> {
-  const tools = ["fs.writeFile", "fs.readFile"];
-  let apiCalls = 1;
-  const draft = await callJsonLlm<{ filename: string; code: string; explanation: string; runCmd?: string }>({
-    system:
-      'Write a clean, complete, runnable source file for the user request. Return STRICT JSON: {"filename":"name.ext","code":"file contents","explanation":"1 sentence","runCmd":"optional command like python file.py"}',
-    user: opts?.language ? `${goal}\nLanguage: ${opts.language}` : goal,
-    maxTokens: 2500,
-    label: "SafeCodeWriter",
-    timeoutMs: 25_000,
-  }).catch(() => null);
-
-  if (!draft || typeof draft.code !== "string" || !draft.code.trim()) {
-    return { ok: false, reply: llmFailureMessage("write the code"), tools, apiCalls };
+export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;sessionId?:string;signal?:AbortSignal}):Promise<{handled:boolean;reply?:string;trace?:RoutingTrace}>{
+ const start=performance.now(),id=crypto.randomUUID(),requestId=opts?.requestId||id,session=opts?.sessionId||"desktop"
+ const clean=prompt.trim(),mem=memory.get(session)
+ if(/^(?:stop|wait|stop that|cancel|cancel that|halt|abort|never mind)[.!]?$/i.test(clean)){
+   const ids=emergencyStopAll()
+   return {handled:true,reply:"Stopped. "+ids.length+" active tasks interrupted. Completed changes remain."}
+ }
+ const cancel=clean.match(/^(?:stop|cancel) (organizing|researching|research|the file task)(?: the files)?(?:,? but (?:keep|continue) .+)?[.!]?$/i)
+ if(cancel){
+  const matches=[...active.values()].filter(a=>a.session===session&&a.tool===(/research/i.test(cancel[1])?"web_research":"file_organize"))
+  matches.forEach(a=>a.ctrl.abort())
+  return {handled:true,reply:matches.length?"Cancellation requested. Other tasks are unchanged. Check for completed changes.":"No matching task is running."}
+ }
+ const repeat=/^(?:repeat|do (?:that|it|the same thing) again)[.!]?$/i.test(clean)
+ const instruction=repeat?mem?.previous:clean
+ if(!instruction)return {handled:true,reply:"Which action should I repeat?"}
+ let steps=parse(instruction)
+ if(!steps&&!/[;,]|\b(and|while|then)\b/i.test(clean)&&/\b(?:spotify|youtube|handoff|telegram|workflow|replay|ring|journey|time travel|scroll|phone)\b/i.test(clean)&&!/\b(pause|previous|next|resume|skip|back)\b/i.test(clean))return {handled:false}
+ const trace:RoutingTrace={traceId:id,requestId,at:Date.now(),instruction:"[local]",decision:"reflex",reachedSynapse:true,objectives:[],completedObjectives:[],failedObjectives:[],unresolvedObjectives:[],evidence:[],tools:[],apiCalls:0,verified:false,latencyMs:0,status:"error",intervals:[],models:[]}
+ clearEmergencyStop()
+ const token=createTaskToken(id,session)
+ const signal=AbortSignal.any([token.controller.signal,...(opts?.signal?[opts.signal]:[])])
+ const guard=()=>{signal.throwIfAborted();if(!isActionCurrent(id,1))throw Error("Interrupted.")}
+ const event=(type:"action.started"|"action.completed"|"action.failed"|"task.progress",label:string)=>emitSessionEvent(session,type,{label,requestId,activeTasks:active.size},{taskId:id,correlationId:requestId})
+ event("action.started","Understanding")
+ memory.set(session,{...mem,turn:id})
+ if(memory.size>64)memory.delete(memory.keys().next().value!)
+ const outputs=new Map<number,{text:string;value?:number}>()
+ let reply=""
+ try{
+  if(!steps){
+   let out=""
+   for await(const t of streamFreeModelTokens({system:'You are Jarvis, concise and dry. Return only JSON. For a fully covered read-only request return {"steps":["calculate 2*7","screen resolution","check volume"]} using only relevant arithmetic, resolution or volume queries. Otherwise return {"answer":"..."} for conversation or clarification. You cannot perform actions or see the screen. Never claim you performed a task.',user:instruction,signal,meter:trace.models,onFirstToken:()=>event("task.progress","Reading response")}))out+=t
+   const fence=String.fromCharCode(96).repeat(3)
+   const raw=out.trim()
+   const data=JSON.parse(raw.startsWith(fence+"json")&&raw.endsWith(fence)?raw.slice(7,-3):raw)
+   if(typeof data.answer==="string"){reply=(/\b(open|find|send|research|look up|compare|play|show|save|write|click|create)\b/i.test(instruction)?"No action taken. ":"")+data.answer;trace.decision="passthrough";trace.unresolvedObjectives.push("No execution");return {handled:true,reply,trace}}
+   steps=Array.isArray(data.steps)&&data.steps.every((s:unknown)=>typeof s==="string")?parse(data.steps.join(" and ")):null
+   if(!steps?.length||!steps.every(s=>["math_eval","display"].includes(s.tool)||s.tool==="volume"&&s.input==="level"))throw Error("I couldn't safely resolve every objective. No action taken.")
   }
-
-  const baseDir = await resolveWorkspaceDir(opts?.targetPath);
-  const rawName = typeof draft.filename === "string" && draft.filename.trim() ? draft.filename : "script.py";
-  const cleanName = rawName.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const filePath = await uniquePath(baseDir, cleanName);
-  await fs.mkdir(path.dirname(filePath), { recursive: true });
-  await fs.writeFile(filePath, draft.code, "utf8");
-  const readBack = await fs.readFile(filePath, "utf8");
-  const verified = readBack.trim() === draft.code.trim();
-
-  // Open explicitly in an installed/running editor (never Windows OpenWith)
-  let editorOpened = "none";
-  const openedProc = await openInRunningEditor(filePath).catch(() => null);
-  if (openedProc) {
-    editorOpened = openedProc;
-    tools.push(`editor:${openedProc}`);
+  guard()
+  trace.decision=steps.length>1?"compound_dag":steps[0].tool==="calculator"?"calculator_task":"reflex"
+  trace.objectives=steps.map(s=>s.tool)
+  const plan=steps
+  const nodes:DagNode[]=plan.map(({tool,input,dep},i)=>{
+   const key=id+"-"+i,ctrl=new AbortController()
+   active.set(key,{session,tool,ctrl})
+   const needs=dep!=null&&dep>=0?[dep]:[]
+   if(i&&tool==="control"&&plan[i-1].tool==="control")needs.push(i-1)
+   if(i&&tool==="screen_inspect"&&["app_open","focus","calculator","control"].includes(plan[i-1].tool))needs.push(i-1)
+   if(tool==="note")for(let j=0;j<i;j++)needs.push(j)
+   const dependsOn=[...new Set(needs.map(String))]
+   return {id:String(i),dependsOn,run:async()=>{
+    guard()
+    const resources:ResourceLockKind[]=({control:["foreground_window","device"],calculator:["foreground_window"],focus:["foreground_window"],app_open:["foreground_window"],screen_inspect:["foreground_window"],file_organize:["filesystem"],note:["filesystem"],file_write_code:["filesystem"],volume:["device"],media_control:["device"]} as Partial<Record<CapabilityTool,ResourceLockKind[]>>)[tool]||[]
+    const local=AbortSignal.any([signal,ctrl.signal,AbortSignal.timeout(14500)])
+    const release=await getResourceLocks().acquire(resources,key,local)
+    const timing={tool,start:Date.now(),end:0}
+    trace.intervals!.push(timing)
+    try{
+     guard();local.throwIfAborted()
+     const safety=evaluateActionSafety({action_id:key,task_id:id,session_id:session,plan_revision:1,action_type:resources.includes("filesystem")?"file_write":"invoke_tool",target:input,arguments:{tool,input},dependencies:dependsOn,risk_level:resources.includes("filesystem")?"medium":"low",required_resources:resources,timeout:14500,retry_policy:{maxAttempts:1,backoffMs:0}})
+     if(safety.verdict!=="allow")throw Error(safety.reason)
+     trace.tools.push(tool);event("task.progress",tool)
+     let text="",value:number|undefined
+     switch(tool){
+      case "control":{
+       const {app,kind,name,change}=JSON.parse(input)
+       const w=await openApp(app,local,false,app==="settings")
+       const r=await helperAction("control",{hwnd:w.hwnd,kind,name,change},local)
+       text=r.status||""
+       break}
+      case "calculator":case "math_eval":{
+       const prior=dep===-1?mem?.value:dep!=null?outputs.get(dep)?.value:undefined
+       if(input.includes("#")&&prior===undefined)throw Error("I need a verified previous number.")
+       const expr=input.replaceAll("#",String(prior)).replace(/\s/g,"")
+       const result=safeEvalMath(expr)
+       if(result===null)throw Error("Undefined or invalid expression. Check the numbers and division by zero.")
+       value=result;text=String(result)
+       if(tool==="calculator"){
+        const w=await openApp("calculator",local)
+        const r=await helperAction("calculate",{hwnd:w.hwnd,expression:expr,expected:result},local)
+        text="Calculator shows "+r.value
+       }
+       break}
+      case "display":text=display();break
+      case "volume":text=volume(input);break
+      case "screen_inspect":text=await screen(!!input,local);break
+      case "app_open":case "focus":text=(await openApp(input,local,tool==="focus")).process+" in front.";break
+      case "media_control":text=(await helperAction("media",JSON.parse(input),local)).status||"";break
+      case "file_organize":{
+       const r=await organizeFolderSafely(input,local)
+       if(!r.ok)throw Error(r.reply)
+       text=r.reply;break}
+      case "web_research":text=await research(input,local);break
+      case "clarify":throw Error(input)
+      case "file_write_code":{
+       const [language,goal,file]=JSON.parse(input)
+       await validateFolder(path.dirname(file))
+       let source=""
+       for await(const t of streamFreeModelTokens({user:language+" "+goal,system:"Return only plain source code. No markdown, no external actions. No secrets.",signal:local,meter:trace.models,maxTokens:1200}))source+=t
+       if(!source.trim()||source.includes(String.fromCharCode(96).repeat(3))||source.includes("\0"))throw Error("Invalid code draft. No file created.")
+       guard();local.throwIfAborted()
+       await fs.writeFile(file,source,{flag:"wx",signal:local})
+       if(await fs.readFile(file,"utf8")!==source)throw Error("Could not verify written code.")
+       text="Saved "+path.basename(file)+". Contents checked. Code has not been run or tested."
+       break}
+      case "note":{
+       await validateFolder(path.dirname(input))
+       const content=plan.slice(0,i).map((_,n)=>outputs.get(n)!.text).join("\n")
+       guard();local.throwIfAborted()
+       await fs.writeFile(input,content,{flag:"wx",signal:local})
+       if(await fs.readFile(input,"utf8")!==content)throw Error("Could not verify saved note.")
+       text="Saved "+path.basename(input);break}
+      default:throw Error("Unsupported action.")
+     }
+     guard();local.throwIfAborted()
+     if(!text)throw Error("Unverified outcome.")
+     outputs.set(i,{text,value})
+     return text
+    }finally{release();active.delete(key);timing.end=Date.now()}
+   }}
+  })
+  const results=await runTaskGraph(nodes,signal)
+  guard()
+  reply=plan.map((s,i)=>{
+   const r=results.get(String(i))
+   if(r?.status==="completed"){trace.completedObjectives.push(s.tool);return outputs.get(i)!.text}
+   trace.failedObjectives.push(s.tool)
+   return s.tool.replaceAll("_"," ")+": "+(r?.error?.includes("EEXIST")?"File already exists. Choose a new name.":redactSecrets(r?.error||"Unverified"))
+  }).join("\n")
+  trace.verified=!trace.failedObjectives.length
+  trace.status=trace.verified?"ok":outputs.size?"partial":"error"
+  const current=memory.get(session)
+  if(current?.turn===id){
+   if(plan.some(s=>["calculator","math_eval"].includes(s.tool)))current.value=trace.verified?[...outputs.values()].reverse().find(o=>o.value!==undefined)?.value:undefined
+   current.previous=trace.verified&&plan.every(s=>["display","app_open","screen_inspect","math_eval","web_research"].includes(s.tool)&&s.dep!==-1)?instruction:undefined
   }
-  if (editorOpened === "none") {
-    const codeCli = await execAsync(`code --reuse-window "${filePath}"`, { timeout: 5000 }).then(() => true).catch(() => false);
-    if (codeCli) {
-      editorOpened = "vscode";
-      tools.push("editor:vscode");
-    }
-  }
-
-  let runOutput = "";
-  if (opts?.runAfter && verified) {
-    const ext = path.extname(filePath).toLowerCase();
-    const cmd = ext === ".py" ? `python "${filePath}"` : ext === ".js" ? `node "${filePath}"` : "";
-    if (cmd) {
-      const r = await execAsync(cmd, { timeout: 8000 }).catch((e) => ({ stdout: "", stderr: String(e?.message || e) }));
-      runOutput = (r.stdout || r.stderr || "").trim().slice(0, 240);
-      tools.push("exec_verify");
-    }
-  }
-
-  getWorldModel().recordReferencedDocument({ path: filePath, title: path.basename(filePath), summary: draft.explanation });
-  getWorldModel().recordVerifiedResult(`Wrote ${readBack.length} chars to ${filePath}`);
-
-  const reply = [
-    `${draft.explanation || "Code written."} Verified ${readBack.length} chars on disk at ${filePath}.`,
-    editorOpened !== "none" ? `Opened in ${editorOpened}.` : "Saved cleanly on disk (no running editor window needed).",
-    runOutput ? `Run output: ${runOutput}` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
-  return { ok: verified, reply, tools, apiCalls };
-}
-
-// ── Cortex Semantic Planner ─────────────────────────────────────────────────
-
-async function planWithCortex(prompt: string): Promise<{
-  steps: PlannedStep[];
-  apiCalls: number;
-  failedReason?: string;
-}> {
-  const wm = getWorldModel();
-  const snap = wm.snapshot();
-  const lastCalc = wm.getLastVerifiedCalculation();
-  const media = wm.getMediaContext();
-  const lastDoc = wm.getReferencedDocument();
-  const lastTask = wm.getLastSemanticTask();
-
-  const contextLines = [
-    `ActiveWindow: "${snap.activeWindow?.value || "unknown"}" (${snap.activeApp?.value || "unknown"})`,
-    lastCalc ? `LastVerifiedCalculation: ${lastCalc.expression} = ${lastCalc.value}` : "",
-    media.currentTitle ? `MediaContext: app=${media.activeApp} title="${media.currentTitle}" state=${media.playbackState}` : "",
-    lastDoc?.title ? `ReferencedDocument: "${lastDoc.title}" (${lastDoc.path || ""})` : "",
-    lastTask?.instruction ? `LastSemanticTask: "${lastTask.instruction}" (${lastTask.decision})` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  const system = `You are JARVIS Cortex, a semantic task planner. Convert the complete user instruction into an ordered, dependency-aware JSON plan using ONLY these tools:
-- media_discover: search & play a video/music on YouTube (input: search query)
-- media_control: pause, resume, skip forward, toggle subtitles, fullscreen, or go back in active browser/YouTube (input: action)
-- app_open: open/focus a Windows app like Calculator, Notepad, Settings (input: app name)
-- screen_inspect: inspect live screen, get screen resolution, or summarize/simplify what is on screen (input: user question)
-- file_organize: organize files in a folder by type and flag duplicates without deleting (input: folder path; targetPath: folder path)
-- file_write_code: write/save code to disk and open in editor (input: coding goal; language; targetPath; runAfter)
-- math_eval: evaluate arithmetic deterministically. Use "{{stepId}}" or "{{prev}}" to reference a prior calculation's numeric result (input: pure arithmetic expression e.g. "15% of 42000" or "{{s1}} - 300" or "{{prev}} / 6")
-- web_research: research a topic using web retrieval + synthesis (input: research query)
-- repeat_last: repeat or safely check repeating the previous semantic task (input: user request)
-- clarify: ask a concise clarifying question if target is genuinely ambiguous (input: question)
-- chat_passthrough: ordinary conversation or general Q&A (input: prompt)
-
-Rules:
-- Cover EVERY objective in the user's request. Never drop a clause.
-- Set "dependsOn": ["s1"] whenever a step uses "{{s1}}" or depends on an earlier step.
-- Return STRICT JSON: {"steps":[{"id":"s1","tool":"...","objective":"short label","input":"plain string only, NEVER an object","dependsOn":[]}]}`;
-
-  const res = await callJsonLlm<{ steps?: PlannedStep[] }>({
-    system,
-    user: `Context:\n${contextLines}\n\nUser instruction:\n${prompt}`,
-    maxTokens: 550,
-    label: "CortexSemanticPlanner",
-    timeoutMs: 12_000,
-  }).catch(() => null);
-
-  if (!res || !Array.isArray(res.steps) || res.steps.length === 0) {
-    return { steps: [], apiCalls: 1, failedReason: "Semantic planner unavailable or returned empty plan." };
-  }
-
-  return { steps: res.steps.slice(0, 8), apiCalls: 1 };
-}
-
-// ── Deterministic Fallback Plan (only when cloud planner is 429/unreachable) ─
-
-function buildOfflineFallbackPlan(prompt: string): PlannedStep[] {
-  const lower = prompt.toLowerCase();
-  const dirMatch = prompt.match(/([A-Za-z]:\\[^\s"',;]+)/);
-  if (dirMatch && /\b(organize|sort|duplicates?)\b/i.test(lower)) {
-    return [{ id: "s1", tool: "file_organize", objective: `Organize ${dirMatch[1]}`, input: dirMatch[1], targetPath: dirMatch[1] }];
-  }
-  if (/\b(screen resolution|display resolution|what am i looking at|what'?s on (?:my|this) screen|what is currently open|what'?s happening on (?:my|this) screen)\b/i.test(lower)) {
-    return [{ id: "s1", tool: "screen_inspect", objective: "Inspect live screen", input: prompt }];
-  }
-  const directMath = safeEvalMath(prompt.replace(/^(?:calculate|compute|what is)\s+/i, "").replace(/\s+divided\s+by\s+/gi, " / "));
-  if (directMath !== null) {
-    return [{ id: "s1", tool: "math_eval", objective: "Evaluate arithmetic", input: prompt }];
-  }
-  if (/^(?:repeat\s+that|do\s+the\s+same\s+thing\s+again)[.!?]*$/i.test(lower)) {
-    return [{ id: "s1", tool: "repeat_last", objective: "Repeat last task", input: prompt }];
-  }
-  return [];
-}
-
-// ── Main Entry Point ────────────────────────────────────────────────────────
-
-export async function routeWithSynapse(
-  prompt: string,
-  opts?: { requestId?: string }
-): Promise<{
-  handled: boolean;
-  reply?: string;
-  trace?: RoutingTrace;
-}> {
-  const t0 = performance.now();
-  const traceId = `tr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-  const requestId = opts?.requestId || traceId;
-  const clean = (prompt || "").trim();
-  const redacted = redactSecrets(clean);
-  const wm = getWorldModel();
-
-  if (!clean) return { handled: false };
-
-  // Step 1: Fast unambiguous low-risk local Reflex ONLY when single-step and non-contextual
-  const looksCompound = /\b(and|then|while)\b/i.test(clean) && (clean.match(/\b(open|find|search|research|play|pause|resume|calculate|divide|multiply|add|subtract|organize|sort|write|create|summarize|compare|check|scroll)\b/gi)?.length ?? 0) >= 2;
-  const hasPath = /[A-Za-z]:\\/.test(clean);
-  const isContextualRef = /\b(that|previous|again|youtube|summarize|simpler|screen|resolution)\b/i.test(clean);
-
-  if (!looksCompound && !hasPath && (!isContextualRef || /^(?:a little more|scroll more|keep scrolling)[.!?]*$/i.test(clean))) {
-    const reflex = await tryReflex(clean);
-    if (reflex.matched && reflex.reply) {
-      recordLatency("reflex", reflex.latencyMs);
-      const trace: RoutingTrace = {
-        traceId,
-        requestId,
-        at: Date.now(),
-        instruction: redacted.slice(0, 180),
-        decision: "reflex",
-        reachedSynapse: true,
-        objectives: [reflex.action || "reflex"],
-        completedObjectives: [reflex.action || "reflex"],
-        failedObjectives: [],
-        unresolvedObjectives: [],
-        evidence: [reflex.reply],
-        tools: ["reflex.ts"],
-        apiCalls: 0,
-        verified: reflex.ok ?? true,
-        latencyMs: Number((performance.now() - t0).toFixed(2)),
-        status: "ok",
-      };
-      recordRoutingTrace(trace);
-      wm.recordSemanticTask({
-        requestId,
-        instruction: redacted,
-        decision: "reflex",
-        objectives: trace.objectives,
-        targets: [],
-        completed: trace.completedObjectives,
-        failed: [],
-        unresolved: [],
-        evidence: trace.evidence,
-        verified: trace.verified,
-        at: Date.now(),
-      });
-      return { handled: true, reply: reflex.reply, trace };
-    }
-  }
-
-  // Step 2: Cortex Semantic Planner
-  const planned = await planWithCortex(clean);
-  let steps = planned.steps;
-  let apiCalls = planned.apiCalls;
-
-  if (steps.length === 0) {
-    steps = buildOfflineFallbackPlan(clean);
-  }
-
-  if (steps.length === 0 || (steps.length === 1 && steps[0].tool === "chat_passthrough")) {
-    return { handled: false };
-  }
-
-  // Step 3: Execute planned DAG with dependency value passing & verification
-  const tools = new Set<string>(["orchestrator.ts", "runTaskGraph"]);
-  if (planned.steps.length > 0) tools.add("cortex_semantic_planner");
-
-  const stepOutputs: Record<string, string> = {};
-  const stepNumbers: Record<string, number> = {};
-  const objectives = steps.map((s) => s.objective || `${s.tool}: ${s.input}`);
-  const completedObjectives: string[] = [];
-  const failedObjectives: string[] = [];
-  const evidence: string[] = [];
-
-  const dagNodes: DagNode[] = steps.map((s) => ({
-    id: s.id,
-    dependsOn: Array.isArray(s.dependsOn) && s.dependsOn.length ? s.dependsOn : undefined,
-    run: async () => {
-      const objLabel = s.objective || `${s.tool}: ${s.input}`;
-      // Substitute {{stepId}} and {{prev}} from verified outputs/calculations
-      const rawInput = s.input as unknown;
-      let resolvedInput =
-        typeof rawInput === "string"
-          ? rawInput
-          : rawInput && typeof rawInput === "object"
-          ? String((rawInput as any).folderPath || (rawInput as any).path || (rawInput as any).query || (rawInput as any).expression || JSON.stringify(rawInput))
-          : String(rawInput ?? "");
-      resolvedInput = resolvedInput.replace(/\{\{([a-zA-Z0-9_-]+)\}\}/g, (_, ref: string) => {
-        if (ref === "prev") {
-          const prev = wm.getLastVerifiedCalculation();
-          return prev ? String(prev.value) : "";
-        }
-        if (stepNumbers[ref] !== undefined) return String(stepNumbers[ref]);
-        return stepOutputs[ref] || "";
-      });
-
-      let ok = true;
-      let out = "";
-
-      switch (s.tool) {
-        case "media_discover": {
-          tools.add("youtube_search");
-          const r = await playYouTubeSearch(resolvedInput);
-          ok = r.ok;
-          out = r.reply;
-          break;
-        }
-        case "media_control": {
-          const r = await controlActiveMedia(resolvedInput);
-          r.tools.forEach((t) => tools.add(t));
-          ok = r.ok;
-          out = r.reply;
-          break;
-        }
-        case "app_open": {
-          tools.add("reflex.ts");
-          const r = await tryReflex(`open ${resolvedInput}`);
-          ok = Boolean(r.matched && r.ok);
-          out = r.reply || `Could not open "${resolvedInput}".`;
-          break;
-        }
-        case "screen_inspect": {
-          const r = await handleLiveScreenGrounding(resolvedInput || clean);
-          r.tools.forEach((t) => tools.add(t));
-          apiCalls += r.apiCalls;
-          ok = r.verified;
-          out = r.reply;
-          break;
-        }
-        case "file_organize": {
-          tools.add("fs_organize");
-          const r = await organizeFolderSafely(s.targetPath || resolvedInput, /\bopen\b/i.test(clean));
-          ok = r.ok;
-          out = r.reply;
-          break;
-        }
-        case "file_write_code": {
-          const r = await writeAndVerifyCodeSafe(resolvedInput || clean, {
-            targetPath: s.targetPath,
-            language: s.language,
-            runAfter: s.runAfter,
-          });
-          r.tools.forEach((t) => tools.add(t));
-          apiCalls += r.apiCalls;
-          ok = r.ok;
-          out = r.reply;
-          break;
-        }
-        case "math_eval": {
-          tools.add("deterministic_math");
-          const normExpr = resolvedInput.replace(/\s+divided\s+by\s+/gi, " / ").replace(/\s+multiplied\s+by\s+/gi, " * ");
-          if (/\/\s*0(?:\.0+)?(?:\D|$)/.test(normExpr.replace(/\s+/g, ""))) {
-            ok = true;
-            out = "Division by zero is undefined.";
-            break;
-          }
-          const val = safeEvalMath(normExpr);
-          if (val !== null) {
-            stepNumbers[s.id] = val;
-            wm.recordVerifiedCalculation(normExpr, val, requestId);
-            out = `${normExpr} = ${val}`;
-            ok = true;
-          } else {
-            ok = false;
-            out = `Could not evaluate arithmetic expression "${resolvedInput}".`;
-          }
-          break;
-        }
-        case "web_research": {
-          let retrieved = "";
-          try {
-            const q = encodeURIComponent(resolvedInput.slice(0, 120));
-            const ddg = await fetch(`https://api.duckduckgo.com/?q=${q}&format=json&no_html=1&skip_disambig=1`, {
-              signal: AbortSignal.timeout(4500),
-            });
-            if (ddg.ok) {
-              const j: any = await ddg.json();
-              const topics = (j?.RelatedTopics || []).slice(0, 4).map((t: any) => t?.Text).filter(Boolean);
-              if (j?.AbstractText) topics.unshift(j.AbstractText);
-              if (topics.length) {
-                tools.add("web_retrieval:ddg");
-                retrieved = topics.join(" | ").slice(0, 900);
-              }
-            }
-          } catch {
-            // offline
-          }
-          apiCalls += 1;
-          tools.add("fastJson:qwen3.8-27b");
-          const res = await callJsonLlm<{ summary: string }>({
-            system: 'Return STRICT JSON: {"summary":"concise factual answer grounded in retrieved sources if present"}',
-            user: retrieved ? `${resolvedInput}\n\nRetrieved sources:\n${retrieved}` : resolvedInput,
-            maxTokens: 350,
-            label: "SemanticResearch",
-          }).catch(() => null);
-          out = res?.summary || retrieved || `Could not research "${resolvedInput}" right now.`;
-          ok = Boolean(res?.summary || retrieved);
-          break;
-        }
-        case "repeat_last": {
-          const prev = wm.getLastSemanticTask();
-          if (!prev) {
-            out = "I don't have a previous semantic task in working memory to repeat yet.";
-            ok = true;
-          } else if (prev.decision === "file_organize" || /organize/i.test(prev.instruction)) {
-            out = `Your last task organized files (${prev.instruction}). Repeating file moves could affect new files — please confirm the target folder.`;
-            ok = true;
-          } else {
-            const replayed = await routeWithSynapse(prev.instruction, { requestId: `${requestId}_rep` });
-            out = replayed.reply || `Could not repeat "${prev.instruction}".`;
-            ok = Boolean(replayed.trace?.verified ?? replayed.handled);
-          }
-          break;
-        }
-        case "clarify": {
-          out = resolvedInput || "Could you clarify which target you mean?";
-          ok = true;
-          break;
-        }
-        default: {
-          ok = false;
-          out = `Unsupported capability "${s.tool}".`;
-        }
-      }
-
-      stepOutputs[s.id] = out;
-      if (ok) {
-        completedObjectives.push(objLabel);
-        evidence.push(out);
-      } else {
-        failedObjectives.push(objLabel);
-      }
-      return out;
-    },
-  }));
-
-  const dagResults = await runTaskGraph(dagNodes);
-  const lines: string[] = [];
-  for (const [, r] of dagResults.entries()) {
-    lines.push(steps.length > 1 ? `• ${String(r.result ?? r.error ?? "")}` : String(r.result ?? r.error ?? ""));
-  }
-
-  const unresolvedObjectives = objectives.filter(
-    (o) => !completedObjectives.includes(o) && !failedObjectives.includes(o)
-  );
-  const allVerified = failedObjectives.length === 0 && unresolvedObjectives.length === 0;
-  const primaryTool = steps[0]?.tool;
-  const decision: RoutingTrace["decision"] =
-    steps.length > 1
-      ? "compound_dag"
-      : primaryTool === "screen_inspect"
-      ? "screen_grounding"
-      : primaryTool === "file_organize"
-      ? "file_organize"
-      : primaryTool === "media_control"
-      ? "media_control"
-      : primaryTool === "math_eval"
-      ? "calculator_task"
-      : primaryTool === "file_write_code"
-      ? "code_write"
-      : primaryTool === "web_research"
-      ? "research"
-      : primaryTool === "repeat_last"
-      ? "repeat_last"
-      : "compound_dag";
-
-  const trace: RoutingTrace = {
-    traceId,
-    requestId,
-    at: Date.now(),
-    instruction: redacted.slice(0, 180),
-    decision,
-    reachedSynapse: true,
-    objectives,
-    completedObjectives,
-    failedObjectives,
-    unresolvedObjectives,
-    evidence,
-    tools: [...tools],
-    apiCalls,
-    verified: allVerified,
-    latencyMs: Number((performance.now() - t0).toFixed(2)),
-    status: allVerified ? "ok" : completedObjectives.length > 0 ? "partial" : "error",
-  };
-  recordRoutingTrace(trace);
-  wm.recordSemanticTask({
-    requestId,
-    instruction: redacted,
-    decision,
-    objectives,
-    targets: steps.map((s) => s.targetPath || s.input).filter(Boolean),
-    completed: completedObjectives,
-    failed: failedObjectives,
-    unresolved: unresolvedObjectives,
-    evidence,
-    verified: allVerified,
-    at: Date.now(),
-  });
-
-  return {
-    handled: true,
-    reply: lines.join("\n"),
-    trace,
-  };
+ }catch(e){
+  trace.unresolvedObjectives.push("Incomplete")
+  reply=signal.aborted?"Interrupted. Check for completed changes.":e instanceof SyntaxError?"Incomplete model plan. No action taken.":redactSecrets((e as Error).message).slice(0,230)
+ }finally{
+  for(const key of active.keys())if(key.startsWith(id))active.delete(key)
+  trace.apiCalls=trace.models!.length;trace.latencyMs=Math.round(performance.now()-start)
+  completeTask(id,trace.verified?"completed":"failed")
+  recordRoutingTrace(trace)
+  event(trace.verified?"action.completed":"action.failed",trace.status)
+ }
+ return {handled:true,reply,trace}
 }

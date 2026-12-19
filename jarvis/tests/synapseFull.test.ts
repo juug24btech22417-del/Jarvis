@@ -10,6 +10,7 @@
  */
 
 import WebSocket from "ws";
+import {createLiveSession} from "../src/lib/synapse/session";
 import {
   approveLearnedWorkflow,
   clearEmergencyStop,
@@ -53,7 +54,7 @@ async function main() {
 
   const wsMessages: any[] = [];
   await new Promise<void>((resolve, reject) => {
-    const ws = new WebSocket(`ws://127.0.0.1:${wsPort}?sessionId=test_ws_sess`);
+    const ws = new WebSocket(`ws://127.0.0.1:${wsPort}?sessionId=test_ws_sess&token=${createLiveSession("test_ws_sess").token}`);
     const timer = setTimeout(() => {
       ws.close();
       reject(new Error("WS test timed out"));

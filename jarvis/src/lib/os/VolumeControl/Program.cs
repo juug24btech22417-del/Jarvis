@@ -16,7 +16,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-[ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63625E6"),
+[ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"),
  InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 internal interface IMMDeviceEnumerator {
     void _VtblSlot0(); void _VtblSlot1(); void _VtblSlot2();
@@ -58,7 +58,7 @@ internal static class Audio {
     static readonly Guid CLSID_MMDeviceEnumerator =
         new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E");
     static readonly Guid IID_IMMDeviceEnumerator  =
-        new Guid("A95664D2-9614-4F35-A746-DE8DB63625E6");
+        new Guid("A95664D2-9614-4F35-A746-DE8DB63617E6");
     static readonly Guid IID_IAudioEndpointVolume =
         new Guid("5CDF2C82-841E-4546-9722-0CF74078229A");
 

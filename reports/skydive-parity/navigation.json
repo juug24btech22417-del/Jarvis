@@ -1,0 +1,38 @@
+[
+  [
+    "Open Settings, find Display, decrease brightness",
+    "Display active, brightness from 100 to 95"
+  ],
+  [
+    "Open Settings, find Display, increase brightness",
+    "Display active, brightness 95 to 100"
+  ],
+  [
+    "Open Paint and choose the pencil tool and compare npm react vs preact and save the report to %LAB%\\frameworks.md",
+    "Paint Pencil on and package report"
+  ],
+  [
+    "Open Notepad and open the View menu",
+    "View expanded in Notepad"
+  ],
+  [
+    "Select the rectangle tool in Paint and research pypi click vs typer and check volume and show screen resolution and save the report to %LAB%\\snapshot.txt",
+    "Paint selection, 2 registry records, volume, dimensions, file"
+  ],
+  [
+    "Open Paint and select the eraser tool",
+    "Eraser selected"
+  ],
+  [
+    "Open Notepad and expand the Edit menu",
+    "Edit expanded"
+  ],
+  [
+    "Open display settings and check brightness",
+    "Display loaded and brightness readback"
+  ],
+  [
+    "Explain in one sentence what a filesystem hard link is.",
+    "Correct concise definition"
+  ]
+]

@@ -1,0 +1,5 @@
+id,model,status,ms,first_token_ms,total_tokens
+followup-6,nvidia/nemotron-3.5-lightning:free,incomplete,10163,,
+followup-7,nvidia/nemotron-3.5-lightning:free,incomplete,10510,,
+nav2-9,google/gemma-4-26b-a4b-it:free,429,719,,
+nav2-9,google/gemma-4-31b-it:free,429,367,,

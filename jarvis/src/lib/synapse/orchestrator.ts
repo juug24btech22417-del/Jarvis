@@ -34,7 +34,10 @@ class ResourceLockManager {
     const unique = [...new Set(resources)].sort();
     const acquired: ResourceLockKind[] = [];
 
+    let released=false;
     const releaseAll = () => {
+      if(released)return;
+      released=true;
       for (const r of acquired.reverse()) {
         const entry = this.locks.get(r);
         if (!entry) continue;
@@ -59,17 +62,22 @@ class ResourceLockManager {
       } else if (existing.ownerTaskId === ownerTaskId) {
         // Re-entrant for the same task
       } else {
-        await new Promise<void>((resolve, reject) => {
-          const onAbort = () => reject(new Error("Aborted waiting for resource lock"));
-          signal?.addEventListener("abort", onAbort, { once: true });
-          existing.queue.push(() => {
-            signal?.removeEventListener("abort", onAbort);
-            const cur = this.locks.get(r);
-            if (cur) cur.ownerTaskId = ownerTaskId;
-            else this.locks.set(r, { ownerTaskId, queue: [] });
-            resolve();
+        try {
+          await new Promise<void>((resolve,reject)=>{
+            const give=()=>{
+              signal?.removeEventListener("abort",stop);
+              existing.ownerTaskId=ownerTaskId;
+              resolve();
+            };
+            const stop=()=>{
+              const index=existing.queue.indexOf(give);
+              if(index!==-1)existing.queue.splice(index,1);
+              reject(new Error("Cancelled waiting for a resource"));
+            };
+            existing.queue.push(give);
+            signal?.addEventListener("abort",stop,{once:true});
           });
-        });
+        }catch(e){releaseAll();throw e}
         acquired.push(r);
       }
     }
@@ -347,6 +355,14 @@ export async function runTaskGraph(
   nodes: DagNode[],
   signal?: AbortSignal
 ): Promise<Map<string, DagNodeResult>> {
+  const ids=new Set(nodes.map(n=>n.id));
+  if(ids.size!==nodes.length||nodes.some(n=>!n.id||n.dependsOn?.some(d=>!ids.has(d))))throw Error("Invalid task dependency");
+  const validated=new Set<string>();
+  while(validated.size<ids.size){
+    const b=validated.size;
+    for(const n of nodes)if((n.dependsOn??[]).every(d=>validated.has(d)))validated.add(n.id);
+    if(validated.size===b)throw Error("Task dependency cycle");
+  }
   const results = new Map<string, DagNodeResult>();
   const pending = new Set(nodes.map((n) => n.id));
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));

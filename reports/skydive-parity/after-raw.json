@@ -1,0 +1,405 @@
+[
+  {
+    "id": "after-1",
+    "prompt": "Calculate 34 * 27",
+    "expected": "918",
+    "started": 1797696369889,
+    "submitted": 1797696370033,
+    "accepted": true,
+    "ms": 159,
+    "requestId": "req_1797696370043_l0k7",
+    "reply": "918",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 12.154900000001362,
+      "synapseMs": 11
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797696370106,
+        "end": 1797696370110
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 721,
+      "cpu": "15.0"
+    }
+  },
+  {
+    "id": "after-2",
+    "prompt": "What is 8% of 950?",
+    "expected": "76",
+    "started": 1797696371003,
+    "submitted": 1797696371076,
+    "accepted": true,
+    "ms": 83,
+    "requestId": "req_1797696371081_xn4s",
+    "reply": "76",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 14.379099999998289,
+      "synapseMs": 13
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797696371107,
+        "end": 1797696371113
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 732,
+      "cpu": "14.4"
+    }
+  },
+  {
+    "id": "after-3",
+    "prompt": "Now multiply that by four.",
+    "expected": "304",
+    "started": 1797696371531,
+    "submitted": 1797696371602,
+    "accepted": true,
+    "ms": 74,
+    "requestId": "req_1797696371607_bt3o",
+    "reply": "304",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 11.457299999994575,
+      "synapseMs": 11
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797696371629,
+        "end": 1797696371633
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 738,
+      "cpu": "12.4"
+    }
+  },
+  {
+    "id": "after-4",
+    "prompt": "Calculate 12 / 0",
+    "expected": "undefined",
+    "started": 1797696372048,
+    "submitted": 1797696372112,
+    "accepted": true,
+    "ms": 79,
+    "requestId": "req_1797696372116_tbm3",
+    "reply": "math eval: Undefined or invalid expression. Check the numbers and division by zero.",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 12.034599999999045,
+      "synapseMs": 11
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797696372147,
+        "end": 1797696372148
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 741,
+      "cpu": "12.2"
+    }
+  },
+  {
+    "id": "after-5",
+    "prompt": "What is my screen resolution?",
+    "expected": "1920x1080",
+    "started": 1797696372551,
+    "submitted": 1797696372629,
+    "accepted": true,
+    "ms": 93,
+    "requestId": "req_1797696372633_jiw2",
+    "reply": "1920×1080 physical pixels.",
+    "route": "reflex",
+    "tools": [
+      "display"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 17.3946999999971,
+      "synapseMs": 16
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "display",
+        "start": 1797696372668,
+        "end": 1797696372674
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 745,
+      "cpu": "14.1"
+    }
+  },
+  {
+    "id": "after-6",
+    "prompt": "Which application is in the foreground?",
+    "expected": "fresh window identity",
+    "started": 1797696373099,
+    "submitted": 1797696373173,
+    "accepted": true,
+    "ms": 82,
+    "requestId": "req_1797696373177_2kri",
+    "reply": "mspaint · Untitled - Paint",
+    "route": "reflex",
+    "tools": [
+      "screen_inspect"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 12.531999999999243,
+      "synapseMs": 11
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "screen_inspect",
+        "start": 1797696373197,
+        "end": 1797696373202
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 750,
+      "cpu": "12.3"
+    }
+  },
+  {
+    "id": "after-7",
+    "prompt": "Calculate 15% of 42,000, subtract 300, and divide the result by 6.",
+    "expected": "1000",
+    "started": 1797696373627,
+    "submitted": 1797696373692,
+    "accepted": true,
+    "ms": 80,
+    "requestId": "req_1797696373696_v0ko",
+    "reply": "6300\n6000\n1000",
+    "route": "compound_dag",
+    "tools": [
+      "math_eval",
+      "math_eval",
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 22.50069999999687,
+      "synapseMs": 21
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797696373723,
+        "end": 1797696373725
+      },
+      {
+        "tool": "math_eval",
+        "start": 1797696373727,
+        "end": 1797696373731
+      },
+      {
+        "tool": "math_eval",
+        "start": 1797696373732,
+        "end": 1797696373736
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 753,
+      "cpu": "12.0"
+    }
+  },
+  {
+    "id": "after-8",
+    "prompt": "Open Calculator and calculate 18% of 24,500.",
+    "expected": "Calculator display 4410",
+    "started": 1797696374141,
+    "submitted": 1797696374221,
+    "accepted": true,
+    "ms": 1975,
+    "requestId": "req_1797696374223_mert",
+    "reply": "Calculator shows 4410",
+    "route": "calculator_task",
+    "tools": [
+      "calculator"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1943.3502000000008,
+      "synapseMs": 1943
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "calculator",
+        "start": 1797696374236,
+        "end": 1797696376175
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "display": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 768,
+      "cpu": "6.8"
+    }
+  },
+  {
+    "id": "after-9",
+    "prompt": "Stop.",
+    "expected": "interruption acknowledgement",
+    "started": 1797696377672,
+    "submitted": 1797696377744,
+    "accepted": true,
+    "ms": 83,
+    "requestId": "req_1797696377748_ftet",
+    "reply": "Stopped. 0 active tasks interrupted. Completed changes remain.",
+    "timings": {
+      "serverTotalMs": 4.031100000000151
+    },
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 770,
+      "cpu": "10.1"
+    }
+  }
+]

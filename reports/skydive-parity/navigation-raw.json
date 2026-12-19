@@ -1,0 +1,88 @@
+[
+  {
+    "id": "navigation-1",
+    "prompt": "Open Settings, find Display, decrease brightness",
+    "expected": "Display active, brightness from 100 to 95",
+    "started": 1797696537044,
+    "submitted": 1797696537181,
+    "accepted": true,
+    "ms": 16906,
+    "requestId": "req_1797696537192_z1xy",
+    "reply": "control: Turn expired",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 16768.8056,
+      "synapseMs": 16765
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797696537265,
+        "end": 1797696554014
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 757,
+      "cpu": "7.1"
+    }
+  },
+  {
+    "id": "navigation-2",
+    "prompt": "Open Settings, find Display, increase brightness",
+    "expected": "Display active, brightness 95 to 100",
+    "started": 1797696560895,
+    "error": "Timed out waiting for UI",
+    "ms": null,
+    "ui": [
+      "Say 'Hey JARVIS' or type a command...",
+      "",
+      ""
+    ],
+    "electron": {
+      "count": 6,
+      "wsMiB": 756,
+      "cpu": "7.0"
+    }
+  }
+]

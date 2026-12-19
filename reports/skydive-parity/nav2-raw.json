@@ -1,0 +1,744 @@
+[
+  {
+    "id": "nav2-1",
+    "prompt": "Open Settings, find Display, decrease brightness",
+    "expected": "Display active, brightness from 100 to 95",
+    "started": 1797696577110,
+    "submitted": 1797696577247,
+    "accepted": true,
+    "ms": 1784,
+    "requestId": "req_1797696577256_lvl7",
+    "reply": "Display brightness changed from 100% to 95%.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1650.5725999999995,
+      "synapseMs": 1649
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797696577308,
+        "end": 1797696578949
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 749,
+      "cpu": "7.2"
+    }
+  },
+  {
+    "id": "nav2-2",
+    "prompt": "Open Settings, find Display, increase brightness",
+    "expected": "Display active, brightness 95 to 100",
+    "started": 1797696585823,
+    "submitted": 1797696585893,
+    "accepted": true,
+    "ms": 1343,
+    "requestId": "req_1797696585898_h4sf",
+    "reply": "Display brightness changed from 95% to 100%.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 984.9717999999993,
+      "synapseMs": 978
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797696586254,
+        "end": 1797696587192
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 760,
+      "cpu": "6.6"
+    }
+  },
+  {
+    "id": "nav2-3",
+    "prompt": "Open Paint and choose the pencil tool and compare npm react vs preact and save the report to %LAB%\\frameworks.md",
+    "expected": "Paint Pencil on and package report",
+    "started": 1797696593630,
+    "submitted": 1797696593710,
+    "accepted": true,
+    "ms": 1455,
+    "requestId": "req_1797696593714_vofo",
+    "reply": "Pencil selected in Paint.\nreact 19.3.1 — React is a JavaScript library for building user interfaces.\nhttps://registry.npmjs.org/react/latest\npreact 11.3.0 — Fast 4kb React-compatible Virtual DOM library.\nhttps://registry.npmjs.org/preact/latest\nSaved frameworks.md",
+    "route": "compound_dag",
+    "tools": [
+      "control",
+      "web_research",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1252.9054000000033,
+      "synapseMs": 1251
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797696593877,
+        "end": 1797696594523
+      },
+      {
+        "tool": "web_research",
+        "start": 1797696593890,
+        "end": 1797696595046
+      },
+      {
+        "tool": "note",
+        "start": 1797696595046,
+        "end": 1797696595085
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "frameworks.md",
+        "Pencil selected in Paint.\nreact 19.3.1 — React is a JavaScript library for building user interfaces.\nhttps://registry.npmjs.org/react/latest\npreact 11.3.0 — Fast 4kb React-compatible Virtual DOM library.\nhttps://registry.npmjs.org/preact/latest"
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "Off",
+      "Line": "Off",
+      "Pencil": "On",
+      "Edit": "Collapsed",
+      "Eraser": "Off"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 763,
+      "cpu": "8.2"
+    }
+  },
+  {
+    "id": "nav2-4",
+    "prompt": "Open Notepad and open the View menu",
+    "expected": "View expanded in Notepad",
+    "started": 1797696597604,
+    "submitted": 1797696597665,
+    "accepted": true,
+    "ms": 1813,
+    "requestId": "req_1797696597672_jhla",
+    "reply": "View menu open.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1335.05260000001,
+      "synapseMs": 1310
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797696598158,
+        "end": 1797696599423
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "frameworks.md",
+        "Pencil selected in Paint.\nreact 19.3.1 — React is a JavaScript library for building user interfaces.\nhttps://registry.npmjs.org/react/latest\npreact 11.3.0 — Fast 4kb React-compatible Virtual DOM library.\nhttps://registry.npmjs.org/preact/latest"
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "View": "Expanded",
+      "File": "Collapsed",
+      "Edit": "Collapsed"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 775,
+      "cpu": "7.8"
+    }
+  },
+  {
+    "id": "nav2-5",
+    "prompt": "Select the rectangle tool in Paint and research pypi click vs typer and check volume and show screen resolution and save the report to %LAB%\\snapshot.txt",
+    "expected": "Paint selection, 2 registry records, volume, dimensions, file",
+    "started": 1797696602153,
+    "submitted": 1797696602214,
+    "accepted": true,
+    "ms": 1344,
+    "requestId": "req_1797696602219_jcip",
+    "reply": "Rectangle selected in Paint.\nclick 8.5.1 — Composable command line interface toolkit\nhttps://pypi.org/pypi/click/json\ntyper 0.29.5 — Typer, build great CLIs. Easy to code. Based on Python type hints.\nhttps://pypi.org/pypi/typer/json\nVolume is 100%.\n1920×1080 physical pixels.\nSaved snapshot.txt",
+    "route": "compound_dag",
+    "tools": [
+      "control",
+      "web_research",
+      "display",
+      "volume",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 887.1435000000056,
+      "synapseMs": 875
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797696602641,
+        "end": 1797696603166
+      },
+      {
+        "tool": "web_research",
+        "start": 1797696602658,
+        "end": 1797696603454
+      },
+      {
+        "tool": "display",
+        "start": 1797696602674,
+        "end": 1797696602685
+      },
+      {
+        "tool": "volume",
+        "start": 1797696603166,
+        "end": 1797696603230
+      },
+      {
+        "tool": "note",
+        "start": 1797696603455,
+        "end": 1797696603491
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "frameworks.md",
+        "Pencil selected in Paint.\nreact 19.3.1 — React is a JavaScript library for building user interfaces.\nhttps://registry.npmjs.org/react/latest\npreact 11.3.0 — Fast 4kb React-compatible Virtual DOM library.\nhttps://registry.npmjs.org/preact/latest"
+      ],
+      [
+        "snapshot.txt",
+        "Rectangle selected in Paint.\nclick 8.5.1 — Composable command line interface toolkit\nhttps://pypi.org/pypi/click/json\ntyper 0.29.5 — Typer, build great CLIs. Easy to code. Based on Python type hints.\nhttps://pypi.org/pypi/typer/json\nVolume is 100%.\n1920×1080 physical pixels."
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "On",
+      "Line": "Off",
+      "Pencil": "Off",
+      "Edit": "Collapsed",
+      "Eraser": "Off"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 786,
+      "cpu": "8.1"
+    }
+  },
+  {
+    "id": "nav2-6",
+    "prompt": "Open Paint and select the eraser tool",
+    "expected": "Eraser selected",
+    "started": 1797696605777,
+    "submitted": 1797696605841,
+    "accepted": true,
+    "ms": 373,
+    "requestId": "req_1797696605846_o6v2",
+    "reply": "Eraser selected in Paint.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 272.02969999999914,
+      "synapseMs": 265
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797696605916,
+        "end": 1797696606175
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "frameworks.md",
+        "Pencil selected in Paint.\nreact 19.3.1 — React is a JavaScript library for building user interfaces.\nhttps://registry.npmjs.org/react/latest\npreact 11.3.0 — Fast 4kb React-compatible Virtual DOM library.\nhttps://registry.npmjs.org/preact/latest"
+      ],
+      [
+        "snapshot.txt",
+        "Rectangle selected in Paint.\nclick 8.5.1 — Composable command line interface toolkit\nhttps://pypi.org/pypi/click/json\ntyper 0.29.5 — Typer, build great CLIs. Easy to code. Based on Python type hints.\nhttps://pypi.org/pypi/typer/json\nVolume is 100%.\n1920×1080 physical pixels."
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "Off",
+      "Line": "Off",
+      "Pencil": "Off",
+      "Edit": "Collapsed",
+      "Eraser": "On"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 790,
+      "cpu": "8.4"
+    }
+  },
+  {
+    "id": "nav2-7",
+    "prompt": "Open Notepad and expand the Edit menu",
+    "expected": "Edit expanded",
+    "started": 1797696608437,
+    "submitted": 1797696608501,
+    "accepted": true,
+    "ms": 842,
+    "requestId": "req_1797696608506_xwzq",
+    "reply": "Edit menu open.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 438.96050000000105,
+      "synapseMs": 432
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797696608886,
+        "end": 1797696609315
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "frameworks.md",
+        "Pencil selected in Paint.\nreact 19.3.1 — React is a JavaScript library for building user interfaces.\nhttps://registry.npmjs.org/react/latest\npreact 11.3.0 — Fast 4kb React-compatible Virtual DOM library.\nhttps://registry.npmjs.org/preact/latest"
+      ],
+      [
+        "snapshot.txt",
+        "Rectangle selected in Paint.\nclick 8.5.1 — Composable command line interface toolkit\nhttps://pypi.org/pypi/click/json\ntyper 0.29.5 — Typer, build great CLIs. Easy to code. Based on Python type hints.\nhttps://pypi.org/pypi/typer/json\nVolume is 100%.\n1920×1080 physical pixels."
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "View": "Collapsed",
+      "File": "Collapsed",
+      "Edit": "Expanded"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 788,
+      "cpu": "8.3"
+    }
+  },
+  {
+    "id": "nav2-8",
+    "prompt": "Open display settings and check brightness",
+    "expected": "Display loaded and brightness readback",
+    "started": 1797696611528,
+    "submitted": 1797696611610,
+    "accepted": true,
+    "ms": 914,
+    "requestId": "req_1797696611615_ldqw",
+    "reply": "Display brightness is 100%.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 781.3803000000044,
+      "synapseMs": 780
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797696611692,
+        "end": 1797696612461
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "frameworks.md",
+        "Pencil selected in Paint.\nreact 19.3.1 — React is a JavaScript library for building user interfaces.\nhttps://registry.npmjs.org/react/latest\npreact 11.3.0 — Fast 4kb React-compatible Virtual DOM library.\nhttps://registry.npmjs.org/preact/latest"
+      ],
+      [
+        "snapshot.txt",
+        "Rectangle selected in Paint.\nclick 8.5.1 — Composable command line interface toolkit\nhttps://pypi.org/pypi/click/json\ntyper 0.29.5 — Typer, build great CLIs. Easy to code. Based on Python type hints.\nhttps://pypi.org/pypi/typer/json\nVolume is 100%.\n1920×1080 physical pixels."
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 790,
+      "cpu": "6.6"
+    }
+  },
+  {
+    "id": "nav2-9",
+    "prompt": "Explain in one sentence what a filesystem hard link is.",
+    "expected": "Correct concise definition",
+    "started": 1797696618926,
+    "submitted": 1797696619025,
+    "accepted": true,
+    "ms": 1530,
+    "requestId": "req_1797696619031_gu1l",
+    "reply": "Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1442.8420999999944,
+      "synapseMs": 1442
+    },
+    "calls": 2,
+    "intervals": [],
+    "models": [
+      {
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "status": 429,
+        "ms": 719
+      },
+      {
+        "model": "google/gemma-4-31b-it:free",
+        "status": 429,
+        "ms": 367
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "frameworks.md",
+        "Pencil selected in Paint.\nreact 19.3.1 — React is a JavaScript library for building user interfaces.\nhttps://registry.npmjs.org/react/latest\npreact 11.3.0 — Fast 4kb React-compatible Virtual DOM library.\nhttps://registry.npmjs.org/preact/latest"
+      ],
+      [
+        "snapshot.txt",
+        "Rectangle selected in Paint.\nclick 8.5.1 — Composable command line interface toolkit\nhttps://pypi.org/pypi/click/json\ntyper 0.29.5 — Typer, build great CLIs. Easy to code. Based on Python type hints.\nhttps://pypi.org/pypi/typer/json\nVolume is 100%.\n1920×1080 physical pixels."
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 758,
+      "cpu": "9.6"
+    }
+  }
+]

@@ -47,6 +47,8 @@ if (-not $script:OcrEngine) {
 
 $script:LastThumb = $null
 
+. (Join-Path $PSScriptRoot 'synapse-operations.ps1')
+. (Join-Path $PSScriptRoot 'synapse-controls.ps1')
 function Handle-UiaTree($req) {
   $hwndVal = if ($req.hwnd) { [long]$req.hwnd } else { 0 }
   $h = if ($hwndVal -gt 0) { [IntPtr]::new($hwndVal) } else { [JSynapseWin]::GetForegroundWindow() }
@@ -68,7 +70,7 @@ function Handle-UiaTree($req) {
       $name = $cur.Name
       $r = $cur.BoundingRectangle
       $type = $cur.ControlType.ProgrammaticName
-      if ($name -and -not $cur.IsOffscreen -and $r.Width -ge 2 -and $r.Height -ge 2) {
+      if ($name -and !$cur.IsPassword -and -not $cur.IsOffscreen -and $r.Width -ge 2 -and $r.Height -ge 2) {
         [void]$out.Add(@{
           name = $name
           type = $type.Replace('ControlType.', '')
@@ -281,6 +283,9 @@ while ($true) {
     $id = $req.id
     $op = [string]$req.op
     $res = switch ($op) {
+      'control' { Invoke-JarvisControl $req }
+      'calculate' { Invoke-JarvisCalculation $req }
+      'media' { Invoke-JarvisMedia $req }
       'ping' { @{ ok = $true; pong = $true } }
       'uia_tree' { Handle-UiaTree $req }
       'uia_focused' { Handle-UiaFocused }

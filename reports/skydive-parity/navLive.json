@@ -1,0 +1,38 @@
+[
+  [
+    "Open settings, find display, decrease brightness",
+    "Visible Display slider, built-in brightness 95%"
+  ],
+  [
+    "Open settings, find display, increase brightness",
+    "Visible Display slider, restored to 100%"
+  ],
+  [
+    "Open Paint and choose the line tool and compare npm lit vs preact and save the result as %LAB%\\ui.md",
+    "Line selected and metadata report saved"
+  ],
+  [
+    "Open Notepad and show the File menu",
+    "File expanded on Notepad"
+  ],
+  [
+    "Choose the pencil tool in Paint and check the volume and research pypi fastapi vs tornado and show screen resolution and save the report as %LAB%\\status.txt",
+    "Pencil, current audio and display, new packages and report"
+  ],
+  [
+    "Open Notepad and expand the View menu",
+    "Expanded View"
+  ],
+  [
+    "Open Paint and choose the chromatic unicorn tool",
+    "Missing target, no blind click or success"
+  ],
+  [
+    "Select the eraser tool in Paint",
+    "Eraser selected after missing control"
+  ],
+  [
+    "Open display settings and read brightness",
+    "Visible slider at 100%"
+  ]
+]

@@ -21,6 +21,10 @@ export function isEmergencyStopped(): boolean {
   }
 }
 
+// A new turn may clear the compatibility flag, but never the stop epoch.
+export function stopEpoch(): string {
+  try {return fs.readFileSync(EMERGENCY_STOP_FLAG+".epoch","utf8")}catch{return ""}
+}
 export function clearEmergencyStop(): void {
   try {
     if (fs.existsSync(EMERGENCY_STOP_FLAG)) fs.unlinkSync(EMERGENCY_STOP_FLAG);
@@ -37,6 +41,7 @@ export interface TaskToken {
   controller: AbortController;
   ownedResources: Set<ResourceLockKind>;
   startedAt: number;
+  epoch: string;
   cancelReason?: string;
 }
 
@@ -57,6 +62,7 @@ export function createTaskToken(
   sessionId: string,
   planRevision = 1
 ): TaskToken {
+  for(const [id,old] of tasks)if(tasks.size>=192&&["completed","failed","cancelled"].includes(old.status))tasks.delete(id);
   const token: TaskToken = {
     taskId,
     sessionId,
@@ -64,7 +70,7 @@ export function createTaskToken(
     status: "running",
     controller: new AbortController(),
     ownedResources: new Set(),
-    startedAt: Date.now(),
+    startedAt: Date.now(),epoch:stopEpoch(),
   };
   tasks.set(taskId, token);
   return token;
@@ -86,7 +92,7 @@ export function bumpPlanRevision(taskId: string): number {
 export function isActionCurrent(taskId: string, actionPlanRevision: number): boolean {
   if (isEmergencyStopped()) return false;
   const t = tasks.get(taskId);
-  if (!t) return false;
+  if (!t || t.epoch!==stopEpoch()) return false;
   if (t.controller.signal.aborted) return false;
   if (t.status === "cancelled" || t.status === "failed" || t.status === "completed") return false;
   return t.planRevision === actionPlanRevision;
@@ -119,14 +125,17 @@ export function completeTask(taskId: string, status: "completed" | "failed" = "c
  * Emergency stop: immediately cancels all active tasks across all sessions,
  * independent of cloud inference.
  */
-export function emergencyStopAll(reason = "Emergency stop triggered"): string[] {
-  try {
+export function emergencyStopAll(reason = "Emergency stop triggered",epoch?:string): string[] {
+  if(epoch && epoch!==stopEpoch())return [];
+  if(!epoch)try {
+    fs.writeFileSync(EMERGENCY_STOP_FLAG+".epoch",crypto.randomUUID(),"utf8");
     fs.writeFileSync(EMERGENCY_STOP_FLAG, String(Date.now()), "utf8");
   } catch {
     // ignore
   }
   const stopped: string[] = [];
   for (const [id, t] of tasks.entries()) {
+    if(epoch && t.epoch===epoch)continue;
     if (t.status === "running" || t.status === "queued" || t.status === "awaiting_approval" || t.status === "suspended") {
       cancelTask(id, reason);
       stopped.push(id);

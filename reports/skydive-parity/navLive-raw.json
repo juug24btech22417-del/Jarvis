@@ -1,0 +1,367 @@
+[
+  {
+    "id": "navLive-1",
+    "prompt": "Open settings, find display, decrease brightness",
+    "expected": "Visible Display slider, built-in brightness 95%",
+    "started": 1797696824382,
+    "submitted": 1797696824542,
+    "accepted": true,
+    "ms": 1958,
+    "requestId": "req_1797696824553_cexc",
+    "reply": "Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1660.9316,
+      "synapseMs": 1657
+    },
+    "calls": 2,
+    "intervals": [],
+    "models": [
+      {
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "status": 429,
+        "ms": 750
+      },
+      {
+        "model": "google/gemma-4-31b-it:free",
+        "status": 429,
+        "ms": 334
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 745,
+      "cpu": "7.3"
+    }
+  },
+  {
+    "id": "navLive-2",
+    "prompt": "Open settings, find display, increase brightness",
+    "expected": "Visible Display slider, restored to 100%",
+    "started": 1797696833341,
+    "submitted": 1797696833419,
+    "accepted": true,
+    "ms": 878,
+    "requestId": "req_1797696833426_ssxe",
+    "reply": "I couldn't safely resolve every objective. No action taken.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 790.0341000000008,
+      "synapseMs": 789
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 785,
+        "firstToken": 582,
+        "tokens": 118
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 766,
+      "cpu": "7.0"
+    }
+  },
+  {
+    "id": "navLive-3",
+    "prompt": "Open Paint and choose the line tool and compare npm lit vs preact and save the result as %LAB%\\ui.md",
+    "expected": "Line selected and metadata report saved",
+    "started": 1797696840709,
+    "submitted": 1797696840772,
+    "accepted": true,
+    "ms": 115,
+    "requestId": "req_1797696840779_6tg8",
+    "reply": "Kept this request local. Remove private paths, links or sensitive details before using a model.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.485099999998056,
+      "synapseMs": 1
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "Off",
+      "Line": "Off",
+      "Pencil": "Off",
+      "Edit": "Collapsed",
+      "Eraser": "On"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 770,
+      "cpu": "6.5"
+    }
+  },
+  {
+    "id": "navLive-4",
+    "prompt": "Open Notepad and show the File menu",
+    "expected": "File expanded on Notepad",
+    "started": 1797696843753,
+    "submitted": 1797696843816,
+    "accepted": true,
+    "ms": 1399,
+    "requestId": "req_1797696843822_0nsh",
+    "reply": "I couldn't safely resolve every objective. No action taken.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1302.5979999999981,
+      "synapseMs": 1301
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 1298,
+        "firstToken": 788,
+        "tokens": 118
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "View": "Collapsed",
+      "File": "Collapsed",
+      "Edit": "Collapsed"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 768,
+      "cpu": "7.6"
+    }
+  },
+  {
+    "id": "navLive-5",
+    "prompt": "Choose the pencil tool in Paint and check the volume and research pypi fastapi vs tornado and show screen resolution and save the report as %LAB%\\status.txt",
+    "expected": "Pencil, current audio and display, new packages and report",
+    "started": 1797696847636,
+    "submitted": 1797696847696,
+    "accepted": true,
+    "ms": 94,
+    "requestId": "req_1797696847703_b7kk",
+    "reply": "Kept this request local. Remove private paths, links or sensitive details before using a model.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.923800000004121,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "Off",
+      "Line": "Off",
+      "Pencil": "Off",
+      "Edit": "Collapsed",
+      "Eraser": "On"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 767,
+      "cpu": "6.6"
+    }
+  },
+  {
+    "id": "navLive-6",
+    "prompt": "Open Notepad and expand the View menu",
+    "expected": "Expanded View",
+    "started": 1797696850429,
+    "error": "Timed out waiting for UI",
+    "ms": null,
+    "ui": [
+      "Say 'Hey JARVIS' or type a command...",
+      "",
+      ""
+    ],
+    "electron": {
+      "count": 6,
+      "wsMiB": 773,
+      "cpu": "7.2"
+    }
+  }
+]

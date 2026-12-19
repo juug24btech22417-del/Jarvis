@@ -6,6 +6,8 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("jarvisOrb", {
   host: "electron",
+  listen:(on)=>ipcRenderer.invoke("orb:listen",!!on),
+  speech:(fn)=>{const handler=(_,msg)=>fn(msg);ipcRenderer.on("orb:speech",handler);return ()=>ipcRenderer.removeListener("orb:speech",handler)},
   island:(action,key)=>ipcRenderer.invoke("orb:island",action,key),
 
   /**

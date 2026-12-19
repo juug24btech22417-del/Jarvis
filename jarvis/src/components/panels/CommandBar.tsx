@@ -4466,6 +4466,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
         };
         if (!w.__jarvisResponses) w.__jarvisResponses = {};
         const clientTotalMs = tSubmit ? Number((performance.now() - tSubmit).toFixed(2)) : null;
+        while(Object.keys(w.__jarvisResponses).length>=80)delete w.__jarvisResponses[Object.keys(w.__jarvisResponses)[0]];
         w.__jarvisResponses[requestId] = {
           requestId,
           content,
@@ -4547,7 +4548,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            requestId,
+            requestId,sessionId:location.pathname==="/orb"?"orb_desktop":"desktop",
             messages: [...messages, { role: "user", content: userMessage }],
             systemPrompt,
             location: geo || undefined,
@@ -4557,13 +4558,13 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
       };
 
       let response: Response | null = null;
-      for (let attempt = 1; attempt <= 2 && !response; attempt++) {
+      for (let attempt = 1; attempt <= 1 && !response; attempt++) {
         try {
           response = await openStream();
         } catch (fetchErr: any) {
           // A genuine barge-in / panel close must stay quiet and bubble up.
           if (userAborted()) throw fetchErr;
-          if (attempt >= 2) {
+          if (attempt >= 1) {
             // Cast defeats control-flow narrowing: activeCtrl is assigned inside
             // the openStream closure, so TS cannot see the assignment and would
             // otherwise collapse the type to null here.
@@ -4814,7 +4815,11 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     }
 
     // Fire the authoritative Synapse / chat pipeline immediately with requestId correlation.
-    await sendToClaude(text, undefined, requestId, tSubmit);
+    const turn=new AbortController()
+    const abort=()=>turn.abort()
+    window.addEventListener("jarvis:stop-all",abort)
+    try{await sendToClaude(text, turn.signal, requestId, tSubmit)}
+    finally{window.removeEventListener("jarvis:stop-all",abort)}
   };
 
   // Paired phones use these very same desktop handlers. Only fall back

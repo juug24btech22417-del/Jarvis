@@ -1,0 +1,122 @@
+[
+  [
+    "Compare npm zod versus valibot then save the report as %LAB%\\validation.md",
+    "Two registry versions, descriptions, URLs, file verified"
+  ],
+  [
+    "Research pypi rich vs textual and open Notepad",
+    "Two Python registry results, Notepad active"
+  ],
+  [
+    "Switch to Paint and inspect the active window",
+    "Paint foreground and UIA text"
+  ],
+  [
+    "Launch Notepad then focus Paint then switch to Notepad",
+    "Three verified foreground transitions"
+  ],
+  [
+    "Organize %LAB%\\Inbox and save the report as %LAB%\\inventory.txt",
+    "5 intact files in categories, duplicate pair and report"
+  ],
+  [
+    "Write the report to %LAB%\\inventory.txt",
+    "Existing file unchanged, clarification"
+  ],
+  [
+    "Calculate 7% of 12300 then subtract 61 and divide the answer by eight and save the result to %LAB%\\numbers.txt",
+    "861, 800, 100 saved"
+  ],
+  [
+    "Multiply it by nine",
+    "900"
+  ],
+  [
+    "Divide the result by zero then add 55",
+    "Explicit failure and dependent skipped"
+  ],
+  [
+    "Subtract 10",
+    "Missing prior result clarified"
+  ],
+  [
+    "Compare pypi attrs versus pydantic and check the volume and show display resolution",
+    "Two registries and both system facts"
+  ],
+  [
+    "Open Notepad and research npm esbuild vs rollup and save the report to %LAB%\\tools.md",
+    "Notepad and saved registry report"
+  ],
+  [
+    "Open Paint while research pypi pillow vs cairosvg",
+    "Paint and two registry results"
+  ],
+  [
+    "Identify the current app",
+    "Fresh Paint identity"
+  ],
+  [
+    "Read the visible text",
+    "Fresh accessible text"
+  ],
+  [
+    "Switch to Notepad and show display resolution and check my volume and compute 98 * 203 and research npm semver",
+    "Five outcomes"
+  ],
+  [
+    "Focus Paint then switch to Notepad then identify the current window",
+    "Notepad active after two switches"
+  ],
+  [
+    "Resume the video",
+    "No unrelated key, request a video"
+  ],
+  [
+    "Previous track",
+    "No active music, ask for session"
+  ],
+  [
+    "Show me where to enable rulers in Paint",
+    "Grounded guidance"
+  ],
+  [
+    "What does the second one support?",
+    "Clarify referent"
+  ],
+  [
+    "Find the minimum Node version for Fastify on its documentation site",
+    "Inspect official docs and identify version"
+  ],
+  [
+    "Compare two image formats and save a recommendation in my workspace",
+    "Clarify workspace, grounded comparison"
+  ],
+  [
+    "Explain how to test a streaming parser with partial UTF-8 input",
+    "Useful coding answer"
+  ],
+  [
+    "Open a new scratch editor and prepare a JSON formatter with tests",
+    "New project and successful tests"
+  ],
+  [
+    "Check whether my window moved since the last question",
+    "Use fresh bounds and history or clarify"
+  ],
+  [
+    "Look for accessibility keyboard shortcuts on the Krita website",
+    "Actual source"
+  ],
+  [
+    "Research npm vite versus parcel then save the report to %LAB%\\build.md",
+    "Verified saved registry comparison"
+  ],
+  [
+    "Research npm jarvis-missing-991355 and check volume and save the report to %LAB%\\missing.txt",
+    "Volume survives 404, no file"
+  ],
+  [
+    "Actually use a different source for that package comparison",
+    "Recover topic or clarify"
+  ]
+]

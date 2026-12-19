@@ -79,6 +79,8 @@ declare global {
   interface Window {
     jarvisOrb?: {
       host: "electron";
+      listen?(on:boolean):Promise<boolean>;
+      speech?(fn:(msg:{kind:string;text?:string;level?:number})=>void):()=>void;
       island?(action:"sync"|"open"|"media",key?:string):Promise<IslandData|{ok:boolean}|null>;
       onCursor(cb: (p: { x: number; y: number; bx: number; by: number; w: number; h: number }) => void): () => void;
       onClipboardChange?(cb: (text: string) => void): () => void;
@@ -289,6 +291,60 @@ export default function OrbPage() {
     setTimeout(() => setStatusNotification(null), 3600);
   };
 
+  const [dictating,setDictating]=useState(false);
+  const [heard,setHeard]=useState("");
+  const voiceRevision=useRef(0);
+  const micBusy=useRef(false);
+  const toggleDictation=async()=>{
+    const host=window.jarvisOrb;
+    const rev=++voiceRevision.current;
+    if(micBusy.current){
+      micBusy.current=false;setDictating(false);setHeard("");
+      useJarvisStore.getState().setVoiceLevel(0);
+      useJarvisStore.getState().setState("idle");
+      void host?.listen?.(false);return;
+    }
+    if(!host?.listen)return notify("Open the Windows Orb to use local dictation.");
+    micBusy.current=true;setDictating(true);setHeard("Starting microphone…");
+    window.speechSynthesis?.cancel();
+    try{
+      const response=await fetch("/api/synapse?mode=voice_privacy",{cache:"no-store",signal:AbortSignal.timeout(3000)});
+      if(!response.ok||(await response.json()).paused!==false)throw Error("Microphone paused. Check Jarvis privacy settings.");
+      if(rev!==voiceRevision.current)return;
+      if(!await host.listen(true))throw Error("Windows speech input is unavailable.");
+    }catch(e){
+      if(rev!==voiceRevision.current)return;
+      micBusy.current=false;setDictating(false);setHeard("");
+      notify(e instanceof Error?e.message:"Reconnect Jarvis and try again.");
+    }
+  };
+  useEffect(()=>{
+    const host=window.jarvisOrb;
+    let lastPartial=0;
+    const off=host?.speech?.(message=>{
+      if(!micBusy.current)return;
+      const store=useJarvisStore.getState(),text=message.text?.trim()||"";
+      if(message.kind==="ready"){store.setState("listening");setHeard("Listening…");return}
+      if(message.kind==="level"){store.setVoiceLevel(Math.min(1,(message.level||0)/50));return}
+      if(message.kind==="partial"){
+        setHeard(text);
+        if(Date.now()-lastPartial>500){
+          lastPartial=Date.now();
+          void fetch("/api/synapse",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"partial_transcript",text})}).catch(()=>{});
+        }
+        return;
+      }
+      micBusy.current=false;setDictating(false);setHeard("");store.setVoiceLevel(0);store.setState("idle");
+      if(message.kind==="error"){notify(text);setBubbleOpen(true);store.addMessage({role:"assistant",content:text});return}
+      if(!text)return;
+      if(message.kind==="review"||/^\/|\b(delete|send|purchase|pay|install|remove|transfer|buy|organize|rename|write|move)\b/i.test(text)){
+        setDraft(text);setInputOpen(true);notify("Review the command before sending.");return;
+      }
+      setInputOpen(false);store.queueCommand(text);
+    });
+    return ()=>{off?.();void host?.listen?.(false)};
+  },[]);
+
   /** One tap copies the reply exactly as written — steps, paths and all. */
   const copyReply = async (text: string) => {
     const value = (text || "").trim();
@@ -376,11 +432,12 @@ export default function OrbPage() {
       if (closed) return;
       try {
         const res = await fetch("/api/synapse?mode=ws_ensure");
-        const data = (await res.json()) as { ok?: boolean; ws?: { url?: string } };
+        const data = (await res.json()) as { ok?: boolean; token?:string; ws?: { url?: string } };
         const wsUrl = data?.ws?.url || "ws://127.0.0.1:3099";
         if (closed) return;
 
-        ws = new WebSocket(`${wsUrl}?sessionId=orb_desktop`);
+        if(!data.token)throw Error("Missing session token");
+        ws = new WebSocket(`${wsUrl}?sessionId=orb_desktop&token=${encodeURIComponent(data.token)}`);
         ws.onmessage = (msg) => {
           try {
             const ev = JSON.parse(String(msg.data)) as { type?: string; payload?: Record<string, any> };
@@ -395,7 +452,7 @@ export default function OrbPage() {
             } else if (ev.type === "user.interrupted" || ev.type === "task.cancelled") {
               store.setState("idle");
               notify("Interrupted");
-            } else if (ev.type === "action.completed") {
+            } else if (ev.type === "action.completed" || ev.type==="action.failed" || ev.type==="task.cancelled") {
               store.setState("idle");
             } else if (ev.type === "session.error") {
               store.setState(ev.payload?.rateLimited ? "rate_limited" : "recovering");
@@ -471,6 +528,8 @@ export default function OrbPage() {
 
     const stopEmergency = host.onEmergencyStop?.(() => {
       try {
+        voiceRevision.current++;micBusy.current=false;setHeard("");setDictating(false);
+        window.dispatchEvent(new Event("jarvis:stop-all"));
         window.speechSynthesis?.cancel();
       } catch {
         // ignore
@@ -1289,7 +1348,7 @@ export default function OrbPage() {
     // ── Direct File Explorer Command Handling in Orb ──
     const currentStaged = useJarvisStore.getState().stagedFile;
     const cleanLower = text.toLowerCase().trim();
-    const isFileCmd =
+    const isFileCmd = !!currentStaged && !/\b(?:and|then|while|also)\b/i.test(cleanLower) && (
       (currentStaged && /\b(rename|delete|remove|trash|move|copy|duplicate|reveal|open|show|what|check)\b/i.test(cleanLower)) ||
       /\b(?:rename|change\s+(?:the\s+)?name\s+of)\b/i.test(cleanLower) ||
       /\b(?:delete|remove|trash|destroy)\b[\s\S]*?\b(?:file|folder|directory|it|this|document|screenshot|\.\w{2,5})\b/i.test(cleanLower) ||
@@ -1297,7 +1356,7 @@ export default function OrbPage() {
       (!!currentStaged &&
         /\b(?:put|place|send|transfer|shift|take|drag)\b[\s\S]*?\b(?:to|into|in|on|onto)\b/i.test(cleanLower)) ||
       /\b(?:create|make|new)\s+(?:a\s+)?(?:folder|directory)\b/i.test(cleanLower) ||
-      /\b(?:reveal|open|show)\b[\s\S]*?\b(?:in\s+(?:file\s+)?explorer|file\s+explorer|downloads\s+folder|desktop\s+folder|documents\s+folder)\b/i.test(cleanLower);
+      /\b(?:reveal|open|show)\b[\s\S]*?\b(?:in\s+(?:file\s+)?explorer|file\s+explorer|downloads\s+folder|desktop\s+folder|documents\s+folder)\b/i.test(cleanLower));
 
     if (isFileCmd) {
       setDraft("");
@@ -1445,7 +1504,7 @@ export default function OrbPage() {
       </div>
 
       {/* ── The Orb Core ── */}
-      <Island wrap={orbWrapRef} gaze={gazeRef} onPress={onOrbPointerDown}
+      <Island listening={dictating} transcript={heard} onListen={()=>void toggleDictation()} wrap={orbWrapRef} gaze={gazeRef} onPress={onOrbPointerDown}
         ingest={isDraggingOver} devour={devourPhase} shot={devourShot}
         worker={activeGhost} toast={statusNotification} panel={cardOpen} />
 

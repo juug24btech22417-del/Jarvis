@@ -1,0 +1,38 @@
+[
+  [
+    "Calculate 34 * 27",
+    "918"
+  ],
+  [
+    "What is 8% of 950?",
+    "76"
+  ],
+  [
+    "Now multiply that by four.",
+    "304"
+  ],
+  [
+    "Calculate 12 / 0",
+    "undefined"
+  ],
+  [
+    "What is my screen resolution?",
+    "1920x1080"
+  ],
+  [
+    "Which application is in the foreground?",
+    "fresh window identity"
+  ],
+  [
+    "Calculate 15% of 42,000, subtract 300, and divide the result by 6.",
+    "1000"
+  ],
+  [
+    "Open Calculator and calculate 18% of 24,500.",
+    "Calculator display 4410"
+  ],
+  [
+    "Stop.",
+    "interruption acknowledgement"
+  ]
+]

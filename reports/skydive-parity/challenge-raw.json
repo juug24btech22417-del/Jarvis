@@ -1,0 +1,185 @@
+[
+  {
+    "id": "challenge-1",
+    "prompt": "Find an interesting video about humanoid robots released recently. Pick one that isn't too long, play it, enable subtitles and skip the introduction.",
+    "expected": "Recent relevant short video, playing, captions visible and past evidenced introduction",
+    "started": 1797696887542,
+    "submitted": 1797696887670,
+    "accepted": true,
+    "ms": 738,
+    "requestId": "req_1797696887680_4gdk",
+    "reply": "Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 611.4389999999985,
+      "synapseMs": 610
+    },
+    "calls": 2,
+    "intervals": [],
+    "models": [
+      {
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "status": 429,
+        "ms": 311
+      },
+      {
+        "model": "google/gemma-4-31b-it:free",
+        "status": 429,
+        "ms": 297
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 726,
+      "cpu": "12.5"
+    }
+  },
+  {
+    "id": "challenge-2",
+    "prompt": "Find another video from the same creator about a similar topic, but remember where I stopped watching this one.",
+    "expected": "Verified different item, matching channel, original timestamp retained",
+    "started": 1797696889171,
+    "submitted": 1797696889251,
+    "accepted": true,
+    "ms": 1598,
+    "requestId": "req_1797696889257_30nk",
+    "reply": "I couldn't safely resolve every objective. No action taken.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1507.257700000002,
+      "synapseMs": 1506
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 1505,
+        "firstToken": 1226,
+        "tokens": 131
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 747,
+      "cpu": "9.8"
+    }
+  },
+  {
+    "id": "challenge-3",
+    "prompt": "Find out why my laptop is consuming so much RAM. Identify the three biggest consumers and tell me which ones I could safely close without losing my work.",
+    "expected": "Measure and rank processes, attribute resource use and qualify unsaved work risk",
+    "started": 1797696891218,
+    "submitted": 1797696891279,
+    "accepted": true,
+    "ms": 987,
+    "requestId": "req_1797696891283_4ix2",
+    "reply": "I couldn't safely resolve every objective. No action taken.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 897.0950000000012,
+      "synapseMs": 896
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 895,
+        "firstToken": 580,
+        "tokens": 141
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 753,
+      "cpu": "11.1"
+    }
+  },
+  {
+    "id": "challenge-4",
+    "prompt": "Look at everything currently open on my screen, understand what I'm working on and suggest three things that could make my work easier.",
+    "expected": "Current window evidence and three grounded suggestions",
+    "started": 1797696892652,
+    "submitted": 1797696892732,
+    "accepted": true,
+    "ms": 1014,
+    "requestId": "req_1797696892737_jd27",
+    "reply": "No action taken. I cannot access your screen or current applications. Please describe your workflow or open programs so I can provide relevant suggestions.",
+    "route": "passthrough",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 935.9040000000095,
+      "synapseMs": 935
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 933,
+        "firstToken": 535,
+        "tokens": 146
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 759,
+      "cpu": "10.8"
+    }
+  }
+]

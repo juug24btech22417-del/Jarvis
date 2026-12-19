@@ -63,11 +63,12 @@ export function startSynapseWsServer(port = DEFAULT_PORT): WsServerInfo {
       const sinceSeq = Number(url.searchParams.get("sinceSeq") || 0);
 
       const existing = getLiveSession(sessionId);
-      if (existing && token && existing.token !== token) {
+      const origin=req.headers.origin;
+      if (!existing || !token || existing.token!==token || (origin && !["http://127.0.0.1:"+(process.env.PORT||3000),"http://localhost:"+(process.env.PORT||3000)].includes(origin))) {
         ws.close(4001, "Invalid session token");
         return;
       }
-      const session = existing ?? createLiveSession(sessionId);
+      const session = existing;
 
       // Send handshake with session token for reconnects
       ws.send(

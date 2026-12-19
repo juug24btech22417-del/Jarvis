@@ -1,0 +1,22 @@
+[
+  [
+    "Open Notepad and compare npm chalk vs picocolors and organize %LAB%\\Inbox and save the report to %LAB%\\review.md",
+    "Notepad active, both registries, 5 preserved, duplicates named, combined report"
+  ],
+  [
+    "Launch Paint and research pypi httpx vs requests and save the result to %LAB%\\network.txt",
+    "Paint active and saved 2 PyPI records"
+  ],
+  [
+    "Switch to Notepad and research npm jarvis-nonexistent-test-630919 and save the result to %LAB%\\bad.txt",
+    "Notepad foreground, 404, no bad.txt"
+  ],
+  [
+    "Open Paint and check volume and show screen resolution and calculate 9% of 3200 and save the report to %LAB%\\desk.md",
+    "Paint front and volume, resolution, 288 saved"
+  ],
+  [
+    "Focus Notepad then identify the active window",
+    "Notepad foreground and title readback"
+  ]
+]

@@ -128,10 +128,12 @@ class WinHelperClient {
   public request<T = any>(
     op: string,
     params: Record<string, unknown> = {},
-    timeoutMs = 12_000
+    timeoutMs = 12_000, signal?: AbortSignal
   ): Promise<T> {
     const run = async (): Promise<T> => {
+      signal?.throwIfAborted();
       await this.ensureStarted();
+      signal?.throwIfAborted();
       if (!this.child || this.child.killed) {
         throw new Error("win-helper not running");
       }
@@ -139,6 +141,7 @@ class WinHelperClient {
       return new Promise<T>((resolve, reject) => {
         const timer = setTimeout(() => {
           this.pending.delete(id);
+          this.kill();
           reject(new Error(`win-helper ${op} timed out after ${timeoutMs}ms`));
         }, timeoutMs);
 

@@ -49,6 +49,7 @@ const IsZoomed = user32.func('bool IsZoomed(intptr hWnd)');
 const ShowWindowAsync = user32.func('bool ShowWindowAsync(intptr hWnd, int nCmdShow)');
 const BringWindowToTop = user32.func('bool BringWindowToTop(intptr hWnd)');
 const SetForegroundWindow = user32.func('bool SetForegroundWindow(intptr hWnd)');
+const GetCurrentThreadId = kernel32.func('uint32 GetCurrentThreadId()');
 const AttachThreadInput = user32.func('bool AttachThreadInput(uint32 idAttach, uint32 idAttachTo, bool fAttach)');
 const GetWindowRect = user32.func('bool GetWindowRect(intptr hWnd, _Out_ WIN32_RECT *lpRect)');
 const SetWindowPos = user32.func('bool SetWindowPos(intptr hWnd, intptr hWndInsertAfter, int X, int Y, int cx, int cy, uint32 uFlags)');
@@ -195,7 +196,12 @@ function focusWindowNative(match) {
   );
   if (!target || !target.hwnd) return null;
 
-  const h = target.hwnd;
+  return focusExact(target.hwnd);
+}
+
+function focusExact(h) {
+  const target = getDesktopContextNative(80).windows.find(w=>w.hwnd===h);
+  if (!target) return null;
   if (IsIconic(h)) {
     ShowWindowAsync(h, 9); // SW_RESTORE
   }
@@ -206,12 +212,14 @@ function focusWindowNative(match) {
   if (fg !== h && fg !== 0) {
     const tmp = Buffer.alloc(4);
     const fgThread = GetWindowThreadProcessId(fg, tmp);
-    const tgThread = GetWindowThreadProcessId(h, tmp);
-    if (fgThread && tgThread && fgThread !== tgThread) {
-      AttachThreadInput(fgThread, tgThread, true);
-      SetForegroundWindow(h);
-      BringWindowToTop(h);
-      AttachThreadInput(fgThread, tgThread, false);
+    const caller = GetCurrentThreadId();
+    if (fgThread && caller !== fgThread && AttachThreadInput(caller, fgThread, true)) {
+      try {
+        BringWindowToTop(h);
+        SetForegroundWindow(h);
+      } finally {
+        AttachThreadInput(caller, fgThread, false);
+      }
     }
   }
 
@@ -288,9 +296,18 @@ function getDisplaysNative() {
   return displays;
 }
 
+function primaryPixels(){
+  const getDC=user32.func('intptr_t __stdcall GetDC(intptr_t)');
+  const release=user32.func('int __stdcall ReleaseDC(intptr_t, intptr_t)');
+  const caps=koffi.load('gdi32.dll').func('int __stdcall GetDeviceCaps(intptr_t, int)');
+  const dc=getDC(0);
+  if(!dc)throw Error("Display unavailable");
+  try{return {width:caps(dc,118),height:caps(dc,117)}}finally{release(0,dc)}
+}
 module.exports = {
+  primaryPixels,
   getDesktopContextNative,
-  focusWindowNative,
+  focusWindowNative, focusExact,
   getWindowStateNative,
   setWindowBoundsNative,
   getDisplaysNative,

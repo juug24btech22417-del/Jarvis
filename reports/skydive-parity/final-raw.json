@@ -1,0 +1,449 @@
+[
+  {
+    "id": "final-1",
+    "prompt": "Open Notepad and compare npm chalk vs picocolors and organize %LAB%\\Inbox and save the report to %LAB%\\review.md",
+    "expected": "Notepad active, both registries, 5 preserved, duplicates named, combined report",
+    "started": 1797696329830,
+    "submitted": 1797696329983,
+    "accepted": true,
+    "ms": 1168,
+    "requestId": "req_1797696329994_6qld",
+    "reply": "Notepad in front.\nchalk 6.0.1 — Terminal string styling done right\nhttps://registry.npmjs.org/chalk/latest\npicocolors 1.1.1 — The tiniest and the fastest library for terminal output formatting with ANSI colors\nhttps://registry.npmjs.org/picocolors/latest\nOrganized 5 files in %USERPROFILE%\\JarvisAcceptance\\final\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt).\nSaved review.md",
+    "route": "compound_dag",
+    "tools": [
+      "app_open",
+      "web_research",
+      "file_organize",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1017.0249999999996,
+      "synapseMs": 1015
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797696330072,
+        "end": 1797696330196
+      },
+      {
+        "tool": "web_research",
+        "start": 1797696330078,
+        "end": 1797696331046
+      },
+      {
+        "tool": "file_organize",
+        "start": 1797696330088,
+        "end": 1797696330199
+      },
+      {
+        "tool": "note",
+        "start": 1797696331049,
+        "end": 1797696331069
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "review.md",
+        "Notepad in front.\nchalk 6.0.1 — Terminal string styling done right\nhttps://registry.npmjs.org/chalk/latest\npicocolors 1.1.1 — The tiniest and the fastest library for terminal output formatting with ANSI colors\nhttps://registry.npmjs.org/picocolors/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 719,
+      "cpu": "12.1"
+    }
+  },
+  {
+    "id": "final-2",
+    "prompt": "Launch Paint and research pypi httpx vs requests and save the result to %LAB%\\network.txt",
+    "expected": "Paint active and saved 2 PyPI records",
+    "started": 1797696331584,
+    "submitted": 1797696331670,
+    "accepted": true,
+    "ms": 567,
+    "requestId": "req_1797696331678_0icw",
+    "reply": "mspaint in front.\nhttpx 0.29.0 — The next generation HTTP client.\nhttps://pypi.org/pypi/httpx/json\nrequests 2.34.2 — Python HTTP for Humans.\nhttps://pypi.org/pypi/requests/json\nSaved network.txt",
+    "route": "compound_dag",
+    "tools": [
+      "app_open",
+      "web_research",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 462.27000000000044,
+      "synapseMs": 460
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797696331736,
+        "end": 1797696331832
+      },
+      {
+        "tool": "web_research",
+        "start": 1797696331745,
+        "end": 1797696332159
+      },
+      {
+        "tool": "note",
+        "start": 1797696332161,
+        "end": 1797696332171
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "network.txt",
+        "mspaint in front.\nhttpx 0.29.0 — The next generation HTTP client.\nhttps://pypi.org/pypi/httpx/json\nrequests 2.34.2 — Python HTTP for Humans.\nhttps://pypi.org/pypi/requests/json"
+      ],
+      [
+        "review.md",
+        "Notepad in front.\nchalk 6.0.1 — Terminal string styling done right\nhttps://registry.npmjs.org/chalk/latest\npicocolors 1.1.1 — The tiniest and the fastest library for terminal output formatting with ANSI colors\nhttps://registry.npmjs.org/picocolors/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 747,
+      "cpu": "14.2"
+    }
+  },
+  {
+    "id": "final-3",
+    "prompt": "Switch to Notepad and research npm jarvis-nonexistent-test-630919 and save the result to %LAB%\\bad.txt",
+    "expected": "Notepad foreground, 404, no bad.txt",
+    "started": 1797696332630,
+    "submitted": 1797696332719,
+    "accepted": true,
+    "ms": 506,
+    "requestId": "req_1797696332724_re5r",
+    "reply": "Notepad in front.\nweb research: jarvis-nonexistent-test-630919 metadata unavailable (404).\nnote: Dependency failed or cancelled",
+    "route": "compound_dag",
+    "tools": [
+      "focus",
+      "web_research"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 417.35769999999866,
+      "synapseMs": 416
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797696332757,
+        "end": 1797696332876
+      },
+      {
+        "tool": "web_research",
+        "start": 1797696332761,
+        "end": 1797696333158
+      }
+    ],
+    "models": [],
+    "foreground": "Notepad",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "network.txt",
+        "mspaint in front.\nhttpx 0.29.0 — The next generation HTTP client.\nhttps://pypi.org/pypi/httpx/json\nrequests 2.34.2 — Python HTTP for Humans.\nhttps://pypi.org/pypi/requests/json"
+      ],
+      [
+        "review.md",
+        "Notepad in front.\nchalk 6.0.1 — Terminal string styling done right\nhttps://registry.npmjs.org/chalk/latest\npicocolors 1.1.1 — The tiniest and the fastest library for terminal output formatting with ANSI colors\nhttps://registry.npmjs.org/picocolors/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 757,
+      "cpu": "14.2"
+    }
+  },
+  {
+    "id": "final-4",
+    "prompt": "Open Paint and check volume and show screen resolution and calculate 9% of 3200 and save the report to %LAB%\\desk.md",
+    "expected": "Paint front and volume, resolution, 288 saved",
+    "started": 1797696333608,
+    "submitted": 1797696333705,
+    "accepted": true,
+    "ms": 249,
+    "requestId": "req_1797696333715_qcnw",
+    "reply": "mspaint in front.\nVolume is 100%.\n1920×1080 physical pixels.\n288\nSaved desk.md",
+    "route": "compound_dag",
+    "tools": [
+      "app_open",
+      "volume",
+      "display",
+      "math_eval",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 184.46949999999924,
+      "synapseMs": 183
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797696333757,
+        "end": 1797696333874
+      },
+      {
+        "tool": "volume",
+        "start": 1797696333766,
+        "end": 1797696333800
+      },
+      {
+        "tool": "display",
+        "start": 1797696333800,
+        "end": 1797696333805
+      },
+      {
+        "tool": "math_eval",
+        "start": 1797696333805,
+        "end": 1797696333810
+      },
+      {
+        "tool": "note",
+        "start": 1797696333876,
+        "end": 1797696333921
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "desk.md",
+        "mspaint in front.\nVolume is 100%.\n1920×1080 physical pixels.\n288"
+      ],
+      [
+        "network.txt",
+        "mspaint in front.\nhttpx 0.29.0 — The next generation HTTP client.\nhttps://pypi.org/pypi/httpx/json\nrequests 2.34.2 — Python HTTP for Humans.\nhttps://pypi.org/pypi/requests/json"
+      ],
+      [
+        "review.md",
+        "Notepad in front.\nchalk 6.0.1 — Terminal string styling done right\nhttps://registry.npmjs.org/chalk/latest\npicocolors 1.1.1 — The tiniest and the fastest library for terminal output formatting with ANSI colors\nhttps://registry.npmjs.org/picocolors/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 762,
+      "cpu": "15.3"
+    }
+  },
+  {
+    "id": "final-5",
+    "prompt": "Focus Notepad then identify the active window",
+    "expected": "Notepad foreground and title readback",
+    "started": 1797696334342,
+    "submitted": 1797696334424,
+    "accepted": true,
+    "ms": 244,
+    "requestId": "req_1797696334431_i6n6",
+    "reply": "Notepad in front.\nNotepad · [title withheld]",
+    "route": "compound_dag",
+    "tools": [
+      "focus",
+      "screen_inspect"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 138.54029999999875,
+      "synapseMs": 137
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797696334472,
+        "end": 1797696334587
+      },
+      {
+        "tool": "screen_inspect",
+        "start": 1797696334589,
+        "end": 1797696334598
+      }
+    ],
+    "models": [],
+    "foreground": "Notepad",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "desk.md",
+        "mspaint in front.\nVolume is 100%.\n1920×1080 physical pixels.\n288"
+      ],
+      [
+        "network.txt",
+        "mspaint in front.\nhttpx 0.29.0 — The next generation HTTP client.\nhttps://pypi.org/pypi/httpx/json\nrequests 2.34.2 — Python HTTP for Humans.\nhttps://pypi.org/pypi/requests/json"
+      ],
+      [
+        "review.md",
+        "Notepad in front.\nchalk 6.0.1 — Terminal string styling done right\nhttps://registry.npmjs.org/chalk/latest\npicocolors 1.1.1 — The tiniest and the fastest library for terminal output formatting with ANSI colors\nhttps://registry.npmjs.org/picocolors/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 765,
+      "cpu": "15.0"
+    }
+  }
+]

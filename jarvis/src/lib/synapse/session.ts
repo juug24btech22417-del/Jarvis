@@ -132,8 +132,8 @@ export function interruptAndSteer(
   return { newTaskId, planRevision: 1 };
 }
 
-export function triggerEmergencyStop(sessionId?: string): string[] {
-  const stopped = emergencyStopAll("Emergency stop");
+export function triggerEmergencyStop(sessionId?: string,epoch?:string): string[] {
+  const stopped = emergencyStopAll("Emergency stop",epoch);
   if (sessionId) {
     emitSessionEvent(sessionId, "task.cancelled", { stopped, emergency: true });
   }

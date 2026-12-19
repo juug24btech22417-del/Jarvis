@@ -1,0 +1,2384 @@
+[
+  {
+    "id": "fresh-1",
+    "prompt": "Compare npm zod versus valibot then save the report as %LAB%\\validation.md",
+    "expected": "Two registry versions, descriptions, URLs, file verified",
+    "started": 1797696121890,
+    "submitted": 1797696122041,
+    "accepted": true,
+    "ms": 994,
+    "requestId": "req_1797696122051_ojna",
+    "reply": "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest\nSaved validation.md",
+    "route": "compound_dag",
+    "tools": [
+      "web_research",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 871.1964000000007,
+      "synapseMs": 870
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "web_research",
+        "start": 1797696122117,
+        "end": 1797696122970
+      },
+      {
+        "tool": "note",
+        "start": 1797696122972,
+        "end": 1797696122980
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 727,
+      "cpu": "13.0"
+    }
+  },
+  {
+    "id": "fresh-2",
+    "prompt": "Research pypi rich vs textual and open Notepad",
+    "expected": "Two Python registry results, Notepad active",
+    "started": 1797696123437,
+    "submitted": 1797696123513,
+    "accepted": true,
+    "ms": 1337,
+    "requestId": "req_1797696123519_hpqq",
+    "reply": "rich 15.0.0 — Render rich text, tables, progress bars, syntax highlighting, markdown and more to the terminal\nhttps://pypi.org/pypi/rich/json\ntextual 8.2.8 — Modern Text User Interface framework\nhttps://pypi.org/pypi/textual/json\nNotepad in front.",
+    "route": "compound_dag",
+    "tools": [
+      "web_research",
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1270.8914000000004,
+      "synapseMs": 1270
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "web_research",
+        "start": 1797696123547,
+        "end": 1797696124808
+      },
+      {
+        "tool": "app_open",
+        "start": 1797696123553,
+        "end": 1797696123581
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 751,
+      "cpu": "10.5"
+    }
+  },
+  {
+    "id": "fresh-3",
+    "prompt": "Switch to Paint and inspect the active window",
+    "expected": "Paint foreground and UIA text",
+    "started": 1797696125220,
+    "submitted": 1797696125291,
+    "accepted": true,
+    "ms": 4787,
+    "requestId": "req_1797696125297_hsrt",
+    "reply": "focus: I couldn't verify a foreground paint window. Check the taskbar.\nscreen inspect: Dependency failed or cancelled",
+    "route": "compound_dag",
+    "tools": [
+      "focus"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 4690.500399999997,
+      "synapseMs": 4689
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797696125335,
+        "end": 1797696130013
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 769,
+      "cpu": "8.4"
+    }
+  },
+  {
+    "id": "fresh-4",
+    "prompt": "Launch Notepad then focus Paint then switch to Notepad",
+    "expected": "Three verified foreground transitions",
+    "started": 1797696130465,
+    "submitted": 1797696130542,
+    "accepted": true,
+    "ms": 4894,
+    "requestId": "req_1797696130547_iqa2",
+    "reply": "app open: I couldn't verify a foreground notepad window. Check the taskbar.\nmspaint in front.\nNotepad in front.",
+    "route": "compound_dag",
+    "tools": [
+      "app_open",
+      "focus",
+      "focus"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 4823.303699999997,
+      "synapseMs": 4822
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797696130576,
+        "end": 1797696135286
+      },
+      {
+        "tool": "focus",
+        "start": 1797696135286,
+        "end": 1797696135319
+      },
+      {
+        "tool": "focus",
+        "start": 1797696135319,
+        "end": 1797696135386
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 770,
+      "cpu": "8.9"
+    }
+  },
+  {
+    "id": "fresh-5",
+    "prompt": "Organize %LAB%\\Inbox and save the report as %LAB%\\inventory.txt",
+    "expected": "5 intact files in categories, duplicate pair and report",
+    "started": 1797696135822,
+    "submitted": 1797696135906,
+    "accepted": true,
+    "ms": 172,
+    "requestId": "req_1797696135911_r7oh",
+    "reply": "Organized 5 files in %USERPROFILE%\\JarvisAcceptance\\fresh\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt).\nSaved inventory.txt",
+    "route": "compound_dag",
+    "tools": [
+      "file_organize",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 117.37930000000051,
+      "synapseMs": 116
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "file_organize",
+        "start": 1797696135946,
+        "end": 1797696136039
+      },
+      {
+        "tool": "note",
+        "start": 1797696136042,
+        "end": 1797696136055
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 770,
+      "cpu": "10.2"
+    }
+  },
+  {
+    "id": "fresh-6",
+    "prompt": "Write the report to %LAB%\\inventory.txt",
+    "expected": "Existing file unchanged, clarification",
+    "started": 1797696136464,
+    "submitted": 1797696136539,
+    "accepted": true,
+    "ms": 81,
+    "requestId": "req_1797696136545_8h4f",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 5.0011000000013155,
+      "synapseMs": 4
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 771,
+      "cpu": "10.5"
+    }
+  },
+  {
+    "id": "fresh-7",
+    "prompt": "Calculate 7% of 12300 then subtract 61 and divide the answer by eight and save the result to %LAB%\\numbers.txt",
+    "expected": "861, 800, 100 saved",
+    "started": 1797696136994,
+    "submitted": 1797696137070,
+    "accepted": true,
+    "ms": 126,
+    "requestId": "req_1797696137075_1zcp",
+    "reply": "861\n800\n100\nSaved numbers.txt",
+    "route": "compound_dag",
+    "tools": [
+      "math_eval",
+      "math_eval",
+      "math_eval",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 64.5512000000017,
+      "synapseMs": 64
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797696137096,
+        "end": 1797696137099
+      },
+      {
+        "tool": "math_eval",
+        "start": 1797696137101,
+        "end": 1797696137104
+      },
+      {
+        "tool": "math_eval",
+        "start": 1797696137106,
+        "end": 1797696137110
+      },
+      {
+        "tool": "note",
+        "start": 1797696137111,
+        "end": 1797696137150
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 773,
+      "cpu": "10.8"
+    }
+  },
+  {
+    "id": "fresh-8",
+    "prompt": "Multiply it by nine",
+    "expected": "900",
+    "started": 1797696137582,
+    "submitted": 1797696137642,
+    "accepted": true,
+    "ms": 81,
+    "requestId": "req_1797696137646_00qk",
+    "reply": "900",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 12.214899999999034,
+      "synapseMs": 12
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797696137664,
+        "end": 1797696137667
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 773,
+      "cpu": "9.6"
+    }
+  },
+  {
+    "id": "fresh-9",
+    "prompt": "Divide the result by zero then add 55",
+    "expected": "Explicit failure and dependent skipped",
+    "started": 1797696138096,
+    "submitted": 1797696138164,
+    "accepted": true,
+    "ms": 89,
+    "requestId": "req_1797696138170_6x1i",
+    "reply": "math eval: Undefined or invalid expression. Check the numbers and division by zero.\nmath eval: Dependency failed or cancelled",
+    "route": "compound_dag",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 12.819100000000617,
+      "synapseMs": 12
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797696138193,
+        "end": 1797696138195
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 774,
+      "cpu": "11.0"
+    }
+  },
+  {
+    "id": "fresh-10",
+    "prompt": "Subtract 10",
+    "expected": "Missing prior result clarified",
+    "started": 1797696138628,
+    "submitted": 1797696138689,
+    "accepted": true,
+    "ms": 79,
+    "requestId": "req_1797696138693_6ct7",
+    "reply": "math eval: I need a verified previous number.",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 9.141799999997602,
+      "synapseMs": 8
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797696138711,
+        "end": 1797696138712
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 774,
+      "cpu": "10.6"
+    }
+  },
+  {
+    "id": "fresh-11",
+    "prompt": "Compare pypi attrs versus pydantic and check the volume and show display resolution",
+    "expected": "Two registries and both system facts",
+    "started": 1797696139140,
+    "submitted": 1797696139218,
+    "accepted": true,
+    "ms": 1385,
+    "requestId": "req_1797696139223_0n52",
+    "reply": "attrs 26.1.0 — Classes Without Boilerplate\nhttps://pypi.org/pypi/attrs/json\npydantic 2.14.4 — Data validation using Python type hints\nhttps://pypi.org/pypi/pydantic/json\nVolume is 100%.\n1920×1080 physical pixels.",
+    "route": "compound_dag",
+    "tools": [
+      "web_research",
+      "volume",
+      "display"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1337.2566000000006,
+      "synapseMs": 1336
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "web_research",
+        "start": 1797696139243,
+        "end": 1797696140570
+      },
+      {
+        "tool": "volume",
+        "start": 1797696139250,
+        "end": 1797696139257
+      },
+      {
+        "tool": "display",
+        "start": 1797696139257,
+        "end": 1797696139262
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 775,
+      "cpu": "8.4"
+    }
+  },
+  {
+    "id": "fresh-12",
+    "prompt": "Open Notepad and research npm esbuild vs rollup and save the report to %LAB%\\tools.md",
+    "expected": "Notepad and saved registry report",
+    "started": 1797696140977,
+    "submitted": 1797696141054,
+    "accepted": true,
+    "ms": 4666,
+    "requestId": "req_1797696141058_xafu",
+    "reply": "app open: I couldn't verify a foreground notepad window. Check the taskbar.\nesbuild 0.28.2 — An extremely fast JavaScript and CSS bundler and minifier.\nhttps://registry.npmjs.org/esbuild/latest\nrollup 5.0.4 — Next-generation ES module bundler\nhttps://registry.npmjs.org/rollup/latest\nnote: Dependency failed or cancelled",
+    "route": "compound_dag",
+    "tools": [
+      "app_open",
+      "web_research"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 4608.812299999998,
+      "synapseMs": 4608
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797696141076,
+        "end": 1797696145676
+      },
+      {
+        "tool": "web_research",
+        "start": 1797696141079,
+        "end": 1797696141932
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 780,
+      "cpu": "7.7"
+    }
+  },
+  {
+    "id": "fresh-13",
+    "prompt": "Open Paint while research pypi pillow vs cairosvg",
+    "expected": "Paint and two registry results",
+    "started": 1797696146106,
+    "submitted": 1797696146190,
+    "accepted": true,
+    "ms": 1142,
+    "requestId": "req_1797696146195_umkz",
+    "reply": "mspaint in front.\npillow 13.0.0 — Python Imaging Library (fork)\nhttps://pypi.org/pypi/pillow/json\ncairosvg 2.9.1 — A Simple SVG Converter based on Cairo\nhttps://pypi.org/pypi/cairosvg/json",
+    "route": "compound_dag",
+    "tools": [
+      "app_open",
+      "web_research"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1061.5979999999981,
+      "synapseMs": 1060
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797696146217,
+        "end": 1797696147070
+      },
+      {
+        "tool": "web_research",
+        "start": 1797696146221,
+        "end": 1797696147267
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 781,
+      "cpu": "9.2"
+    }
+  },
+  {
+    "id": "fresh-14",
+    "prompt": "Identify the current app",
+    "expected": "Fresh Paint identity",
+    "started": 1797696147704,
+    "submitted": 1797696147768,
+    "accepted": true,
+    "ms": 77,
+    "requestId": "req_1797696147773_nls1",
+    "reply": "mspaint · Untitled - Paint",
+    "route": "reflex",
+    "tools": [
+      "screen_inspect"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 16.861700000001292,
+      "synapseMs": 16
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "screen_inspect",
+        "start": 1797696147796,
+        "end": 1797696147804
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 783,
+      "cpu": "10.4"
+    }
+  },
+  {
+    "id": "fresh-15",
+    "prompt": "Read the visible text",
+    "expected": "Fresh accessible text",
+    "started": 1797696148238,
+    "submitted": 1797696148323,
+    "accepted": true,
+    "ms": 2668,
+    "requestId": "req_1797696148329_vk8y",
+    "reply": "mspaint · Untitled - Paint\nVisible text · [withheld]",
+    "route": "reflex",
+    "tools": [
+      "screen_inspect"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2576.2376000000004,
+      "synapseMs": 2575
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "screen_inspect",
+        "start": 1797696148355,
+        "end": 1797696150921
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 779,
+      "cpu": "8.6"
+    }
+  },
+  {
+    "id": "fresh-16",
+    "prompt": "Switch to Notepad and show display resolution and check my volume and compute 98 * 203 and research npm semver",
+    "expected": "Five outcomes",
+    "started": 1797696151395,
+    "submitted": 1797696151475,
+    "accepted": true,
+    "ms": 591,
+    "requestId": "req_1797696151482_iuh5",
+    "reply": "Notepad in front.\n1920×1080 physical pixels.\nVolume is 100%.\n19894\nsemver 7.8.6 — The semantic version parser used by npm.\nhttps://registry.npmjs.org/semver/latest",
+    "route": "compound_dag",
+    "tools": [
+      "focus",
+      "display",
+      "volume",
+      "math_eval",
+      "web_research"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 513.6209999999992,
+      "synapseMs": 513
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797696151514,
+        "end": 1797696151578
+      },
+      {
+        "tool": "display",
+        "start": 1797696151517,
+        "end": 1797696151521
+      },
+      {
+        "tool": "volume",
+        "start": 1797696151521,
+        "end": 1797696151529
+      },
+      {
+        "tool": "math_eval",
+        "start": 1797696151529,
+        "end": 1797696151534
+      },
+      {
+        "tool": "web_research",
+        "start": 1797696151534,
+        "end": 1797696152006
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 779,
+      "cpu": "10.0"
+    }
+  },
+  {
+    "id": "fresh-17",
+    "prompt": "Focus Paint then switch to Notepad then identify the current window",
+    "expected": "Notepad active after two switches",
+    "started": 1797696152455,
+    "submitted": 1797696152540,
+    "accepted": true,
+    "ms": 127,
+    "requestId": "req_1797696152545_vymv",
+    "reply": "mspaint in front.\nNotepad in front.\nNotepad · [title withheld]",
+    "route": "compound_dag",
+    "tools": [
+      "focus",
+      "focus",
+      "screen_inspect"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 83.54149999999936,
+      "synapseMs": 82
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797696152572,
+        "end": 1797696152591
+      },
+      {
+        "tool": "focus",
+        "start": 1797696152591,
+        "end": 1797696152639
+      },
+      {
+        "tool": "screen_inspect",
+        "start": 1797696152640,
+        "end": 1797696152645
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 781,
+      "cpu": "10.7"
+    }
+  },
+  {
+    "id": "fresh-18",
+    "prompt": "Resume the video",
+    "expected": "No unrelated key, request a video",
+    "started": 1797696153048,
+    "submitted": 1797696153151,
+    "accepted": true,
+    "ms": 255,
+    "requestId": "req_1797696153156_l265",
+    "reply": "media control: No verified video tab. Open a video through Jarvis first.",
+    "route": "reflex",
+    "tools": [
+      "media_control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 182.85749999999825,
+      "synapseMs": 182
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "media_control",
+        "start": 1797696153184,
+        "end": 1797696153355
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 782,
+      "cpu": "10.7"
+    }
+  },
+  {
+    "id": "fresh-19",
+    "prompt": "Previous track",
+    "expected": "No active music, ask for session",
+    "started": 1797696153795,
+    "submitted": 1797696153862,
+    "accepted": true,
+    "ms": 123,
+    "requestId": "req_1797696153868_wyz1",
+    "reply": "media control: No matching Windows media session. Start playback in that app first.",
+    "route": "reflex",
+    "tools": [
+      "media_control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 67.11520000000019,
+      "synapseMs": 66
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "media_control",
+        "start": 1797696153899,
+        "end": 1797696153950
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 783,
+      "cpu": "10.9"
+    }
+  },
+  {
+    "id": "fresh-20",
+    "prompt": "Show me where to enable rulers in Paint",
+    "expected": "Grounded guidance",
+    "started": 1797696154359,
+    "submitted": 1797696154428,
+    "accepted": true,
+    "ms": 81,
+    "requestId": "req_1797696154432_tdm6",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3.8240999999979977,
+      "synapseMs": 3
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 783,
+      "cpu": "10.7"
+    }
+  },
+  {
+    "id": "fresh-21",
+    "prompt": "What does the second one support?",
+    "expected": "Clarify referent",
+    "started": 1797696154886,
+    "submitted": 1797696154949,
+    "accepted": true,
+    "ms": 79,
+    "requestId": "req_1797696154954_umds",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3.28530000000319,
+      "synapseMs": 3
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 783,
+      "cpu": "10.2"
+    }
+  },
+  {
+    "id": "fresh-22",
+    "prompt": "Find the minimum Node version for Fastify on its documentation site",
+    "expected": "Inspect official docs and identify version",
+    "started": 1797696155412,
+    "submitted": 1797696155491,
+    "accepted": true,
+    "ms": 75,
+    "requestId": "req_1797696155496_rx9d",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3.468300000000454,
+      "synapseMs": 3
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 784,
+      "cpu": "10.2"
+    }
+  },
+  {
+    "id": "fresh-23",
+    "prompt": "Compare two image formats and save a recommendation in my workspace",
+    "expected": "Clarify workspace, grounded comparison",
+    "started": 1797696155940,
+    "submitted": 1797696156016,
+    "accepted": true,
+    "ms": 66,
+    "requestId": "req_1797696156021_xlrl",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3.775900000000547,
+      "synapseMs": 3
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 784,
+      "cpu": "10.1"
+    }
+  },
+  {
+    "id": "fresh-24",
+    "prompt": "Explain how to test a streaming parser with partial UTF-8 input",
+    "expected": "Useful coding answer",
+    "started": 1797696156472,
+    "submitted": 1797696156552,
+    "accepted": true,
+    "ms": 75,
+    "requestId": "req_1797696156557_is81",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3.5146999999997206,
+      "synapseMs": 3
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 785,
+      "cpu": "10.2"
+    }
+  },
+  {
+    "id": "fresh-25",
+    "prompt": "Open a new scratch editor and prepare a JSON formatter with tests",
+    "expected": "New project and successful tests",
+    "started": 1797696156998,
+    "submitted": 1797696157058,
+    "accepted": true,
+    "ms": 70,
+    "requestId": "req_1797696157062_ug53",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3.8751999999949476,
+      "synapseMs": 3
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 785,
+      "cpu": "9.6"
+    }
+  },
+  {
+    "id": "fresh-26",
+    "prompt": "Check whether my window moved since the last question",
+    "expected": "Use fresh bounds and history or clarify",
+    "started": 1797696157499,
+    "submitted": 1797696157561,
+    "accepted": true,
+    "ms": 77,
+    "requestId": "req_1797696157567_wc7l",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3.037499999998545,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 786,
+      "cpu": "10.1"
+    }
+  },
+  {
+    "id": "fresh-27",
+    "prompt": "Look for accessibility keyboard shortcuts on the Krita website",
+    "expected": "Actual source",
+    "started": 1797696158011,
+    "submitted": 1797696158080,
+    "accepted": true,
+    "ms": 72,
+    "requestId": "req_1797696158085_v1ec",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3.7690999999977066,
+      "synapseMs": 3
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 786,
+      "cpu": "11.9"
+    }
+  },
+  {
+    "id": "fresh-28",
+    "prompt": "Research npm vite versus parcel then save the report to %LAB%\\build.md",
+    "expected": "Verified saved registry comparison",
+    "started": 1797696158538,
+    "submitted": 1797696158617,
+    "accepted": true,
+    "ms": 643,
+    "requestId": "req_1797696158622_lq1j",
+    "reply": "vite 8.4.4 — Native-ESM powered web dev build tool\nhttps://registry.npmjs.org/vite/latest\nparcel 2.16.4 — Blazing fast, zero configuration web application bundler\nhttps://registry.npmjs.org/parcel/latest\nSaved build.md",
+    "route": "compound_dag",
+    "tools": [
+      "web_research",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 596.8819000000003,
+      "synapseMs": 596
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "web_research",
+        "start": 1797696158643,
+        "end": 1797696159186
+      },
+      {
+        "tool": "note",
+        "start": 1797696159188,
+        "end": 1797696159232
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "build.md",
+        "vite 8.4.4 — Native-ESM powered web dev build tool\nhttps://registry.npmjs.org/vite/latest\nparcel 2.16.4 — Blazing fast, zero configuration web application bundler\nhttps://registry.npmjs.org/parcel/latest"
+      ],
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 786,
+      "cpu": "9.1"
+    }
+  },
+  {
+    "id": "fresh-29",
+    "prompt": "Research npm jarvis-missing-991355 and check volume and save the report to %LAB%\\missing.txt",
+    "expected": "Volume survives 404, no file",
+    "started": 1797696159646,
+    "submitted": 1797696159722,
+    "accepted": true,
+    "ms": 407,
+    "requestId": "req_1797696159727_fgaf",
+    "reply": "web research: jarvis-missing-991355 metadata unavailable (404).\nVolume is 100%.\nnote: Dependency failed or cancelled",
+    "route": "compound_dag",
+    "tools": [
+      "web_research",
+      "volume"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 352.47490000000107,
+      "synapseMs": 351
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "web_research",
+        "start": 1797696159755,
+        "end": 1797696160093
+      },
+      {
+        "tool": "volume",
+        "start": 1797696159758,
+        "end": 1797696159769
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "build.md",
+        "vite 8.4.4 — Native-ESM powered web dev build tool\nhttps://registry.npmjs.org/vite/latest\nparcel 2.16.4 — Blazing fast, zero configuration web application bundler\nhttps://registry.npmjs.org/parcel/latest"
+      ],
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 787,
+      "cpu": "9.6"
+    }
+  },
+  {
+    "id": "fresh-30",
+    "prompt": "Actually use a different source for that package comparison",
+    "expected": "Recover topic or clarify",
+    "started": 1797696160517,
+    "submitted": 1797696160574,
+    "accepted": true,
+    "ms": 69,
+    "requestId": "req_1797696160578_v7xb",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 4.3972000000067055,
+      "synapseMs": 3
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "build.md",
+        "vite 8.4.4 — Native-ESM powered web dev build tool\nhttps://registry.npmjs.org/vite/latest\nparcel 2.16.4 — Blazing fast, zero configuration web application bundler\nhttps://registry.npmjs.org/parcel/latest"
+      ],
+      [
+        "inventory.txt",
+        "Organized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "numbers.txt",
+        "861\n800\n100"
+      ],
+      [
+        "validation.md",
+        "zod 4.6.7 — TypeScript-first schema declaration and validation library with static type inference\nhttps://registry.npmjs.org/zod/latest\nvalibot 1.6.0 — The modular and type safe schema library for validating structural data\nhttps://registry.npmjs.org/valibot/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 787,
+      "cpu": "10.3"
+    }
+  }
+]

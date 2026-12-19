@@ -1,0 +1,150 @@
+[
+  {
+    "id": "before-1",
+    "prompt": "Calculate 34 * 27",
+    "expected": "918",
+    "started": 1797694817121,
+    "submitted": 1797694817307,
+    "accepted": true,
+    "ms": 145,
+    "requestId": "req_1797694817346_t6e9",
+    "reply": "Could not evaluate arithmetic expression \"Calculate 34 * 27\".",
+    "route": "calculator_task",
+    "tools": [
+      "orchestrator.ts",
+      "runTaskGraph",
+      "deterministic_math"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 10.64,
+      "synapseMs": 5.21
+    },
+    "calls": 1,
+    "shown": true
+  },
+  {
+    "id": "before-2",
+    "prompt": "What is 8% of 950?",
+    "expected": "76",
+    "started": 1797694818215,
+    "submitted": 1797694818285,
+    "accepted": true,
+    "ms": 151,
+    "requestId": "req_1797694818289_w1mn",
+    "reply": "I'm having trouble with that calculation, Boss. Could you rephrase it?",
+    "timings": null,
+    "shown": true
+  },
+  {
+    "id": "before-3",
+    "prompt": "Now multiply that by four.",
+    "expected": "304",
+    "started": 1797694818807,
+    "submitted": 1797694818880,
+    "accepted": true,
+    "ms": 69,
+    "requestId": "req_1797694818884_1u6o",
+    "reply": "Understood, Boss. Right now I can only handle tasks, reminders, calculations, time queries, and a few other local commands. For full AI responses, wait a minute and try again, or check your API keys in .env.local.",
+    "timings": null,
+    "shown": true
+  },
+  {
+    "id": "before-4",
+    "prompt": "Calculate 12 / 0",
+    "expected": "undefined",
+    "started": 1797694819308,
+    "submitted": 1797694819417,
+    "accepted": true,
+    "ms": 78,
+    "requestId": "req_1797694819421_nzaa",
+    "reply": "Done, Boss. The calculation yields Infinity.",
+    "timings": null,
+    "shown": true
+  },
+  {
+    "id": "before-5",
+    "prompt": "What is my screen resolution?",
+    "expected": "1920x1080",
+    "started": 1797694819851,
+    "submitted": 1797694819929,
+    "accepted": true,
+    "ms": 3592,
+    "requestId": "req_1797694819934_a2q2",
+    "reply": "Your current primary display resolution is 1920×1080 pixels.",
+    "route": "screen_grounding",
+    "tools": [
+      "orchestrator.ts",
+      "runTaskGraph",
+      "captureScreen"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3520.71,
+      "synapseMs": 3519.22
+    },
+    "calls": 1,
+    "shown": true
+  },
+  {
+    "id": "before-6",
+    "prompt": "Which application is in the foreground?",
+    "expected": "fresh window identity",
+    "started": 1797694824267,
+    "submitted": 1797694824364,
+    "accepted": true,
+    "ms": 76,
+    "requestId": "req_1797694824368_lr1e",
+    "reply": "Good morning, Boss. JARVIS is online but my language models are temporarily unavailable. In the meantime I can still help with tasks, reminders, calculations, and time queries.",
+    "timings": null,
+    "shown": true
+  },
+  {
+    "id": "before-7",
+    "prompt": "Calculate 15% of 42,000, subtract 300, and divide the result by 6.",
+    "expected": "1000",
+    "started": 1797694824801,
+    "submitted": 1797694824875,
+    "accepted": true,
+    "ms": 70,
+    "requestId": "req_1797694824879_94xh",
+    "reply": "Done, Boss. The calculation yields 15.",
+    "timings": null,
+    "shown": true
+  },
+  {
+    "id": "before-8",
+    "prompt": "Open Calculator and calculate 18% of 24,500.",
+    "expected": "Calculator display 4410",
+    "started": 1797694825302,
+    "submitted": 1797694825383,
+    "accepted": true,
+    "ms": 107,
+    "requestId": "req_1797694825386_m8cg",
+    "reply": "I'm having trouble with that calculation, Boss. Could you rephrase it?",
+    "timings": null,
+    "shown": true
+  },
+  {
+    "id": "before-9",
+    "prompt": "Stop.",
+    "expected": "interruption acknowledgement",
+    "started": 1797694825860,
+    "submitted": 1797694825949,
+    "accepted": true,
+    "ms": 68,
+    "requestId": "req_1797694825952_560w",
+    "reply": "Stopped. Nothing is running.",
+    "route": "reflex",
+    "tools": [
+      "reflex.ts"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3.71,
+      "synapseMs": 2.46
+    },
+    "calls": 0,
+    "shown": true
+  }
+]

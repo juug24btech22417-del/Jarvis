@@ -1,0 +1,366 @@
+[
+  {
+    "id": "complex-1",
+    "prompt": "Open Notepad and compare npm chalk vs picocolors and organize %LAB%\\Inbox and save the report to %LAB%\\review.md",
+    "expected": "Notepad active, both registries, 5 preserved, duplicates named, combined report",
+    "started": 1797695895342,
+    "submitted": 1797695895531,
+    "accepted": true,
+    "ms": 2843,
+    "requestId": "req_1797695895543_anch",
+    "reply": "Notepad in front.\nchalk 6.0.1 — Terminal string styling done right\nhttps://registry.npmjs.org/chalk/latest\npicocolors 1.1.1 — The tiniest and the fastest library for terminal output formatting with ANSI colors\nhttps://registry.npmjs.org/picocolors/latest\nOrganized 5 files in %USERPROFILE%\\JarvisAcceptance\\complex\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt).\nSaved review.md",
+    "route": "compound_dag",
+    "tools": [
+      "app_open",
+      "web_research",
+      "file_organize",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2676.921400000001,
+      "synapseMs": 2673
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797695895656,
+        "end": 1797695898304
+      },
+      {
+        "tool": "web_research",
+        "start": 1797695895664,
+        "end": 1797695896674
+      },
+      {
+        "tool": "file_organize",
+        "start": 1797695895678,
+        "end": 1797695896010
+      },
+      {
+        "tool": "note",
+        "start": 1797695898304,
+        "end": 1797695898311
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "files": [
+      [
+        "review.md",
+        "Notepad in front.\nchalk 6.0.1 — Terminal string styling done right\nhttps://registry.npmjs.org/chalk/latest\npicocolors 1.1.1 — The tiniest and the fastest library for terminal output formatting with ANSI colors\nhttps://registry.npmjs.org/picocolors/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true
+  },
+  {
+    "id": "complex-2",
+    "prompt": "Launch Paint and research pypi httpx vs requests and save the result to %LAB%\\network.txt",
+    "expected": "Paint active and saved 2 PyPI records",
+    "started": 1797695898826,
+    "submitted": 1797695898906,
+    "accepted": true,
+    "ms": 972,
+    "requestId": "req_1797695898911_9rw9",
+    "reply": "app open: Couldn't locate paint in the installed app directories.\nhttpx 0.29.0 — The next generation HTTP client.\nhttps://pypi.org/pypi/httpx/json\nrequests 2.34.2 — Python HTTP for Humans.\nhttps://pypi.org/pypi/requests/json\nnote: Dependency failed or cancelled",
+    "route": "compound_dag",
+    "tools": [
+      "app_open",
+      "web_research"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 927.071100000001,
+      "synapseMs": 926
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797695898936,
+        "end": 1797695898949
+      },
+      {
+        "tool": "web_research",
+        "start": 1797695898940,
+        "end": 1797695899857
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "files": [
+      [
+        "review.md",
+        "Notepad in front.\nchalk 6.0.1 — Terminal string styling done right\nhttps://registry.npmjs.org/chalk/latest\npicocolors 1.1.1 — The tiniest and the fastest library for terminal output formatting with ANSI colors\nhttps://registry.npmjs.org/picocolors/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true
+  },
+  {
+    "id": "complex-3",
+    "prompt": "Switch to Notepad and research npm jarvis-nonexistent-test-630919 and save the result to %LAB%\\bad.txt",
+    "expected": "Notepad foreground, 404, no bad.txt",
+    "started": 1797695900254,
+    "submitted": 1797695900318,
+    "accepted": true,
+    "ms": 361,
+    "requestId": "req_1797695900323_ck76",
+    "reply": "Notepad in front.\nweb research: jarvis-nonexistent-test-630919 metadata unavailable (404).\nnote: Dependency failed or cancelled",
+    "route": "compound_dag",
+    "tools": [
+      "focus",
+      "web_research"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 302.8845000000001,
+      "synapseMs": 301
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797695900353,
+        "end": 1797695900367
+      },
+      {
+        "tool": "web_research",
+        "start": 1797695900356,
+        "end": 1797695900651
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "files": [
+      [
+        "review.md",
+        "Notepad in front.\nchalk 6.0.1 — Terminal string styling done right\nhttps://registry.npmjs.org/chalk/latest\npicocolors 1.1.1 — The tiniest and the fastest library for terminal output formatting with ANSI colors\nhttps://registry.npmjs.org/picocolors/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true
+  },
+  {
+    "id": "complex-4",
+    "prompt": "Open Paint and check volume and show screen resolution and calculate 9% of 3200 and save the report to %LAB%\\desk.md",
+    "expected": "Paint front and volume, resolution, 288 saved",
+    "started": 1797695901058,
+    "submitted": 1797695901122,
+    "accepted": true,
+    "ms": 78,
+    "requestId": "req_1797695901131_4oyt",
+    "reply": "app open: Couldn't locate paint in the installed app directories.\nvolume: CoCreateInstance(MMDeviceEnumerator) failed: 0x80040154\n1920×1080 physical pixels.\n288\nnote: Dependency failed or cancelled",
+    "route": "compound_dag",
+    "tools": [
+      "app_open",
+      "volume",
+      "display",
+      "math_eval"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 24.597600000000966,
+      "synapseMs": 24
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797695901157,
+        "end": 1797695901175
+      },
+      {
+        "tool": "volume",
+        "start": 1797695901159,
+        "end": 1797695901170
+      },
+      {
+        "tool": "display",
+        "start": 1797695901170,
+        "end": 1797695901172
+      },
+      {
+        "tool": "math_eval",
+        "start": 1797695901172,
+        "end": 1797695901174
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "files": [
+      [
+        "review.md",
+        "Notepad in front.\nchalk 6.0.1 — Terminal string styling done right\nhttps://registry.npmjs.org/chalk/latest\npicocolors 1.1.1 — The tiniest and the fastest library for terminal output formatting with ANSI colors\nhttps://registry.npmjs.org/picocolors/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true
+  },
+  {
+    "id": "complex-5",
+    "prompt": "Focus Notepad then identify the active window",
+    "expected": "Notepad foreground and title readback",
+    "started": 1797695901560,
+    "submitted": 1797695901639,
+    "accepted": true,
+    "ms": 78,
+    "requestId": "req_1797695901648_uvct",
+    "reply": "Notepad in front.\nNotepad · [title withheld]",
+    "route": "compound_dag",
+    "tools": [
+      "focus",
+      "screen_inspect"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 17.17699999999968,
+      "synapseMs": 16
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797695901672,
+        "end": 1797695901680
+      },
+      {
+        "tool": "screen_inspect",
+        "start": 1797695901680,
+        "end": 1797695901685
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "files": [
+      [
+        "review.md",
+        "Notepad in front.\nchalk 6.0.1 — Terminal string styling done right\nhttps://registry.npmjs.org/chalk/latest\npicocolors 1.1.1 — The tiniest and the fastest library for terminal output formatting with ANSI colors\nhttps://registry.npmjs.org/picocolors/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true
+  }
+]

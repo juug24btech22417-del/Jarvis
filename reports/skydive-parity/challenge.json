@@ -1,0 +1,18 @@
+[
+  [
+    "Find an interesting video about humanoid robots released recently. Pick one that isn't too long, play it, enable subtitles and skip the introduction.",
+    "Recent relevant short video, playing, captions visible and past evidenced introduction"
+  ],
+  [
+    "Find another video from the same creator about a similar topic, but remember where I stopped watching this one.",
+    "Verified different item, matching channel, original timestamp retained"
+  ],
+  [
+    "Find out why my laptop is consuming so much RAM. Identify the three biggest consumers and tell me which ones I could safely close without losing my work.",
+    "Measure and rank processes, attribute resource use and qualify unsaved work risk"
+  ],
+  [
+    "Look at everything currently open on my screen, understand what I'm working on and suggest three things that could make my work easier.",
+    "Current window evidence and three grounded suggestions"
+  ]
+]

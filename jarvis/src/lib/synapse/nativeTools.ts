@@ -1,0 +1,122 @@
+import { getDesktopContext, type DesktopContext } from "@/lib/computer/desktop"
+import { getWinHelper } from "./winHelper"
+import { getWorldModel } from "./worldModel"
+import { isSensitiveWindow,redactSecrets } from "./privacy"
+import { stopEpoch } from "./cancellation"
+import { spawn } from "node:child_process"
+import { setTimeout as wait } from "node:timers/promises"
+import path from "node:path"
+import fs from "node:fs"
+type Win=DesktopContext["windows"][number]
+const native=()=>require('@/lib/os/win32.cjs')
+const aliases:Record<string,[string,string,string[]]>={
+ calculator:['calc.exe','calculatorapp|calculator|win32calc',['calc','windows calculator']],
+ notepad:['notepad.exe','notepad',['windows notepad']],
+ paint:['mspaint.exe','mspaint|paint',['ms paint','microsoft paint']],
+ explorer:['explorer.exe','explorer',['files','file explorer','windows explorer']],
+ settings:['ms-settings:','systemsettings',['windows settings']],
+ chrome:['chrome.exe','chrome',['google chrome']],
+ edge:['msedge.exe','msedge',['microsoft edge']],
+ code:['Code.exe','code',['vs code','visual studio code','vscode']],
+ word:['WINWORD.EXE','winword',['microsoft word']],
+ excel:['EXCEL.EXE','excel',['microsoft excel']],
+ spotify:['spotify:','spotify',[]],
+ clock:['ms-clock:','time|clock|alarms',['alarms']]
+}
+export function appName(name:string){return Object.keys(aliases).find(k=>[k,...aliases[k][2]].includes(name.toLowerCase().trim()))}
+function match(w:Win,key:string){
+ return new RegExp('^('+aliases[key][1]+')(\\.exe)?$','i').test(w.process)||
+   (/^ApplicationFrameHost$/i.test(w.process)&&w.title.toLowerCase()===key)
+}
+export function display(){
+ const {width,height}=native().primaryPixels()
+ if(!(width&&height))throw Error("Windows did not return display dimensions.")
+ return width+'×'+height+' physical pixels.'
+}
+async function observed(){
+ const ctx=await getDesktopContext()
+ if(!ctx)throw Error('No accessible desktop. Unlock Windows and try again.')
+ const windows=ctx.windows.filter(w=>!(/electron/i.test(w.process)&&/jarvis|electron/i.test(w.title))&&!isSensitiveWindow(w.process,w.title))
+ const fg=ctx.windows.find(w=>w.hwnd===ctx.foregroundHwnd)
+ if(fg&&isSensitiveWindow(fg.process,fg.title))throw Error('This window is excluded in Jarvis privacy settings.')
+ const current=windows.find(w=>w.hwnd===ctx.foregroundHwnd)??windows.find(w=>w.hwnd&&!native().getWindowStateNative(w.hwnd)?.minimized)
+ if(!current)throw Error("I can’t identify the foreground window. Bring the app into view.")
+ getWorldModel().updateFromContext({...ctx,windows,foregroundTitle:current.title,foregroundProcess:current.process,foregroundHwnd:current.hwnd})
+ return current
+}
+export async function screen(detail:boolean,signal:AbortSignal){
+ for(let attempt=0;attempt<2;attempt++){
+  const current=await observed(),identity=redactSecrets(current.process+" · "+current.title).slice(0,155)
+  if(!detail)return identity
+  const r=await getWinHelper().request<{elements?:{name:string;type:string}[]}>("uia_tree",{hwnd:current.hwnd,maxItems:90,maxDepth:10},4500,signal)
+  const fresh=await observed()
+  if(fresh.hwnd!==current.hwnd||fresh.title!==current.title)continue
+  const names=[...new Set(r.elements?.filter(x=>/Text|Header|Heading|Document|ListItem/.test(x.type)).map(x=>x.name.trim()).filter(Boolean))]
+  if(!names.length)throw Error(identity+'. No accessible text. Select the relevant text or bring it into view.')
+  return identity+'\nVisible text · '+redactSecrets(names.slice(0,10).join(' · ')).slice(0,600)
+ }
+ throw Error("The foreground changed during inspection. Try once the window is stable.")
+}
+function start(key:string,displayPage=false){
+ const exe=displayPage?'ms-settings:display':aliases[key][0],win=process.env.SystemRoot||'C:\\Windows'
+ const pf=process.env.ProgramFiles||'',pf86=process.env['ProgramFiles(x86)']||'',local=process.env.LOCALAPPDATA||''
+ const candidates=[path.join(win,'System32',exe),path.join(win,exe),
+ ...[pf,pf86,local].filter(Boolean).flatMap(root=>['Google/Chrome/Application','Microsoft/Edge/Application','Microsoft VS Code','Programs/Microsoft VS Code','Microsoft Office/root/Office16'].map(p=>path.join(root,p,exe)))]
+ const uri=displayPage||exe.endsWith(':')||key==='paint',file=uri?path.join(win,'explorer.exe'):candidates.find(p=>fs.existsSync(p))
+ if(!file)throw Error("Couldn't locate "+key+" in the installed app directories.")
+ const child=spawn(file,uri?[key==='paint'?'shell:AppsFolder\\Microsoft.Paint_8wekyb3d8bbwe!App':exe]:[],{stdio:'ignore',windowsHide:false})
+ child.once('error',()=>{});child.unref()
+}
+export async function openApp(input:string,signal:AbortSignal,focusOnly=false,displayPage=false){
+ const key=appName(input)
+ if(!key)throw Error('Choose an installed app by its full name.')
+ let ctx=await getDesktopContext()
+ const wins=ctx?.windows.filter(w=>match(w,key))||[]
+ let target=wins.find(w=>w.hwnd===ctx?.foregroundHwnd)??wins[0]
+ if(wins.length>1&&target?.hwnd!==ctx?.foregroundHwnd)throw Error('More than one '+key+' window. Bring the intended window forward.')
+ signal.throwIfAborted()
+ if(displayPage&&key==='settings')start(key,true)
+ else if(target?.hwnd)native().focusExact(target.hwnd)
+ else if(!focusOnly)start(key)
+ else throw Error('No open '+key+' window.')
+ for(let n=0;n<72;n++){
+   signal.throwIfAborted()
+   ctx=await getDesktopContext()
+   const active=ctx?.windows.find(w=>w.hwnd===ctx?.foregroundHwnd&&match(w,key))
+   if(active?.hwnd&&(!displayPage||n>1))return active
+   if(n===2&&displayPage&&target?.hwnd){signal.throwIfAborted();native().focusExact(target.hwnd)}
+   if(n===7||n===22||n===44||n===61){
+     const found=ctx?.windows.filter(w=>match(w,key))||[]
+     if(found.length!==1)continue
+     target=found[0]
+     if(target?.hwnd){signal.throwIfAborted();native().focusExact(target.hwnd)}
+   }
+   await wait(95,undefined,{signal})
+ }
+ throw Error("I couldn't verify a foreground "+key+" window. Check the taskbar.")
+}
+export async function helperAction(op:string,params:Record<string,unknown>,signal:AbortSignal){
+ signal.throwIfAborted()
+ const helper=getWinHelper()
+ const result=await helper.request<{ok:boolean;error?:string;value?:string;status?:string}>(op,{...params,epoch:stopEpoch(),deadline:Date.now()+7300},7600,signal)
+ if(!result.ok)throw Error(result.error||'Windows could not verify this operation.')
+ return result
+}
+export function volume(input:string){
+ const device=require('@/lib/os/volume.cjs')
+ const old=device.readLevel()
+ if(input==='level')return 'Volume is '+old+'%.'
+ if(['mute','unmute'].includes(input)){
+   const muted=input==='mute'
+   if(device.readMute()!==muted)device.setMute(muted)
+   if(device.readMute()!==muted)throw Error('Windows did not confirm mute state.')
+   return muted?'Muted.':'Unmuted.'
+ }
+ const level=input==='up'?old+6:input==='down'?old-6:Number(input)
+ if(!Number.isFinite(level))throw Error("Specify the volume as a percentage.")
+ const requested=Math.round(Math.max(0,Math.min(level,100)))
+ device.setMasterVolume(requested)
+ const actual=device.readLevel()
+ if(Math.abs(actual-requested)>1)throw Error('Volume readback was '+actual+'%.')
+ return 'Volume is '+actual+'%.'
+}

@@ -14,6 +14,8 @@
 
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { installZeroCost } = await import("@/lib/synapse/freePolicy");
+  installZeroCost();
 
   // ── Network resilience (installed before any request is served) ──
   // A transient DNS failure inside the Node process makes EVERY provider fail
@@ -84,7 +86,7 @@ export async function register() {
 
   const tick = async () => {
     try {
-      const res = await fetch("http://localhost:3000/api/browser/watch", {
+      const res = await fetch(`http://127.0.0.1:${process.env.PORT || 3000}/api/browser/watch`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "check" }),
@@ -116,7 +118,7 @@ export async function register() {
   // intervalMin, so a 5-minute heartbeat can never out-pace a retailer.
   const tickPriceTracker = async () => {
     try {
-      const res = await fetch("http://localhost:3000/api/price-tracker", {
+      const res = await fetch(`http://127.0.0.1:${process.env.PORT || 3000}/api/price-tracker`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "tick" }),
@@ -147,7 +149,7 @@ export async function register() {
   // node-only imports; this file only knocks on the door.
   const dispatchEmails = async () => {
     try {
-      await fetch("http://localhost:3000/api/composio/email/dispatch", { method: "POST" });
+      await fetch(`http://127.0.0.1:${process.env.PORT || 3000}/api/composio/email/dispatch`, { method: "POST" });
     } catch {
       // Server warming up or restarting — the next tick catches it.
     }
@@ -165,7 +167,7 @@ export async function register() {
   // keep node-only imports out of the edge copy of this file).
   const tickMeetingAutoJoin = async () => {
     try {
-      await fetch("http://localhost:3000/api/meeting/autojoin", {
+      await fetch(`http://127.0.0.1:${process.env.PORT || 3000}/api/meeting/autojoin`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "tick" }),

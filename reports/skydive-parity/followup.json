@@ -1,0 +1,34 @@
+[
+  [
+    "Switch to Paint and research npm kleur vs colorette and save the report as %LAB%\\color.md",
+    "Paint in front and new report with both registries"
+  ],
+  [
+    "Focus Notepad and research pypi flask vs starlette and save the result to %LAB%\\web.txt",
+    "Notepad and both PyPI records saved"
+  ],
+  [
+    "Switch to Paint and identify the current window",
+    "Paint front and screen identity"
+  ],
+  [
+    "Focus Notepad and identify the current app",
+    "Notepad in front and fresh identity"
+  ],
+  [
+    "Research npm express and save the report as %LAB%\\color.md",
+    "Do not overwrite existing file"
+  ],
+  [
+    "Write a Python function that counts runs of consecutive equal integers in %LAB%\\runs.py",
+    "Readback of appropriate Python source, no execution"
+  ],
+  [
+    "Explain why two requests with the same idempotency key can be safer than independent retries.",
+    "Correct conceptual reply from eligible free model"
+  ],
+  [
+    "Open Paint and check the volume and research npm glob vs minimatch and save the report to %LAB%\\summary.md",
+    "Paint and report containing volume and both registry entries"
+  ]
+]

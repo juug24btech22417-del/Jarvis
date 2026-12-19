@@ -1,0 +1,104 @@
+[
+  {
+    "url": "https://registry.npmjs.org/chalk/latest",
+    "status": 200,
+    "version": "6.0.1",
+    "description": "Terminal string styling done right"
+  },
+  {
+    "url": "https://registry.npmjs.org/picocolors/latest",
+    "status": 200,
+    "version": "1.1.1",
+    "description": "The tiniest and the fastest library for terminal output formatting with ANSI colors"
+  },
+  {
+    "url": "https://pypi.org/pypi/httpx/json",
+    "status": 200,
+    "version": "0.29.0",
+    "description": "The next generation HTTP client."
+  },
+  {
+    "url": "https://pypi.org/pypi/requests/json",
+    "status": 200,
+    "version": "2.34.2",
+    "description": "Python HTTP for Humans."
+  },
+  {
+    "url": "https://registry.npmjs.org/zod/latest",
+    "status": 200,
+    "version": "4.6.7",
+    "description": "TypeScript-first schema declaration and validation library with static type inference"
+  },
+  {
+    "url": "https://registry.npmjs.org/valibot/latest",
+    "status": 200,
+    "version": "1.6.0",
+    "description": "The modular and type safe schema library for validating structural data"
+  },
+  {
+    "url": "https://pypi.org/pypi/rich/json",
+    "status": 200,
+    "version": "15.0.0",
+    "description": "Render rich text, tables, progress bars, syntax highlighting, markdown and more to the terminal"
+  },
+  {
+    "url": "https://pypi.org/pypi/textual/json",
+    "status": 200,
+    "version": "8.2.8",
+    "description": "Modern Text User Interface framework"
+  },
+  {
+    "url": "https://pypi.org/pypi/attrs/json",
+    "status": 200,
+    "version": "26.1.0",
+    "description": "Classes Without Boilerplate"
+  },
+  {
+    "url": "https://pypi.org/pypi/pydantic/json",
+    "status": 200,
+    "version": "2.14.4",
+    "description": "Data validation using Python type hints"
+  },
+  {
+    "url": "https://registry.npmjs.org/esbuild/latest",
+    "status": 200,
+    "version": "0.28.2",
+    "description": "An extremely fast JavaScript and CSS bundler and minifier."
+  },
+  {
+    "url": "https://registry.npmjs.org/rollup/latest",
+    "status": 200,
+    "version": "5.0.4",
+    "description": "Next-generation ES module bundler"
+  },
+  {
+    "url": "https://pypi.org/pypi/pillow/json",
+    "status": 200,
+    "version": "13.0.0",
+    "description": "Python Imaging Library (fork)"
+  },
+  {
+    "url": "https://pypi.org/pypi/cairosvg/json",
+    "status": 200,
+    "version": "2.9.1",
+    "description": "A Simple SVG Converter based on Cairo"
+  },
+  {
+    "url": "https://registry.npmjs.org/semver/latest",
+    "status": 200,
+    "version": "7.8.6",
+    "description": "The semantic version parser used by npm."
+  },
+  {
+    "url": "https://registry.npmjs.org/vite/latest",
+    "status": 200,
+    "version": "8.4.4",
+    "description": "Native-ESM powered web dev build tool"
+  },
+  {
+    "url": "https://registry.npmjs.org/parcel/latest",
+    "status": 200,
+    "version": "2.16.4",
+    "description": "Blazing fast, zero configuration web application bundler"
+  }
+]

@@ -1220,6 +1220,10 @@ export async function POST(request: Request) {
         content: typeof m.content === "string" ? m.content : m.content == null ? "" : String(m.content),
       }));
     const lastUserMessage = [...messages].reverse().find((m: { role: string }) => m.role === "user")?.content || "";
+    if (typeof lastUserMessage==="string" && lastUserMessage.trim()){
+      const syn=await routeWithSynapse(lastUserMessage,{requestId:body.requestId,sessionId:body.sessionId,signal:request.signal})
+      if(syn.handled)return NextResponse.json({content:syn.reply,requestId:body.requestId,synapse:syn.trace,timings:{serverTotalMs:performance.now()-tPostStart,synapseMs:syn.trace?.latencyMs}})
+    }
     const track = spotifyTrackRequest(lastUserMessage);
     if (track) return NextResponse.json({ content: await playSpotifyTrack(track) });
     // Same for the system prompt: never send an undefined/empty system message.
@@ -1301,20 +1305,6 @@ export async function POST(request: Request) {
       const ring = await handleRingCommand(lastUserMessage);
       if (ring) {
         return NextResponse.json({ content: ring.reply, ring: { index: ring.index, total: ring.total } });
-      }
-
-      // Authoritative Synapse Unified Router (Reflex, Semantic Cortex Planner, WorkingMemory, DAG)
-      const syn = await routeWithSynapse(lastUserMessage, { requestId: body?.requestId });
-      if (syn.handled && syn.reply) {
-        return NextResponse.json({
-          requestId: body?.requestId,
-          content: syn.reply,
-          synapse: syn.trace,
-          timings: {
-            serverTotalMs: Number((performance.now() - tPostStart).toFixed(2)),
-            synapseMs: syn.trace?.latencyMs ?? null,
-          },
-        });
       }
 
       const task = await detectComputerTask(lastUserMessage);

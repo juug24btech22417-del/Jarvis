@@ -53,7 +53,7 @@ export async function tryReflex(text: string): Promise<ReflexResult> {
   const wm = getWorldModel();
 
   // 1. Emergency stop / cancel
-  if (/^(stop|stop that|cancel|cancel that|abort|halt|freeze|never ?mind)\b/.test(t) && t.length < 36) {
+  if (/^(stop|stop that|cancel|cancel that|abort|halt|freeze|never ?mind)$/.test(t) && t.length < 36) {
     const stopped = emergencyStopAll("User reflex stop");
     const ms = Number((performance.now() - t0).toFixed(2));
     return {
@@ -89,31 +89,7 @@ export async function tryReflex(text: string): Promise<ReflexResult> {
     return { matched: true, ok: true, action: "volume_down", reply: "Turned the volume down.", latencyMs: Number((performance.now() - t0).toFixed(2)) };
   }
 
-  // 3. Media transport (OS-native, zero Spotify OAuth dependency)
-  if (/^(?:play|pause|resume)(?:\s+(?:the\s+)?(?:music|song|songs|track|tracks|playback|audio|media|it|this))?$/i.test(t) || /^(?:stop)(?:\s+(?:the\s+)?(?:music|song|songs|track|tracks|playback|audio|media))$/i.test(t)) {
-    const act = t.startsWith("stop") ? "stop" : "play-pause";
-    getInput().sendMediaKey(act);
-    wm.recordAction({ id: `ref_${Date.now()}`, type: "media", target: act, ok: true, at: Date.now() });
-    const reply = t.startsWith("pause")
-      ? "Paused playback."
-      : t.startsWith("resume")
-      ? "Resumed playback."
-      : act === "stop"
-      ? "Stopped playback."
-      : "Toggled playback.";
-    return { matched: true, ok: true, action: `media_${act}`, reply, latencyMs: Number((performance.now() - t0).toFixed(2)) };
-  }
-  if (/^(?:next|skip)(?:\s+(?:the\s+)?(?:track|song|music|this|one))?$/i.test(t)) {
-    getInput().sendMediaKey("next");
-    wm.recordAction({ id: `ref_${Date.now()}`, type: "media", target: "next", ok: true, at: Date.now() });
-    return { matched: true, ok: true, action: "media_next", reply: "Skipped to the next track.", latencyMs: Number((performance.now() - t0).toFixed(2)) };
-  }
-  if (/^(?:previous|prev|last)(?:\s+(?:the\s+)?(?:track|song|music|one))?$|^go back track$/i.test(t)) {
-    getInput().sendMediaKey("prev");
-    wm.recordAction({ id: `ref_${Date.now()}`, type: "media", target: "prev", ok: true, at: Date.now() });
-    return { matched: true, ok: true, action: "media_prev", reply: "Went back to the previous track.", latencyMs: Number((performance.now() - t0).toFixed(2)) };
-  }
-
+  // Session-specific transport is exclusively dispatched by the unified router.
   // 4. Scrolling ("scroll down", "scroll up", "a little more")
   const scrollMatch = t.match(/^scroll\s+(up|down|left|right)(?:\s+(a\s+bit|a\s+little|more))?/);
   if (scrollMatch) {

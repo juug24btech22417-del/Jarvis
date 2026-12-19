@@ -1,0 +1,111 @@
+const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path');
+const run=process.env.PARITY_RUN||'baseline',dir=process.env.PARITY_OUT;
+const sleep=n=>new Promise(r=>setTimeout(r,n));
+const out=path.join(dir,run+'-raw.json');
+if(fs.existsSync(out))throw Error('Preserve prior evidence')
+app.setPath('userData',path.join(process.cwd(),'fixture-profile'));
+app.commandLine.appendSwitch('autoplay-policy','user-gesture-required');
+require('./overlay/orb.js')
+const wait=async(fn,max=12000)=>{const start=Date.now();do{const value=await fn();if(value)return value;await sleep(40)}while(Date.now()-start<max);throw Error("Timed out waiting for UI")};
+async function main(){
+  const cases=JSON.parse(fs.readFileSync(path.join(dir,(process.env.PARITY_CASES||run)+'.json'),'utf8'))
+  const rows=[]
+  const win=await wait(()=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('/orb')),45000)
+  const wc=win.webContents,js=code=>wc.executeJavaScript(code)
+  const input="main.orb-surface form input[placeholder*='Ask']";
+  const coords=sel=>js("(()=>{const el=document.querySelector("+JSON.stringify(sel)+");if(!el)return null;const b=el.getBoundingClientRect();return b.width>0&&b.height>0?{x:Math.round(b.left+b.width/2),y:Math.round(b.top+b.height/2)}:null})()")
+  const click=async sel=>{
+    const point=await wait(()=>coords(sel),10000);
+    for(const type of ['mouseMove','mouseDown','mouseUp'])wc.sendInputEvent({type,...point,button:'left',clickCount:1})
+  };
+  await wait(async()=>await coords(input)||await coords('.island-glass canvas'),30000);
+  console.log('ready',win.isVisible(),win.getBounds());
+  const fixture=path.join(require('os').homedir(),'JarvisAcceptance',run)
+  if(cases.some(([p])=>p.includes('%LAB%'))){
+    if(fs.existsSync(fixture))throw Error('Use a new fixture name')
+    fs.mkdirSync(path.join(fixture,'Inbox'),{recursive:true})
+    for(const [name,data] of Object.entries({'dawn.txt':'amber','dawn2.txt':'amber','dawn.csv':'a,b','graph.png':'fixture','build.py':'print(24)'}))fs.writeFileSync(path.join(fixture,'Inbox',name),data)
+  }
+  await sleep(700)
+  const idle=await wc.capturePage()
+  fs.writeFileSync(path.join(dir,run+'-idle.png'),idle.toPNG())
+  const sample=()=>{const processes=app.getAppMetrics();return {count:processes.length,wsMiB:Math.round(processes.reduce((a,v)=>a+v.memory.workingSetSize,0)/1024),cpu:processes.reduce((a,v)=>a+v.cpu.percentCPUUsage,0).toFixed(1)}}
+  sample()
+  if(run.startsWith("layout")){
+    const shots=[]
+    async function record(name){
+      const rects=await js("Object.fromEntries(['.island-glass','.island-readout','.island-wave','.island-actions','.island-mic'].flatMap(s=>{const el=document.querySelector(s);if(!el||!el.offsetWidth)return [];const b=el.getBoundingClientRect();return [[s,[b.left,b.right,b.top,b.bottom]]]}))")
+      const ordered=Object.entries(rects).sort((a,b)=>a[1][0]-b[1][0])
+      const overlaps=ordered.filter(([,r],i)=>i&&ordered[i-1][1][1]>r[0]+.5)
+      shots.push({name,rects,overlaps})
+      const pic=await wc.capturePage()
+      fs.writeFileSync(path.join(dir,run+'-'+name+'.png'),pic.toPNG())
+    }
+    await record("initial")
+    await sleep(3000)
+    await record("rest")
+    const point=await coords(".island-glass")
+    wc.sendInputEvent({type:"mouseMove",...point})
+    await sleep(800)
+    await record("hover")
+    fs.writeFileSync(out,JSON.stringify(shots,null,2))
+    return
+  }
+  if(run.startsWith("parallel")){
+    const original=await js("Object.keys(window.__jarvisResponses||{})")
+    const requests=[]
+    win.focus();wc.focus()
+    for(const [prompt,expected] of cases){
+      if(!await coords(input))await click('.island-glass canvas')
+      await wait(()=>coords(input),5500)
+      await js("document.querySelector("+JSON.stringify(input)+").focus()")
+      await wc.insertText(prompt)
+      await wait(()=>js("document.activeElement.value==="+JSON.stringify(prompt)),2400)
+      const submitted=Date.now()
+      await js("document.activeElement.form.requestSubmit()")
+      requests.push({prompt,expected,submitted})
+      await sleep(85)
+    }
+    const answers=await wait(async()=>{
+      const data=await js("Object.values(window.__jarvisResponses||{}).filter(r=>!"+JSON.stringify(original)+".includes(r.requestId))")
+      return data.length>=cases.length?data:null
+    },25000)
+    fs.writeFileSync(out,JSON.stringify({requests,answers},null,2))
+    return
+  }
+  let serial=0;
+  for(const [prompt,expected] of cases){
+    const row={id:run+'-'+(++serial),prompt,expected,started:Date.now()};
+    try{
+      win.focus();wc.focus();
+      if(!await coords(input))await click('.island-glass canvas');
+      await wait(()=>coords(input),4500);await js("document.querySelector("+JSON.stringify(input)+").focus()");
+      await wait(()=>js("document.activeElement.matches("+JSON.stringify(input)+")"),2200)
+      const instruction=prompt.replaceAll('%LAB%',fixture)
+      await wc.insertText(instruction);
+      await wait(()=>js("document.activeElement.value==="+JSON.stringify(instruction)),2000)
+      const before=await js('Object.keys(window.__jarvisResponses||{})')
+      row.submitted=Date.now();
+      await js("document.activeElement.form.requestSubmit()")
+      row.accepted=await js("!document.querySelector("+JSON.stringify(input)+")?.value")
+      const r=await wait(()=>js('Object.values(window.__jarvisResponses||{}).find(x=>!'+JSON.stringify(before)+'.includes(x.requestId))||null'),20000)
+      row.ms=Date.now()-row.submitted;row.requestId=r.requestId;
+      row.reply=r.content.replace(/(Visible text · )[^\n]*/ig,"$1[withheld]").replace(/(Notepad · )[^\n]*/ig,"$1[title withheld]").replace(/[A-Z]:\\Users\\[^\\\s]+/ig,'%USERPROFILE%').slice(0,540);
+      row.route=r.synapse?.decision;row.tools=r.synapse?.tools;row.claim=r.synapse?.verified;row.timings=r.timings;row.calls=r.synapse?.apiCalls;row.intervals=r.synapse?.intervals;row.models=r.synapse?.models
+      const desktop=require('./src/lib/os/win32.cjs').getDesktopContextNative(50)
+      if(/foreground/.test(expected))row.foreground=desktop.windows.find(w=>w.hwnd===desktop.foregroundHwnd)?.process
+      row.windows=desktop.windows.filter(w=>/^(notepad|mspaint|paint|calculatorapp|calculator)$/i.test(w.process)).map(w=>({app:w.process,front:w.hwnd===desktop.foregroundHwnd}))
+      if(fs.existsSync(fixture))row.files=fs.readdirSync(fixture,{recursive:true}).filter(f=>fs.statSync(path.join(fixture,f)).isFile()).map(f=>[f,fs.readFileSync(path.join(fixture,f),'utf8').replaceAll(fixture,'%LAB%').slice(0,700)])
+      if(run.startsWith('nav')||/Calculator display/.test(expected)){
+        const mode=/brightness/i.test(prompt)?'settings':/notepad/i.test(prompt)?'Notepad':/paint/i.test(prompt)?'mspaint':/calculator/i.test(prompt)?'calculator':''
+        if(mode)try{row.observed=JSON.parse(require('child_process').execFileSync('powershell.exe',['-NoProfile','-File',path.join(dir,'observe.ps1'),mode],{windowsHide:true,timeout:6000,encoding:'utf8'}))}catch{row.observed=null}
+      }
+      await sleep(120);row.shown=await js('document.body.innerText.includes('+JSON.stringify(r.content.slice(0,18))+')')
+      if(process.env.PARITY_SHOTS==='1'&&!prompt.includes('%LAB%')&&!/window|screen|visible|foreground|active|looking|notepad/i.test(prompt)&&[1,5].includes(serial)){await sleep(300);const pic=await wc.capturePage();fs.writeFileSync(path.join(dir,row.id+'.png'),pic.toPNG())}
+    }catch(e){row.error=e.message.slice(0,100);row.ms=row.submitted?Date.now()-row.submitted:null;row.ui=await js("Array.from(document.querySelectorAll('input')).map(x=>x.placeholder).slice(0,5)")}
+    row.electron=sample();rows.push(row);fs.writeFileSync(out,JSON.stringify(rows,null,2));console.log(row.id,row.ms,row.route,row.error||'');
+    if(!row.submitted&&row.error)break;
+    await sleep(230)
+  }
+}
+app.whenReady().then(main).catch(e=>console.error(e.message)).finally(()=>app.exit(0))

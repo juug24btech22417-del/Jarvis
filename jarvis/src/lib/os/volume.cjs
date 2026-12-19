@@ -73,8 +73,8 @@ const CoInitializeEx = ole32.func('int CoInitializeEx(void *pvReserved, uint32 d
 
 // CLSID_MMDeviceEnumerator = {BCDE0395-E52F-467C-8E3D-C4579291692E}
 const CLSID_MMDeviceEnumerator = [0xbcde0395, 0xe52f, 0x467c, 0x8e, 0x3d, 0xc4, 0x57, 0x92, 0x91, 0x69, 0x2e];
-// IID_IMMDeviceEnumerator = {A95664D2-9614-4F35-A746-DE8DB63625E6}
-const IID_IMMDeviceEnumerator = [0xa95664d2, 0x9614, 0x4f35, 0xa7, 0x46, 0xde, 0x8d, 0xb6, 0x36, 0x25, 0xe6];
+// IID_IMMDeviceEnumerator = {A95664D2-9614-4F35-A746-DE8DB63617E6}
+const IID_IMMDeviceEnumerator = [0xa95664d2, 0x9614, 0x4f35, 0xa7, 0x46, 0xde, 0x8d, 0xb6, 0x36, 0x17, 0xe6];
 // IID_IAudioEndpointVolume = {5CDF2C82-841E-4546-9722-0CF74078229A}
 const IID_IAudioEndpointVolume = [0x5cdf2c82, 0x841e, 0x4546, 0x97, 0x22, 0x0c, 0xf7, 0x40, 0x78, 0x22, 0x9a];
 
@@ -104,7 +104,7 @@ function vtableFn(objPtr, slot) {
 
 // koffi types are global to the runtime — register each prototype exactly once
 // (a second koffi.proto() with the same name throws "Duplicate type name").
-const protoCache = new Map();
+const protoCache = globalThis.__jarvisVolumeProtos ??= new Map();
 function getProto(protoText) {
   let proto = protoCache.get(protoText);
   if (!proto) {
@@ -123,9 +123,7 @@ function callSlot(objPtr, slot, protoText, ...args) {
   const holder = koffi.alloc('void *', 1);
   koffi.encode(holder, 'void *', fnPtr);
   const fn = koffi.decode(holder, 'void *');
-  const thisBuf = koffi.alloc('void *', 1);
-  koffi.encode(thisBuf, 'void *', objPtr);
-  return koffi.call(fn, proto, thisBuf, ...args);
+  return koffi.call(fn, proto, objPtr, ...args);
 }
 
 // IUnknown::Release is vtable slot 2 on every COM interface.
@@ -155,7 +153,7 @@ function ensureCom() {
 function coreEndpoint() {
   ensureCom();
   const enumSlot = koffi.alloc('void *', 1);
-  const hr = CoCreateInstance(allocGuid(CLSID_MMDeviceEnumerator), null, 0x17, allocGuid(IID_IMMDeviceEnumerator), enumSlot);
+  const hr = CoCreateInstance(packGuid(CLSID_MMDeviceEnumerator), null, 0x17, packGuid(IID_IMMDeviceEnumerator), enumSlot);
   if (hr !== 0) throw new Error(`CoCreateInstance(MMDeviceEnumerator) failed: ${hrHex(hr)}`);
   const enumPtr = readSlot(enumSlot);
   if (enumPtr === 0n) throw new Error('CoCreateInstance returned a null enumerator');
@@ -168,7 +166,7 @@ function coreEndpoint() {
     if (devPtr === 0n) throw new Error('GetDefaultAudioEndpoint returned null');
 
     const epSlot = koffi.alloc('void *', 1);
-    const hr3 = callSlot(devPtr, 3, ACTIVATE_PROTO, allocGuid(IID_IAudioEndpointVolume), 0x17, null, epSlot);
+    const hr3 = callSlot(devPtr, 3, ACTIVATE_PROTO, packGuid(IID_IAudioEndpointVolume), 0x17, null, epSlot);
     callSlot(devPtr, 2, RELEASE_PROTO);
     if (hr3 !== 0) throw new Error(`IMMDevice.Activate failed: ${hrHex(hr3)}`);
     const epPtr = readSlot(epSlot);
@@ -317,6 +315,7 @@ function toggleMute() {
 }
 
 module.exports = {
+  readLevel: coreGetAbsolute, readMute: coreGetMute,
   setMasterVolume,
   getMasterVolume,
   setMute,

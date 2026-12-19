@@ -1,0 +1,161 @@
+{
+  "requests": [
+    {
+      "prompt": "Research pypi matplotlib vs seaborn and compare npm webpack vs rollup",
+      "expected": "Four relevant versioned records from two sources",
+      "submitted": 1797696857581
+    },
+    {
+      "prompt": "Check the volume and show my screen resolution",
+      "expected": "Actual audio level and primary display size while research is running",
+      "submitted": 1797696857811
+    },
+    {
+      "prompt": "Calculate 13% of 5800 then subtract 54",
+      "expected": "700 with no resource conflict",
+      "submitted": 1797696857982
+    }
+  ],
+  "answers": [
+    {
+      "requestId": "req_1797696857987_iyzv",
+      "content": "754\n700",
+      "timings": {
+        "serverTotalMs": 5.292700000005425,
+        "synapseMs": 5
+      },
+      "synapse": {
+        "traceId": "4bfc7cff-acaa-4165-8d0d-d1a37bdd6438",
+        "requestId": "req_1797696857987_iyzv",
+        "at": 1797696857998,
+        "instruction": "[local]",
+        "decision": "compound_dag",
+        "reachedSynapse": true,
+        "objectives": [
+          "math_eval",
+          "math_eval"
+        ],
+        "completedObjectives": [
+          "math_eval",
+          "math_eval"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [],
+        "tools": [
+          "math_eval",
+          "math_eval"
+        ],
+        "apiCalls": 0,
+        "verified": true,
+        "latencyMs": 5,
+        "status": "ok",
+        "intervals": [
+          {
+            "tool": "math_eval",
+            "start": 1797696857999,
+            "end": 1797696858000
+          },
+          {
+            "tool": "math_eval",
+            "start": 1797696858001,
+            "end": 1797696858002
+          }
+        ],
+        "models": []
+      },
+      "clientTotalMs": 19.8,
+      "at": 1797696858007
+    },
+    {
+      "requestId": "req_1797696857817_kyu7",
+      "content": "I couldn't safely resolve every objective. No action taken.",
+      "timings": {
+        "serverTotalMs": 668.7115000000049,
+        "synapseMs": 668
+      },
+      "synapse": {
+        "traceId": "cfdcf9ae-54ec-40e2-b6f8-4904ff88e21b",
+        "requestId": "req_1797696857817_kyu7",
+        "at": 1797696857830,
+        "instruction": "[local]",
+        "decision": "reflex",
+        "reachedSynapse": true,
+        "objectives": [],
+        "completedObjectives": [],
+        "failedObjectives": [],
+        "unresolvedObjectives": [
+          "Incomplete"
+        ],
+        "evidence": [],
+        "tools": [],
+        "apiCalls": 1,
+        "verified": false,
+        "latencyMs": 668,
+        "status": "error",
+        "intervals": [],
+        "models": [
+          {
+            "model": "nvidia/nemotron-3.5-lightning:free",
+            "status": "ok",
+            "ms": 667,
+            "firstToken": 517,
+            "tokens": 112
+          }
+        ]
+      },
+      "clientTotalMs": 695.8,
+      "at": 1797696858512
+    },
+    {
+      "requestId": "req_1797696857591_mvvt",
+      "content": "matplotlib 3.11.2 — Python plotting package\nhttps://pypi.org/pypi/matplotlib/json\nseaborn 0.13.2 — Statistical data visualization\nhttps://pypi.org/pypi/seaborn/json\nwebpack 5.114.1 — Packs ECMAScript/CommonJs/AMD modules for the browser. Allows you to split your codebase into multiple bundles, which can be loaded on demand. Supports loaders to preprocess files, i.e. json, jsx, es7, css, less, ... and\nhttps://registry.npmjs.org/webpack/latest\nrollup 5.0.4 — Next-generation ES module bundler\nhttps://registry.npmjs.org/rollup/latest",
+      "timings": {
+        "serverTotalMs": 945.4293000000034,
+        "synapseMs": 945
+      },
+      "synapse": {
+        "traceId": "adea3a61-ad81-446d-b529-55eb35fd284f",
+        "requestId": "req_1797696857591_mvvt",
+        "at": 1797696857637,
+        "instruction": "[local]",
+        "decision": "compound_dag",
+        "reachedSynapse": true,
+        "objectives": [
+          "web_research",
+          "web_research"
+        ],
+        "completedObjectives": [
+          "web_research",
+          "web_research"
+        ],
+        "failedObjectives": [],
+        "unresolvedObjectives": [],
+        "evidence": [],
+        "tools": [
+          "web_research",
+          "web_research"
+        ],
+        "apiCalls": 0,
+        "verified": true,
+        "latencyMs": 945,
+        "status": "ok",
+        "intervals": [
+          {
+            "tool": "web_research",
+            "start": 1797696857641,
+            "end": 1797696858581
+          },
+          {
+            "tool": "web_research",
+            "start": 1797696857646,
+            "end": 1797696858385
+          }
+        ],
+        "models": []
+      },
+      "clientTotalMs": 1000.6,
+      "at": 1797696858592
+    }
+  ]
+}

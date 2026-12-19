@@ -1,139 +1,81 @@
-// Unified Free-Model SSE Token Streamer for JARVIS Synapse.
-// Connects real provider token streams (Groq / OpenRouter :free) directly
-// into `dispatchStreamedActions` so the first valid action executes before
-// the model finishes generating the rest of the plan.
 
-import { isModelHealthy, recordModelOutcome, recordOutboundRequest, type FreeProvider } from "./cortex";
-import { redactSecrets } from "./privacy";
-
+import { recordModelOutcome,recordOutboundRequest } from './cortex'
+import { freeSku,zeroCostClient } from './freePolicy'
+import { redactSecrets } from './privacy'
+export interface Meter {model:string;status:number|string;ms:number;firstToken?:number;tokens?:number}
 export interface StreamOptions {
-  system: string;
-  user: string;
-  maxTokens?: number;
-  temperature?: number;
-  timeoutMs?: number;
-  signal?: AbortSignal;
-  onFirstToken?: (ttftMs: number) => void;
+ system:string;user:string;maxTokens?:number;temperature?:number;timeoutMs?:number;
+ signal?:AbortSignal;onFirstToken?:(ms:number)=>void;meter?:Meter[]
 }
-
-async function* readSseDeltas(
-  res: Response,
-  t0: number,
-  onFirstToken?: (ttftMs: number) => void
-): AsyncGenerator<string> {
-  if (!res.body) return;
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buf = "";
-  let first = true;
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buf += decoder.decode(value, { stream: true });
-    const lines = buf.split(/\r?\n/);
-    buf = lines.pop() ?? "";
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith("data:")) continue;
-      const data = trimmed.slice(5).trim();
-      if (!data || data === "[DONE]") continue;
-      try {
-        const j = JSON.parse(data);
-        const delta = j?.choices?.[0]?.delta?.content;
-        if (typeof delta === "string" && delta.length > 0) {
-          if (first) {
-            first = false;
-            onFirstToken?.(Number((performance.now() - t0).toFixed(2)));
-          }
-          yield delta;
-        }
-      } catch {
-        // ignore partial SSE line
-      }
-    }
-  }
-}
-
-/**
- * Stream tokens from the healthiest free provider (Groq first, OpenRouter :free fallback).
- */
-export async function* streamFreeModelTokens(opts: StreamOptions): AsyncGenerator<string> {
-  const safeUser = redactSecrets(opts.user);
-  const candidates: Array<{ provider: FreeProvider; url: string; key: string | undefined; model: string }> = [
-    {
-      provider: "groq",
-      url: "https://api.groq.com/openai/v1/chat/completions",
-      key: process.env.GROQ_API_KEY,
-      model: "qwen/qwen3.8-27b",
-    },
-    {
-      provider: "openrouter",
-      url: "https://openrouter.ai/api/v1/chat/completions",
-      key: process.env.OPENROUTER_API_KEY,
-      model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-    },
-  ];
-
-  for (const c of candidates) {
-    if (!c.key || !c.key.trim() || c.key === "your-api-key-here") continue;
-    if (!isModelHealthy(c.provider, c.model)) continue;
-
-    const controller = new AbortController();
-    const onAbort = () => controller.abort();
-    opts.signal?.addEventListener("abort", onAbort, { once: true });
-    const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 20_000);
-    const t0 = performance.now();
-
-    try {
-      recordOutboundRequest();
-      const res = await fetch(c.url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${c.key}`,
-        },
-        signal: controller.signal,
-        body: JSON.stringify({
-          model: c.model,
-          stream: true,
-          temperature: opts.temperature ?? 0.1,
-          max_tokens: opts.maxTokens ?? 900,
-          messages: [
-            { role: "user", content: `/no_think\n${opts.system}\n\n${safeUser}` },
-          ],
-        }),
-      });
-
-      if (!res.ok) {
-        recordModelOutcome(c.provider, c.model, {
-          ok: false,
-          latencyMs: Math.round(performance.now() - t0),
-          status: res.status,
-        });
-        continue;
-      }
-
-      let yielded = false;
-      for await (const tok of readSseDeltas(res, t0, opts.onFirstToken)) {
-        yielded = true;
-        yield tok;
-      }
-      recordModelOutcome(c.provider, c.model, {
-        ok: yielded,
-        latencyMs: Math.round(performance.now() - t0),
-        status: yielded ? "ok" : "empty",
-      });
-      if (yielded) return;
-    } catch {
-      recordModelOutcome(c.provider, c.model, {
-        ok: false,
-        latencyMs: Math.round(performance.now() - t0),
-        status: "error",
-      });
-    } finally {
-      clearTimeout(timer);
-      opts.signal?.removeEventListener("abort", onAbort);
-    }
-  }
+let catalog:{at:number;ids:string[]}={at:0,ids:[]}
+const cooldown=new Map<string,number>()
+const base='https://openrouter.ai/api/v1/'
+export async function* streamFreeModelTokens(opts:StreamOptions):AsyncGenerator<string>{
+ const client=zeroCostClient()
+ if(!client?.key)throw Error('No verified free model. Configure OpenRouter locally or use a local action.')
+ const user=redactSecrets(opts.user)
+ if(user!==opts.user||/([a-z]:\\|\\\\|https?:|password|passcode|api[_ -]?key|secret|@|[A-Za-z0-9_-]{38,})/i.test(user)||user.length>1500)
+   throw Error('Kept this request local. Remove private paths, links or sensitive details before using a model.')
+ const timeout=AbortSignal.timeout(opts.timeoutMs??10500)
+ const signal=opts.signal?AbortSignal.any([opts.signal,timeout]):timeout
+ if(Date.now()-catalog.at>180000){
+   const r=await client.transport(base+'models',{signal,redirect:'error',cache:'no-store'})
+   if(!r.ok)throw Error('Free pricing lookup failed. No inference sent.')
+   const {data}=await r.json()
+   catalog={at:Date.now(),ids:data.filter(freeSku).map((m:{id:string})=>m.id)}
+ }
+ const picks=['google/gemma-4-26b-a4b-it:free','google/gemma-4-31b-it:free','nvidia/nemotron-3.5-lightning:free','nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free']
+ let reason='No free provider currently available. Check model availability or retry later.'
+ for(const model of picks.filter(id=>catalog.ids.includes(id)&&(cooldown.get(id)||0)<Date.now()).slice(0,2)){
+   signal.throwIfAborted()
+   const start=performance.now()
+   const m:Meter={model,status:'network',ms:0}
+   opts.meter?.push(m);recordOutboundRequest()
+   try{
+     const res=await client.transport(base+'chat/completions',{method:'POST',redirect:'error',signal,
+       headers:{Authorization:'Bearer '+client.key,'Content-Type':'application/json'},
+       body:JSON.stringify({model,reasoning:{enabled:false},stream:true,stream_options:{include_usage:true},temperature:opts.temperature??0,
+         provider:{max_price:{prompt:0,completion:0}},max_tokens:opts.maxTokens??740,
+         messages:[{role:'system',content:opts.system},{role:'user',content:user}]})})
+     m.status=res.status
+     if(!res.ok||!res.body){
+       await res.body?.cancel()
+       if(res.status===401||res.status===403)throw Error('OpenRouter denied access. Check the key and model permissions.')
+       if(res.status===429||res.status>=500){
+         cooldown.set(model,Date.now()+Math.max(60000,(Number(res.headers.get('retry-after'))||0)*1000))
+         reason='Free inference is busy or rate limited. Retry later. Local controls are still available.'
+         continue
+       }
+       throw Error('Free inference returned HTTP '+res.status+'. No action taken.')
+     }
+     const reader=res.body.pipeThrough(new TextDecoderStream()).getReader()
+     let buffer='',bytes=0,complete=false
+     try{
+       while(!complete){
+         const part=await reader.read()
+         if(part.done)break
+         if((bytes+=part.value.length)>160000)throw Error('Model response too large.')
+         buffer+=part.value
+         const lines=buffer.split(/\r?\n/);buffer=lines.pop()!
+         for(const line of lines){
+           if(!line.startsWith('data:'))continue
+           const data=line.slice(5).trim()
+           if(data==='[DONE]'){complete=true;break}
+           const event=JSON.parse(data)
+           if(event.error||event.choices?.[0]?.finish_reason==='length')throw Error('Incomplete provider response.')
+           if(event.usage)m.tokens=event.usage.total_tokens
+           const text=event.choices?.[0]?.delta?.content
+           if(typeof text==='string'&&text){
+             if(m.firstToken===undefined){m.firstToken=Math.round(performance.now()-start);opts.onFirstToken?.(m.firstToken)}
+             yield text
+           }
+         }
+       }
+     }finally{await reader.cancel().catch(()=>{})}
+     if(!complete||m.firstToken===undefined)throw Error('Interrupted model stream. No action taken.')
+     m.status='ok';return
+   }catch(e){if(m.status===200)m.status='incomplete';throw e}
+   finally{m.ms=Math.round(performance.now()-start);recordModelOutcome('openrouter',model,{ok:m.status==='ok',latencyMs:m.ms,status:typeof m.status==='number'?m.status:m.status==='ok'?'ok':'error'})}
+ }
+ throw Error(reason)
 }

@@ -49,3 +49,50 @@
 .island-work{position:absolute;bottom:5px;left:23%;right:23%;height:2px;background:#fff2;border-radius:3px;overflow:hidden}
 .island-work i{display:block;background:#e0e4ec;height:100%;transition:width .5s ease}
 @keyframes disc-turn{to{transform:rotate(360deg)}}
+/* Keep the voice affordance reachable while the island is collapsed. */
+.jarvis-island[data-wide=false]{height:54px;width:109px}
+.jarvis-island[data-wide=false] .island-glass{left:-18px;transform:scale(.48)}
+.jarvis-island .island-shell{background:radial-gradient(ellipse at 17% -15%,#40434d66,transparent 70%),linear-gradient(162deg,#181a1efc,#08090cfa);box-shadow:inset 0 1px 1px #ffffff35,inset 0 -1px #ffffff12,0 10px 32px -13px #000e}
+.jarvis-island .island-mic{position:absolute;right:10px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#f3f5fb;background:linear-gradient(155deg,#ffffff21,#ffffff0a);border:1px solid #ffffff20;cursor:pointer;transition:transform .24s var(--spring),background .25s}
+.island-mic svg{width:17px;height:17px;stroke-width:1.7}
+.island-mic:hover{background:#ffffff2b;transform:scale(1.09)}
+.island-mic:active{transform:scale(.91)}
+.jarvis-island[data-mic=true] .island-mic{color:#0e1017;background:#dde8ff;box-shadow:0 0 24px #9abaff48}
+[data-mic=true] .island-mic svg{fill:currentColor;width:13px}
+/* Layout follows actual children. The mic never shares a cell with playback controls. */
+.jarvis-island {
+  display:grid;
+  grid-template-rows:100%;grid-template-columns:52px minmax(0,1fr) auto 40px;
+  align-items:center;
+  padding-inline:5px 8px;
+  box-sizing:border-box;
+  overflow:hidden;
+  border-radius:48px;
+  max-width:calc(100% - 8px);
+  transition:width .36s cubic-bezier(.24,.87,.22,1),height .28s ease;
+}
+.jarvis-island[data-wide=true]{width:284px;height:64px}
+.jarvis-island[data-controls=true]{width:246px;grid-template-columns:52px minmax(0,1fr) 40px}
+.jarvis-island .island-shell{transform:none}
+.jarvis-island .island-glass,.jarvis-island .island-art{
+  position:relative;inset:auto;grid-area:1 / 1;place-self:center;
+}
+.jarvis-island .island-glass{transform:scale(.52);transition:transform .32s var(--spring)}
+.jarvis-island[data-wide=false] .island-glass{left:auto;transform:scale(.46)}
+.jarvis-island .island-art{width:38px;height:38px}
+.jarvis-island .island-mic{position:relative;inset:auto;grid-area:1 / -2;place-self:center}
+.jarvis-island .island-readout{
+  position:relative;inset:auto;grid-area:1 / 2;min-width:0;
+  padding:0 6px;transition:opacity .16s .09s,filter .24s;
+}
+.jarvis-island:is([data-controls=true],[data-wide=false]) .island-readout{display:none}
+.jarvis-island .island-tail{position:relative;inset:auto;grid-area:1 / 3;min-width:0;max-width:52px;overflow:hidden}
+.jarvis-island[data-controls=true] .island-tail{grid-area:1 / 2;max-width:none;overflow:hidden}
+.island-actions{gap:6px;flex:none;padding:5px}
+.island-actions button{width:34px;height:34px}
+.island-wave{height:44px;padding-inline:5px}
+.jarvis-island .island-title{font-size:13px;letter-spacing:-.18px}
+.jarvis-island .island-label{font-size:11px;color:#acb6c5}
+.jarvis-island[data-mic=true] .island-shell::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 118%,#c7ddff78,transparent 35%);animation:listenGlow 1s ease-in-out alternate infinite}
+@keyframes listenGlow{to{transform:scaleX(1.9);opacity:.54}}
+@media(prefers-reduced-motion:reduce){.jarvis-island *{animation-duration:0s!important;transition-duration:0s!important}}

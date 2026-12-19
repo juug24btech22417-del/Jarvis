@@ -1,0 +1,54 @@
+[
+  {
+    "id": "baseline-1",
+    "prompt": "Calculate 34 * 27",
+    "expected": "918",
+    "started": 1797694736748,
+    "submitted": 1797694737173,
+    "ms": 15767,
+    "requestId": "req_1797694752776_1zro",
+    "reply": "Could not evaluate arithmetic expression \"Calculate 34 * 27\".",
+    "route": "calculator_task",
+    "tools": [
+      "orchestrator.ts",
+      "runTaskGraph",
+      "deterministic_math"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 20.91,
+      "synapseMs": 12.22
+    },
+    "calls": 1,
+    "shown": true
+  },
+  {
+    "id": "baseline-2",
+    "prompt": "What is 8% of 950?",
+    "expected": "76",
+    "started": 1797694753557,
+    "submitted": 1797694753678,
+    "error": "Timed out waiting for UI",
+    "ms": 20011,
+    "ui": [
+      "Say 'Hey JARVIS' or type a command...",
+      "",
+      "",
+      "Ask, /ghost, /target, /circle…"
+    ]
+  },
+  {
+    "id": "baseline-3",
+    "prompt": "Now multiply that by four.",
+    "expected": "304",
+    "started": 1797694773953,
+    "error": "Timed out waiting for UI",
+    "ms": null,
+    "ui": [
+      "Say 'Hey JARVIS' or type a command...",
+      "",
+      "",
+      "Ask, /ghost, /target, /circle…"
+    ]
+  }
+]

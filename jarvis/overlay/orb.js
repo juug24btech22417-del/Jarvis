@@ -23,6 +23,7 @@ const fs = require("fs");
 const http = require("http");
 
 const SERVER = process.env.JARVIS_ORB_SERVER || "http://localhost:3000";
+const stopOrbVoice = require("./orb-voice.cjs")({app,ipcMain},()=>win,SERVER);
 const ORB_URL = process.env.JARVIS_ORB_URL || `${SERVER}/orb?host=electron`;
 
 // The window is mostly empty space on purpose: the orb lives at the top, the
@@ -878,12 +879,15 @@ app.whenReady().then(async () => {
   try {
     const okStop = globalShortcut.register("Control+Shift+X", () => {
       console.log("[orb] EMERGENCY STOP triggered via Control+Shift+X");
+      let epoch;
       // 0. Write OS-level kill-switch flag immediately (works even if Node backend is hung)
       try {
         const os = require("os");
+        fs.writeFileSync(path.join(os.tmpdir(), "jarvis-synapse-stop.flag.epoch"),epoch=require("node:crypto").randomUUID(),"utf8");
         fs.writeFileSync(path.join(os.tmpdir(), "jarvis-synapse-stop.flag"), String(Date.now()), "utf8");
       } catch {}
       // 1. Immediately notify the renderer (works even if backend is unresponsive)
+      stopOrbVoice();
       send("orb:emergency-stop", { at: Date.now() });
       // 2. Also notify backend Synapse cancellation registry
       const req = http.request(
@@ -892,7 +896,7 @@ app.whenReady().then(async () => {
         (res) => res.resume()
       );
       req.on("error", () => {});
-      req.write(JSON.stringify({ action: "emergency_stop", sessionId: "orb_desktop" }));
+      req.write(JSON.stringify({ action: "emergency_stop", epoch, sessionId: "orb_desktop" }));
       req.end();
     });
     if (okStop) console.log("[orb] Control+Shift+X triggers emergency stop");

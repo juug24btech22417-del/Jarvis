@@ -24,12 +24,13 @@ import {
 
 export async function GET(req: NextRequest) {
   const mode = req.nextUrl.searchParams.get("mode") || "status";
+  if (mode === "voice_privacy") return NextResponse.json({paused:getPrivacyState().micPaused});
   if (mode === "traces") {
     return NextResponse.json({ ok: true, traces: getRoutingTraces() });
   }
   if (mode === "ws_ensure") {
     const ws = startSynapseWsServer();
-    return NextResponse.json({ ok: true, ws });
+    return NextResponse.json({ ok: true, ws,token:createLiveSession("orb_desktop").token });
   }
   if (mode === "perceive") {
     const sample = await perceiveOnce({ force: true, withUia: true });
@@ -61,10 +62,10 @@ export async function POST(req: NextRequest) {
       action?: string;
       sessionId?: string;
       text?: string;
-      paused?: boolean;
+      paused?: boolean;epoch?:string;
     };
     if (body.action === "emergency_stop") {
-      const stopped = triggerEmergencyStop(body.sessionId);
+      const stopped = triggerEmergencyStop(body.sessionId,body.epoch);
       return NextResponse.json({ ok: true, stopped });
     }
     if (body.action === "session_start") {
