@@ -46,7 +46,11 @@ The production build and TypeScript validation succeeded. The three offline comp
 
 ## Deployment
 
-Build sASR2n6xocJsegNajXrns was staged in jarvis/.next-orb-ff6. The isolated port 3046 service was stopped after testing. Automatic approval review rejected the combined command that would have switched the existing service on port 3000. That command did not run. The old build remains available in .next-orb-1220. When port 3000 is free the staged build can be started in the nested jarvis folder with the following PowerShell commands.
+Build sASR2n6xocJsegNajXrns is running on port 3000. Automatic approval review rejected the original combined deployment commands with “blocked by policy”. After explicit user approval a narrower restart checked the exact Node command line, staged build ID and exclusive shared owner of ports 3000, 3099 and 3311. Only the verified Jarvis server was restarted. The replacement served HTTP 200 with the expected build ID and listened on all three ports. Listening ports do not prove phone connectivity. The isolated server was stopped.
+
+The ff-desktop run used the Electron Orb at http://127.0.0.1:3000/orb?host=electron. The same four ff-smoke prompts took 3,983 / 418 / 329 / 85 ms. A separate Windows check confirmed Chrome Back (25,80), 19 percent volume before and after, and 1920×1080 resolution. The project search, second-item inspection and comparison maintained the expected result identities. All four traces recorded zero inference calls. The first compound request was substantially slower than the isolated sample. These single observations are not stable percentiles. This check did not repeat the entire isolated matrix on the normal service.
+
+The staged release is in jarvis/.next-orb-ff6 and the previous build remains in .next-orb-1220. When port 3000 is free the staged build can be started in the nested jarvis folder with the following PowerShell commands.
 
 ```powershell
 $env:JARVIS_DIST_DIR = '.next-orb-ff6'
