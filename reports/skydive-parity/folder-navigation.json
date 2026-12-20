@@ -1,0 +1,30 @@
+[
+  [
+    "Open Explorer",
+    "File Explorer foreground"
+  ],
+  [
+    "Go to Jarvis files",
+    "Explorer foreground at the existing Desktop/Jarvis files folder"
+  ],
+  [
+    "Go to dekstop",
+    "Explorer foreground at the Windows Desktop folder"
+  ],
+  [
+    "Go to folder Winter Pebble 6183",
+    "Explain a missing name and suggest recovery. Leave Explorer untouched."
+  ],
+  [
+    "Open the downloads folder",
+    "Explorer foreground at Windows Downloads."
+  ],
+  [
+    "Go to Jarvis files on desktop",
+    "Explorer foreground at Desktop/Jarvis files."
+  ],
+  [
+    "Go to desktop",
+    "Explorer foreground at Desktop."
+  ]
+]

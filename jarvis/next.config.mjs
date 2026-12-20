@@ -53,6 +53,9 @@ const nextConfig = {
   // Bundling any of them rewrites their module paths and the spawn/load fails
   // at runtime with an opaque error instead of at build time.
   reactStrictMode: true,
+  // The floating orb is a tiny always-on-top window; the Next dev issue badge
+  // covers its corner and is not useful there. Keep it off in development.
+  devIndicators: false,
   // Build output directory. Overridable so an ISOLATED dev server can run
   // alongside the normal one: two `next dev` processes sharing `.next` race on
   // the same webpack chunks and corrupt them, which surfaces as
@@ -89,7 +92,10 @@ const nextConfig = {
           // frame-src is load-bearing for the in-app video player: without it
           // `default-src 'self'` blocks the youtube-nocookie iframe outright, so
           // the panel showed a black box no matter which video was picked.
-          value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https: ws: wss:; worker-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com;",
+          // fonts.googleapis.com/gstatic are needed by the Orbitron/Rajdhani
+          // stylesheet in globals.css; without them the browser logs a CSP
+          // error and the Next dev badge shows an issue count.
+          value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https: ws: wss:; worker-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com;",
         },
       ],
     },

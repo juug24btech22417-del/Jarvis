@@ -3,6 +3,7 @@ import { getWinHelper } from "./winHelper"
 import { getWorldModel } from "./worldModel"
 import { isSensitiveWindow,redactSecrets } from "./privacy"
 import { stopEpoch } from "./cancellation"
+import {resolveFolder} from "./folderNavigation"
 import { BRAND_URLS } from "@/lib/jarvis/commandRouting"
 import { getPrivacyState } from "./privacy"
 import { spawn } from "node:child_process"
@@ -90,7 +91,7 @@ async function requestFocus(hwnd:number,signal:AbortSignal){
  await getWinHelper().request("focus_window",{hwnd,pid:target.pid,from:ctx.foregroundHwnd,epoch:stopEpoch(),deadline:Date.now()+850},1300,signal).catch(()=>{})
  signal.throwIfAborted()
 }
-export async function openApp(input:string,signal:AbortSignal,focusOnly=false,displayPage=false){
+export async function openApp(input:string,signal:AbortSignal,focusOnly=false,displayPage=false):Promise<Win&{launched?:boolean}>{
  const key=appName(input)
  if(!key)throw Error('Choose an installed app by its full name.')
  if(key==="explorer")return openFolder("",signal,focusOnly)
@@ -99,15 +100,16 @@ export async function openApp(input:string,signal:AbortSignal,focusOnly=false,di
  let target=wins.find(w=>w.hwnd===ctx?.foregroundHwnd)??wins[0]
  if(wins.length>1&&target?.hwnd!==ctx?.foregroundHwnd)throw Error('More than one '+key+' window. Bring the intended window forward.')
  signal.throwIfAborted()
- if(displayPage&&key==='settings')start(key,true)
+ let launched=false
+ if(displayPage&&key==='settings'){start(key,true);launched=true}
  else if(target?.hwnd)native().focusExact(target.hwnd)
- else if(!focusOnly)start(key)
+ else if(!focusOnly){start(key);launched=true}
  else throw Error('No open '+key+' window.')
  for(let n=0;n<72;n++){
    signal.throwIfAborted()
    ctx=await getDesktopContext()
    const active=ctx?.windows.find(w=>w.hwnd===ctx?.foregroundHwnd&&match(w,key))
-   if(active?.hwnd&&(!displayPage||n>1))return active
+   if(active?.hwnd&&(!displayPage||n>1))return {...active,launched}
    if(n===2&&target?.hwnd&&key!=="task manager"&&!displayPage)await requestFocus(target.hwnd,signal)
    if(n===16&&wins.length===1&&!displayPage&&ctx?.windows.some(w=>w.hwnd===wins[0].hwnd&&match(w,key))){
      throw Error(key+" is open in the background. Select its taskbar icon to bring it forward.")
@@ -130,16 +132,25 @@ export async function openApp(input:string,signal:AbortSignal,focusOnly=false,di
  }
  throw Error("I couldn't verify a foreground "+key+" window. Check the taskbar.")
 }
-export const folders=["desktop","downloads","documents","pictures","music","videos"]
-export async function openFolder(folder:string,signal:AbortSignal,focusOnly=false):Promise<Win>{
- if(folder&&!folders.includes(folder))throw Error("Choose a known Windows folder.")
+export async function openFolder(folder:string,signal:AbortSignal,focusOnly=false,hwnd?:number):Promise<Win & {folderLabel?:string}>{
+ const resolved=folder?await resolveFolder(folder,hwnd,signal):undefined
+ signal.throwIfAborted()
  const helper=getWinHelper()
- const inspect=()=>helper.request<{handles:number[];foreground:number;location?:string}>("folder_state",{folder},5000,signal)
+ const inspect=()=>helper.request<{handles:number[];foreground:number;location?:string;previous?:string}>("folder_state",{hwnd,location:resolved?.location},5000,signal)
  signal.throwIfAborted()
  const before=await inspect()
  const target=before.handles?.find(h=>h===before.foreground)||before.handles?.[0]
  signal.throwIfAborted()
- if(target)native().focusExact(target)
+ if(resolved&&hwnd&&before.previous&&!before.handles.includes(hwnd)){
+   native().focusExact(hwnd)
+   if((await getDesktopContext())?.foregroundHwnd!==hwnd)await requestFocus(hwnd,signal)
+   signal.throwIfAborted()
+   const result=await helper.request<{ok:boolean;error?:string}>("navigate_folder",{
+     hwnd,location:resolved.location,previous:before.previous,epoch:stopEpoch(),deadline:Date.now()+2000
+   },2800,signal)
+   if(!result.ok)throw Error(result.error||"The Explorer location changed. Focus the window and retry.")
+ }
+ else if(target)native().focusExact(target)
  else if(focusOnly)throw Error("File Explorer isn't open. Ask me to open it first.")
  else if(folder&&(!before.location||!path.isAbsolute(before.location)||!fs.existsSync(before.location)))throw Error("Windows couldn't locate that folder. Check its location in File Explorer.")
  else start("explorer",false,folder?[before.location!]:[])
@@ -149,7 +160,7 @@ export async function openFolder(folder:string,signal:AbortSignal,focusOnly=fals
    if(state.handles?.includes(state.foreground)){
      const ctx=await getDesktopContext()
      const active=ctx?.windows.find(w=>w.hwnd===state.foreground&&ctx.foregroundHwnd===w.hwnd&&match(w,"explorer"))
-     if(active)return active
+     if(active)return {...active,folderLabel:resolved?.label}
    }
    if(n===3&&state.handles?.length===1){signal.throwIfAborted();native().focusExact(state.handles[0])}
    if(n===4&&state.handles?.length)await requestFocus(state.handles[0],signal)

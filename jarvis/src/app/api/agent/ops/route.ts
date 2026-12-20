@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listManagedServers, devServerStatus, stopDevServer } from "@/lib/agent/devServers";
 import { getLastOrganize, undoLastOrganize, summarizeOrganizeRecord } from "@/lib/agent/fileOrganizeLog";
+import { executeUndoRequest } from "@/lib/actiontape/run";
 
 export async function GET() {
   const devServers: Array<Record<string, unknown>> = [];
@@ -54,6 +55,21 @@ export async function POST(req: NextRequest) {
   }
 
   if (action === "undo_organize") {
+    const out = await executeUndoRequest(
+      { onlyLatest: true, kind: "file_organize" },
+      { confirm: true, source: "mission-control" }
+    );
+    if (out.status !== "nothing") {
+      return NextResponse.json(
+        {
+          ok: out.ok,
+          restored: out.results.reduce((n, r) => n + r.done, 0),
+          failed: out.results.reduce((n, r) => n + r.failed, 0),
+          message: out.message,
+        },
+        { status: out.ok ? 200 : 400 }
+      );
+    }
     const res = undoLastOrganize();
     return NextResponse.json(res, { status: res.ok ? 200 : 400 });
   }

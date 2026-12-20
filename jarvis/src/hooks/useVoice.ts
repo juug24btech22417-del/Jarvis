@@ -82,8 +82,11 @@ export function useVoice() {
         } else if (name === "NotReadableError" || name === "TrackStartError") {
           console.error("[Voice] Microphone hardware error:", e);
           setInitError("Microphone is in use by another app or not readable. Please close other apps using the mic.");
+        } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+          // No microphone on this machine. Do not log an error; it is not a fault.
+          setInitError("No microphone found. Connect a microphone to use voice.");
         } else {
-          console.error("[Voice] Audio analysis failed:", e);
+          console.warn("[Voice] Audio analysis failed:", e);
         }
       }
     };

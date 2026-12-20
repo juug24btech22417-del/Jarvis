@@ -10,6 +10,8 @@ import {
   resolveDestination,
   type FolderTable,
 } from "@/lib/files/destinations";
+import { appendEntry } from "@/lib/actiontape/store";
+import { backupItem } from "@/lib/actiontape/backup";
 
 const execAsync = promisify(exec);
 export const runtime = "nodejs";
@@ -396,6 +398,13 @@ export async function POST(req: NextRequest) {
 
       // Perform real file rename in place
       await fs.rename(resolvedSource, targetPath);
+      await appendEntry({
+        kind: "file_move",
+        label: `Renamed ${path.basename(resolvedSource)} to ${finalTargetName}`,
+        target: targetPath,
+        undo: { executor: "fs_move_back", payload: { moves: [{ from: resolvedSource, to: targetPath }] } },
+        source: "orb",
+      });
 
       return NextResponse.json({
         ok: true,
@@ -420,11 +429,34 @@ export async function POST(req: NextRequest) {
       }
 
       const stats = await fs.stat(resolvedSource);
+      // Keep a backup first: a delete is only undoable if this copy exists.
+      let backupPath: string;
+      try {
+        backupPath = await backupItem(resolvedSource);
+      } catch (e) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Could not save an undo copy, so nothing was deleted: ${(e as Error).message}`,
+          },
+          { status: 500 }
+        );
+      }
       if (stats.isDirectory()) {
         await fs.rm(resolvedSource, { recursive: true, force: true });
       } else {
         await fs.unlink(resolvedSource);
       }
+      await appendEntry({
+        kind: "file_delete",
+        label: `Deleted ${path.basename(resolvedSource)}`,
+        target: resolvedSource,
+        undo: {
+          executor: "fs_restore_backup",
+          payload: { backupPath, originalPath: resolvedSource },
+        },
+        source: "orb",
+      });
 
       return NextResponse.json({
         ok: true,
@@ -487,6 +519,13 @@ export async function POST(req: NextRequest) {
           { status: 500 }
         );
       }
+      await appendEntry({
+        kind: "file_move",
+        label: `Moved ${fileName} to ${path.basename(destDir)}`,
+        target: destPath,
+        undo: { executor: "fs_move_back", payload: { moves: [{ from: resolvedSource, to: destPath }] } },
+        source: "orb",
+      });
 
       return NextResponse.json({
         ok: true,
@@ -522,6 +561,13 @@ export async function POST(req: NextRequest) {
         : path.join(destDir, `${base}_copy${ext}`);
 
       await fs.copyFile(resolvedSource, destPath);
+      await appendEntry({
+        kind: "file_create",
+        label: `Copied ${fileName}`,
+        target: destPath,
+        undo: { executor: "fs_remove_created", payload: { path: destPath } },
+        source: "orb",
+      });
 
       return NextResponse.json({
         ok: true,
@@ -543,6 +589,13 @@ export async function POST(req: NextRequest) {
       const targetFolderPath = path.join(baseDir, name);
 
       await fs.mkdir(targetFolderPath, { recursive: true });
+      await appendEntry({
+        kind: "dir_create",
+        label: `Created folder ${name}`,
+        target: targetFolderPath,
+        undo: { executor: "fs_remove_created", payload: { path: targetFolderPath, directory: true } },
+        source: "orb",
+      });
 
       return NextResponse.json({
         ok: true,

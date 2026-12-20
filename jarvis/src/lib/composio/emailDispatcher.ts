@@ -117,6 +117,17 @@ export async function processBatch(): Promise<{ processed: number; sent: number;
           error: null,
         },
       });
+      // A sent email cannot be reversed. Record it so undo says so clearly.
+      void import("@/lib/actiontape/store")
+        .then(({ appendEntry }) =>
+          appendEntry({
+            kind: "email_send",
+            label: `Sent email to ${row.toEmail}: ${row.subject}`,
+            target: row.toEmail,
+            source: "assistant",
+          })
+        )
+        .catch(() => {});
       console.log(
         `[composio/emailDispatcher] sent pendingEmail=${row.id} (gmail id=${result.messageId})`
       );

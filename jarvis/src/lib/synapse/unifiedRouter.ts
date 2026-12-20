@@ -6,11 +6,15 @@ import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import {BRAND_URLS} from "@/lib/jarvis/commandRouting"
-import {browserDestination,openFolder,folders,appName,openApp,display,screen,helperAction,volume} from "./nativeTools"
+import {knownFolder} from "./folderNavigation"
+import {browserDestination,openFolder,appName,openApp,display,screen,helperAction,volume} from "./nativeTools"
 import {streamFreeModelTokens,type Meter} from "./modelStream"
 import {createTaskToken,completeTask,clearEmergencyStop,isActionCurrent,emergencyStopAll} from "./cancellation"
 import {emitSessionEvent} from "./session"
 import {evaluateActionSafety} from "./safety"
+import {appendEntry} from "../actiontape/store"
+import {executeUndoRequest} from "../actiontape/run"
+import {parseUndoRequest,type UndoRequest} from "../actiontape/tape"
 import {getResourceLocks} from "./orchestrator"
 import type {ResourceLockKind} from "./contracts"
 import { getWorldModel } from "./worldModel";
@@ -148,6 +152,7 @@ async function organizeFolderSafely(folderPath: string, signal:AbortSignal): Pro
   reply: string;
   movedCount: number;
   duplicates: string[];
+  moves: {from:string;to:string}[];
 }> {
   const cleanDir = folderPath.trim().replace(/^["']|["']$/g, "").replace(/[.,;!?]+$/, "");
   await validateFolder(cleanDir)
@@ -158,6 +163,7 @@ async function organizeFolderSafely(folderPath: string, signal:AbortSignal): Pro
       reply: `Folder not found: ${cleanDir}`,
       movedCount: 0,
       duplicates: [],
+      moves: [],
     };
   }
 
@@ -166,6 +172,7 @@ async function organizeFolderSafely(folderPath: string, signal:AbortSignal): Pro
   if(files.length>250||files.some(f=>/^\.|\.key$|\.pem$|\.env$|credentials|password/i.test(f.name)))throw Error("Use a small folder without hidden or sensitive files.")
   const seenHash = new Map<string, string>();
   const duplicates: string[] = [];
+  const moves: {from:string;to:string}[] = [];
   let movedCount = 0;
 
   const categoryOf = (ext: string) => {
@@ -205,6 +212,7 @@ async function organizeFolderSafely(folderPath: string, signal:AbortSignal): Pro
     if(a.ino!==b.ino||crypto.createHash("sha256").update(await fs.readFile(dest,{signal})).digest("hex")!==hash)throw Error("File changed. Kept both paths.")
     signal.throwIfAborted()
     await fs.unlink(src);
+    moves.push({from:src,to:dest});
     movedCount += 1;
   }
 
@@ -219,12 +227,13 @@ async function organizeFolderSafely(folderPath: string, signal:AbortSignal): Pro
     reply: `Organized ${movedCount} files in ${cleanDir} into category folders (nothing deleted). ${dupeMsg}`,
     movedCount,
     duplicates,
+    moves,
   };
 }
 
 
 type Step={tool:CapabilityTool,input:string,dep?:number}
-const memory=new Map<string,{value?:number;previous?:string;turn:string;collection?:Collection;browser?:string;answer?:string;answeredAt?:number}>()
+const memory=new Map<string,{value?:number;previous?:string;turn:string;collection?:Collection;explorer?:{hwnd:number;at:number};browser?:string;answer?:string;answeredAt?:number;pendingUndo?:{req:UndoRequest;at:number}}>()
 const active=new Map<string,{session:string;tool:string;ctrl:AbortController}>()
 function inspectIntent(text:string):Step|null{
  // Diagnostic questions are local. Never send the window list or process tree to the planner.
@@ -245,7 +254,7 @@ function videoIntent(text:string):Step|null{
  const minutes=Number(text.match(/\b(?:under|less than|shorter than|within)\s+(\d+)\s*min/i)?.[1])
  return {tool:"media_discover",input:JSON.stringify({topic,related,recent:/\b(?:latest|fresh|new|recent\w*)\b/i.test(text),maxMinutes:minutes||(/\bshort\b|not? (?:too )?long/i.test(text)?12:60),captions:/\b(?:subtitles|captions|cc)\b/i.test(text),skip:/\bskip\b.*\bintro/i.test(text),play:/\b(?:play|watch|start)\b/i.test(text)})}
 }
-function parse(text:string):Step[]|null{
+function parse(text:string,inExplorer=false):Step[]|null{
  const clean=text.trim().replace(/^(?:(?:hey )?jarvis[,\s]+|please |can you |could you )+/i,"").replace(/[.!?]+$/,"").replace(/(\d),(?=\d{3}\b)/g,"$1")
  if(/^(?:save|write) (?:the )?(?:result|report|output) (?:in|to|as) /i.test(clean))return [{tool:"clarify",input:"What should the file contain? Include the source request and a new filename."}]
  const code=clean.match(/^(?:write|create|generate) (?:a )?(python|javascript|typescript) (?:script|function|module) (?:to |that )?(.+?) (?:in|as|at|to) "?([a-z]:\\[^"]+\.(?:py|js|ts))"?$/i)
@@ -274,14 +283,24 @@ function parse(text:string):Step[]|null{
   }
   const navigate=s.match(/^(?:open|launch|start|show|visit|go to|bring up|navigate to) (?:me )?(?:(?:the|my|a) )?(.+?)(?: (?:in|on) (?:the )?(chrome|edge|google chrome|microsoft edge|file explorer))?$/)
   const destination=navigate?.[1]||""
-  const folder=destination.replace(/ (?:folder|files|directory)$/,"")
+  const folder=knownFolder(destination)
   const site=destination.replace(/ (?:website|site|homepage)$/,"")
-  if(navigate&&folders.includes(folder)&&!(folder==="music"&&destination==="music")&&(!navigate[2]||navigate[2]==="file explorer")){
+  if(navigate&&folder&&!(folder==="music"&&destination==="music")&&(!navigate[2]||navigate[2]==="file explorer")){
     push("folder_open",folder)
     continue
   }
   if(navigate&&navigate[2]!=="file explorer"&&(destination==="new tab"||Object.hasOwn(BRAND_URLS,site))){
     push("browser_open",JSON.stringify({site:destination==="new tab"?"":site,app:navigate[2]?appName(navigate[2]):application}))
+    continue
+  }
+  const folderRequest=/^(?:go to|navigate to|take me to|go into|browse to) /i.test(s)
+  const named=s.replace(/^(?:take me to|go into|browse to) (?:the |my )?/,"")
+  const candidate=destination||(named!==s?named:"")
+  const folderCue=/(?:^folder | (?:folder|files|directory)$| (?:on|in|under|inside) (?:my )?(?:desktop|documents|downloads|pictures|music|videos)$)/i.test(candidate)
+  if(candidate&&!appName(candidate)&&(!navigate?.[2]||navigate[2]==="file explorer")&&
+    (folderRequest||folderCue||navigate?.[2]==="file explorer"||((inExplorer||application==="explorer")&&/^open /.test(s)))&&
+    !/\b(?:tab|button|menu|setting|url|website|webpage|site|video|song|playlist|spotify|youtube)\b/i.test(candidate)){
+    push("folder_open",candidate)
     continue
   }
   const locate=p.trim().match(/^(?:locate|find|where is|point out|point to|highlight|show me where to click for) (?:the )?([\p{L}\d][\p{L}\d -]{1,55}) (?:in|on) ([\p{L}\d][\p{L}\d .-]{1,55})$/iu)
@@ -355,11 +374,30 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
   matches.forEach(a=>a.ctrl.abort())
   return {handled:true,reply:matches.length?"Cancellation requested. Other tasks are unchanged. Check for completed changes.":"No matching task is running."}
  }
+ const undoReq=parseUndoRequest(clean)
+ const pendingYes=/^(?:yes|confirm|do it|go ahead|ok)[.!]?$/i.test(clean)
+ if(undoReq||(pendingYes&&mem?.pendingUndo&&Date.now()-mem.pendingUndo.at<120000)){
+  if(!undoReq&&mem?.pendingUndo){
+   const out=await executeUndoRequest(mem.pendingUndo.req,{confirm:true,source:"orb"})
+   memory.set(session,{...(mem??{turn:""}),pendingUndo:undefined})
+   return {handled:true,reply:out.message}
+  }
+  if(undoReq){
+   const out=await executeUndoRequest(undoReq,{confirm:false,source:"orb"})
+   if(out.status==="needs_confirm"){
+    memory.set(session,{...(mem??{turn:""}),pendingUndo:{req:undoReq,at:Date.now()}})
+    return {handled:true,reply:out.message+" Say yes to confirm."}
+   }
+   memory.set(session,{...(mem??{turn:""}),pendingUndo:undefined})
+   return {handled:true,reply:out.message}
+  }
+ }
  const repeat=/^(?:repeat|do (?:that|it|the same thing) again)[.!]?$/i.test(clean)
  const instruction=repeat?mem?.previous:clean
  if(!instruction)return {handled:true,reply:"Which action should I repeat?"}
  const reference=referenceIntent(instruction,mem?.collection)
- let steps:Step[]|null=reference?[{tool:reference.action==="save"?"reference_save":"reference",input:JSON.stringify(reference)}]:parse(instruction)
+ const explorer=mem?.explorer&&Date.now()-mem.explorer.at<300000?mem.explorer:undefined
+ let steps:Step[]|null=reference?[{tool:reference.action==="save"?"reference_save":"reference",input:JSON.stringify(reference)}]:parse(instruction,!!explorer)
  if(!steps&&!/[;,]|\b(and|while|then)\b/i.test(clean)&&/\b(?:spotify|youtube|handoff|telegram|workflow|replay|ring|journey|time travel|scroll|phone)\b/i.test(clean)&&!/\b(pause|previous|next|resume|skip|back)\b/i.test(clean))return {handled:false}
  const trace:RoutingTrace={traceId:id,requestId,at:Date.now(),instruction:"[local]",decision:"reflex",reachedSynapse:true,objectives:[],completedObjectives:[],failedObjectives:[],unresolvedObjectives:[],evidence:[],tools:[],apiCalls:0,verified:false,latencyMs:0,status:"error",intervals:[],models:[]}
  clearEmergencyStop()
@@ -372,6 +410,7 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
  if(memory.size>64)memory.delete(memory.keys().next().value!)
  let collection:Collection|undefined
  let activeBrowser:string|undefined
+ let activeExplorer=explorer
  const outputs=new Map<number,{text:string;value?:number}>()
  let reply=""
  try{
@@ -394,7 +433,7 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
    if(Array.isArray(data.lookups)&&data.lookups.length>0&&data.lookups.length<=6){
      steps=data.lookups.map((entry:{app:string;label:string})=>{
        const lookup={app:entry?.app,label:entry?.label,operation:"locate" as const}
-       if(!validateInteraction(instruction,lookup))throw Error("Specify a visible control label and application for each lookup.")
+       if(!validateInteraction(instruction,lookup))throw Error("Which app and control should I look for? If you mean a folder, say “Go to” followed by its name.")
        return {tool:"interaction",input:JSON.stringify(lookup)}
      }) as Step[]
      trace.unresolvedObjectives.push("Check interpreted targets")
@@ -402,7 +441,7 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
     steps=[{tool:"interaction",input:JSON.stringify(data.interaction)}]
    }else{
    steps=Array.isArray(data.steps)&&data.steps.every((s:unknown)=>typeof s==="string")?parse(data.steps.join(" and ")):null
-   if(!steps?.length||!steps.every(s=>["math_eval","display"].includes(s.tool)||s.tool==="volume"&&s.input==="level"))throw Error("I couldn't safely resolve every objective. No action taken.")
+   if(!steps?.length||!steps.every(s=>["math_eval","display"].includes(s.tool)||s.tool==="volume"&&s.input==="level"))throw Error("I need a clearer target before acting. Tell me which app, folder or website to open.")
    }
   }
   guard()
@@ -454,6 +493,7 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
         guard();local.throwIfAborted()
         await fs.writeFile(file,previous.comparison,{flag:"wx",signal:local})
         if(await fs.readFile(file,"utf8")!==previous.comparison)throw Error("Could not verify the saved comparison.")
+        await appendEntry({kind:"file_create",label:"Saved "+path.basename(file),target:file,undo:{executor:"fs_remove_created",payload:{path:file,sha256:crypto.createHash("sha256").update(previous.comparison).digest("hex")}},source:"orb"})
         text="Saved and verified in Documents\\Jarvis\\"+path.basename(file)
         break}
       case "interaction":text=await interact(JSON.parse(input),local);break
@@ -497,7 +537,11 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
       case "display":text=display();break
       case "volume":text=volume(input);break
       case "screen_inspect":text=await screen(!!input,local);break
-      case "folder_open":await openFolder(input,local);text="Opened "+input+" in File Explorer.";break
+      case "folder_open":{
+        const win=await openFolder(input,local,false,activeExplorer?.hwnd)
+        if(win.hwnd)activeExplorer={hwnd:win.hwnd,at:Date.now()}
+        text="Opened "+win.folderLabel+" in File Explorer."
+        break}
       case "browser_open":{
         const nav=JSON.parse(input)
         const result=await browserDestination(nav.site,nav.app||activeBrowser||mem?.browser||"",local)
@@ -506,7 +550,12 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
         break}
       case "app_open":case "focus":{
         const win=await openApp(input,local,tool==="focus")
+        if(input==="explorer"&&win.hwnd)activeExplorer={hwnd:win.hwnd,at:Date.now()}
         if(["chrome","edge"].includes(input))activeBrowser=input
+        if(tool==="app_open"&&win.launched&&win.hwnd){
+          const shown=input==="code"?"VS Code":input==="edge"?"Microsoft Edge":input==="chrome"?"Google Chrome":input.charAt(0).toUpperCase()+input.slice(1)
+          await appendEntry({kind:"app_open",label:"Opened "+shown,target:input,undo:{executor:"app_close",payload:{app:input,hwnd:win.hwnd,process:win.process}},source:"orb"})
+        }
         text=(input==="explorer"?"File Explorer":win.process)+" in front."
         break}
       case "media_control":{
@@ -517,6 +566,7 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
       case "file_organize":{
        const r=await organizeFolderSafely(input,local)
        if(!r.ok)throw Error(r.reply)
+       await appendEntry({kind:"file_organize",label:`Organized ${r.movedCount} files in ${path.basename(input)}`,target:input,undo:{executor:"fs_move_back",payload:{moves:r.moves}},source:"orb"})
        text=r.reply;break}
       case "web_research":text=await research(input,local);break
       case "clarify":throw Error(input)
@@ -529,6 +579,7 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
        guard();local.throwIfAborted()
        await fs.writeFile(file,source,{flag:"wx",signal:local})
        if(await fs.readFile(file,"utf8")!==source)throw Error("Could not verify written code.")
+       await appendEntry({kind:"file_create",label:"Saved "+path.basename(file),target:file,undo:{executor:"fs_remove_created",payload:{path:file,sha256:crypto.createHash("sha256").update(source).digest("hex")}},source:"orb"})
        text="Saved "+path.basename(file)+". Contents checked. Code has not been run or tested."
        break}
       case "note":{
@@ -537,6 +588,7 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
        guard();local.throwIfAborted()
        await fs.writeFile(input,content,{flag:"wx",signal:local})
        if(await fs.readFile(input,"utf8")!==content)throw Error("Could not verify saved note.")
+       await appendEntry({kind:"file_create",label:"Saved "+path.basename(input),target:input,undo:{executor:"fs_remove_created",payload:{path:input,sha256:crypto.createHash("sha256").update(content).digest("hex")}},source:"orb"})
        text="Saved "+path.basename(input);break}
       default:throw Error("Unsupported action.")
      }
@@ -561,6 +613,7 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
   if(current?.turn===id){
    current.answer=undefined
    current.browser=activeBrowser
+   current.explorer=plan.some(s=>s.tool==="folder_open"||s.input==="explorer")?activeExplorer:undefined
    current.collection=reference&&trace.verified?(collection??mem?.collection):undefined
    if(plan.some(s=>["calculator","math_eval"].includes(s.tool)))current.value=trace.verified?[...outputs.values()].reverse().find(o=>o.value!==undefined)?.value:undefined
    current.previous=trace.verified&&plan.every(s=>["display","app_open","screen_inspect","math_eval","web_research"].includes(s.tool)&&s.dep!==-1)?instruction:undefined

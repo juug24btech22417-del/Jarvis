@@ -1,0 +1,344 @@
+[
+  {
+    "id": "chain-folder-edge-1",
+    "prompt": "Go to dekstop",
+    "expected": "Windows Desktop foreground by transposition.",
+    "started": 1797780865999,
+    "alreadyOpen": false,
+    "submitted": 1797780866066,
+    "accepted": true,
+    "ms": 214,
+    "requestId": "req_1797780866069_6tts",
+    "reply": "Opened desktop in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 107.53130000000237,
+      "synapseMs": 107
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797780866103,
+        "end": 1797780866205
+      }
+    ],
+    "models": [],
+    "observedFolder": "Desktop",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 792,
+      "cpu": "7.8"
+    }
+  },
+  {
+    "id": "chain-folder-edge-2",
+    "prompt": "Go to Cobalt Meadow 4837",
+    "expected": "Exact child of current Desktop foreground.",
+    "started": 1797780867712,
+    "alreadyOpen": true,
+    "submitted": 1797780867719,
+    "accepted": true,
+    "ms": 2451,
+    "requestId": "req_1797780867721_mrxp",
+    "reply": "folder open: cobalt meadow 4837 is open in the background. Select the Explorer window on the taskbar.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2375.654800000004,
+      "synapseMs": 2375
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797780867734,
+        "end": 1797780870105
+      }
+    ],
+    "models": [],
+    "observedFolder": "Desktop",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 810,
+      "cpu": "5.5"
+    }
+  },
+  {
+    "id": "chain-folder-edge-3",
+    "prompt": "Open Spring pack",
+    "expected": "Exact current child in foreground.",
+    "started": 1797780871205,
+    "alreadyOpen": true,
+    "submitted": 1797780871215,
+    "accepted": true,
+    "ms": 69,
+    "requestId": "req_1797780871218_n702",
+    "reply": "folder open: I couldn't find that folder in the current or usual Windows folders. Check its spelling, name its parent, or open the parent in Explorer first.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 28.180500000002212,
+      "synapseMs": 27
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797780871233,
+        "end": 1797780871255
+      }
+    ],
+    "models": [],
+    "observedFolder": "Desktop",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 811,
+      "cpu": "5.2"
+    }
+  },
+  {
+    "id": "chain-folder-edge-4",
+    "prompt": "Go to Cobalt Meadow 4837",
+    "expected": "Ask which parent rather than picking a duplicate.",
+    "started": 1797780872296,
+    "alreadyOpen": true,
+    "submitted": 1797780872304,
+    "accepted": true,
+    "ms": 258,
+    "requestId": "req_1797780872308_xvzo",
+    "reply": "Opened Cobalt Meadow 4837 in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 196.5593000000008,
+      "synapseMs": 195
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797780872337,
+        "end": 1797780872523
+      }
+    ],
+    "models": [],
+    "observedFolder": "Cobalt Meadow 4837",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 811,
+      "cpu": "5.5"
+    }
+  },
+  {
+    "id": "chain-folder-edge-5",
+    "prompt": "Go to Cobalt Meadow 4837 on desktop",
+    "expected": "Verified explicit Desktop child in foreground.",
+    "started": 1797780873622,
+    "alreadyOpen": true,
+    "submitted": 1797780873639,
+    "accepted": true,
+    "ms": 263,
+    "requestId": "req_1797780873643_j2r1",
+    "reply": "Opened Cobalt Meadow 4837 in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 196.71289999999863,
+      "synapseMs": 195
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797780873678,
+        "end": 1797780873862
+      }
+    ],
+    "models": [],
+    "observedFolder": "Cobalt Meadow 4837",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 813,
+      "cpu": "6.4"
+    }
+  },
+  {
+    "id": "chain-folder-edge-6",
+    "prompt": "Go to downlaods",
+    "expected": "Real Downloads location foreground.",
+    "started": 1797780875333,
+    "alreadyOpen": true,
+    "submitted": 1797780875340,
+    "accepted": true,
+    "ms": 150,
+    "requestId": "req_1797780875342_nmkw",
+    "reply": "Opened downloads in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 92.46980000000622,
+      "synapseMs": 92
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797780875355,
+        "end": 1797780875443
+      }
+    ],
+    "models": [],
+    "observedFolder": "Downloads",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 814,
+      "cpu": "4.5"
+    }
+  },
+  {
+    "id": "chain-folder-edge-7",
+    "prompt": "Go to Jarvis files",
+    "expected": "Foreground Desktop child after changing root.",
+    "started": 1797780876485,
+    "alreadyOpen": true,
+    "submitted": 1797780876506,
+    "accepted": true,
+    "ms": 228,
+    "requestId": "req_1797780876511_7thh",
+    "reply": "Opened Jarvis files in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 181.09270000000106,
+      "synapseMs": 179
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797780876548,
+        "end": 1797780876717
+      }
+    ],
+    "models": [],
+    "observedFolder": "Jarvis files",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 806,
+      "cpu": "5.9"
+    }
+  },
+  {
+    "id": "chain-folder-edge-8",
+    "prompt": "Go to desktop",
+    "expected": "Desktop foreground.",
+    "started": 1797780877822,
+    "alreadyOpen": true,
+    "submitted": 1797780877829,
+    "accepted": true,
+    "ms": 195,
+    "requestId": "req_1797780877832_wk7l",
+    "reply": "Opened desktop in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 133.0167999999976,
+      "synapseMs": 132
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797780877846,
+        "end": 1797780877973
+      }
+    ],
+    "models": [],
+    "observedFolder": "Desktop",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 804,
+      "cpu": "5.1"
+    }
+  }
+]

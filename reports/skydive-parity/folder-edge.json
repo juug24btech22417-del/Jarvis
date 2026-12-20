@@ -1,0 +1,34 @@
+[
+  [
+    "Go to dekstop",
+    "Windows Desktop foreground by transposition."
+  ],
+  [
+    "Go to Cobalt Meadow 4837",
+    "Exact child of current Desktop foreground."
+  ],
+  [
+    "Open Spring pack",
+    "Exact current child in foreground."
+  ],
+  [
+    "Go to Cobalt Meadow 4837",
+    "Ask which parent rather than picking a duplicate."
+  ],
+  [
+    "Go to Cobalt Meadow 4837 on desktop",
+    "Verified explicit Desktop child in foreground."
+  ],
+  [
+    "Go to downlaods",
+    "Real Downloads location foreground."
+  ],
+  [
+    "Go to Jarvis files",
+    "Foreground Desktop child after changing root."
+  ],
+  [
+    "Go to desktop",
+    "Desktop foreground."
+  ]
+]

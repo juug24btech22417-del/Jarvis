@@ -1,0 +1,302 @@
+[
+  {
+    "id": "chain-folder-desktop-1",
+    "prompt": "Open Explorer",
+    "expected": "File Explorer foreground",
+    "started": 1797781058812,
+    "alreadyOpen": false,
+    "submitted": 1797781058895,
+    "accepted": true,
+    "ms": 1299,
+    "requestId": "req_1797781058899_9rbi",
+    "reply": "File Explorer in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1217.2868000000017,
+      "synapseMs": 1214
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797781058946,
+        "end": 1797781060146
+      }
+    ],
+    "models": [],
+    "observedFolder": "Desktop",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 792,
+      "cpu": "5.3"
+    }
+  },
+  {
+    "id": "chain-folder-desktop-2",
+    "prompt": "Go to Jarvis files",
+    "expected": "Explorer foreground at the existing Desktop/Jarvis files folder",
+    "started": 1797781061568,
+    "alreadyOpen": true,
+    "submitted": 1797781061578,
+    "accepted": true,
+    "ms": 678,
+    "requestId": "req_1797781061581_nsv5",
+    "reply": "Opened Jarvis files in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 619.3604999999989,
+      "synapseMs": 619
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797781061596,
+        "end": 1797781062211
+      }
+    ],
+    "models": [],
+    "observedFolder": "Jarvis files",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 804,
+      "cpu": "4.9"
+    }
+  },
+  {
+    "id": "chain-folder-desktop-3",
+    "prompt": "Go to dekstop",
+    "expected": "Explorer foreground at the Windows Desktop folder",
+    "started": 1797781063268,
+    "alreadyOpen": true,
+    "submitted": 1797781063281,
+    "accepted": true,
+    "ms": 488,
+    "requestId": "req_1797781063284_pmqh",
+    "reply": "Opened desktop in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 428.66379999999845,
+      "synapseMs": 428
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797781063294,
+        "end": 1797781063720
+      }
+    ],
+    "models": [],
+    "observedFolder": "Desktop",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 804,
+      "cpu": "4.9"
+    }
+  },
+  {
+    "id": "chain-folder-desktop-4",
+    "prompt": "Go to folder Winter Pebble 6183",
+    "expected": "Explain a missing name and suggest recovery. Leave Explorer untouched.",
+    "started": 1797781064768,
+    "alreadyOpen": true,
+    "submitted": 1797781064779,
+    "accepted": true,
+    "ms": 69,
+    "requestId": "req_1797781064782_xazn",
+    "reply": "folder open: I couldn't find that folder in the current or usual Windows folders. Check its spelling, name its parent, or open the parent in Explorer first.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 36.22149999999965,
+      "synapseMs": 35
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797781064794,
+        "end": 1797781064826
+      }
+    ],
+    "models": [],
+    "observedFolder": "Desktop",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 810,
+      "cpu": "4.7"
+    }
+  },
+  {
+    "id": "chain-folder-desktop-5",
+    "prompt": "Open the downloads folder",
+    "expected": "Explorer foreground at Windows Downloads.",
+    "started": 1797781065891,
+    "alreadyOpen": true,
+    "submitted": 1797781065897,
+    "accepted": true,
+    "ms": 320,
+    "requestId": "req_1797781065899_yi56",
+    "reply": "Opened downloads in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 279.77509999999893,
+      "synapseMs": 279
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797781065910,
+        "end": 1797781066187
+      }
+    ],
+    "models": [],
+    "observedFolder": "Downloads",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 815,
+      "cpu": "4.5"
+    }
+  },
+  {
+    "id": "chain-folder-desktop-6",
+    "prompt": "Go to Jarvis files on desktop",
+    "expected": "Explorer foreground at Desktop/Jarvis files.",
+    "started": 1797781067666,
+    "alreadyOpen": true,
+    "submitted": 1797781067678,
+    "accepted": true,
+    "ms": 430,
+    "requestId": "req_1797781067680_9r2e",
+    "reply": "Opened Jarvis files in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 374.83510000000024,
+      "synapseMs": 374
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797781067687,
+        "end": 1797781068060
+      }
+    ],
+    "models": [],
+    "observedFolder": "Jarvis files",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 817,
+      "cpu": "4.5"
+    }
+  },
+  {
+    "id": "chain-folder-desktop-7",
+    "prompt": "Go to desktop",
+    "expected": "Explorer foreground at Desktop.",
+    "started": 1797781069150,
+    "alreadyOpen": true,
+    "submitted": 1797781069160,
+    "accepted": true,
+    "ms": 379,
+    "requestId": "req_1797781069163_dsd7",
+    "reply": "Opened desktop in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 319.1962999999996,
+      "synapseMs": 318
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797781069173,
+        "end": 1797781069489
+      }
+    ],
+    "models": [],
+    "observedFolder": "Desktop",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 818,
+      "cpu": "4.7"
+    }
+  }
+]

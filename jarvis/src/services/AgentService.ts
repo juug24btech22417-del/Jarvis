@@ -43,6 +43,8 @@ import path from "path";
 import { startDevServer, stopDevServer, devServerStatus } from "@/lib/agent/devServers";
 import { planFileOrganization, uniqueName, type OrganizeFile } from "@/lib/agent/fileOrganize";
 import { recordOrganize, undoLastOrganize, type OrganizeMoveRecord } from "@/lib/agent/fileOrganizeLog";
+import { appendEntry } from "@/lib/actiontape/store";
+import { executeUndoRequest } from "@/lib/actiontape/run";
 import { parsePackageFacts, parseOutdated, summarizeRepoInspect, isSafePackageName } from "@/lib/agent/repoInspect";
 import {
   autoInferDependencies,
@@ -2612,6 +2614,22 @@ async function runStep(
       // mode: "undo" reverses the most recent executed tidy-up.
       if (String(step.params.mode ?? "").toLowerCase() === "undo") {
         log("Undoing the last file tidy-up");
+        const out = await executeUndoRequest(
+          { onlyLatest: true, kind: "file_organize" },
+          { confirm: true, source: "agent" }
+        );
+        if (out.status !== "nothing") {
+          const restored = out.results.reduce((n, r) => n + r.done, 0);
+          const failed = out.results.reduce((n, r) => n + r.failed, 0);
+          log(out.message);
+          return {
+            undo: true,
+            restored,
+            failed,
+            summary: `### ↩️ Undo last tidy-up\n\n${out.message}`,
+          };
+        }
+        // Older tidy-ups live only in the legacy log.
         const res = undoLastOrganize();
         log(res.message);
         return {
@@ -2655,7 +2673,16 @@ async function runStep(
           }
         }
         // Remember the exact moves so "undo" can put everything back.
-        if (records.length) recordOrganize({ folder, dir, mode, moves: records });
+        if (records.length) {
+          recordOrganize({ folder, dir, mode, moves: records });
+          await appendEntry({
+            kind: "file_organize",
+            label: `Organized ${moved.length} files in ${folder}`,
+            target: dir,
+            undo: { executor: "fs_move_back", payload: { moves: records } },
+            source: "agent",
+          });
+        }
         log(`Moved ${moved.length} file(s)${failures.length ? `, ${failures.length} failed` : ""}`);
       }
 

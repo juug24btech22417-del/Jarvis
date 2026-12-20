@@ -1,0 +1,263 @@
+[
+  {
+    "id": "chain-folder-before-1",
+    "prompt": "Open Explorer",
+    "expected": "File Explorer foreground",
+    "started": 1797780634716,
+    "alreadyOpen": false,
+    "submitted": 1797780634817,
+    "accepted": true,
+    "ms": 1389,
+    "requestId": "req_1797780634826_octo",
+    "reply": "File Explorer in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1252.9817000000003,
+      "synapseMs": 1249
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797780634887,
+        "end": 1797780636123
+      }
+    ],
+    "models": [],
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 797,
+      "cpu": "7.5"
+    }
+  },
+  {
+    "id": "chain-folder-before-2",
+    "prompt": "Go to Jarvis files",
+    "expected": "Explorer foreground at the existing Desktop/Jarvis files folder",
+    "started": 1797780636935,
+    "alreadyOpen": true,
+    "submitted": 1797780636946,
+    "accepted": true,
+    "ms": 69,
+    "requestId": "req_1797780636949_7z2e",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 7.397899999999936,
+      "synapseMs": 7
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 800,
+      "cpu": "6.4"
+    }
+  },
+  {
+    "id": "chain-folder-before-3",
+    "prompt": "Go to dekstop",
+    "expected": "Explorer foreground at the Windows Desktop folder",
+    "started": 1797780637374,
+    "alreadyOpen": true,
+    "submitted": 1797780637383,
+    "accepted": true,
+    "ms": 69,
+    "requestId": "req_1797780637387_ibmq",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.754800000000614,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 804,
+      "cpu": "6.7"
+    }
+  },
+  {
+    "id": "chain-folder-before-4",
+    "prompt": "Go to folder Winter Pebble 6183",
+    "expected": "Explain a missing name and suggest recovery. Leave Explorer untouched.",
+    "started": 1797780637811,
+    "alreadyOpen": true,
+    "submitted": 1797780637820,
+    "accepted": true,
+    "ms": 70,
+    "requestId": "req_1797780637823_eube",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 0.9369000000006054,
+      "synapseMs": 1
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 807,
+      "cpu": "6.2"
+    }
+  },
+  {
+    "id": "chain-folder-before-5",
+    "prompt": "Open the downloads folder",
+    "expected": "Explorer foreground at Windows Downloads.",
+    "started": 1797780638261,
+    "alreadyOpen": true,
+    "submitted": 1797780638270,
+    "accepted": true,
+    "ms": 1790,
+    "requestId": "req_1797780638273_1mum",
+    "reply": "Opened downloads in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1743.2304000000004,
+      "synapseMs": 1742
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797780638286,
+        "end": 1797780640027
+      }
+    ],
+    "models": [],
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 818,
+      "cpu": "6.1"
+    }
+  },
+  {
+    "id": "chain-folder-before-6",
+    "prompt": "Go to Jarvis files on desktop",
+    "expected": "Explorer foreground at Desktop/Jarvis files.",
+    "started": 1797780640774,
+    "alreadyOpen": true,
+    "submitted": 1797780640781,
+    "accepted": true,
+    "ms": 57,
+    "requestId": "req_1797780640785_nzk2",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1.1592000000000553,
+      "synapseMs": 1
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 819,
+      "cpu": "5.5"
+    }
+  },
+  {
+    "id": "chain-folder-before-7",
+    "prompt": "Go to desktop",
+    "expected": "Explorer foreground at Desktop.",
+    "started": 1797780641197,
+    "alreadyOpen": true,
+    "submitted": 1797780641205,
+    "accepted": true,
+    "ms": 1689,
+    "requestId": "req_1797780641208_ol9x",
+    "reply": "Opened desktop in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1625.2886000000017,
+      "synapseMs": 1625
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797780641219,
+        "end": 1797780642842
+      }
+    ],
+    "models": [],
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 820,
+      "cpu": "6.0"
+    }
+  }
+]

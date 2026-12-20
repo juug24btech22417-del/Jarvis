@@ -636,29 +636,58 @@ export function getWindowState(hwnd: number) {
 /** Put text on the clipboard (used for exact, auto-pair-proof insertion). */
 export async function setClipboard(text: string): Promise<boolean> {
   if (!IS_WINDOWS) return false;
+  let previous: string | null = null;
+  let ok = false;
   try {
     const { getWinHelper } = await import("@/lib/synapse/winHelper");
-    const res = await getWinHelper().request<{ ok?: boolean }>("clipboard_set", { text }, 5000);
-    if (res?.ok) return true;
+    const helper = getWinHelper();
+    // Read the old text first so the action tape can put it back on undo.
+    try {
+      const prev = await helper.request<{ ok?: boolean; text?: string }>("clipboard_get", {}, 2000);
+      if (prev?.ok && typeof prev.text === "string" && prev.text) previous = prev.text;
+    } catch {
+      // no readable clipboard text
+    }
+    const res = await helper.request<{ ok?: boolean }>("clipboard_set", { text }, 5000);
+    if (res?.ok) ok = true;
   } catch {
     // fall through to PowerShell fallback
   }
-  // The payload goes into a .txt file, never a .ps1 — it is data, not a script.
-  const file = path.join(os.tmpdir(), `jarvis_clip_${Date.now()}_${Math.random().toString(36).slice(2)}.txt`);
-  try {
-    await fs.writeFile(file, text, "utf8");
-    const script = [
-      `$t = Get-Content -Raw -LiteralPath '${file.replace(/'/g, "''")}'`,
-      "Set-Clipboard -Value $t",
-      "Write-Output 'OK'",
-    ].join("\r\n");
-    const out = await runPwsh(script, 10_000);
-    return out.includes("OK");
-  } catch {
-    return false;
-  } finally {
-    fs.unlink(file).catch(() => {});
+  if (!ok) {
+    // The payload goes into a .txt file, never a .ps1 — it is data, not a script.
+    const file = path.join(os.tmpdir(), `jarvis_clip_${Date.now()}_${Math.random().toString(36).slice(2)}.txt`);
+    try {
+      await fs.writeFile(file, text, "utf8");
+      const script = [
+        `$t = Get-Content -Raw -LiteralPath '${file.replace(/'/g, "''")}'`,
+        "Set-Clipboard -Value $t",
+        "Write-Output 'OK'",
+      ].join("\r\n");
+      const out = await runPwsh(script, 10_000);
+      ok = out.includes("OK");
+    } catch {
+      ok = false;
+    } finally {
+      fs.unlink(file).catch(() => {});
+    }
   }
+  if (ok) {
+    void import("@/lib/actiontape/store")
+      .then(({ appendEntry }) =>
+        appendEntry({
+          kind: "clipboard_set",
+          label: "Overwrote the clipboard",
+          target: text.slice(0, 120),
+          undo:
+            previous !== null
+              ? { executor: "clipboard_restore", payload: { previous } }
+              : undefined,
+          source: "assistant",
+        })
+      )
+      .catch(() => {});
+  }
+  return ok;
 }
 
 /**

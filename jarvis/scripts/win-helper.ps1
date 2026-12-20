@@ -355,24 +355,55 @@ while ($true) {
         if([JSynapseWin]::GetForegroundWindow().ToInt64() -eq $req.from){$root.SetFocus()}
         @{ok=$true}
       }
+      'folder_roots' {
+        $shell=New-Object -ComObject Shell.Application
+        $roots=@{
+          desktop=[Environment]::GetFolderPath('DesktopDirectory')
+          documents=[Environment]::GetFolderPath('MyDocuments')
+          pictures=[Environment]::GetFolderPath('MyPictures')
+          music=[Environment]::GetFolderPath('MyMusic')
+          videos=[Environment]::GetFolderPath('MyVideos')
+        }
+        try{$roots.downloads=$shell.NameSpace('shell:Downloads').Self.Path}catch{}
+        $current=$null
+        if($req.hwnd){
+          $tabs=@($shell.Windows()|Where-Object {[long]$_.HWND -eq [long]$req.hwnd -and [IO.Path]::GetFileName($_.FullName) -eq 'explorer.exe'})
+          if($tabs.Count -eq 1){try{$current=$tabs[0].Document.Folder.Self.Path}catch{}}
+        }
+        @{ok=$true;roots=$roots;current=$current}
+      }
+      'navigate_folder' {
+        $shell=New-Object -ComObject Shell.Application
+        $tabs=@($shell.Windows()|Where-Object {[long]$_.HWND -eq [long]$req.hwnd -and [IO.Path]::GetFileName($_.FullName) -eq 'explorer.exe'})
+        $destination=[string]$req.location
+        if($tabs.Count -ne 1 -or $destination -notmatch '^[A-Za-z]:\\' -or ![IO.Directory]::Exists($destination)){
+          throw 'The folder or Explorer tab is no longer available.'
+        }
+        if($tabs[0].Document.Folder.Self.Path -ne $req.previous -or [JSynapseWin]::GetForegroundWindow().ToInt64() -ne [long]$req.hwnd){
+          throw 'The active Explorer location changed. Please retry.'
+        }
+        Assert-CurrentTurn $req
+        $tabs[0].Navigate2($destination)
+        @{ok=$true}
+      }
       'folder_state' {
         $matched=@()
-        $location=switch($req.folder){
-          'desktop' {[Environment]::GetFolderPath('DesktopDirectory')}
-          'documents' {[Environment]::GetFolderPath('MyDocuments')}
-          'pictures' {[Environment]::GetFolderPath('MyPictures')}
-          'music' {[Environment]::GetFolderPath('MyMusic')}
-          'videos' {[Environment]::GetFolderPath('MyVideos')}
-          'downloads' {(New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path}
-        }
+        $location=$req.location
+        $previous=$null
+        $count=0
         $shell=New-Object -ComObject Shell.Application
         foreach($item in $shell.Windows()){
           try{
             if([IO.Path]::GetFileName($item.FullName) -ne 'explorer.exe'){continue}
-            if(!$req.folder -or $item.Document.Folder.Self.Path -eq $location){$matched+=[long]$item.HWND}
+            if($req.hwnd -and [long]$item.HWND -eq [long]$req.hwnd){
+              $count++
+              $previous=$item.Document.Folder.Self.Path
+            }
+            if(!$location -or $item.Document.Folder.Self.Path -eq $location){$matched+=[long]$item.HWND}
           }catch{}
         }
-        @{ok=$true;handles=$matched;location=$location;foreground=[JSynapseWin]::GetForegroundWindow().ToInt64()}
+        if($count -ne 1){$previous=$null}
+        @{ok=$true;handles=$matched;location=$location;previous=$previous;foreground=[JSynapseWin]::GetForegroundWindow().ToInt64()}
       }
       'uia_focused' { Handle-UiaFocused }
       'uia_invoke' { Handle-UiaInvoke $req }

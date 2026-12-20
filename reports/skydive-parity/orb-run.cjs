@@ -30,8 +30,16 @@ async function main(){
         await click('.island-glass canvas')
         await wait(async()=>await coords(input)&&await js("document.activeElement===document.querySelector("+JSON.stringify(input)+")"),2500)
         const ms=Date.now()-start
-        wc.sendInputEvent({type:'keyDown',keyCode:'Escape'})
-        wc.sendInputEvent({type:'keyUp',keyCode:'Escape'})
+        if(run.startsWith('composer-toggle-')){
+          if(cycle===0)await wc.insertText('Unsent draft')
+          await wait(()=>js("document.activeElement.value==='Unsent draft'"),1200)
+          // Exercise the same toggle when the field has already lost focus.
+          if(cycle%2)await js("document.activeElement.blur()")
+          await click('.island-glass canvas')
+        }else{
+          wc.sendInputEvent({type:'keyDown',keyCode:'Escape'})
+          wc.sendInputEvent({type:'keyUp',keyCode:'Escape'})
+        }
         await wait(async()=>!await coords(input),1600)
         attempts.push({cycle,ms,closed:true})
       }catch(e){attempts.push({cycle,error:e.message});break}
@@ -122,6 +130,10 @@ async function main(){
       row.reply=r.content.replace(/(Visible text · )[^\n]*/ig,"$1[withheld]").replace(/(Notepad · )[^\n]*/ig,"$1[title withheld]").replace(/[A-Z]:\\Users\\[^\\\s]+/ig,'%USERPROFILE%').slice(0,1100);
       row.route=r.synapse?.decision;row.tools=r.synapse?.tools;row.claim=r.synapse?.verified;row.timings=r.timings;row.calls=r.synapse?.apiCalls;row.intervals=r.synapse?.intervals;row.models=r.synapse?.models
       const desktop=require('./src/lib/os/win32.cjs').getDesktopContextNative(50)
+      if(run.startsWith('chain-folder')){
+        const probe=require('child_process').execFileSync("powershell.exe",["-NoProfile","-File",path.join(dir,"observe-folder.ps1"),String(desktop.foregroundHwnd)],{windowsHide:true,encoding:'utf8',timeout:5000})
+        row.observedFolder=probe.trim()
+      }
       if(/foreground/.test(expected))row.foreground=desktop.windows.find(w=>w.hwnd===desktop.foregroundHwnd)?.process
       row.windows=desktop.windows.filter(w=>/^(notepad|mspaint|paint|calculatorapp|calculator)$/i.test(w.process)).map(w=>({app:w.process,front:w.hwnd===desktop.foregroundHwnd}))
       if(fs.existsSync(fixture))row.files=fs.readdirSync(fixture,{recursive:true}).filter(f=>fs.statSync(path.join(fixture,f)).isFile()).map(f=>[f,fs.readFileSync(path.join(fixture,f),'utf8').replaceAll(fixture,'%LAB%').slice(0,700)])

@@ -10,7 +10,9 @@
 // in the API routes; this file is the brain (and is unit-tested directly).
 
 export type TapeActionKind =
+  | "file_organize"
   | "file_move"
+  | "app_open"
   | "file_write"
   | "file_create"
   | "file_delete"
@@ -49,12 +51,17 @@ export type UndoExecutorId =
   | "fs_restore_backup"
   | "fs_remove_created"
   | "clipboard_restore"
+  | "app_close"
   | "noop";
 
 // ─── Undo-request parsing ──────────────────────────────────────────────
 // "undo what I did 10 minutes ago" / "undo the last 3 actions" / "undo that"
 
 export interface UndoRequest {
+  /** Undo one specific tape entry. */
+  entryId?: string;
+  /** Restrict undo to entries of one action kind. */
+  kind?: TapeActionKind;
   /** Restrict undo to entries newer than now - sinceMinutes. */
   sinceMinutes?: number;
   /** Restrict undo to at most N entries (newest first). */
@@ -62,6 +69,9 @@ export interface UndoRequest {
   /** Undo only the single most recent action (default when nothing given). */
   onlyLatest: boolean;
 }
+
+/** Entries older than this cannot be undone. */
+export const TAPE_MAX_AGE_MS = 7 * 86_400_000;
 
 const WINDOW_PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => number]> = [
   // "10 minutes ago", "5 min ago", "2 hours ago", "1 minute ago"
@@ -130,33 +140,59 @@ export interface UndoPlan {
  * The tape is expected newest-last (insertion order); this function does not
  * assume it is sorted.
  */
-export function buildUndoPlan(entries: TapeEntry[], req: UndoRequest, now = Date.now()): UndoPlan {
+export function buildUndoPlan(entries: TapeEntry[], req: UndoRequest, now = Date.now(), maxAgeMs = TAPE_MAX_AGE_MS): UndoPlan {
   const windowStart = req.sinceMinutes !== undefined ? now - req.sinceMinutes * 60_000 : undefined;
+  const single = req.onlyLatest || req.entryId !== undefined;
 
   const sorted = [...entries].sort((a, b) => b.at - a.at);
   const steps: UndoPlanStep[] = [];
   const skipped: Array<{ entry: TapeEntry; reason: string }> = [];
 
   for (const entry of sorted) {
+    if (req.entryId !== undefined && entry.id !== req.entryId) continue;
+    if (req.kind !== undefined && entry.kind !== req.kind) continue;
     if (windowStart !== undefined && entry.at < windowStart) continue;
-    if (entry.status === "undone") {
-      skipped.push({ entry, reason: "already undone" });
+    if (entry.status === "undone") continue;
+    if (entry.status === "undo_failed") {
+      // A targeted retry gets a reason. Otherwise skip it so the next
+      // reversible action can still be undone.
+      if (req.entryId !== undefined) {
+        skipped.push({ entry, reason: "the last undo for this action failed" });
+        break;
+      }
       continue;
     }
-    if (entry.status === "undo_failed") continue;
+    if (entry.at < now - maxAgeMs) {
+      // Expired actions are a barrier: do not reach past them by mistake.
+      skipped.push({ entry, reason: "too old to undo" });
+      if (single) break;
+      continue;
+    }
     if (!entry.undo) {
       // Irreversible barrier: record it but keep scanning older entries only
       // when a time window was requested (user asked for a range, not a chain).
       skipped.push({ entry, reason: "no undo payload — irreversible" });
-      if (req.onlyLatest) break;
+      if (single) break;
       continue;
     }
     steps.push({ entry, order: steps.length });
-    if (req.onlyLatest) break;
+    if (single) break;
     if (req.count !== undefined && steps.length >= req.count) break;
   }
 
   return { steps, skipped };
+}
+
+/** Newest entry that can still be undone (used by the orb Undo chip). */
+export function findLatestReversible(entries: TapeEntry[], now = Date.now()): TapeEntry | null {
+  const sorted = [...entries].sort((a, b) => b.at - a.at);
+  for (const entry of sorted) {
+    if (entry.status !== "applied") continue;
+    if (!entry.undo) continue;
+    if (entry.at < now - TAPE_MAX_AGE_MS) continue;
+    return entry;
+  }
+  return null;
 }
 
 /** One-line spoken summary of what the tape is about to reverse. */

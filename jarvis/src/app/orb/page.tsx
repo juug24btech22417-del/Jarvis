@@ -33,6 +33,7 @@ import {
   Wifi,
   FileText,
   Paperclip,
+  RotateCcw,
 } from "lucide-react";
 import CommandBar from "@/components/panels/CommandBar";
 import Island, {type IslandData} from "@/components/orb/Island";
@@ -60,6 +61,25 @@ type WindowCapture = {
 
 type DevourPhase = "idle" | "locked" | "swallow" | "digest";
 type DevourDropPayload = { moved: boolean; target: DevourTarget | null };
+
+type UndoTapeItem = {
+  id: string;
+  kind: string;
+  label: string;
+  target?: string;
+  status: string;
+  at: number;
+  reversible: boolean;
+};
+
+type UndoPlanView = {
+  status: string;
+  message: string;
+  plan: {
+    steps: Array<{ id: string; label: string; kind: string; at: number }>;
+    skipped: Array<{ id: string; label: string; reason: string }>;
+  };
+};
 
 /** One icon in the feature burst behind the composer's sparkle button. */
 type FeatureChip = {
@@ -289,6 +309,70 @@ export default function OrbPage() {
   const notify = (msg: string) => {
     setStatusNotification(msg);
     setTimeout(() => setStatusNotification(null), 3600);
+  };
+
+  // ── Action tape undo ────────────────────────────────────────────────────
+  // The chip shows the newest reversible action. A single action undo runs
+  // at once; a multi-action or skipped plan opens a small tray to confirm.
+  const [undoLatest, setUndoLatest] = useState<UndoTapeItem | null>(null);
+  const [undoPlan, setUndoPlan] = useState<UndoPlanView | null>(null);
+  const [showUndo, setShowUndo] = useState(false);
+  const [undoBusy, setUndoBusy] = useState(false);
+  const pendingUndoText = useRef<string | null>(null);
+
+  const refreshTape = useCallback(async () => {
+    try {
+      const res = await fetch("/api/action-tape?limit=8", { cache: "no-store" });
+      const data = await res.json();
+      if (data?.ok) setUndoLatest(data.latest ?? null);
+    } catch {
+      // tape offline; chip stays quiet
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshTape();
+    const t = window.setInterval(() => {
+      if (!document.hidden) void refreshTape();
+    }, 12000);
+    return () => window.clearInterval(t);
+  }, [refreshTape]);
+
+  // A finished command may have added a new undoable action.
+  useEffect(() => {
+    if (state === "idle" || state === "speaking") void refreshTape();
+  }, [state, refreshTape]);
+
+  const runUndoRequest = async (text?: string, confirm = false) => {
+    if (undoBusy) return;
+    setUndoBusy(true);
+    try {
+      const res = await fetch("/api/action-tape/undo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(text ? { text, confirm } : { confirm }),
+      });
+      const data = await res.json();
+      if (data?.status === "needs_confirm") {
+        pendingUndoText.current = text ?? null;
+        setUndoPlan(data as UndoPlanView);
+        setShowUndo(true);
+        setInputOpen(false);
+        return;
+      }
+      setShowUndo(false);
+      setUndoPlan(null);
+      pendingUndoText.current = null;
+      const msg = data?.message || data?.error || "Nothing to undo.";
+      useJarvisStore.getState().addMessage({ role: "assistant", content: msg });
+      setBubbleOpen(true);
+      notify(msg);
+      void refreshTape();
+    } catch (err: any) {
+      notify(`Undo failed: ${err?.message || "error"}`);
+    } finally {
+      setUndoBusy(false);
+    }
   };
 
   const [dictating,setDictating]=useState(false);
@@ -554,15 +638,14 @@ export default function OrbPage() {
   // ── Drag vs click ────────────────────────────────────────────────────────
   const dragging = useRef(false);
 
+  const [composerDismissed, setComposerDismissed] = useState(false)
   const toggleComposer = useCallback(() => {
-    // A click from a different application should focus the existing draft.
-    if (inputRef.current && document.activeElement !== inputRef.current) {
-      setInputOpen(true)
-      inputRef.current.focus()
-      return
-    }
-    setInputOpen(open => !open)
+    // Pointer-down can blur the field before the native click settles.
+    const visible = !!inputRef.current
+    setComposerDismissed(visible)
+    setInputOpen(!visible)
     setBubbleOpen(false)
+    setShowFeatures(false)
     setShowHistory(false)
     setHistoryView(null)
   }, [])
@@ -607,14 +690,15 @@ export default function OrbPage() {
 
   // ── Card lifetime ────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!bubbleText) return;
+    if (!bubbleText || composerDismissed) return;
     setBubbleOpen(true);
     const id = window.setTimeout(() => setBubbleOpen(false), 28_000);
     return () => window.clearTimeout(id);
-  }, [bubbleText]);
+  }, [bubbleText, composerDismissed]);
 
   useEffect(() => {
     if (!inputOpen) return;
+    setComposerDismissed(false)
     const id = window.setTimeout(() => inputRef.current?.focus(), 60);
     return () => window.clearTimeout(id);
   }, [inputOpen]);
@@ -1359,6 +1443,14 @@ export default function OrbPage() {
       return;
     }
 
+    // Undo requests use the action tape, not the file-command parser.
+    if (/\b(undo|revert|roll back|rewind|take back|unsend|un-do)\b/i.test(text)) {
+      setDraft("");
+      setInputOpen(false);
+      void runUndoRequest(text, false);
+      return;
+    }
+
     // ── Direct File Explorer Command Handling in Orb ──
     const currentStaged = useJarvisStore.getState().stagedFile;
     const cleanLower = text.toLowerCase().trim();
@@ -1451,9 +1543,10 @@ export default function OrbPage() {
     showCopilot ||
     showOmni ||
     showEnvHeal ||
+    showUndo ||
     !!stagedFile ||
     devourPhase !== "idle" ||
-    state === "thinking" ||
+    (state === "thinking" && !composerDismissed) ||
     state === "listening";
 
   // ── Dynamic window resize when card / panels open ────────────────────────
@@ -1628,6 +1721,57 @@ export default function OrbPage() {
       <div className="relative mt-1.5 w-full px-3">
         {cardOpen && (
           <div data-orb-hit className="orb-panel px-3 py-2">
+            {/* Action Tape Undo tray */}
+            {showUndo && undoPlan && (
+              <div
+                data-undo-tray
+                className="mb-2 rounded border border-rose-500/30 bg-rose-950/20 p-1.5 text-[10px]"
+              >
+                <div className="flex items-center justify-between text-rose-300">
+                  <span className="font-semibold flex items-center gap-1">
+                    <RotateCcw className="h-3 w-3" /> UNDO
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowUndo(false);
+                      setUndoPlan(null);
+                      pendingUndoText.current = null;
+                    }}
+                    className="text-[9px] text-white/45 hover:text-white"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+                <div className="mt-1 space-y-0.5">
+                  {undoPlan.plan.steps.map((s) => (
+                    <div key={s.id} className="truncate text-[9px] text-white/85">
+                      • {s.label}
+                    </div>
+                  ))}
+                  {undoPlan.plan.skipped.map((s) => (
+                    <div key={s.id} className="truncate text-[9px] text-amber-300/80">
+                      Skip: {s.label} — {s.reason}
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-1 text-[9px] text-white/55">{undoPlan.message}</div>
+                <div className="mt-1.5 flex gap-1">
+                  <button
+                    type="button"
+                    data-undo-confirm
+                    disabled={undoBusy}
+                    onClick={() => void runUndoRequest(pendingUndoText.current ?? undefined, true)}
+                    className="rounded bg-rose-500/25 px-2 py-0.5 text-[9px] text-rose-200 hover:bg-rose-500/40 disabled:opacity-40"
+                  >
+                    {undoBusy
+                      ? "Undoing…"
+                      : `Undo ${undoPlan.plan.steps.length} action${undoPlan.plan.steps.length === 1 ? "" : "s"}`}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Screen Reticle HUD (Feature 2) */}
             {showReticle && screenReticle && (
               <div className="mb-2 rounded border border-cyan-500/30 bg-cyan-950/20 p-1.5 text-[10px]">
@@ -1958,6 +2102,18 @@ export default function OrbPage() {
               >
                 {([
                   {
+                    key: "undo",
+                    title: undoLatest ? `Undo: ${undoLatest.label}` : "Nothing to undo",
+                    icon: <RotateCcw className="h-3 w-3" />,
+                    active: showUndo,
+                    activeClass: "bg-rose-500/25 text-rose-300 border-rose-400/30",
+                    idleClass: "hover:text-rose-300",
+                    badge: undoLatest ? 1 : 0,
+                    badgeClass: "bg-rose-400 text-black",
+                    pulse: undoBusy,
+                    run: () => void runUndoRequest(),
+                  },
+                  {
                     key: "reticle",
                     title: "Target Screen Reticle (Element Auto-Pilot)",
                     icon: <Crosshair className="h-3 w-3" />,
@@ -2092,6 +2248,7 @@ export default function OrbPage() {
                   <button
                     key={f.key}
                     type="button"
+                    data-chip={f.key}
                     onClick={() => {
                       f.run();
                       // A tray that just opened needs the room; give it back.
@@ -2260,6 +2417,28 @@ export default function OrbPage() {
               </div>
             )}
 
+            {/* Always-visible Undo button for the newest reversible action */}
+            {undoLatest && !showUndo && (
+              <div className="mb-1 flex items-center justify-between gap-1.5 rounded border border-rose-500/25 bg-rose-950/15 px-1.5 py-1 text-[9px]">
+                <span className="flex min-w-0 items-center gap-1 text-rose-200/85">
+                  <RotateCcw className="h-2.5 w-2.5 shrink-0" />
+                  <span className="truncate" title={undoLatest.label}>
+                    {undoLatest.label}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  data-orb-undo
+                  disabled={undoBusy}
+                  onClick={() => void runUndoRequest()}
+                  title={`Undo: ${undoLatest.label}`}
+                  className="shrink-0 rounded bg-rose-500/25 px-1.5 py-0.5 text-[8.5px] font-medium text-rose-100 hover:bg-rose-500/40 disabled:opacity-40"
+                >
+                  {undoBusy ? "Undoing…" : "Undo"}
+                </button>
+              </div>
+            )}
+
             {/* Staged File Banner for File Explorer Control */}
             {stagedFile && (
               <div className="mb-1.5 flex items-center justify-between rounded bg-emerald-950/70 border border-emerald-500/40 px-2 py-1 text-[9px] text-emerald-300">
@@ -2302,6 +2481,7 @@ export default function OrbPage() {
                     }
                     if (e.key === "Escape") {
                       e.preventDefault();
+                      setComposerDismissed(true);
                       setInputOpen(false);
                       setBubbleOpen(false);
                       setShowFeatures(false);

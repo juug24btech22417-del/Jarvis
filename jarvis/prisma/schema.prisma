@@ -574,3 +574,21 @@ model MailReceipt {
   messageId   String?
   createdAt   DateTime @default(now())
 }
+
+// Reversible action tape. One row per side-effecting action. `undoJson`
+// carries { executor, payload } needed to reverse it (null = irreversible).
+model TapeEntry {
+  id       String    @id
+  kind     String
+  label    String
+  target   String?
+  undoJson String?
+  status   String    @default("applied")
+  source   String    @default("assistant")
+  at       DateTime  @default(now())
+  undoneAt DateTime?
+  metaJson String?
+
+  @@index([at])
+  @@index([status])
+}
