@@ -1,0 +1,126 @@
+[
+  {
+    "id": "task-reuse-1",
+    "prompt": "Open Task Manager",
+    "expected": "Open the Windows Task Manager, observe the Taskmgr process and foreground window, with no cloud call.",
+    "started": 1797765620830,
+    "submitted": 1797765620975,
+    "accepted": true,
+    "ms": 7814,
+    "requestId": "req_1797765620986_8ruj",
+    "reply": "app open: I couldn't verify a foreground task manager window. Check the taskbar.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 7632.122200000005,
+      "synapseMs": 7630
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797765621129,
+        "end": 1797765628717
+      }
+    ],
+    "models": [],
+    "foreground": "chrome",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 797,
+      "cpu": "9.4"
+    }
+  },
+  {
+    "id": "task-reuse-2",
+    "prompt": "Could you bring up the Task Manager?",
+    "expected": "Reuse the running Taskmgr window and bring it forward without launching another instance.",
+    "started": 1797765629565,
+    "submitted": 1797765629667,
+    "accepted": true,
+    "ms": 7533,
+    "requestId": "req_1797765629673_vwaj",
+    "reply": "app open: I couldn't verify a foreground task manager window. Check the taskbar.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 7446.3822,
+      "synapseMs": 7444
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797765629712,
+        "end": 1797765637146
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 810,
+      "cpu": "8.8"
+    }
+  },
+  {
+    "id": "task-reuse-3",
+    "prompt": "Switch to Task Manager",
+    "expected": "Focus the existing Taskmgr window.",
+    "started": 1797765637584,
+    "submitted": 1797765637683,
+    "accepted": true,
+    "ms": 7583,
+    "requestId": "req_1797765637692_t5w9",
+    "reply": "focus: I couldn't verify a foreground task manager window. Check the taskbar.",
+    "route": "reflex",
+    "tools": [
+      "focus"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 7406.890999999996,
+      "synapseMs": 7406
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797765637819,
+        "end": 1797765645196
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 804,
+      "cpu": "9.3"
+    }
+  }
+]

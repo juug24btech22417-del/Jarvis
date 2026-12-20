@@ -1,0 +1,22 @@
+[
+  [
+    "Open Task Manager",
+    "Verify a real Task Manager window."
+  ],
+  [
+    "Switch to Chrome",
+    "Bring existing browser to front without opening a URL."
+  ],
+  [
+    "Open Task Manager",
+    "Return to the existing Task Manager."
+  ],
+  [
+    "Switch to Chrome",
+    "Bring the same browser forward."
+  ],
+  [
+    "Focus Task Manager",
+    "Confirm Windows reports Task Manager in front and no duplicate."
+  ]
+]

@@ -1,0 +1,503 @@
+[
+  {
+    "id": "chain-grant-1",
+    "prompt": "Open File Explorer",
+    "expected": "Actual foreground Explorer window.",
+    "started": 1797779432748,
+    "alreadyOpen": false,
+    "submitted": 1797779432829,
+    "accepted": true,
+    "ms": 151,
+    "requestId": "req_1797779432834_kaau",
+    "reply": "File Explorer in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 86.5333999999857,
+      "synapseMs": 86
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797779432858,
+        "end": 1797779432943
+      }
+    ],
+    "models": [],
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 790,
+      "cpu": "10.7"
+    }
+  },
+  {
+    "id": "chain-grant-2",
+    "prompt": "Open desktop files",
+    "expected": "Foreground Explorer at the Windows Desktop folder. Do not open every file.",
+    "started": 1797779433728,
+    "alreadyOpen": true,
+    "submitted": 1797779433735,
+    "accepted": true,
+    "ms": 162,
+    "requestId": "req_1797779433739_eiqz",
+    "reply": "Opened desktop in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 97.03030000001309,
+      "synapseMs": 96
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797779433751,
+        "end": 1797779433846
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 794,
+      "cpu": "7.2"
+    }
+  },
+  {
+    "id": "chain-grant-3",
+    "prompt": "Open GitHub",
+    "expected": "Browser foreground and active address github.com.",
+    "started": 1797779434256,
+    "alreadyOpen": true,
+    "submitted": 1797779434264,
+    "accepted": true,
+    "ms": 6822,
+    "requestId": "req_1797779434267_wvob",
+    "reply": "browser open: I couldn't verify the new tab in chrome. Check its tab strip before retrying.",
+    "route": "reflex",
+    "tools": [
+      "browser_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 6768.277100000007,
+      "synapseMs": 6768
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "browser_open",
+        "start": 1797779434277,
+        "end": 1797779441044
+      }
+    ],
+    "models": [],
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 813,
+      "cpu": "6.1"
+    }
+  },
+  {
+    "id": "chain-grant-4",
+    "prompt": "Open a new tab",
+    "expected": "An additional blank tab in the same browser, foreground.",
+    "started": 1797779441445,
+    "alreadyOpen": true,
+    "submitted": 1797779441461,
+    "accepted": true,
+    "ms": 794,
+    "requestId": "req_1797779441466_l1bu",
+    "reply": "Opened a new tab in chrome.",
+    "route": "reflex",
+    "tools": [
+      "browser_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 758.1502999999793,
+      "synapseMs": 757
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "browser_open",
+        "start": 1797779441488,
+        "end": 1797779442242
+      }
+    ],
+    "models": [],
+    "foreground": "chrome",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 820,
+      "cpu": "8.2"
+    }
+  },
+  {
+    "id": "chain-grant-5",
+    "prompt": "Open terminal",
+    "expected": "Windows Terminal foreground. No command typed.",
+    "started": 1797779442610,
+    "alreadyOpen": true,
+    "submitted": 1797779442620,
+    "accepted": true,
+    "ms": 153,
+    "requestId": "req_1797779442623_zf1t",
+    "reply": "WindowsTerminal in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 115.9951000000001,
+      "synapseMs": 115
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797779442638,
+        "end": 1797779442752
+      }
+    ],
+    "models": [],
+    "foreground": "WindowsTerminal",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 823,
+      "cpu": "7.4"
+    }
+  },
+  {
+    "id": "chain-grant-6",
+    "prompt": "Open Task Manager",
+    "expected": "Windows Task Manager foreground.",
+    "started": 1797779443501,
+    "alreadyOpen": true,
+    "submitted": 1797779443513,
+    "accepted": true,
+    "ms": 581,
+    "requestId": "req_1797779443518_ddqk",
+    "reply": "Taskmgr in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 540.809500000003,
+      "synapseMs": 540
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797779443526,
+        "end": 1797779444065
+      }
+    ],
+    "models": [],
+    "foreground": "Taskmgr",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 822,
+      "cpu": "6.3"
+    }
+  },
+  {
+    "id": "chain-grant-7",
+    "prompt": "Open Chrome",
+    "expected": "Return to the open browser in foreground.",
+    "started": 1797779444468,
+    "alreadyOpen": true,
+    "submitted": 1797779444479,
+    "accepted": true,
+    "ms": 7446,
+    "requestId": "req_1797779444482_k5g8",
+    "reply": "app open: I couldn't verify a foreground chrome window. Check the taskbar.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 7389.787199999992,
+      "synapseMs": 7389
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797779444491,
+        "end": 1797779451878
+      }
+    ],
+    "models": [],
+    "foreground": "Taskmgr",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 825,
+      "cpu": "5.2"
+    }
+  },
+  {
+    "id": "chain-grant-8",
+    "prompt": "Switch to Task Manager",
+    "expected": "Existing Task Manager foreground.",
+    "started": 1797779452293,
+    "alreadyOpen": true,
+    "submitted": 1797779452300,
+    "accepted": true,
+    "ms": 103,
+    "requestId": "req_1797779452315_jvfj",
+    "reply": "Taskmgr in front.",
+    "route": "reflex",
+    "tools": [
+      "focus"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 21.00560000000405,
+      "synapseMs": 19
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797779452342,
+        "end": 1797779452355
+      }
+    ],
+    "models": [],
+    "foreground": "Taskmgr",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 826,
+      "cpu": "9.7"
+    }
+  },
+  {
+    "id": "chain-grant-9",
+    "prompt": "Open the documents folder",
+    "expected": "Open Documents in the foreground.",
+    "started": 1797779452761,
+    "alreadyOpen": true,
+    "submitted": 1797779452768,
+    "accepted": true,
+    "ms": 4206,
+    "requestId": "req_1797779452770_nmw4",
+    "reply": "folder open: I couldn't confirm documents in front. Check the Explorer window or select its active tab.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 4148.628399999987,
+      "synapseMs": 4148
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797779452783,
+        "end": 1797779456930
+      }
+    ],
+    "models": [],
+    "foreground": "Taskmgr",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 828,
+      "cpu": "5.4"
+    }
+  },
+  {
+    "id": "chain-grant-10",
+    "prompt": "What is 18% of 7200?",
+    "expected": "1296.",
+    "started": 1797779457361,
+    "alreadyOpen": true,
+    "submitted": 1797779457384,
+    "accepted": true,
+    "ms": 102,
+    "requestId": "req_1797779457391_q0j1",
+    "reply": "1296",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 6.18760000000475,
+      "synapseMs": 5
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797779457416,
+        "end": 1797779457418
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 828,
+      "cpu": "12.4"
+    }
+  },
+  {
+    "id": "chain-grant-11",
+    "prompt": "Subtract 96 from that",
+    "expected": "1200 or accurate limitation.",
+    "started": 1797779457859,
+    "alreadyOpen": true,
+    "submitted": 1797779457869,
+    "accepted": true,
+    "ms": 70,
+    "requestId": "req_1797779457872_rven",
+    "reply": "1200",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2.151400000002468,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797779457883,
+        "end": 1797779457884
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 827,
+      "cpu": "7.6"
+    }
+  },
+  {
+    "id": "chain-grant-12",
+    "prompt": "Open GitHub",
+    "expected": "Switch topics again, browser foreground and active address github.com.",
+    "started": 1797779458296,
+    "alreadyOpen": true,
+    "submitted": 1797779458303,
+    "accepted": true,
+    "ms": 6782,
+    "requestId": "req_1797779458306_v3g8",
+    "reply": "browser open: I couldn't verify the new tab in chrome. Check its tab strip before retrying.",
+    "route": "reflex",
+    "tools": [
+      "browser_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 6731.543399999995,
+      "synapseMs": 6731
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "browser_open",
+        "start": 1797779458315,
+        "end": 1797779465045
+      }
+    ],
+    "models": [],
+    "foreground": "Taskmgr",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 824,
+      "cpu": "6.2"
+    }
+  }
+]

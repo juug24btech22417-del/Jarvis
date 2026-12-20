@@ -113,7 +113,7 @@ const LIVE_MEDIA_BRAND_RE =
 const LIVE_ACTION_RE =
   /\b(?:add\b[^.]{0,50}?\bto\s+(?:the\s+|my\s+)?(?:cart|bag|basket)\b|buy|purchase|order|check ?out|proceed to (?:buy|checkout|pay|payment)|place an? order|fill)\b/i;
 
-const BRAND_URLS: Record<string, string> = {
+export const BRAND_URLS: Record<string, string> = {
   amazon: "https://www.amazon.in",
   flipkart: "https://www.flipkart.com",
   myntra: "https://www.myntra.com",

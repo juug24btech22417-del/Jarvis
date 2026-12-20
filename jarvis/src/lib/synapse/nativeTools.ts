@@ -3,6 +3,8 @@ import { getWinHelper } from "./winHelper"
 import { getWorldModel } from "./worldModel"
 import { isSensitiveWindow,redactSecrets } from "./privacy"
 import { stopEpoch } from "./cancellation"
+import { BRAND_URLS } from "@/lib/jarvis/commandRouting"
+import { getPrivacyState } from "./privacy"
 import { spawn } from "node:child_process"
 import { setTimeout as wait } from "node:timers/promises"
 import path from "node:path"
@@ -10,6 +12,8 @@ import fs from "node:fs"
 type Win=DesktopContext["windows"][number]
 const native=()=>require('@/lib/os/win32.cjs')
 const aliases:Record<string,[string,string,string[]]>={
+ 'task manager':['Taskmgr.exe','taskmgr',['taskmgr','taskmanager','windows task manager']],
+ terminal:['wt.exe','windowsterminal|windowsterminalpreview',['windows terminal','wt']],
  calculator:['calc.exe','calculatorapp|calculator|win32calc',['calc','windows calculator']],
  notepad:['notepad.exe','notepad',['windows notepad']],
  paint:['mspaint.exe','mspaint|paint',['ms paint','microsoft paint']],
@@ -23,8 +27,16 @@ const aliases:Record<string,[string,string,string[]]>={
  spotify:['spotify:','spotify',[]],
  clock:['ms-clock:','time|clock|alarms',['alarms']]
 }
-export function appName(name:string){return Object.keys(aliases).find(k=>[k,...aliases[k][2]].includes(name.toLowerCase().trim()))}
+export function appName(name:string){
+ const requested=name.trim().toLowerCase().replace(/^the\s+/,"").replace(/\s+/g," ")
+ return Object.keys(aliases).find(k=>{
+   const [exe,,names]=aliases[k]
+   return requested===k||names.includes(requested)||(exe.endsWith(".exe")&&exe.toLowerCase()===requested)
+ })
+}
 function match(w:Win,key:string){
+ // Chromium's profile picker has no tab strip.
+ if(key==="chrome"&&w.title.trim()==="Google Chrome")return false
  // XAML flies out into transient host windows with the same PID as the document.
  if(/^(?:pop-?uphost|tooltip|xaml window|desktopwindowxamlsource)$/i.test(w.title.trim()))return false
  return new RegExp('^('+aliases[key][1]+')(\\.exe)?$','i').test(w.process)||
@@ -59,19 +71,29 @@ export async function screen(detail:boolean,signal:AbortSignal){
  }
  throw Error("The foreground changed during inspection. Try once the window is stable.")
 }
-function start(key:string,displayPage=false){
+function start(key:string,displayPage=false,extra:string[]=[]){
  const exe=displayPage?'ms-settings:display':aliases[key][0],win=process.env.SystemRoot||'C:\\Windows'
  const pf=process.env.ProgramFiles||'',pf86=process.env['ProgramFiles(x86)']||'',local=process.env.LOCALAPPDATA||''
- const candidates=[path.join(win,'System32',exe),path.join(win,exe),
+ const candidates=[...(key==="terminal"?[path.join(local,"Microsoft/WindowsApps/wt.exe")]:[]),path.join(win,'System32',exe),path.join(win,exe),
  ...[pf,pf86,local].filter(Boolean).flatMap(root=>['Google/Chrome/Application','Microsoft/Edge/Application','Microsoft VS Code','Programs/Microsoft VS Code','Microsoft Office/root/Office16'].map(p=>path.join(root,p,exe)))]
  const uri=displayPage||exe.endsWith(':')||key==='paint',file=uri?path.join(win,'explorer.exe'):candidates.find(p=>fs.existsSync(p))
  if(!file)throw Error("Couldn't locate "+key+" in the installed app directories.")
- const child=spawn(file,uri?[key==='paint'?'shell:AppsFolder\\Microsoft.Paint_8wekyb3d8bbwe!App':exe]:[],{stdio:'ignore',windowsHide:false})
+ // Use the same activation arguments as the Windows System Tools shortcut.
+ const child=spawn(file,uri?[key==='paint'?'shell:AppsFolder\\Microsoft.Paint_8wekyb3d8bbwe!App':exe]:key==='task manager'?['/7']:extra,{stdio:'ignore',windowsHide:false})
  child.once('error',()=>{});child.unref()
+}
+async function requestFocus(hwnd:number,signal:AbortSignal){
+ signal.throwIfAborted()
+ const ctx=await getDesktopContext()
+ const target=ctx?.windows.find(w=>w.hwnd===hwnd) as (Win&{pid?:number})|undefined
+ if(!target?.pid||!ctx?.foregroundHwnd||ctx.foregroundHwnd===hwnd)return
+ await getWinHelper().request("focus_window",{hwnd,pid:target.pid,from:ctx.foregroundHwnd,epoch:stopEpoch(),deadline:Date.now()+850},1300,signal).catch(()=>{})
+ signal.throwIfAborted()
 }
 export async function openApp(input:string,signal:AbortSignal,focusOnly=false,displayPage=false){
  const key=appName(input)
  if(!key)throw Error('Choose an installed app by its full name.')
+ if(key==="explorer")return openFolder("",signal,focusOnly)
  let ctx=await getDesktopContext()
  const wins=ctx?.windows.filter(w=>match(w,key))||[]
  let target=wins.find(w=>w.hwnd===ctx?.foregroundHwnd)??wins[0]
@@ -86,17 +108,109 @@ export async function openApp(input:string,signal:AbortSignal,focusOnly=false,di
    ctx=await getDesktopContext()
    const active=ctx?.windows.find(w=>w.hwnd===ctx?.foregroundHwnd&&match(w,key))
    if(active?.hwnd&&(!displayPage||n>1))return active
+   if(n===2&&target?.hwnd&&key!=="task manager"&&!displayPage)await requestFocus(target.hwnd,signal)
+   if(n===16&&wins.length===1&&!displayPage&&ctx?.windows.some(w=>w.hwnd===wins[0].hwnd&&match(w,key))){
+     throw Error(key+" is open in the background. Select its taskbar icon to bring it forward.")
+   }
+   // Task Manager owns a single Windows instance and may reject foreground
+   // requests from a lower-integrity process. Ask its launcher to reactivate it.
+   if(n===2&&key==='task manager'&&wins.length===1&&ctx?.windows.some(w=>w.hwnd===wins[0].hwnd&&match(w,key))){
+     signal.throwIfAborted()
+     start(key)
+   }
    if(n===2&&displayPage&&target?.hwnd){signal.throwIfAborted();native().focusExact(target.hwnd)}
    if(n===7||n===22||n===44||n===61){
      const found=ctx?.windows.filter(w=>match(w,key))||[]
      if(found.length!==1)continue
      target=found[0]
+     if(!wins.length&&key==="task manager"&&n===22){signal.throwIfAborted();start(key)}
      if(target?.hwnd){signal.throwIfAborted();native().focusExact(target.hwnd)}
    }
    await wait(95,undefined,{signal})
  }
  throw Error("I couldn't verify a foreground "+key+" window. Check the taskbar.")
 }
+export const folders=["desktop","downloads","documents","pictures","music","videos"]
+export async function openFolder(folder:string,signal:AbortSignal,focusOnly=false):Promise<Win>{
+ if(folder&&!folders.includes(folder))throw Error("Choose a known Windows folder.")
+ const helper=getWinHelper()
+ const inspect=()=>helper.request<{handles:number[];foreground:number;location?:string}>("folder_state",{folder},5000,signal)
+ signal.throwIfAborted()
+ const before=await inspect()
+ const target=before.handles?.find(h=>h===before.foreground)||before.handles?.[0]
+ signal.throwIfAborted()
+ if(target)native().focusExact(target)
+ else if(focusOnly)throw Error("File Explorer isn't open. Ask me to open it first.")
+ else if(folder&&(!before.location||!path.isAbsolute(before.location)||!fs.existsSync(before.location)))throw Error("Windows couldn't locate that folder. Check its location in File Explorer.")
+ else start("explorer",false,folder?[before.location!]:[])
+ for(let n=0;n<25;n++){
+   await wait(n?140:40,undefined,{signal})
+   const state=await inspect()
+   if(state.handles?.includes(state.foreground)){
+     const ctx=await getDesktopContext()
+     const active=ctx?.windows.find(w=>w.hwnd===state.foreground&&ctx.foregroundHwnd===w.hwnd&&match(w,"explorer"))
+     if(active)return active
+   }
+   if(n===3&&state.handles?.length===1){signal.throwIfAborted();native().focusExact(state.handles[0])}
+   if(n===4&&state.handles?.length)await requestFocus(state.handles[0],signal)
+   if(n>=8&&state.handles?.length)throw Error((folder||"File Explorer")+" is open in the background. Select the Explorer window on the taskbar.")
+ }
+ throw Error("I couldn't confirm "+(folder||"File Explorer")+" in front. Check the Explorer window or select its active tab.")
+}
+
+export async function browserDestination(site:string,preferred:string,signal:AbortSignal){
+ if(getPrivacyState().screenCapturePaused)throw Error("Browser verification needs screen awareness. Resume it in privacy settings.")
+ const url=site&&Object.hasOwn(BRAND_URLS,site)?new URL(BRAND_URLS[site]):undefined
+ if(site&&url?.protocol!=="https:")throw Error("I couldn't verify that website.")
+ const ctx=await getDesktopContext()
+ const available=["chrome","edge"].filter(key=>ctx?.windows.some(w=>match(w,key)))
+ const app=["chrome","edge"].includes(preferred)?preferred:available.length===1?available[0]:"chrome"
+ const inspect=(hwnd:number)=>getWinHelper().request<{tabs:number;newTab:boolean;addressMatches:boolean}>("uia_tree",
+   {hwnd,navigation:true,domain:url?.hostname,maxItems:380,maxDepth:17},4800,signal)
+ const windows=ctx?.windows.filter(w=>match(w,app))||[]
+ if(windows.length>1)throw Error("Multiple "+app+" windows are open. Choose one browser window before opening a tab.")
+ const prior=windows[0]
+ if(prior&&isSensitiveWindow(prior.process,prior.title))throw Error("The browser is excluded from screen awareness.")
+ if(prior&&!prior.hwnd)throw Error("The browser window is unavailable. Bring it forward and retry.")
+ let before: {tabs:number}|undefined
+ if(!url&&prior?.hwnd){
+   const front=await openApp(app,signal,true)
+   if(prior.hwnd!==front.hwnd)throw Error("Browser target changed. Please retry.")
+   signal.throwIfAborted()
+   before=await getWinHelper().request<{tabs:number}>("uia_tree",{hwnd:front.hwnd,navigation:true,addTab:true,maxItems:380,maxDepth:17,epoch:stopEpoch(),deadline:Date.now()+3800},4800,signal)
+ }else{
+   before=prior?.hwnd?await inspect(prior.hwnd):undefined
+   signal.throwIfAborted()
+   start(app,false,url?["--new-tab",url.href]:[])
+ }
+ const until=Date.now()+6500
+ let requestedFocus=false
+ while(Date.now()<until){
+   await wait(140,undefined,{signal})
+   const live=await getDesktopContext()
+   const win=live?.windows.find(w=>w.hwnd===live.foregroundHwnd&&match(w,app))??
+     live?.windows.find(w=>w.hwnd===prior?.hwnd&&match(w,app))
+   if(!win?.hwnd)continue
+   if(isSensitiveWindow(win.process,win.title))break
+   const after=await inspect(win.hwnd)
+   const added=!prior||win.hwnd!==prior.hwnd||after.tabs>(before?.tabs||0)
+   if(added&&(url?after.addressMatches:after.newTab||/^New Tab(?: -|$)/i.test(win.title))){
+     if((await getDesktopContext())?.foregroundHwnd!==win.hwnd){
+       if(!requestedFocus){
+         requestedFocus=true
+         signal.throwIfAborted()
+         native().focusExact(win.hwnd)
+         await requestFocus(win.hwnd,signal)
+         continue
+       }
+       throw Error((url?.hostname||"The new tab")+" opened in the background. Switch to "+app+" to see it.")
+     }
+     return {app,text:url?"Opened "+url.hostname+" in "+app+".":"Opened a new tab in "+app+"."}
+   }
+ }
+ throw Error("I couldn't verify the new tab in "+app+". Check its tab strip before retrying.")
+}
+
 export async function helperAction(op:string,params:Record<string,unknown>,signal:AbortSignal){
  signal.throwIfAborted()
  const helper=getWinHelper()

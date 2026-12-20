@@ -1,0 +1,44 @@
+[
+  {
+    "id": "chain-first-1",
+    "prompt": "Open File Explorer",
+    "expected": "Actual foreground Explorer window.",
+    "started": 1797779034636,
+    "alreadyOpen": false,
+    "submitted": 1797779034707,
+    "accepted": false,
+    "error": "Timed out waiting for UI",
+    "ms": 39023,
+    "ui": [
+      "Say 'Hey JARVIS' or type a command...",
+      "",
+      "",
+      "Ask, /ghost, /target, /circle…"
+    ],
+    "electron": {
+      "count": 6,
+      "wsMiB": 781,
+      "cpu": "3.7"
+    }
+  },
+  {
+    "id": "chain-first-2",
+    "prompt": "Open desktop files",
+    "expected": "Foreground Explorer at the Windows Desktop folder. Do not open every file.",
+    "started": 1797779073980,
+    "alreadyOpen": true,
+    "error": "Timed out waiting for UI",
+    "ms": null,
+    "ui": [
+      "Say 'Hey JARVIS' or type a command...",
+      "",
+      "",
+      "Ask, /ghost, /target, /circle…"
+    ],
+    "electron": {
+      "count": 6,
+      "wsMiB": 776,
+      "cpu": "4.1"
+    }
+  }
+]

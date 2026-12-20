@@ -1,0 +1,503 @@
+[
+  {
+    "id": "chain-final-1",
+    "prompt": "Open File Explorer",
+    "expected": "Actual foreground Explorer window.",
+    "started": 1797779575894,
+    "alreadyOpen": false,
+    "submitted": 1797779575996,
+    "accepted": true,
+    "ms": 1342,
+    "requestId": "req_1797779576002_y04g",
+    "reply": "File Explorer in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1228.4207999999999,
+      "synapseMs": 1226
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797779576056,
+        "end": 1797779577267
+      }
+    ],
+    "models": [],
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 794,
+      "cpu": "7.3"
+    }
+  },
+  {
+    "id": "chain-final-2",
+    "prompt": "Open desktop files",
+    "expected": "Foreground Explorer at the Windows Desktop folder. Do not open every file.",
+    "started": 1797779578081,
+    "alreadyOpen": true,
+    "submitted": 1797779578092,
+    "accepted": true,
+    "ms": 209,
+    "requestId": "req_1797779578095_zxrg",
+    "reply": "Opened desktop in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 183.77239999999983,
+      "synapseMs": 183
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797779578112,
+        "end": 1797779578288
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 800,
+      "cpu": "7.0"
+    }
+  },
+  {
+    "id": "chain-final-3",
+    "prompt": "Open GitHub",
+    "expected": "Browser foreground and active address github.com.",
+    "started": 1797779578672,
+    "alreadyOpen": true,
+    "submitted": 1797779578680,
+    "accepted": true,
+    "ms": 1124,
+    "requestId": "req_1797779578682_s7zg",
+    "reply": "Opened github.com in chrome.",
+    "route": "reflex",
+    "tools": [
+      "browser_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1054.203599999999,
+      "synapseMs": 1053
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "browser_open",
+        "start": 1797779578701,
+        "end": 1797779579749
+      }
+    ],
+    "models": [],
+    "foreground": "chrome",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 813,
+      "cpu": "6.1"
+    }
+  },
+  {
+    "id": "chain-final-4",
+    "prompt": "Open a new tab",
+    "expected": "An additional blank tab in the same browser, foreground.",
+    "started": 1797779580186,
+    "alreadyOpen": true,
+    "submitted": 1797779580197,
+    "accepted": true,
+    "ms": 955,
+    "requestId": "req_1797779580201_l37i",
+    "reply": "Opened a new tab in chrome.",
+    "route": "reflex",
+    "tools": [
+      "browser_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 894.0051000000003,
+      "synapseMs": 893
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "browser_open",
+        "start": 1797779580253,
+        "end": 1797779581138
+      }
+    ],
+    "models": [],
+    "foreground": "chrome",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 814,
+      "cpu": "7.1"
+    }
+  },
+  {
+    "id": "chain-final-5",
+    "prompt": "Open terminal",
+    "expected": "Windows Terminal foreground. No command typed.",
+    "started": 1797779581533,
+    "alreadyOpen": true,
+    "submitted": 1797779581547,
+    "accepted": true,
+    "ms": 248,
+    "requestId": "req_1797779581551_54qj",
+    "reply": "WindowsTerminal in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 142.6954999999998,
+      "synapseMs": 141
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797779581620,
+        "end": 1797779581753
+      }
+    ],
+    "models": [],
+    "foreground": "WindowsTerminal",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 818,
+      "cpu": "7.8"
+    }
+  },
+  {
+    "id": "chain-final-6",
+    "prompt": "Open Task Manager",
+    "expected": "Windows Task Manager foreground.",
+    "started": 1797779582506,
+    "alreadyOpen": true,
+    "submitted": 1797779582515,
+    "accepted": true,
+    "ms": 1097,
+    "requestId": "req_1797779582518_zkci",
+    "reply": "Taskmgr in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1051.639799999999,
+      "synapseMs": 1051
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797779582534,
+        "end": 1797779583583
+      }
+    ],
+    "models": [],
+    "foreground": "Taskmgr",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 820,
+      "cpu": "6.0"
+    }
+  },
+  {
+    "id": "chain-final-7",
+    "prompt": "Open Chrome",
+    "expected": "Return to the open browser in foreground.",
+    "started": 1797779583985,
+    "alreadyOpen": true,
+    "submitted": 1797779583997,
+    "accepted": true,
+    "ms": 1755,
+    "requestId": "req_1797779584001_smro",
+    "reply": "app open: chrome is open in the background. Select its taskbar icon to bring it forward.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1710.8187999999973,
+      "synapseMs": 1710
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797779584019,
+        "end": 1797779585726
+      }
+    ],
+    "models": [],
+    "foreground": "Taskmgr",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 821,
+      "cpu": "6.0"
+    }
+  },
+  {
+    "id": "chain-final-8",
+    "prompt": "Switch to Task Manager",
+    "expected": "Existing Task Manager foreground.",
+    "started": 1797779586136,
+    "alreadyOpen": true,
+    "submitted": 1797779586152,
+    "accepted": true,
+    "ms": 63,
+    "requestId": "req_1797779586155_fh5j",
+    "reply": "Taskmgr in front.",
+    "route": "reflex",
+    "tools": [
+      "focus"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 7.365200000000186,
+      "synapseMs": 7
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797779586168,
+        "end": 1797779586173
+      }
+    ],
+    "models": [],
+    "foreground": "Taskmgr",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 822,
+      "cpu": "7.8"
+    }
+  },
+  {
+    "id": "chain-final-9",
+    "prompt": "Open the documents folder",
+    "expected": "Open Documents in the foreground.",
+    "started": 1797779586588,
+    "alreadyOpen": true,
+    "submitted": 1797779586598,
+    "accepted": true,
+    "ms": 1700,
+    "requestId": "req_1797779586601_ipe0",
+    "reply": "folder open: documents is open in the background. Select the Explorer window on the taskbar.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1645.3712999999989,
+      "synapseMs": 1645
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797779586613,
+        "end": 1797779588256
+      }
+    ],
+    "models": [],
+    "foreground": "Taskmgr",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 824,
+      "cpu": "5.8"
+    }
+  },
+  {
+    "id": "chain-final-10",
+    "prompt": "What is 18% of 7200?",
+    "expected": "1296.",
+    "started": 1797779588659,
+    "alreadyOpen": true,
+    "submitted": 1797779588666,
+    "accepted": true,
+    "ms": 73,
+    "requestId": "req_1797779588670_0jsk",
+    "reply": "1296",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 6.910900000002584,
+      "synapseMs": 6
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797779588692,
+        "end": 1797779588692
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 824,
+      "cpu": "7.0"
+    }
+  },
+  {
+    "id": "chain-final-11",
+    "prompt": "Subtract 96 from that",
+    "expected": "1200 or accurate limitation.",
+    "started": 1797779589094,
+    "alreadyOpen": true,
+    "submitted": 1797779589107,
+    "accepted": true,
+    "ms": 50,
+    "requestId": "req_1797779589109_70l3",
+    "reply": "1200",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 4.309699999997974,
+      "synapseMs": 4
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797779589120,
+        "end": 1797779589121
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 825,
+      "cpu": "6.8"
+    }
+  },
+  {
+    "id": "chain-final-12",
+    "prompt": "Open GitHub",
+    "expected": "Switch topics again, browser foreground and active address github.com.",
+    "started": 1797779589515,
+    "alreadyOpen": true,
+    "submitted": 1797779589525,
+    "accepted": true,
+    "ms": 582,
+    "requestId": "req_1797779589528_a1qm",
+    "reply": "Opened github.com in chrome.",
+    "route": "reflex",
+    "tools": [
+      "browser_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 535.2875999999997,
+      "synapseMs": 535
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "browser_open",
+        "start": 1797779589537,
+        "end": 1797779590070
+      }
+    ],
+    "models": [],
+    "foreground": "chrome",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 826,
+      "cpu": "7.3"
+    }
+  }
+]

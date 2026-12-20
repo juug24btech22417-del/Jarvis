@@ -1,0 +1,32 @@
+# Orb follow-ups and navigation
+
+## Changes
+
+Typed commands keep the input visible after submission. Escape dismisses it without discarding a draft. Sending while reviewing history returns to the current turn. The Electron drag timer and renderer can no longer both treat a single release as separate toggles. The shell restores the page's requested mouse handling after the drag. A focused local Orb uses the Windows foreground permission API on Enter for its identified local Next server. Windows can still decline focus changes.
+
+Synapse now resolves named Windows folders, Windows Terminal, Task Manager, websites from the existing site registry and new Chromium tabs. Folder names come from Windows known folders. The Windows helper uses UTF-8 for non-ASCII paths. New Tab uses a uniquely identified browser button outside web content and checks selection and tab count. It does not send Ctrl+T to an arbitrary window. Website checks read only the browser address bar locally and report whether the requested host matched. They do not verify that the user can sign in or that all content finished loading.
+
+Local follow-ups can use verified calculations, browser preference and GitHub result references. Short conversational follow-ups can also use a redacted excerpt of the previous model answer for five minutes when an eligible provider responds. The isolated tests used no cloud credentials. Free-form conversation, microphone input and universal application support were not validated by these checks. Websites outside the registry and unrecognized app aliases are still possible failure cases.
+
+## What failed during development
+
+- task-manager and task-reuse are documented in TASK_MANAGER.md. In task-switch the first Chrome switch failed, then Chrome and Task Manager both came forward. That run had a single Task Manager process at the end.
+- chain-first used synthetic keyDown and keyUp without the character event. It timed out before acceptance. The corrected harness sent Enter including the character event, without using a form submission bypass.
+- chain-keys kept the input visible and focused for all twelve requests, including after errors. The initial launch of GitHub, File Explorer, Desktop and Terminal succeeded. The first new-tab attempt created a Chrome profile window, which interfered with subsequent navigation. A Windows folder with non-ASCII characters also failed. The profile-window filter, UI Automation invocation and UTF-8 helper changes followed these observations.
+- chain-retest and chain-grant confirmed that repeated focus switching was unreliable. Independent Windows observations found tabs and folders open even when focus verification failed. In particular the first successful new-tab retest increased the count of blank tabs from zero to one. Jarvis subsequently gained a second focus attempt through UI Automation and distinct errors for confirmed background openings.
+- composer-1 used six Electron pointer clicks and Escape presses. All six opened, focused and dismissed the input. Observed click-to-focus times ranged from 102 to 168 ms. These are synthetic Electron events. They do not measure every physical drag or mouse configuration.
+
+## Latest validation
+
+The Windows production build ZxaYWzx7qPIFYyL4JAKiZ passed compilation and type validation, with lint disabled. All three component suites passed (15, 15 and 16 checks). They are separate from the following tests.
+
+- chain-final in the isolated Electron Orb ran 12 Enter submissions in one conversation. All 12 replies rendered, all 12 retained the visible input and the last 11 started with the composer already open. No model requests were recorded. File Explorer took 1,342 ms, Desktop 209 ms, GitHub 1,124 ms, a new tab 955 ms, Windows Terminal 248 ms and Task Manager 1,097 ms. The terminal was already running. An independent check saw the GitHub and new-tab counts increase and saw Windows Explorer at both requested folders. The later Chrome and Documents focus changes left Task Manager in front. Both requests reported the background state. The remaining Task Manager focus, arithmetic and GitHub steps returned the expected responses. The calculation changed from 1,296 to 1,200 correctly.
+- On the normal service at port 3000, chain-context used seven more Enter submissions with the same input. All seven replies and the input were visible. Live ranking returned public-apis/public-apis in second place. The second-item inspection and comparison retained that identity and compared it with codecrafters-io/build-your-own-x. The next topic changed to arithmetic. The answers were 178 and 89. The final two turns switched to Explorer and then Desktop in 1,045 and 256 ms. Renderer timings are in chain-context-raw.json. These tests establish specific contextual references, not general conversation quality.
+- composer-desktop exercised six clicks and Escape cycles against the normal service. All six opened, focused and dismissed the input. Times were 168, 110, 104, 101, 103 and 139 ms. Real mouse behavior while dragging or using multiple monitors remains unverified.
+- The new service returned HTTP 200 and its build ID on /orb. Ports 3000, 3099 and 3311 were owned by the same Node process. No mobile-device claim follows from these checks. The release directory is .next-orb-nav1220 in the nested jarvis folder. When the server is stopped, set $env:JARVIS_DIST_DIR='.next-orb-nav1220' in PowerShell before npm run start. Use npm run orb in a separate shell if necessary.
+
+The tests opened browser tabs and application windows. They did not execute commands inside Terminal, terminate processes in Task Manager, or modify files in the user's Desktop or Documents folders. Open test tabs and windows were left intact to avoid discarding user activity. Windows focus remains the most visible limitation.
+
+## Reproduction
+
+Use the isolated setup in benchmark-reproduction.md with the current orb-run.cjs. A run ID starting with chain- records whether the input was visible before each command, whether it stayed within the window, and whether it was focused in the renderer. The runner refocuses the Electron window when a different app came forward. Use orb-navigation or orb-context as the case stem. A composer- run with the same case file instead exercises click and Escape. Each run must have a fresh name. See the individual raw JSON for the exact prompts, renderer timings and failures. A visible or focused DOM field does not mean that the operating system still has the Orb in the foreground.

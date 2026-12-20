@@ -21,6 +21,24 @@ async function main(){
   };
   await wait(async()=>await coords(input)||await coords('.island-glass canvas'),30000);
   console.log('ready',win.isVisible(),win.getBounds());
+  if(run.startsWith("composer-")){
+    const attempts=[]
+    win.focus();wc.focus()
+    for(let cycle=0;cycle<6;cycle++){
+      const start=Date.now()
+      try{
+        await click('.island-glass canvas')
+        await wait(async()=>await coords(input)&&await js("document.activeElement===document.querySelector("+JSON.stringify(input)+")"),2500)
+        const ms=Date.now()-start
+        wc.sendInputEvent({type:'keyDown',keyCode:'Escape'})
+        wc.sendInputEvent({type:'keyUp',keyCode:'Escape'})
+        await wait(async()=>!await coords(input),1600)
+        attempts.push({cycle,ms,closed:true})
+      }catch(e){attempts.push({cycle,error:e.message});break}
+    }
+    fs.writeFileSync(out,JSON.stringify(attempts,null,2))
+    return
+  }
   const fixture=path.join(require('os').homedir(),'JarvisAcceptance',run)
   if(cases.some(([p])=>p.includes('%LAB%'))){
     if(fs.existsSync(fixture))throw Error('Use a new fixture name')
@@ -79,6 +97,8 @@ async function main(){
     const row={id:run+'-'+(++serial),prompt,expected,started:Date.now()};
     try{
       win.focus();wc.focus();
+      const followRun=run.startsWith("chain-")
+      if(followRun)row.alreadyOpen=!!await coords(input)
       if(!await coords(input))await click('.island-glass canvas');
       await wait(()=>coords(input),4500);await js("document.querySelector("+JSON.stringify(input)+").focus()");
       await wait(()=>js("document.activeElement.matches("+JSON.stringify(input)+")"),2200)
@@ -88,7 +108,12 @@ async function main(){
       const before=await js('Object.keys(window.__jarvisResponses||{})')
       if(/volume/i.test(prompt)) row.volumeBefore=observedVolume()
       row.submitted=Date.now();
-      await js("document.activeElement.form.requestSubmit()")
+      if(followRun){
+        wc.sendInputEvent({type:'keyDown',keyCode:'Enter'})
+        wc.sendInputEvent({type:'char',keyCode:'\r'})
+        wc.sendInputEvent({type:'keyUp',keyCode:'Enter'})
+        await wait(()=>js("document.querySelector("+JSON.stringify(input)+")?.value===''"),1600)
+      }else await js("document.activeElement.form.requestSubmit()")
       if(run.startsWith('ff-dialog'))fs.writeFileSync(run+'.submitted',String(Date.now()))
       row.accepted=await js("!document.querySelector("+JSON.stringify(input)+")?.value")
       const r=await wait(()=>js('Object.values(window.__jarvisResponses||{}).find(x=>!'+JSON.stringify(before)+'.includes(x.requestId))||null'),39000)
@@ -115,10 +140,11 @@ async function main(){
         try{row.paint=JSON.parse(require("child_process").execFileSync("powershell.exe",["-NoProfile","-File",path.join(dir,"observe.ps1"),"mspaint"],{windowsHide:true,timeout:6000,encoding:"utf8"}))}catch{row.paint=null}
       }
       await sleep(120);row.shown=await js('document.body.innerText.includes('+JSON.stringify(r.content.slice(0,18))+')')
+      if(followRun)row.composer=await js("(()=>{const el=document.querySelector("+JSON.stringify(input)+"); if(!el)return null; const r=el.getBoundingClientRect();return {visible:r.top>=0&&r.bottom<=innerHeight&&r.width>40,focused:document.activeElement===el}})()")
       if(process.env.PARITY_SHOTS==='1'&&!prompt.includes('%LAB%')&&!/window|screen|visible|foreground|active|looking|notepad/i.test(prompt)&&!/video|ram|workspace|process|memory/i.test(prompt)&&[1,5].includes(serial)){await sleep(300);const pic=await wc.capturePage();fs.writeFileSync(path.join(dir,row.id+'.png'),pic.toPNG())}
     }catch(e){row.error=e.message.slice(0,100);row.ms=row.submitted?Date.now()-row.submitted:null;row.ui=await js("Array.from(document.querySelectorAll('input')).map(x=>x.placeholder).slice(0,5)")}
     row.electron=sample();rows.push(row);fs.writeFileSync(out,JSON.stringify(rows,null,2));console.log(row.id,row.ms,row.route,row.error||'');
-    if(!row.submitted&&row.error)break;
+    if((!row.submitted||!row.accepted)&&row.error)break;
     await sleep(230)
   }
 }

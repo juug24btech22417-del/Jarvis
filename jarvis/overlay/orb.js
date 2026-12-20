@@ -115,6 +115,7 @@ function natives() {
       ),
       IsWindowVisible: user32.func("bool IsWindowVisible(intptr hwnd)"),
       GetAsyncKeyState: user32.func("short GetAsyncKeyState(int vk)"),
+      AllowSetForegroundWindow: user32.func("bool AllowSetForegroundWindow(uint32 pid)"),
     };
     console.log("[orb] window devourer: native hit-testing ready");
   } catch (e) {
@@ -516,6 +517,7 @@ function isShiftDown() {
 }
 
 let drag = null;
+let pageIgnoresMouse = true;
 let hoverTarget = null;
 let lastHoverKey = "";
 
@@ -554,7 +556,7 @@ ipcMain.handle("orb:drag-start", () => {
     const cur = screen.getCursorScreenPoint();
     const dx = cur.x - drag.ox;
     const dy = cur.y - drag.oy;
-    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) drag.moved = true;
+    if (Math.hypot(dx, dy) >= 6) drag.moved = true;
     const wa = screen.getDisplayMatching({
       x: drag.bx,
       y: drag.by,
@@ -564,7 +566,7 @@ ipcMain.handle("orb:drag-start", () => {
     // Never let the orb be dragged fully off screen — 90px of it stays grabbable.
     const x = Math.min(Math.max(drag.bx + dx, wa.x - WIDTH + 90), wa.x + wa.width - 90);
     const y = Math.min(Math.max(drag.by + dy, wa.y - 40), wa.y + wa.height - 90);
-    win.setBounds({ x: Math.round(x), y: Math.round(y), width: WIDTH, height: HEIGHT });
+    if (drag.moved) win.setBounds({ x: Math.round(x), y: Math.round(y), width: WIDTH, height: HEIGHT });
 
     if (drag.api) {
       const down = (Number(drag.api.GetAsyncKeyState(VK_LBUTTON)) & 0x8000) !== 0;
@@ -610,7 +612,7 @@ function endDrag() {
   drag = null;
   // Hand hit-testing back to the page, which re-enables it only when the cursor
   // is over something that should take clicks.
-  if (api && liveWindow()) win.setIgnoreMouseEvents(true, { forward: true });
+  if (api && liveWindow()) win.setIgnoreMouseEvents(pageIgnoresMouse, { forward: true });
   return { moved, native: !!api };
 }
 
@@ -652,7 +654,8 @@ function finishDrag() {
 ipcMain.handle("orb:drag-end", () => {
   if (!liveWindow()) return { ok: false, moved: false };
   // The shell owns the gesture whenever it can read the physical mouse button.
-  if (drag && drag.api) return { ok: true, moved: !!drag.moved, shellOwned: true };
+  // The native timer can already have sent devour-drop before pointerup arrives.
+  if (!drag || drag.api) return { ok: true, moved: !!drag?.moved, shellOwned: true };
   const d = endDrag();
   if (d && d.moved) writeBounds();
   return { ok: true, moved: !!(d && d.moved) };
@@ -714,7 +717,8 @@ ipcMain.handle("orb:set-ignore", (_e, ignore) => {
   if (!liveWindow()) return { ok: false };
   // `forward` keeps mousemove coming while clicks pass through, which is the
   // only way the page can tell it is being hovered at all.
-  win.setIgnoreMouseEvents(!!ignore, { forward: true });
+  pageIgnoresMouse = !!ignore;
+  if (!drag?.api) win.setIgnoreMouseEvents(pageIgnoresMouse, { forward: true });
   return { ok: true };
 });
 
@@ -793,6 +797,7 @@ function toggleOrb() {
 
 // ── Window ─────────────────────────────────────────────────────────────────
 function createWindow(startUrl) {
+  pageIgnoresMouse = true;
   const pos = clampToDisplays(readBounds() || defaultPosition());
 
   win = new BrowserWindow({
@@ -821,6 +826,30 @@ function createWindow(startUrl) {
   });
 
   win.setAlwaysOnTop(true, "screen-saver");
+  // Windows can refuse focus changes requested by a background server.
+  // Only delegate on Enter from the focused local Orb to its own Next server.
+  if (process.platform === "win32") {
+    const server = new URL(SERVER);
+    const port = Number(server.port);
+    if (["127.0.0.1","localhost"].includes(server.hostname) && port > 0 && port < 65536) {
+      let backend = 0, checkedAt = 0;
+      const lookup = () => {
+        if(Date.now()-checkedAt<15000)return;
+        checkedAt=Date.now();
+        const script = `$p=Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 -LocalPort ${port} -ErrorAction SilentlyContinue
+if($p){$owner=Get-CimInstance Win32_Process -Filter "ProcessId=$($p.OwningProcess)"
+if($owner.Name -eq 'node.exe' -and $owner.CommandLine -match 'next start --hostname 127[.]0[.]0[.]1 --port ${port} *$'){$owner.ProcessId}}`;
+        require("node:child_process").execFile("powershell.exe",["-NoProfile","-NonInteractive","-Command",script],
+          {windowsHide:true,timeout:8000},(error,out)=>{backend=error?0:Number(out.trim())});
+      };
+      win.webContents.on("did-finish-load",lookup);
+      win.webContents.on("before-input-event",(_,input)=>{
+        if(input.type!=="keyDown"||input.key!=="Enter"||input.isAutoRepeat||!liveWindow()||!win.isFocused())return;
+        if(!win.webContents.getURL().startsWith(server.origin+"/orb?"))return;
+        if(!backend||!natives()?.AllowSetForegroundWindow(backend))lookup();
+      });
+    }
+  }
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.setIgnoreMouseEvents(true, { forward: true });
 

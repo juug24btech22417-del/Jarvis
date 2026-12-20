@@ -3,6 +3,8 @@
 # .NET / WinRT / UIA initialization cost ONCE instead of spawning PowerShell per call.
 
 $ErrorActionPreference = 'Stop'
+[Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing, System.Runtime.WindowsRuntime
 Add-Type @"
@@ -71,6 +73,7 @@ function Handle-UiaTree($req) {
   }
   $out = New-Object System.Collections.ArrayList
 
+  $nav=@{tabs=0;addressMatches=$false;newTab=$false;buttons=@()}
   function Walk($el, $depth) {
     if ($depth -gt $maxDepth -or $out.Count -ge $maxItems) { return }
     try {
@@ -78,6 +81,21 @@ function Handle-UiaTree($req) {
       $name = $cur.Name
       $r = $cur.BoundingRectangle
       $type = $cur.ControlType.ProgrammaticName
+      if($req.navigation -and $browserFrame -and !$cur.IsPassword){
+        if($req.addTab -and $type -eq 'ControlType.Button' -and $name -eq 'New tab' -and $cur.IsEnabled -and !$cur.IsOffscreen){
+          $nav.buttons+=$el
+        }
+        if($type -eq 'ControlType.TabItem'){
+          $nav.tabs++
+          if($name -match '^New tab(?:$| -)' -and $el.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected){$nav.newTab=$true}
+        }
+        if($req.domain -and $type -eq 'ControlType.Edit' -and $name -match 'Address and search bar|Address bar|Search or enter web address'){
+          $url=$el.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value
+          if($url -notmatch '^[a-z]+://'){$url="https://$url"}
+          $uri=[Uri]$url
+          if($uri.Scheme -eq 'https' -and $uri.Host -eq $req.domain){$nav.addressMatches=$true}
+        }
+      }
       if ($name -and !$cur.IsPassword -and -not $cur.IsOffscreen -and $r.Width -ge 2 -and $r.Height -ge 2) {
         [void]$out.Add(@{
           name = $name
@@ -108,6 +126,17 @@ function Handle-UiaTree($req) {
   $browserFrame=$root.Current.ClassName -like 'Chrome_WidgetWin*'
   $cache.Push()
   try { Walk $root 0 } finally { $cache.Pop() }
+  if($req.navigation){
+    if($req.addTab){
+      if($nav.tabs -lt 1 -or $nav.buttons.Count -ne 1){throw 'No unique New Tab button in this browser window.'}
+      $button=$nav.buttons[0]
+      $invoke=$button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
+      Assert-CurrentTurn $req
+      if([JSynapseWin]::GetForegroundWindow() -ne $h -or $button.Current.Name -ne 'New tab' -or !$button.Current.IsEnabled){throw 'Browser focus changed. Bring it forward and retry.'}
+      $invoke.Invoke()
+    }
+    return @{ok=$true;tabs=$nav.tabs;addressMatches=$nav.addressMatches;newTab=$nav.newTab}
+  }
   return @{ ok = $true; elements = @($out) }
 }
 
@@ -318,6 +347,33 @@ while ($true) {
       'media' { Invoke-JarvisMedia $req }
       'ping' { @{ ok = $true; pong = $true } }
       'uia_tree' { Handle-UiaTree $req }
+      'focus_window' {
+        $h=[IntPtr]::new([long]$req.hwnd)
+        $root=[Windows.Automation.AutomationElement]::FromHandle($h)
+        if(!$root -or $root.Current.ProcessId -ne $req.pid){throw 'Window identity changed.'}
+        Assert-CurrentTurn $req
+        if([JSynapseWin]::GetForegroundWindow().ToInt64() -eq $req.from){$root.SetFocus()}
+        @{ok=$true}
+      }
+      'folder_state' {
+        $matched=@()
+        $location=switch($req.folder){
+          'desktop' {[Environment]::GetFolderPath('DesktopDirectory')}
+          'documents' {[Environment]::GetFolderPath('MyDocuments')}
+          'pictures' {[Environment]::GetFolderPath('MyPictures')}
+          'music' {[Environment]::GetFolderPath('MyMusic')}
+          'videos' {[Environment]::GetFolderPath('MyVideos')}
+          'downloads' {(New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path}
+        }
+        $shell=New-Object -ComObject Shell.Application
+        foreach($item in $shell.Windows()){
+          try{
+            if([IO.Path]::GetFileName($item.FullName) -ne 'explorer.exe'){continue}
+            if(!$req.folder -or $item.Document.Folder.Self.Path -eq $location){$matched+=[long]$item.HWND}
+          }catch{}
+        }
+        @{ok=$true;handles=$matched;location=$location;foreground=[JSynapseWin]::GetForegroundWindow().ToInt64()}
+      }
       'uia_focused' { Handle-UiaFocused }
       'uia_invoke' { Handle-UiaInvoke $req }
       'capture' { Handle-Capture $req }

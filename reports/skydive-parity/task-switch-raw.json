@@ -1,0 +1,182 @@
+[
+  {
+    "id": "task-switch-1",
+    "prompt": "Open Task Manager",
+    "expected": "Verify a real Task Manager window.",
+    "started": 1797765848588,
+    "submitted": 1797765848802,
+    "accepted": true,
+    "ms": 1031,
+    "requestId": "req_1797765848814_6dwm",
+    "reply": "Taskmgr in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 911.7924000000003,
+      "synapseMs": 910
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797765848888,
+        "end": 1797765849783
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 780,
+      "cpu": "11.6"
+    }
+  },
+  {
+    "id": "task-switch-2",
+    "prompt": "Switch to Chrome",
+    "expected": "Bring existing browser to front without opening a URL.",
+    "started": 1797765850594,
+    "submitted": 1797765850694,
+    "accepted": true,
+    "ms": 7500,
+    "requestId": "req_1797765850700_kbqa",
+    "reply": "focus: I couldn't verify a foreground chrome window. Check the taskbar.",
+    "route": "reflex",
+    "tools": [
+      "focus"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 7423.603799999999,
+      "synapseMs": 7421
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797765850743,
+        "end": 1797765858149
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 799,
+      "cpu": "8.9"
+    }
+  },
+  {
+    "id": "task-switch-3",
+    "prompt": "Open Task Manager",
+    "expected": "Return to the existing Task Manager.",
+    "started": 1797765858576,
+    "submitted": 1797765858652,
+    "accepted": true,
+    "ms": 109,
+    "requestId": "req_1797765858663_7vp9",
+    "reply": "Taskmgr in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 29.11250000000291,
+      "synapseMs": 27
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797765858696,
+        "end": 1797765858711
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 802,
+      "cpu": "13.0"
+    }
+  },
+  {
+    "id": "task-switch-4",
+    "prompt": "Switch to Chrome",
+    "expected": "Bring the same browser forward.",
+    "started": 1797765859122,
+    "submitted": 1797765859240,
+    "accepted": true,
+    "ms": 4727,
+    "requestId": "req_1797765859246_8fpk",
+    "reply": "chrome in front.",
+    "route": "reflex",
+    "tools": [
+      "focus"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 4653.934499999999,
+      "synapseMs": 4653
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797765859271,
+        "end": 1797765863915
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 807,
+      "cpu": "9.1"
+    }
+  },
+  {
+    "id": "task-switch-5",
+    "prompt": "Focus Task Manager",
+    "expected": "Confirm Windows reports Task Manager in front and no duplicate.",
+    "started": 1797765864332,
+    "submitted": 1797765864416,
+    "accepted": true,
+    "ms": 231,
+    "requestId": "req_1797765864422_0jgh",
+    "reply": "Taskmgr in front.",
+    "route": "reflex",
+    "tools": [
+      "focus"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 134.2428,
+      "synapseMs": 132
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797765864479,
+        "end": 1797765864598
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 811,
+      "cpu": "12.2"
+    }
+  }
+]

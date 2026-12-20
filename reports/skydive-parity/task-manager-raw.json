@@ -1,0 +1,126 @@
+[
+  {
+    "id": "task-manager-1",
+    "prompt": "Open Task Manager",
+    "expected": "Open the Windows Task Manager, observe the Taskmgr process and foreground window, with no cloud call.",
+    "started": 1797765596267,
+    "submitted": 1797765596417,
+    "accepted": true,
+    "ms": 3044,
+    "requestId": "req_1797765596429_rqft",
+    "reply": "Taskmgr in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2649.5773999999983,
+      "synapseMs": 2638
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797765596802,
+        "end": 1797765599384
+      }
+    ],
+    "models": [],
+    "foreground": "Taskmgr",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 792,
+      "cpu": "9.4"
+    }
+  },
+  {
+    "id": "task-manager-2",
+    "prompt": "Could you bring up the Task Manager?",
+    "expected": "Reuse the running Taskmgr window and bring it forward without launching another instance.",
+    "started": 1797765600230,
+    "submitted": 1797765600395,
+    "accepted": true,
+    "ms": 134,
+    "requestId": "req_1797765600400_oro4",
+    "reply": "Taskmgr in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 28.96480000000156,
+      "synapseMs": 28
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797765600466,
+        "end": 1797765600482
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 803,
+      "cpu": "11.1"
+    }
+  },
+  {
+    "id": "task-manager-3",
+    "prompt": "Switch to Task Manager",
+    "expected": "Focus the existing Taskmgr window.",
+    "started": 1797765600900,
+    "submitted": 1797765600987,
+    "accepted": true,
+    "ms": 167,
+    "requestId": "req_1797765600991_2t0x",
+    "reply": "Taskmgr in front.",
+    "route": "reflex",
+    "tools": [
+      "focus"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 27.883200000000215,
+      "synapseMs": 27
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797765601099,
+        "end": 1797765601115
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 806,
+      "cpu": "11.1"
+    }
+  }
+]

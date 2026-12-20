@@ -554,11 +554,24 @@ export default function OrbPage() {
   // ── Drag vs click ────────────────────────────────────────────────────────
   const dragging = useRef(false);
 
+  const toggleComposer = useCallback(() => {
+    // A click from a different application should focus the existing draft.
+    if (inputRef.current && document.activeElement !== inputRef.current) {
+      setInputOpen(true)
+      inputRef.current.focus()
+      return
+    }
+    setInputOpen(open => !open)
+    setBubbleOpen(false)
+    setShowHistory(false)
+    setHistoryView(null)
+  }, [])
+
   const onOrbPointerDown = async (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     const host = window.jarvisOrb;
     if (!host) {
-      setInputOpen((v) => !v);
+      toggleComposer();
       return;
     }
     dragging.current = true;
@@ -575,7 +588,7 @@ export default function OrbPage() {
       // When the shell owns the gesture it also reports the settle, so a click
       // is not toggled twice.
       if (res && !res.moved && !res.shellOwned) {
-        setInputOpen((v) => !v);
+        toggleComposer();
       }
     };
     const onUp = () => void finish();
@@ -1204,13 +1217,14 @@ export default function OrbPage() {
 
   const handleDevourDrop = useCallback(
     (payload: DevourDropPayload) => {
+      dragging.current = false;
       const commit = (payload as { commit?: boolean } | null)?.commit === true;
       const log = (window as unknown as { __jarvisDevourEvents?: string[] }).__jarvisDevourEvents;
       log?.push(`drop:moved=${payload?.moved}:commit=${commit}:${payload?.target?.title ?? "none"}`);
       if (!payload?.moved) {
         setDevourPhase("idle");
         setDevourTarget(null);
-        setInputOpen((v) => !v);
+        toggleComposer();
         return;
       }
       if (!payload.target) {
@@ -1415,10 +1429,12 @@ export default function OrbPage() {
     }
 
     // Once a window is inside the orb, follow-up questions are about it.
-    const focus = devoured ? `[FOCUS: ${devoured.title}]\n` : "";
-    useJarvisStore.getState().queueCommand(`${focus}${text}`);
+    const focus = devoured && /\b(this|that|it|here|these|those)\b/i.test(text) ? `[FOCUS: ${devoured.title}]\n` : "";
+    setShowHistory(false);
+    setHistoryView(null);
+    setInputOpen(true);
     setDraft("");
-    setInputOpen(false);
+    useJarvisStore.getState().queueCommand(`${focus}${text}`);
   };
 
   const activeGhost = ghostWorkers.find((w) => w.status === "running" || w.status === "waiting_approval");
@@ -2265,7 +2281,7 @@ export default function OrbPage() {
 
             {/* Input Composer — also stays up while the feature burst is open,
                 so the sparkle button never disappears from under the pointer. */}
-            {(inputOpen || showFeatures) && (
+            {(inputOpen || bubbleOpen || showFeatures) && (
               <form
                 onSubmit={submit}
                 className={`flex items-center gap-1 ${
@@ -2279,13 +2295,21 @@ export default function OrbPage() {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      if (!e.repeat) e.currentTarget.form?.requestSubmit();
+                      return;
+                    }
                     if (e.key === "Escape") {
                       e.preventDefault();
                       setInputOpen(false);
-                      setDraft("");
+                      setBubbleOpen(false);
+                      setShowFeatures(false);
+                      setShowHistory(false);
+                      setHistoryView(null);
                     }
                   }}
-                  placeholder={stagedFile ? "Ask or command: rename it to..., delete, move..." : "Ask, /ghost, /target, /circle…"}
+                  placeholder={stagedFile ? "Ask or command: rename it to..., delete, move..." : bubbleText ? "Ask a follow-up or start something new" : "Ask, /ghost, /target, /circle…"}
                   className="min-w-0 flex-1 bg-transparent px-0.5 text-[11px] text-white/90 outline-none placeholder:text-white/[0.28]"
                   autoComplete="off"
                   spellCheck={false}

@@ -34,6 +34,9 @@ export function validateInteraction(query:string,data:Interaction) {
  if(!data||!["expand","locate","select"].includes(data.operation))return false
  if(![data.app,data.label].every(s=>typeof s==="string"&&norm(s).length>=2))return false
  if(![data.app,data.label].every(s=>typeof s==="string"&&s.trim().length>=2&&s.length<=64&&norm(query).includes(norm(s))))return false
+ // An app-only request has no separate control to select or expand.
+ const appOnly=query.trim().replace(/[.!?]+$/,"").replace(/^(?:(?:hey )?jarvis[, ]+|please |can you |could you )+/i,"").match(/^(?:open|launch|start|focus|switch to|bring up) (?:the )?(.+)$/i)
+ if(appOnly&&norm(appOnly[1])===norm(data.app))return false
  if(data.operation!=="locate"&&!/\b(?:activate|open|switch|select|choose|expand|pick|show)\b/i.test(query))return false
  return !/\b(send|submit|buy|purchase|delete|remove|install|transfer|confirm|pay|credentials|close|save|shutdown|execute|run|security|password|share|update|reset|publish)\b/i.test(query)
 }
@@ -45,7 +48,12 @@ export async function interact(data:Interaction,signal:AbortSignal){
   const ctx=await getDesktopContext()
   const candidates=ctx?.windows.filter(w=>!isSensitiveWindow(w.process,w.title)&&
    [w.process,w.title.split(/\s[-–—]\s/).at(-1)||""].some(s=>norm(s)===norm(app)))||[]
-  if(candidates.length!==1)throw Error("I need one accessible "+app+" window. Open it and close any duplicate windows, then retry.")
+  if(!candidates.length)throw Error("I couldn't see an accessible "+app+" window. Check that it is open and allowed in screen privacy settings.")
+  if(candidates.length>1){
+    const front=candidates.find(window=>window.hwnd===ctx?.foregroundHwnd)
+    if(front)return front
+    throw Error("I found multiple "+app+" windows. Bring the one you want to the front and retry.")
+  }
   return candidates[0]
  }
  const w=id?await openApp(id,signal,operation==="locate"):await current()

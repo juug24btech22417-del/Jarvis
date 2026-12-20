@@ -1,0 +1,290 @@
+[
+  {
+    "id": "chain-context-1",
+    "prompt": "Find three interesting GitHub projects.",
+    "expected": "Three fresh results and visible input below long response.",
+    "started": 1797779878175,
+    "alreadyOpen": false,
+    "submitted": 1797779878259,
+    "accepted": true,
+    "ms": 2029,
+    "requestId": "req_1797779878264_ewx9",
+    "reply": "Ranked by GitHub stars\n1. codecrafters-io/build-your-own-x — Master programming by recreating your favorite technologies from scratch.\nhttps://github.com/codecrafters-io/build-your-own-x\n2. public-apis/public-apis — A collective list of free APIs\nhttps://github.com/public-apis/public-apis\n3. morluto/rea — Reverse engineer anything, Reimagine everything. RE anything from app behavior down to native binaries. Discord: https://discord.gg/reatools\nhttps://github.com/morluto/rea",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1949.4449999999779,
+      "synapseMs": 1948
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797779878298,
+        "end": 1797779880241
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 797,
+      "cpu": "7.1"
+    }
+  },
+  {
+    "id": "chain-context-2",
+    "prompt": "Inspect the second one.",
+    "expected": "The second result's README evidence.",
+    "started": 1797779881068,
+    "alreadyOpen": true,
+    "submitted": 1797779881076,
+    "accepted": true,
+    "ms": 1399,
+    "requestId": "req_1797779881080_tjyg",
+    "reply": "public-apis/public-apis — A collective list of free APIs\nREADME evidence (untrusted text)\nThe Public APIs repository is manually curated by community members like you and folks working at APILayer. It includes an extensive list of public APIs from many domains that you can use for your own products. Consider it a treasure trove of APIs well-managed by the community over the years.\nModel Context Protocol servers let AI agents call APIs as tools. You install one into a client, Claude, Cursor, VS Code, instead of calling it from your own code, so these entries list **transport** and **where you can install them** rather than `HTTPS`/`CORS`.\nhttps://github.com/public-apis/public-apis#readme",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1349.7038000000175,
+      "synapseMs": 1349
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797779881094,
+        "end": 1797779882440
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 818,
+      "cpu": "6.4"
+    }
+  },
+  {
+    "id": "chain-context-3",
+    "prompt": "Compare it to the first result.",
+    "expected": "Reference items two and one.",
+    "started": 1797779882843,
+    "alreadyOpen": true,
+    "submitted": 1797779882854,
+    "accepted": true,
+    "ms": 70,
+    "requestId": "req_1797779882858_ahxi",
+    "reply": "public-apis/public-apis\nA collective list of free APIs\nPrimary language · Python · 505622 stars\nhttps://github.com/public-apis/public-apis\n\ncodecrafters-io/build-your-own-x\nMaster programming by recreating your favorite technologies from scratch.\nPrimary language · Markdown · 570133 stars\nhttps://github.com/codecrafters-io/build-your-own-x\n\ncodecrafters-io/build-your-own-x has 64511 more stars. Popularity alone does not measure suitability.",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2.6217999999935273,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797779882868,
+        "end": 1797779882869
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 817,
+      "cpu": "7.4"
+    }
+  },
+  {
+    "id": "chain-context-4",
+    "prompt": "What is 20 percent of 890?",
+    "expected": "Switch from repository context to 178.",
+    "started": 1797779883284,
+    "alreadyOpen": true,
+    "submitted": 1797779883302,
+    "accepted": true,
+    "ms": 100,
+    "requestId": "req_1797779883307_nn4d",
+    "reply": "178",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 27.830500000010943,
+      "synapseMs": 26
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797779883361,
+        "end": 1797779883365
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 817,
+      "cpu": "11.9"
+    }
+  },
+  {
+    "id": "chain-context-5",
+    "prompt": "Now divide that by 2.",
+    "expected": "Use latest numeric context to return 89.",
+    "started": 1797779883768,
+    "alreadyOpen": true,
+    "submitted": 1797779883778,
+    "accepted": true,
+    "ms": 69,
+    "requestId": "req_1797779883781_o8s9",
+    "reply": "89",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 5.639499999990221,
+      "synapseMs": 5
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797779883798,
+        "end": 1797779883799
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 821,
+      "cpu": "6.8"
+    }
+  },
+  {
+    "id": "chain-context-6",
+    "prompt": "Open File Explorer.",
+    "expected": "Switch from math to File Explorer foreground.",
+    "started": 1797779884576,
+    "alreadyOpen": true,
+    "submitted": 1797779884588,
+    "accepted": true,
+    "ms": 1045,
+    "requestId": "req_1797779884591_urbt",
+    "reply": "File Explorer in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1003.456199999986,
+      "synapseMs": 1003
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797779884604,
+        "end": 1797779885604
+      }
+    ],
+    "models": [],
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 822,
+      "cpu": "6.0"
+    }
+  },
+  {
+    "id": "chain-context-7",
+    "prompt": "Open desktop files.",
+    "expected": "Desktop folder visible.",
+    "started": 1797779885993,
+    "alreadyOpen": true,
+    "submitted": 1797779886001,
+    "accepted": true,
+    "ms": 256,
+    "requestId": "req_1797779886006_qj7e",
+    "reply": "Opened desktop in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 218.42210000002524,
+      "synapseMs": 217
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797779886016,
+        "end": 1797779886231
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 824,
+      "cpu": "7.7"
+    }
+  }
+]

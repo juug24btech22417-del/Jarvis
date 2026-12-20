@@ -1,0 +1,50 @@
+[
+  [
+    "Open File Explorer",
+    "Actual foreground Explorer window."
+  ],
+  [
+    "Open desktop files",
+    "Foreground Explorer at the Windows Desktop folder. Do not open every file."
+  ],
+  [
+    "Open GitHub",
+    "Browser foreground and active address github.com."
+  ],
+  [
+    "Open a new tab",
+    "An additional blank tab in the same browser, foreground."
+  ],
+  [
+    "Open terminal",
+    "Windows Terminal foreground. No command typed."
+  ],
+  [
+    "Open Task Manager",
+    "Windows Task Manager foreground."
+  ],
+  [
+    "Open Chrome",
+    "Return to the open browser in foreground."
+  ],
+  [
+    "Switch to Task Manager",
+    "Existing Task Manager foreground."
+  ],
+  [
+    "Open the documents folder",
+    "Open Documents in the foreground."
+  ],
+  [
+    "What is 18% of 7200?",
+    "1296."
+  ],
+  [
+    "Subtract 96 from that",
+    "1200 or accurate limitation."
+  ],
+  [
+    "Open GitHub",
+    "Switch topics again, browser foreground and active address github.com."
+  ]
+]

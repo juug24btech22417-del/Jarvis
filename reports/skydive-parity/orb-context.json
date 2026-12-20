@@ -1,0 +1,30 @@
+[
+  [
+    "Find three interesting GitHub projects.",
+    "Three fresh results and visible input below long response."
+  ],
+  [
+    "Inspect the second one.",
+    "The second result's README evidence."
+  ],
+  [
+    "Compare it to the first result.",
+    "Reference items two and one."
+  ],
+  [
+    "What is 20 percent of 890?",
+    "Switch from repository context to 178."
+  ],
+  [
+    "Now divide that by 2.",
+    "Use latest numeric context to return 89."
+  ],
+  [
+    "Open File Explorer.",
+    "Switch from math to File Explorer foreground."
+  ],
+  [
+    "Open desktop files.",
+    "Desktop folder visible."
+  ]
+]

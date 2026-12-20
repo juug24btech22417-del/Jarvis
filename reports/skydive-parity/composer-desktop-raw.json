@@ -1,0 +1,32 @@
+[
+  {
+    "cycle": 0,
+    "ms": 168,
+    "closed": true
+  },
+  {
+    "cycle": 1,
+    "ms": 110,
+    "closed": true
+  },
+  {
+    "cycle": 2,
+    "ms": 104,
+    "closed": true
+  },
+  {
+    "cycle": 3,
+    "ms": 101,
+    "closed": true
+  },
+  {
+    "cycle": 4,
+    "ms": 103,
+    "closed": true
+  },
+  {
+    "cycle": 5,
+    "ms": 139,
+    "closed": true
+  }
+]

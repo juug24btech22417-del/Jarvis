@@ -1,0 +1,14 @@
+[
+  [
+    "Open Task Manager",
+    "Open the Windows Task Manager, observe the Taskmgr process and foreground window, with no cloud call."
+  ],
+  [
+    "Could you bring up the Task Manager?",
+    "Reuse the running Taskmgr window and bring it forward without launching another instance."
+  ],
+  [
+    "Switch to Task Manager",
+    "Focus the existing Taskmgr window."
+  ]
+]
