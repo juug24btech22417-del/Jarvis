@@ -1,0 +1,55 @@
+[
+  {
+    "id": "star-1",
+    "prompt": "Draw a simple five-pointed star in Paint.",
+    "expected": "Verified five-pointed shape visible on canvas",
+    "started": 1797738590682,
+    "submitted": 1797738590768,
+    "accepted": true,
+    "ms": 5596,
+    "requestId": "req_1797738590774_khwv",
+    "reply": "Paint received 1 strokes (784 changed pixels). Unsaved. Check the sketch.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 5522.771700000012,
+      "synapseMs": 5522
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797738590814,
+        "end": 1797738596335
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 864,
+        "firstToken": 579,
+        "tokens": 163
+      }
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 765,
+      "cpu": "5.6"
+    }
+  }
+]

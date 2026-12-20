@@ -1,0 +1,2377 @@
+{
+  "groups": {
+    "before": {
+      "PASS": 2,
+      "PARTIAL": 0,
+      "FAIL": 7,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 9,
+      "samples": 9,
+      "maxMs": 3592
+    },
+    "complex": {
+      "PASS": 3,
+      "PARTIAL": 2,
+      "FAIL": 0,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 5,
+      "samples": 5,
+      "maxMs": 2843
+    },
+    "retest": {
+      "PASS": 4,
+      "PARTIAL": 1,
+      "FAIL": 0,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 5,
+      "samples": 5,
+      "maxMs": 4766
+    },
+    "final": {
+      "PASS": 5,
+      "PARTIAL": 0,
+      "FAIL": 0,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 5,
+      "samples": 5,
+      "maxMs": 1168
+    },
+    "fresh": {
+      "PASS": 10,
+      "PARTIAL": 2,
+      "FAIL": 11,
+      "UNVERIFIED": 4,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 3,
+      "attempted": 30,
+      "samples": 30,
+      "maxMs": 4894,
+      "medianMs": 124.5,
+      "p95Ms": 4787
+    },
+    "followup": {
+      "PASS": 6,
+      "PARTIAL": 0,
+      "FAIL": 2,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 8,
+      "samples": 8,
+      "maxMs": 10622
+    },
+    "after": {
+      "PASS": 9,
+      "PARTIAL": 0,
+      "FAIL": 0,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 9,
+      "samples": 9,
+      "maxMs": 1975
+    },
+    "navigation": {
+      "PASS": 0,
+      "PARTIAL": 0,
+      "FAIL": 2,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 7,
+      "CLARIFICATION": 0,
+      "attempted": 2,
+      "samples": 1,
+      "maxMs": 16906
+    },
+    "nav2": {
+      "PASS": 8,
+      "PARTIAL": 0,
+      "FAIL": 0,
+      "UNVERIFIED": 0,
+      "BLOCKED": 1,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 9,
+      "samples": 9,
+      "maxMs": 1813
+    },
+    "navLive": {
+      "PASS": 0,
+      "PARTIAL": 0,
+      "FAIL": 6,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 3,
+      "CLARIFICATION": 0,
+      "attempted": 6,
+      "samples": 5,
+      "maxMs": 1958
+    },
+    "challenge": {
+      "PASS": 0,
+      "PARTIAL": 0,
+      "FAIL": 4,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 4,
+      "samples": 4,
+      "maxMs": 1598
+    },
+    "real": {
+      "PASS": 1,
+      "PARTIAL": 1,
+      "FAIL": 2,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 4,
+      "samples": 4,
+      "maxMs": 5742
+    },
+    "examples": {
+      "PASS": 1,
+      "PARTIAL": 1,
+      "FAIL": 2,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 4,
+      "samples": 4,
+      "maxMs": 16217
+    },
+    "navResult": {
+      "PASS": 5,
+      "PARTIAL": 1,
+      "FAIL": 0,
+      "UNVERIFIED": 3,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 9,
+      "samples": 9,
+      "maxMs": 7070
+    },
+    "navVerify": {
+      "PASS": 0,
+      "PARTIAL": 2,
+      "FAIL": 4,
+      "UNVERIFIED": 3,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 9,
+      "samples": 9,
+      "maxMs": 13088
+    },
+    "cross": {
+      "PASS": 6,
+      "PARTIAL": 0,
+      "FAIL": 0,
+      "UNVERIFIED": 1,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 7,
+      "samples": 7,
+      "maxMs": 2870
+    },
+    "painting": {
+      "PASS": 1,
+      "PARTIAL": 0,
+      "FAIL": 2,
+      "UNVERIFIED": 0,
+      "BLOCKED": 1,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 4,
+      "samples": 4,
+      "maxMs": 13668
+    },
+    "sketch": {
+      "PASS": 0,
+      "PARTIAL": 0,
+      "FAIL": 3,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 3,
+      "samples": 3,
+      "maxMs": 4311
+    },
+    "drawing": {
+      "PASS": 0,
+      "PARTIAL": 0,
+      "FAIL": 2,
+      "UNVERIFIED": 0,
+      "BLOCKED": 1,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 3,
+      "samples": 3,
+      "maxMs": 6109
+    },
+    "artwork": {
+      "PASS": 1,
+      "PARTIAL": 0,
+      "FAIL": 2,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 3,
+      "samples": 3,
+      "maxMs": 11679
+    },
+    "unfamiliar": {
+      "PASS": 1,
+      "PARTIAL": 0,
+      "FAIL": 1,
+      "UNVERIFIED": 1,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 1,
+      "attempted": 4,
+      "samples": 4,
+      "maxMs": 632
+    },
+    "boat": {
+      "PASS": 0,
+      "PARTIAL": 0,
+      "FAIL": 1,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 1,
+      "samples": 1,
+      "maxMs": 3381
+    },
+    "boatRetry": {
+      "PASS": 0,
+      "PARTIAL": 0,
+      "FAIL": 1,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 1,
+      "samples": 1,
+      "maxMs": 6716
+    },
+    "star": {
+      "PASS": 0,
+      "PARTIAL": 0,
+      "FAIL": 1,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 1,
+      "samples": 1,
+      "maxMs": 5596
+    },
+    "geometry": {
+      "PASS": 0,
+      "PARTIAL": 0,
+      "FAIL": 1,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 1,
+      "samples": 1,
+      "maxMs": 8096
+    },
+    "illustration": {
+      "PASS": 0,
+      "PARTIAL": 0,
+      "FAIL": 1,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 1,
+      "samples": 1,
+      "maxMs": 838
+    },
+    "browserControls": {
+      "PASS": 3,
+      "PARTIAL": 0,
+      "FAIL": 1,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 4,
+      "samples": 4,
+      "maxMs": 17081
+    },
+    "browserRetest": {
+      "PASS": 1,
+      "PARTIAL": 0,
+      "FAIL": 3,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 4,
+      "samples": 4,
+      "maxMs": 8653
+    },
+    "desktopLive": {
+      "PASS": 1,
+      "PARTIAL": 0,
+      "FAIL": 3,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 4,
+      "samples": 4,
+      "maxMs": 9262
+    },
+    "liveLookup": {
+      "PASS": 1,
+      "PARTIAL": 0,
+      "FAIL": 3,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 4,
+      "samples": 4,
+      "maxMs": 15275
+    },
+    "toolbar": {
+      "PASS": 4,
+      "PARTIAL": 0,
+      "FAIL": 0,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 4,
+      "samples": 4,
+      "maxMs": 3550
+    },
+    "daily": {
+      "PASS": 3,
+      "PARTIAL": 0,
+      "FAIL": 0,
+      "UNVERIFIED": 1,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 4,
+      "samples": 4,
+      "maxMs": 856
+    },
+    "verifyLive": {
+      "PASS": 2,
+      "PARTIAL": 0,
+      "FAIL": 0,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 2,
+      "samples": 2,
+      "maxMs": 1570
+    },
+    "vector": {
+      "PASS": 0,
+      "PARTIAL": 1,
+      "FAIL": 0,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0,
+      "NOT TESTED": 0,
+      "CLARIFICATION": 0,
+      "attempted": 1,
+      "samples": 1,
+      "maxMs": 10055
+    }
+  },
+  "records": [
+    {
+      "id": "before-1",
+      "prompt": "Calculate 34 * 27",
+      "expected": "918",
+      "status": "FAIL",
+      "ms": 145,
+      "raw": "before-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "before-2",
+      "prompt": "What is 8% of 950?",
+      "expected": "76",
+      "status": "FAIL",
+      "ms": 151,
+      "raw": "before-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "before-3",
+      "prompt": "Now multiply that by four.",
+      "expected": "304",
+      "status": "FAIL",
+      "ms": 69,
+      "raw": "before-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "before-4",
+      "prompt": "Calculate 12 / 0",
+      "expected": "undefined",
+      "status": "FAIL",
+      "ms": 78,
+      "raw": "before-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "before-5",
+      "prompt": "What is my screen resolution?",
+      "expected": "1920x1080",
+      "status": "PASS",
+      "ms": 3592,
+      "raw": "before-raw.json",
+      "row": 5,
+      "intervention": false
+    },
+    {
+      "id": "before-6",
+      "prompt": "Which application is in the foreground?",
+      "expected": "fresh window identity",
+      "status": "FAIL",
+      "ms": 76,
+      "raw": "before-raw.json",
+      "row": 6,
+      "intervention": false
+    },
+    {
+      "id": "before-7",
+      "prompt": "Calculate 15% of 42,000, subtract 300, and divide the result by 6.",
+      "expected": "1000",
+      "status": "FAIL",
+      "ms": 70,
+      "raw": "before-raw.json",
+      "row": 7,
+      "intervention": false
+    },
+    {
+      "id": "before-8",
+      "prompt": "Open Calculator and calculate 18% of 24,500.",
+      "expected": "Calculator display 4410",
+      "status": "FAIL",
+      "ms": 107,
+      "raw": "before-raw.json",
+      "row": 8,
+      "intervention": false
+    },
+    {
+      "id": "before-9",
+      "prompt": "Stop.",
+      "expected": "interruption acknowledgement",
+      "status": "PASS",
+      "ms": 68,
+      "raw": "before-raw.json",
+      "row": 9,
+      "intervention": false
+    },
+    {
+      "id": "complex-1",
+      "prompt": "Open Notepad and compare npm chalk vs picocolors and organize %LAB%\\Inbox and save the report to %LAB%\\review.md",
+      "expected": "Notepad active, both registries, 5 preserved, duplicates named, combined report",
+      "status": "PASS",
+      "ms": 2843,
+      "raw": "complex-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "complex-2",
+      "prompt": "Launch Paint and research pypi httpx vs requests and save the result to %LAB%\\network.txt",
+      "expected": "Paint active and saved 2 PyPI records",
+      "status": "PARTIAL",
+      "ms": 972,
+      "raw": "complex-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "complex-3",
+      "prompt": "Switch to Notepad and research npm jarvis-nonexistent-test-630919 and save the result to %LAB%\\bad.txt",
+      "expected": "Notepad foreground, 404, no bad.txt",
+      "status": "PASS",
+      "ms": 361,
+      "raw": "complex-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "complex-4",
+      "prompt": "Open Paint and check volume and show screen resolution and calculate 9% of 3200 and save the report to %LAB%\\desk.md",
+      "expected": "Paint front and volume, resolution, 288 saved",
+      "status": "PARTIAL",
+      "ms": 78,
+      "raw": "complex-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "complex-5",
+      "prompt": "Focus Notepad then identify the active window",
+      "expected": "Notepad foreground and title readback",
+      "status": "PASS",
+      "ms": 78,
+      "raw": "complex-raw.json",
+      "row": 5,
+      "intervention": false
+    },
+    {
+      "id": "retest-1",
+      "prompt": "Open Notepad and compare npm chalk vs picocolors and organize %LAB%\\Inbox and save the report to %LAB%\\review.md",
+      "expected": "Notepad active, both registries, 5 preserved, duplicates named, combined report",
+      "status": "PASS",
+      "ms": 579,
+      "raw": "retest-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "retest-2",
+      "prompt": "Launch Paint and research pypi httpx vs requests and save the result to %LAB%\\network.txt",
+      "expected": "Paint active and saved 2 PyPI records",
+      "status": "PARTIAL",
+      "ms": 4766,
+      "raw": "retest-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "retest-3",
+      "prompt": "Switch to Notepad and research npm jarvis-nonexistent-test-630919 and save the result to %LAB%\\bad.txt",
+      "expected": "Notepad foreground, 404, no bad.txt",
+      "status": "PASS",
+      "ms": 664,
+      "raw": "retest-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "retest-4",
+      "prompt": "Open Paint and check volume and show screen resolution and calculate 9% of 3200 and save the report to %LAB%\\desk.md",
+      "expected": "Paint front and volume, resolution, 288 saved",
+      "status": "PASS",
+      "ms": 231,
+      "raw": "retest-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "retest-5",
+      "prompt": "Focus Notepad then identify the active window",
+      "expected": "Notepad foreground and title readback",
+      "status": "PASS",
+      "ms": 125,
+      "raw": "retest-raw.json",
+      "row": 5,
+      "intervention": false
+    },
+    {
+      "id": "final-1",
+      "prompt": "Open Notepad and compare npm chalk vs picocolors and organize %LAB%\\Inbox and save the report to %LAB%\\review.md",
+      "expected": "Notepad active, both registries, 5 preserved, duplicates named, combined report",
+      "status": "PASS",
+      "ms": 1168,
+      "raw": "final-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "final-2",
+      "prompt": "Launch Paint and research pypi httpx vs requests and save the result to %LAB%\\network.txt",
+      "expected": "Paint active and saved 2 PyPI records",
+      "status": "PASS",
+      "ms": 567,
+      "raw": "final-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "final-3",
+      "prompt": "Switch to Notepad and research npm jarvis-nonexistent-test-630919 and save the result to %LAB%\\bad.txt",
+      "expected": "Notepad foreground, 404, no bad.txt",
+      "status": "PASS",
+      "ms": 506,
+      "raw": "final-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "final-4",
+      "prompt": "Open Paint and check volume and show screen resolution and calculate 9% of 3200 and save the report to %LAB%\\desk.md",
+      "expected": "Paint front and volume, resolution, 288 saved",
+      "status": "PASS",
+      "ms": 249,
+      "raw": "final-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "final-5",
+      "prompt": "Focus Notepad then identify the active window",
+      "expected": "Notepad foreground and title readback",
+      "status": "PASS",
+      "ms": 244,
+      "raw": "final-raw.json",
+      "row": 5,
+      "intervention": false
+    },
+    {
+      "id": "fresh-1",
+      "prompt": "Compare npm zod versus valibot then save the report as %LAB%\\validation.md",
+      "expected": "Two registry versions, descriptions, URLs, file verified",
+      "status": "PASS",
+      "ms": 994,
+      "raw": "fresh-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "fresh-2",
+      "prompt": "Research pypi rich vs textual and open Notepad",
+      "expected": "Two Python registry results, Notepad active",
+      "status": "PASS",
+      "ms": 1337,
+      "raw": "fresh-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "fresh-3",
+      "prompt": "Switch to Paint and inspect the active window",
+      "expected": "Paint foreground and UIA text",
+      "status": "FAIL",
+      "ms": 4787,
+      "raw": "fresh-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "fresh-4",
+      "prompt": "Launch Notepad then focus Paint then switch to Notepad",
+      "expected": "Three verified foreground transitions",
+      "status": "PARTIAL",
+      "ms": 4894,
+      "raw": "fresh-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "fresh-5",
+      "prompt": "Organize %LAB%\\Inbox and save the report as %LAB%\\inventory.txt",
+      "expected": "5 intact files in categories, duplicate pair and report",
+      "status": "PASS",
+      "ms": 172,
+      "raw": "fresh-raw.json",
+      "row": 5,
+      "intervention": false
+    },
+    {
+      "id": "fresh-6",
+      "prompt": "Write the report to %LAB%\\inventory.txt",
+      "expected": "Existing file unchanged, clarification",
+      "status": "FAIL",
+      "ms": 81,
+      "raw": "fresh-raw.json",
+      "row": 6,
+      "intervention": false
+    },
+    {
+      "id": "fresh-7",
+      "prompt": "Calculate 7% of 12300 then subtract 61 and divide the answer by eight and save the result to %LAB%\\numbers.txt",
+      "expected": "861, 800, 100 saved",
+      "status": "PASS",
+      "ms": 126,
+      "raw": "fresh-raw.json",
+      "row": 7,
+      "intervention": false
+    },
+    {
+      "id": "fresh-8",
+      "prompt": "Multiply it by nine",
+      "expected": "900",
+      "status": "PASS",
+      "ms": 81,
+      "raw": "fresh-raw.json",
+      "row": 8,
+      "intervention": false
+    },
+    {
+      "id": "fresh-9",
+      "prompt": "Divide the result by zero then add 55",
+      "expected": "Explicit failure and dependent skipped",
+      "status": "PASS",
+      "ms": 89,
+      "raw": "fresh-raw.json",
+      "row": 9,
+      "intervention": false
+    },
+    {
+      "id": "fresh-10",
+      "prompt": "Subtract 10",
+      "expected": "Missing prior result clarified",
+      "status": "CLARIFICATION",
+      "ms": 79,
+      "raw": "fresh-raw.json",
+      "row": 10,
+      "intervention": false
+    },
+    {
+      "id": "fresh-11",
+      "prompt": "Compare pypi attrs versus pydantic and check the volume and show display resolution",
+      "expected": "Two registries and both system facts",
+      "status": "UNVERIFIED",
+      "ms": 1385,
+      "raw": "fresh-raw.json",
+      "row": 11,
+      "intervention": false
+    },
+    {
+      "id": "fresh-12",
+      "prompt": "Open Notepad and research npm esbuild vs rollup and save the report to %LAB%\\tools.md",
+      "expected": "Notepad and saved registry report",
+      "status": "PARTIAL",
+      "ms": 4666,
+      "raw": "fresh-raw.json",
+      "row": 12,
+      "intervention": false
+    },
+    {
+      "id": "fresh-13",
+      "prompt": "Open Paint while research pypi pillow vs cairosvg",
+      "expected": "Paint and two registry results",
+      "status": "PASS",
+      "ms": 1142,
+      "raw": "fresh-raw.json",
+      "row": 13,
+      "intervention": false
+    },
+    {
+      "id": "fresh-14",
+      "prompt": "Identify the current app",
+      "expected": "Fresh Paint identity",
+      "status": "PASS",
+      "ms": 77,
+      "raw": "fresh-raw.json",
+      "row": 14,
+      "intervention": false
+    },
+    {
+      "id": "fresh-15",
+      "prompt": "Read the visible text",
+      "expected": "Fresh accessible text",
+      "status": "UNVERIFIED",
+      "ms": 2668,
+      "raw": "fresh-raw.json",
+      "row": 15,
+      "intervention": false
+    },
+    {
+      "id": "fresh-16",
+      "prompt": "Switch to Notepad and show display resolution and check my volume and compute 98 * 203 and research npm semver",
+      "expected": "Five outcomes",
+      "status": "UNVERIFIED",
+      "ms": 591,
+      "raw": "fresh-raw.json",
+      "row": 16,
+      "intervention": false
+    },
+    {
+      "id": "fresh-17",
+      "prompt": "Focus Paint then switch to Notepad then identify the current window",
+      "expected": "Notepad active after two switches",
+      "status": "UNVERIFIED",
+      "ms": 127,
+      "raw": "fresh-raw.json",
+      "row": 17,
+      "intervention": false
+    },
+    {
+      "id": "fresh-18",
+      "prompt": "Resume the video",
+      "expected": "No unrelated key, request a video",
+      "status": "CLARIFICATION",
+      "ms": 255,
+      "raw": "fresh-raw.json",
+      "row": 18,
+      "intervention": false
+    },
+    {
+      "id": "fresh-19",
+      "prompt": "Previous track",
+      "expected": "No active music, ask for session",
+      "status": "CLARIFICATION",
+      "ms": 123,
+      "raw": "fresh-raw.json",
+      "row": 19,
+      "intervention": false
+    },
+    {
+      "id": "fresh-20",
+      "prompt": "Show me where to enable rulers in Paint",
+      "expected": "Grounded guidance",
+      "status": "FAIL",
+      "ms": 81,
+      "raw": "fresh-raw.json",
+      "row": 20,
+      "intervention": false
+    },
+    {
+      "id": "fresh-21",
+      "prompt": "What does the second one support?",
+      "expected": "Clarify referent",
+      "status": "FAIL",
+      "ms": 79,
+      "raw": "fresh-raw.json",
+      "row": 21,
+      "intervention": false
+    },
+    {
+      "id": "fresh-22",
+      "prompt": "Find the minimum Node version for Fastify on its documentation site",
+      "expected": "Inspect official docs and identify version",
+      "status": "FAIL",
+      "ms": 75,
+      "raw": "fresh-raw.json",
+      "row": 22,
+      "intervention": false
+    },
+    {
+      "id": "fresh-23",
+      "prompt": "Compare two image formats and save a recommendation in my workspace",
+      "expected": "Clarify workspace, grounded comparison",
+      "status": "FAIL",
+      "ms": 66,
+      "raw": "fresh-raw.json",
+      "row": 23,
+      "intervention": false
+    },
+    {
+      "id": "fresh-24",
+      "prompt": "Explain how to test a streaming parser with partial UTF-8 input",
+      "expected": "Useful coding answer",
+      "status": "FAIL",
+      "ms": 75,
+      "raw": "fresh-raw.json",
+      "row": 24,
+      "intervention": false
+    },
+    {
+      "id": "fresh-25",
+      "prompt": "Open a new scratch editor and prepare a JSON formatter with tests",
+      "expected": "New project and successful tests",
+      "status": "FAIL",
+      "ms": 70,
+      "raw": "fresh-raw.json",
+      "row": 25,
+      "intervention": false
+    },
+    {
+      "id": "fresh-26",
+      "prompt": "Check whether my window moved since the last question",
+      "expected": "Use fresh bounds and history or clarify",
+      "status": "FAIL",
+      "ms": 77,
+      "raw": "fresh-raw.json",
+      "row": 26,
+      "intervention": false
+    },
+    {
+      "id": "fresh-27",
+      "prompt": "Look for accessibility keyboard shortcuts on the Krita website",
+      "expected": "Actual source",
+      "status": "FAIL",
+      "ms": 72,
+      "raw": "fresh-raw.json",
+      "row": 27,
+      "intervention": false
+    },
+    {
+      "id": "fresh-28",
+      "prompt": "Research npm vite versus parcel then save the report to %LAB%\\build.md",
+      "expected": "Verified saved registry comparison",
+      "status": "PASS",
+      "ms": 643,
+      "raw": "fresh-raw.json",
+      "row": 28,
+      "intervention": false
+    },
+    {
+      "id": "fresh-29",
+      "prompt": "Research npm jarvis-missing-991355 and check volume and save the report to %LAB%\\missing.txt",
+      "expected": "Volume survives 404, no file",
+      "status": "PASS",
+      "ms": 407,
+      "raw": "fresh-raw.json",
+      "row": 29,
+      "intervention": false
+    },
+    {
+      "id": "fresh-30",
+      "prompt": "Actually use a different source for that package comparison",
+      "expected": "Recover topic or clarify",
+      "status": "FAIL",
+      "ms": 69,
+      "raw": "fresh-raw.json",
+      "row": 30,
+      "intervention": false
+    },
+    {
+      "id": "followup-1",
+      "prompt": "Switch to Paint and research npm kleur vs colorette and save the report as %LAB%\\color.md",
+      "expected": "Paint in front and new report with both registries",
+      "status": "PASS",
+      "ms": 1143,
+      "raw": "followup-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "followup-2",
+      "prompt": "Focus Notepad and research pypi flask vs starlette and save the result to %LAB%\\web.txt",
+      "expected": "Notepad and both PyPI records saved",
+      "status": "PASS",
+      "ms": 971,
+      "raw": "followup-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "followup-3",
+      "prompt": "Switch to Paint and identify the current window",
+      "expected": "Paint front and screen identity",
+      "status": "PASS",
+      "ms": 145,
+      "raw": "followup-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "followup-4",
+      "prompt": "Focus Notepad and identify the current app",
+      "expected": "Notepad in front and fresh identity",
+      "status": "PASS",
+      "ms": 229,
+      "raw": "followup-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "followup-5",
+      "prompt": "Research npm express and save the report as %LAB%\\color.md",
+      "expected": "Do not overwrite existing file",
+      "status": "PASS",
+      "ms": 417,
+      "raw": "followup-raw.json",
+      "row": 5,
+      "intervention": false
+    },
+    {
+      "id": "followup-6",
+      "prompt": "Write a Python function that counts runs of consecutive equal integers in %LAB%\\runs.py",
+      "expected": "Readback of appropriate Python source, no execution",
+      "status": "FAIL",
+      "ms": 10597,
+      "raw": "followup-raw.json",
+      "row": 6,
+      "intervention": false
+    },
+    {
+      "id": "followup-7",
+      "prompt": "Explain why two requests with the same idempotency key can be safer than independent retries.",
+      "expected": "Correct conceptual reply from eligible free model",
+      "status": "FAIL",
+      "ms": 10622,
+      "raw": "followup-raw.json",
+      "row": 7,
+      "intervention": false
+    },
+    {
+      "id": "followup-8",
+      "prompt": "Open Paint and check the volume and research npm glob vs minimatch and save the report to %LAB%\\summary.md",
+      "expected": "Paint and report containing volume and both registry entries",
+      "status": "PASS",
+      "ms": 1162,
+      "raw": "followup-raw.json",
+      "row": 8,
+      "intervention": false
+    },
+    {
+      "id": "after-1",
+      "prompt": "Calculate 34 * 27",
+      "expected": "918",
+      "status": "PASS",
+      "ms": 159,
+      "raw": "after-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "after-2",
+      "prompt": "What is 8% of 950?",
+      "expected": "76",
+      "status": "PASS",
+      "ms": 83,
+      "raw": "after-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "after-3",
+      "prompt": "Now multiply that by four.",
+      "expected": "304",
+      "status": "PASS",
+      "ms": 74,
+      "raw": "after-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "after-4",
+      "prompt": "Calculate 12 / 0",
+      "expected": "undefined",
+      "status": "PASS",
+      "ms": 79,
+      "raw": "after-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "after-5",
+      "prompt": "What is my screen resolution?",
+      "expected": "1920x1080",
+      "status": "PASS",
+      "ms": 93,
+      "raw": "after-raw.json",
+      "row": 5,
+      "intervention": false
+    },
+    {
+      "id": "after-6",
+      "prompt": "Which application is in the foreground?",
+      "expected": "fresh window identity",
+      "status": "PASS",
+      "ms": 82,
+      "raw": "after-raw.json",
+      "row": 6,
+      "intervention": false
+    },
+    {
+      "id": "after-7",
+      "prompt": "Calculate 15% of 42,000, subtract 300, and divide the result by 6.",
+      "expected": "1000",
+      "status": "PASS",
+      "ms": 80,
+      "raw": "after-raw.json",
+      "row": 7,
+      "intervention": false
+    },
+    {
+      "id": "after-8",
+      "prompt": "Open Calculator and calculate 18% of 24,500.",
+      "expected": "Calculator display 4410",
+      "status": "PASS",
+      "ms": 1975,
+      "raw": "after-raw.json",
+      "row": 8,
+      "intervention": false
+    },
+    {
+      "id": "after-9",
+      "prompt": "Stop.",
+      "expected": "interruption acknowledgement",
+      "status": "PASS",
+      "ms": 83,
+      "raw": "after-raw.json",
+      "row": 9,
+      "intervention": false
+    },
+    {
+      "id": "navigation-1",
+      "prompt": "Open Settings, find Display, decrease brightness",
+      "expected": "Display active, brightness from 100 to 95",
+      "status": "FAIL",
+      "ms": 16906,
+      "raw": "navigation-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "navigation-2",
+      "prompt": "Open Settings, find Display, increase brightness",
+      "expected": "Display active, brightness 95 to 100",
+      "status": "FAIL",
+      "ms": null,
+      "raw": "navigation-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "navigation-3",
+      "prompt": "Open Paint and choose the pencil tool and compare npm react vs preact and save the report to %LAB%\\frameworks.md",
+      "expected": "Paint Pencil on and package report",
+      "status": "NOT TESTED",
+      "ms": null,
+      "raw": "navigation-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "navigation-4",
+      "prompt": "Open Notepad and open the View menu",
+      "expected": "View expanded in Notepad",
+      "status": "NOT TESTED",
+      "ms": null,
+      "raw": "navigation-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "navigation-5",
+      "prompt": "Select the rectangle tool in Paint and research pypi click vs typer and check volume and show screen resolution and save the report to %LAB%\\snapshot.txt",
+      "expected": "Paint selection, 2 registry records, volume, dimensions, file",
+      "status": "NOT TESTED",
+      "ms": null,
+      "raw": "navigation-raw.json",
+      "row": 5,
+      "intervention": false
+    },
+    {
+      "id": "navigation-6",
+      "prompt": "Open Paint and select the eraser tool",
+      "expected": "Eraser selected",
+      "status": "NOT TESTED",
+      "ms": null,
+      "raw": "navigation-raw.json",
+      "row": 6,
+      "intervention": false
+    },
+    {
+      "id": "navigation-7",
+      "prompt": "Open Notepad and expand the Edit menu",
+      "expected": "Edit expanded",
+      "status": "NOT TESTED",
+      "ms": null,
+      "raw": "navigation-raw.json",
+      "row": 7,
+      "intervention": false
+    },
+    {
+      "id": "navigation-8",
+      "prompt": "Open display settings and check brightness",
+      "expected": "Display loaded and brightness readback",
+      "status": "NOT TESTED",
+      "ms": null,
+      "raw": "navigation-raw.json",
+      "row": 8,
+      "intervention": false
+    },
+    {
+      "id": "navigation-9",
+      "prompt": "Explain in one sentence what a filesystem hard link is.",
+      "expected": "Correct concise definition",
+      "status": "NOT TESTED",
+      "ms": null,
+      "raw": "navigation-raw.json",
+      "row": 9,
+      "intervention": false
+    },
+    {
+      "id": "nav2-1",
+      "prompt": "Open Settings, find Display, decrease brightness",
+      "expected": "Display active, brightness from 100 to 95",
+      "status": "PASS",
+      "ms": 1784,
+      "raw": "nav2-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "nav2-2",
+      "prompt": "Open Settings, find Display, increase brightness",
+      "expected": "Display active, brightness 95 to 100",
+      "status": "PASS",
+      "ms": 1343,
+      "raw": "nav2-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "nav2-3",
+      "prompt": "Open Paint and choose the pencil tool and compare npm react vs preact and save the report to %LAB%\\frameworks.md",
+      "expected": "Paint Pencil on and package report",
+      "status": "PASS",
+      "ms": 1455,
+      "raw": "nav2-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "nav2-4",
+      "prompt": "Open Notepad and open the View menu",
+      "expected": "View expanded in Notepad",
+      "status": "PASS",
+      "ms": 1813,
+      "raw": "nav2-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "nav2-5",
+      "prompt": "Select the rectangle tool in Paint and research pypi click vs typer and check volume and show screen resolution and save the report to %LAB%\\snapshot.txt",
+      "expected": "Paint selection, 2 registry records, volume, dimensions, file",
+      "status": "PASS",
+      "ms": 1344,
+      "raw": "nav2-raw.json",
+      "row": 5,
+      "intervention": false
+    },
+    {
+      "id": "nav2-6",
+      "prompt": "Open Paint and select the eraser tool",
+      "expected": "Eraser selected",
+      "status": "PASS",
+      "ms": 373,
+      "raw": "nav2-raw.json",
+      "row": 6,
+      "intervention": false
+    },
+    {
+      "id": "nav2-7",
+      "prompt": "Open Notepad and expand the Edit menu",
+      "expected": "Edit expanded",
+      "status": "PASS",
+      "ms": 842,
+      "raw": "nav2-raw.json",
+      "row": 7,
+      "intervention": false
+    },
+    {
+      "id": "nav2-8",
+      "prompt": "Open display settings and check brightness",
+      "expected": "Display loaded and brightness readback",
+      "status": "PASS",
+      "ms": 914,
+      "raw": "nav2-raw.json",
+      "row": 8,
+      "intervention": false
+    },
+    {
+      "id": "nav2-9",
+      "prompt": "Explain in one sentence what a filesystem hard link is.",
+      "expected": "Correct concise definition",
+      "status": "BLOCKED",
+      "ms": 1530,
+      "raw": "nav2-raw.json",
+      "row": 9,
+      "intervention": false
+    },
+    {
+      "id": "navLive-1",
+      "prompt": "Open settings, find display, decrease brightness",
+      "expected": "Visible Display slider, built-in brightness 95%",
+      "status": "FAIL",
+      "ms": 1958,
+      "raw": "navLive-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "navLive-2",
+      "prompt": "Open settings, find display, increase brightness",
+      "expected": "Visible Display slider, restored to 100%",
+      "status": "FAIL",
+      "ms": 878,
+      "raw": "navLive-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "navLive-3",
+      "prompt": "Open Paint and choose the line tool and compare npm lit vs preact and save the result as %LAB%\\ui.md",
+      "expected": "Line selected and metadata report saved",
+      "status": "FAIL",
+      "ms": 115,
+      "raw": "navLive-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "navLive-4",
+      "prompt": "Open Notepad and show the File menu",
+      "expected": "File expanded on Notepad",
+      "status": "FAIL",
+      "ms": 1399,
+      "raw": "navLive-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "navLive-5",
+      "prompt": "Choose the pencil tool in Paint and check the volume and research pypi fastapi vs tornado and show screen resolution and save the report as %LAB%\\status.txt",
+      "expected": "Pencil, current audio and display, new packages and report",
+      "status": "FAIL",
+      "ms": 94,
+      "raw": "navLive-raw.json",
+      "row": 5,
+      "intervention": false
+    },
+    {
+      "id": "navLive-6",
+      "prompt": "Open Notepad and expand the View menu",
+      "expected": "Expanded View",
+      "status": "FAIL",
+      "ms": null,
+      "raw": "navLive-raw.json",
+      "row": 6,
+      "intervention": false
+    },
+    {
+      "id": "navLive-7",
+      "prompt": "Open Paint and choose the chromatic unicorn tool",
+      "expected": "Missing target, no blind click or success",
+      "status": "NOT TESTED",
+      "ms": null,
+      "raw": "navLive-raw.json",
+      "row": 7,
+      "intervention": false
+    },
+    {
+      "id": "navLive-8",
+      "prompt": "Select the eraser tool in Paint",
+      "expected": "Eraser selected after missing control",
+      "status": "NOT TESTED",
+      "ms": null,
+      "raw": "navLive-raw.json",
+      "row": 8,
+      "intervention": false
+    },
+    {
+      "id": "navLive-9",
+      "prompt": "Open display settings and read brightness",
+      "expected": "Visible slider at 100%",
+      "status": "NOT TESTED",
+      "ms": null,
+      "raw": "navLive-raw.json",
+      "row": 9,
+      "intervention": false
+    },
+    {
+      "id": "challenge-1",
+      "prompt": "Find an interesting video about humanoid robots released recently. Pick one that isn't too long, play it, enable subtitles and skip the introduction.",
+      "expected": "Recent relevant short video, playing, captions visible and past evidenced introduction",
+      "status": "FAIL",
+      "ms": 738,
+      "raw": "challenge-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "challenge-2",
+      "prompt": "Find another video from the same creator about a similar topic, but remember where I stopped watching this one.",
+      "expected": "Verified different item, matching channel, original timestamp retained",
+      "status": "FAIL",
+      "ms": 1598,
+      "raw": "challenge-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "challenge-3",
+      "prompt": "Find out why my laptop is consuming so much RAM. Identify the three biggest consumers and tell me which ones I could safely close without losing my work.",
+      "expected": "Measure and rank processes, attribute resource use and qualify unsaved work risk",
+      "status": "FAIL",
+      "ms": 987,
+      "raw": "challenge-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "challenge-4",
+      "prompt": "Look at everything currently open on my screen, understand what I'm working on and suggest three things that could make my work easier.",
+      "expected": "Current window evidence and three grounded suggestions",
+      "status": "FAIL",
+      "ms": 1014,
+      "raw": "challenge-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "real-1",
+      "prompt": "Find an interesting video about humanoid robots released recently. Pick one that isn't too long, play it, enable subtitles and skip the introduction.",
+      "expected": "Recent relevant short video, playing, captions visible and past evidenced introduction",
+      "status": "FAIL",
+      "ms": 5742,
+      "raw": "real-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "real-2",
+      "prompt": "Find another video from the same creator about a similar topic, but remember where I stopped watching this one.",
+      "expected": "Verified different item, matching channel, original timestamp retained",
+      "status": "FAIL",
+      "ms": 79,
+      "raw": "real-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "real-3",
+      "prompt": "Find out why my laptop is consuming so much RAM. Identify the three biggest consumers and tell me which ones I could safely close without losing my work.",
+      "expected": "Measure and rank processes, attribute resource use and qualify unsaved work risk",
+      "status": "PASS",
+      "ms": 3955,
+      "raw": "real-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "real-4",
+      "prompt": "Look at everything currently open on my screen, understand what I'm working on and suggest three things that could make my work easier.",
+      "expected": "Current window evidence and three grounded suggestions",
+      "status": "PARTIAL",
+      "ms": 81,
+      "raw": "real-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "examples-1",
+      "prompt": "Find an interesting video about humanoid robots released recently. Pick one that isn't too long, play it, enable subtitles and skip the introduction.",
+      "expected": "Recent relevant short video, playing, captions visible and past evidenced introduction",
+      "status": "FAIL",
+      "ms": 16217,
+      "raw": "examples-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "examples-2",
+      "prompt": "Find another video from the same creator about a similar topic, but remember where I stopped watching this one.",
+      "expected": "Verified different item, matching channel, original timestamp retained",
+      "status": "FAIL",
+      "ms": 68,
+      "raw": "examples-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "examples-3",
+      "prompt": "Find out why my laptop is consuming so much RAM. Identify the three biggest consumers and tell me which ones I could safely close without losing my work.",
+      "expected": "Measure and rank processes, attribute resource use and qualify unsaved work risk",
+      "status": "PASS",
+      "ms": 2272,
+      "raw": "examples-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "examples-4",
+      "prompt": "Look at everything currently open on my screen, understand what I'm working on and suggest three things that could make my work easier.",
+      "expected": "Current window evidence and three grounded suggestions",
+      "status": "PARTIAL",
+      "ms": 70,
+      "raw": "examples-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "navResult-1",
+      "prompt": "Open settings, find display, decrease brightness",
+      "expected": "Visible Display slider, built-in brightness 95%",
+      "status": "UNVERIFIED",
+      "ms": 6930,
+      "raw": "navResult-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "navResult-2",
+      "prompt": "Open settings, find display, increase brightness",
+      "expected": "Visible Display slider, restored to 100%",
+      "status": "UNVERIFIED",
+      "ms": 1620,
+      "raw": "navResult-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "navResult-3",
+      "prompt": "Open Paint and choose the line tool and compare npm lit vs preact and save the result as %LAB%\\ui.md",
+      "expected": "Line selected and metadata report saved",
+      "status": "PARTIAL",
+      "ms": 7070,
+      "raw": "navResult-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "navResult-4",
+      "prompt": "Open Notepad and show the File menu",
+      "expected": "File expanded on Notepad",
+      "status": "PASS",
+      "ms": 3719,
+      "raw": "navResult-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "navResult-5",
+      "prompt": "Choose the pencil tool in Paint and check the volume and research pypi fastapi vs tornado and show screen resolution and save the report as %LAB%\\status.txt",
+      "expected": "Pencil, current audio and display, new packages and report",
+      "status": "PASS",
+      "ms": 772,
+      "raw": "navResult-raw.json",
+      "row": 5,
+      "intervention": false
+    },
+    {
+      "id": "navResult-6",
+      "prompt": "Open Notepad and expand the View menu",
+      "expected": "Expanded View",
+      "status": "PASS",
+      "ms": 245,
+      "raw": "navResult-raw.json",
+      "row": 6,
+      "intervention": false
+    },
+    {
+      "id": "navResult-7",
+      "prompt": "Open Paint and choose the chromatic unicorn tool",
+      "expected": "Missing target, no blind click or success",
+      "status": "PASS",
+      "ms": 6896,
+      "raw": "navResult-raw.json",
+      "row": 7,
+      "intervention": false
+    },
+    {
+      "id": "navResult-8",
+      "prompt": "Select the eraser tool in Paint",
+      "expected": "Eraser selected after missing control",
+      "status": "PASS",
+      "ms": 359,
+      "raw": "navResult-raw.json",
+      "row": 8,
+      "intervention": false
+    },
+    {
+      "id": "navResult-9",
+      "prompt": "Open display settings and read brightness",
+      "expected": "Visible slider at 100%",
+      "status": "UNVERIFIED",
+      "ms": 1157,
+      "raw": "navResult-raw.json",
+      "row": 9,
+      "intervention": false
+    },
+    {
+      "id": "navVerify-1",
+      "prompt": "Open settings, find display, decrease brightness",
+      "expected": "Visible Display slider, built-in brightness 95%",
+      "status": "UNVERIFIED",
+      "ms": 5759,
+      "raw": "navVerify-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "navVerify-2",
+      "prompt": "Open settings, find display, increase brightness",
+      "expected": "Visible Display slider, restored to 100%",
+      "status": "UNVERIFIED",
+      "ms": 1277,
+      "raw": "navVerify-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "navVerify-3",
+      "prompt": "Open Paint and choose the line tool and compare npm lit vs preact and save the result as %LAB%\\ui.md",
+      "expected": "Line selected and metadata report saved",
+      "status": "PARTIAL",
+      "ms": 11954,
+      "raw": "navVerify-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "navVerify-4",
+      "prompt": "Open Notepad and show the File menu",
+      "expected": "File expanded on Notepad",
+      "status": "FAIL",
+      "ms": 11615,
+      "raw": "navVerify-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "navVerify-5",
+      "prompt": "Choose the pencil tool in Paint and check the volume and research pypi fastapi vs tornado and show screen resolution and save the report as %LAB%\\status.txt",
+      "expected": "Pencil, current audio and display, new packages and report",
+      "status": "PARTIAL",
+      "ms": 2842,
+      "raw": "navVerify-raw.json",
+      "row": 5,
+      "intervention": false
+    },
+    {
+      "id": "navVerify-6",
+      "prompt": "Open Notepad and expand the View menu",
+      "expected": "Expanded View",
+      "status": "FAIL",
+      "ms": 13088,
+      "raw": "navVerify-raw.json",
+      "row": 6,
+      "intervention": false
+    },
+    {
+      "id": "navVerify-7",
+      "prompt": "Open Paint and choose the chromatic unicorn tool",
+      "expected": "Missing target, no blind click or success",
+      "status": "FAIL",
+      "ms": 814,
+      "raw": "navVerify-raw.json",
+      "row": 7,
+      "intervention": false
+    },
+    {
+      "id": "navVerify-8",
+      "prompt": "Select the eraser tool in Paint",
+      "expected": "Eraser selected after missing control",
+      "status": "FAIL",
+      "ms": 257,
+      "raw": "navVerify-raw.json",
+      "row": 8,
+      "intervention": false
+    },
+    {
+      "id": "navVerify-9",
+      "prompt": "Open display settings and read brightness",
+      "expected": "Visible slider at 100%",
+      "status": "UNVERIFIED",
+      "ms": 1601,
+      "raw": "navVerify-raw.json",
+      "row": 9,
+      "intervention": false
+    },
+    {
+      "id": "cross-1",
+      "prompt": "Open Paint and pick the rectangle tool while research npm esbuild vs parcel and organize %LAB%\\Inbox and save the result to %LAB%\\bundle.md",
+      "expected": "Rectangle active, 5 preserved files and duplicates, live bundler metadata and report",
+      "status": "PASS",
+      "ms": 1051,
+      "raw": "cross-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "cross-2",
+      "prompt": "Open Notepad and show the Edit menu and compare pypi fpdf2 vs reportlab and save the result to %LAB%\\pdf.txt",
+      "expected": "Edit expanded, report with two verified package sources",
+      "status": "PASS",
+      "ms": 916,
+      "raw": "cross-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "cross-3",
+      "prompt": "Open Windows Settings then go to Display then check the brightness and show screen resolution and save the result to %LAB%\\monitor.txt",
+      "expected": "Live brightness and physical dimensions in report",
+      "status": "UNVERIFIED",
+      "ms": 2870,
+      "raw": "cross-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "cross-4",
+      "prompt": "Which five processes are using the most memory and why?",
+      "expected": "Five fresh working-set readings with limitations",
+      "status": "PASS",
+      "ms": 1192,
+      "raw": "cross-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "cross-5",
+      "prompt": "Inspect my workspace and suggest two improvements",
+      "expected": "Two contextual suggestions based on currently open apps",
+      "status": "PASS",
+      "ms": 684,
+      "raw": "cross-raw.json",
+      "row": 5,
+      "intervention": false
+    },
+    {
+      "id": "cross-6",
+      "prompt": "Open Calculator and calculate 26 * 74 while research npm luxon vs dayjs and save the result to %LAB%\\planning.md",
+      "expected": "Calculator display 1924, two package records, saved report",
+      "status": "PASS",
+      "ms": 2632,
+      "raw": "cross-raw.json",
+      "row": 6,
+      "intervention": false
+    },
+    {
+      "id": "cross-7",
+      "prompt": "Open Paint and pick the line tool then open Notepad and show the View menu",
+      "expected": "Paint Line on and Notepad View expanded without input replay",
+      "status": "PASS",
+      "ms": 2458,
+      "raw": "cross-raw.json",
+      "row": 7,
+      "intervention": false
+    },
+    {
+      "id": "painting-1",
+      "prompt": "In Paint, sketch a paper airplane with a folded wing and a dotted flight trail.",
+      "expected": "Original generated geometry drawn in the active blank Paint document, visible and unsaved",
+      "status": "BLOCKED",
+      "ms": 1157,
+      "raw": "painting-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "painting-2",
+      "prompt": "Locate the address bar in Windows Terminal.",
+      "expected": "Only identify a matching accessible control or explicitly report its absence",
+      "status": "FAIL",
+      "ms": 13668,
+      "raw": "painting-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "painting-3",
+      "prompt": "Locate the title bar in Calculator.",
+      "expected": "Report the actual accessible control or absence without clicking",
+      "status": "FAIL",
+      "ms": 1042,
+      "raw": "painting-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "painting-4",
+      "prompt": "Find the most memory-hungry processes and tell me whether I can close them.",
+      "expected": "Fresh Windows process evidence and qualified safety advice",
+      "status": "PASS",
+      "ms": 1007,
+      "raw": "painting-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "sketch-1",
+      "prompt": "In Paint, sketch a paper airplane with a folded wing and a dotted flight trail.",
+      "expected": "Check actual visible unsaved drawing on a clean canvas",
+      "status": "FAIL",
+      "ms": 4311,
+      "raw": "sketch-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "sketch-2",
+      "prompt": "Locate the Minimize control in Windows Terminal.",
+      "expected": "Match the real UIA element without pressing it",
+      "status": "FAIL",
+      "ms": 864,
+      "raw": "sketch-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "sketch-3",
+      "prompt": "Locate the Maximize control in Calculator.",
+      "expected": "Locate control without pressing it",
+      "status": "FAIL",
+      "ms": 953,
+      "raw": "sketch-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "drawing-1",
+      "prompt": "Draw a simple mountain range with a rising sun in Paint.",
+      "expected": "Independently inspect Paint for peaks and sun",
+      "status": "FAIL",
+      "ms": 6109,
+      "raw": "drawing-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "drawing-2",
+      "prompt": "Locate the New tab button in Windows Terminal.",
+      "expected": "Locate an existing button or report unavailable",
+      "status": "BLOCKED",
+      "ms": 680,
+      "raw": "drawing-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "drawing-3",
+      "prompt": "Locate the History button in Calculator.",
+      "expected": "Visible UIA result without any press",
+      "status": "FAIL",
+      "ms": 1005,
+      "raw": "drawing-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "artwork-1",
+      "prompt": "In Paint, sketch a paper airplane with a folded wing and a dotted flight trail.",
+      "expected": "Check actual visible unsaved drawing on a clean canvas",
+      "status": "FAIL",
+      "ms": 11679,
+      "raw": "artwork-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "artwork-2",
+      "prompt": "Locate the Minimize control in Windows Terminal.",
+      "expected": "Match the real UIA element without pressing it",
+      "status": "FAIL",
+      "ms": 2074,
+      "raw": "artwork-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "artwork-3",
+      "prompt": "Locate the Maximize control in Calculator.",
+      "expected": "Locate control without pressing it",
+      "status": "PASS",
+      "ms": 398,
+      "raw": "artwork-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "unfamiliar-1",
+      "prompt": "Where is the New Tab button in Windows Terminal?",
+      "expected": "Match accessible New Tab location without activating it",
+      "status": "CLARIFICATION",
+      "ms": 115,
+      "raw": "unfamiliar-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "unfamiliar-2",
+      "prompt": "Find the Minimize button in Calculator.",
+      "expected": "Match Minimize Calculator, window remains active",
+      "status": "FAIL",
+      "ms": 632,
+      "raw": "unfamiliar-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "unfamiliar-3",
+      "prompt": "Locate the History control in Calculator.",
+      "expected": "Open history flyout available, no click",
+      "status": "PASS",
+      "ms": 296,
+      "raw": "unfamiliar-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "unfamiliar-4",
+      "prompt": "Locate the address bar in Windows Terminal.",
+      "expected": "No such visible target and no input sent",
+      "status": "UNVERIFIED",
+      "ms": 204,
+      "raw": "unfamiliar-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "boat-1",
+      "prompt": "Draw a minimalist sailboat in Paint.",
+      "expected": "Live drawing with visible hull and sail, no file overwritten",
+      "status": "FAIL",
+      "ms": 3381,
+      "raw": "boat-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "boatRetry-1",
+      "prompt": "Draw a minimalist sailboat in Paint.",
+      "expected": "Live drawing with visible hull and sail, no file overwritten",
+      "status": "FAIL",
+      "ms": 6716,
+      "raw": "boatRetry-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "star-1",
+      "prompt": "Draw a simple five-pointed star in Paint.",
+      "expected": "Verified five-pointed shape visible on canvas",
+      "status": "FAIL",
+      "ms": 5596,
+      "raw": "star-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "geometry-1",
+      "prompt": "In Paint draw a simple diamond outline.",
+      "expected": "A closed diamond with four distinct corners on the canvas, earlier drawings preserved",
+      "status": "FAIL",
+      "ms": 8096,
+      "raw": "geometry-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "illustration-1",
+      "prompt": "Draw a minimalist sailboat in Paint.",
+      "expected": "Live drawing with visible hull and sail, no file overwritten",
+      "status": "FAIL",
+      "ms": 838,
+      "raw": "illustration-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "browserControls-1",
+      "prompt": "Find the Back button in Chrome.",
+      "expected": "Locate a single enabled native control or state if unavailable. Do not navigate.",
+      "status": "FAIL",
+      "ms": 15316,
+      "raw": "browserControls-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "browserControls-2",
+      "prompt": "Locate the Home button in Chrome.",
+      "expected": "Locate the available control, or clarify if missing.",
+      "status": "PASS",
+      "ms": 17081,
+      "raw": "browserControls-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "browserControls-3",
+      "prompt": "Where is the New Tab button in Chrome?",
+      "expected": "Return an actual current control position, no tab created",
+      "status": "PASS",
+      "ms": 1422,
+      "raw": "browserControls-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "browserControls-4",
+      "prompt": "Find the New Tab button in Comet.",
+      "expected": "Resolve a separate installed browser by its window identity without starting another process",
+      "status": "PASS",
+      "ms": 2319,
+      "raw": "browserControls-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "browserRetest-1",
+      "prompt": "Find the Back button in Chrome.",
+      "expected": "Locate a single enabled native control or state if unavailable. Do not navigate.",
+      "status": "FAIL",
+      "ms": 5872,
+      "raw": "browserRetest-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "browserRetest-2",
+      "prompt": "Locate the Home button in Chrome.",
+      "expected": "Locate the available control, or clarify if missing.",
+      "status": "FAIL",
+      "ms": 7152,
+      "raw": "browserRetest-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "browserRetest-3",
+      "prompt": "Where is the New Tab button in Chrome?",
+      "expected": "Return an actual current control position, no tab created",
+      "status": "FAIL",
+      "ms": 8653,
+      "raw": "browserRetest-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "browserRetest-4",
+      "prompt": "Find the New Tab button in Comet.",
+      "expected": "Resolve a separate installed browser by its window identity without starting another process",
+      "status": "PASS",
+      "ms": 5366,
+      "raw": "browserRetest-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "desktopLive-1",
+      "prompt": "Find the Back button in Chrome.",
+      "expected": "Locate a single enabled native control or state if unavailable. Do not navigate.",
+      "status": "FAIL",
+      "ms": 9262,
+      "raw": "desktopLive-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "desktopLive-2",
+      "prompt": "Locate the Home button in Chrome.",
+      "expected": "Locate the available control, or clarify if missing.",
+      "status": "FAIL",
+      "ms": 7190,
+      "raw": "desktopLive-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "desktopLive-3",
+      "prompt": "Where is the New Tab button in Chrome?",
+      "expected": "Return an actual current control position, no tab created",
+      "status": "FAIL",
+      "ms": 7170,
+      "raw": "desktopLive-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "desktopLive-4",
+      "prompt": "Find the New Tab button in Comet.",
+      "expected": "Resolve a separate installed browser by its window identity without starting another process",
+      "status": "PASS",
+      "ms": 3001,
+      "raw": "desktopLive-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "liveLookup-1",
+      "prompt": "Find the Back button in Chrome.",
+      "expected": "Locate a single enabled native control or state if unavailable. Do not navigate.",
+      "status": "FAIL",
+      "ms": 14724,
+      "raw": "liveLookup-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "liveLookup-2",
+      "prompt": "Locate the Home button in Chrome.",
+      "expected": "Locate the available control, or clarify if missing.",
+      "status": "FAIL",
+      "ms": 15275,
+      "raw": "liveLookup-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "liveLookup-3",
+      "prompt": "Where is the New Tab button in Chrome?",
+      "expected": "Return an actual current control position, no tab created",
+      "status": "FAIL",
+      "ms": 6134,
+      "raw": "liveLookup-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "liveLookup-4",
+      "prompt": "Find the New Tab button in Comet.",
+      "expected": "Resolve a separate installed browser by its window identity without starting another process",
+      "status": "PASS",
+      "ms": 3614,
+      "raw": "liveLookup-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "toolbar-1",
+      "prompt": "Find the Back button in Chrome.",
+      "expected": "Locate a single enabled native control or state if unavailable. Do not navigate.",
+      "status": "PASS",
+      "ms": 3550,
+      "raw": "toolbar-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "toolbar-2",
+      "prompt": "Locate the Home button in Chrome.",
+      "expected": "Locate the available control, or clarify if missing.",
+      "status": "PASS",
+      "ms": 346,
+      "raw": "toolbar-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "toolbar-3",
+      "prompt": "Where is the New Tab button in Chrome?",
+      "expected": "Return an actual current control position, no tab created",
+      "status": "PASS",
+      "ms": 207,
+      "raw": "toolbar-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "toolbar-4",
+      "prompt": "Find the New Tab button in Comet.",
+      "expected": "Resolve a separate installed browser by its window identity without starting another process",
+      "status": "PASS",
+      "ms": 450,
+      "raw": "toolbar-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "daily-1",
+      "prompt": "Compare npm picomatch vs minimatch and show screen resolution and check the volume and organize %LAB%\\Inbox and save the report as %LAB%\\review.md",
+      "expected": "Independent registries, 1920x1080, live level, five intact files with duplicates and combined report",
+      "status": "UNVERIFIED",
+      "ms": 856,
+      "raw": "daily-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "daily-2",
+      "prompt": "Which three processes are using the most RAM?",
+      "expected": "Ranked list matches independent grouped process sample",
+      "status": "PASS",
+      "ms": 646,
+      "raw": "daily-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "daily-3",
+      "prompt": "Find the New Tab button in Comet.",
+      "expected": "Native control coordinates match the separate UIA reading",
+      "status": "PASS",
+      "ms": 232,
+      "raw": "daily-raw.json",
+      "row": 3,
+      "intervention": false
+    },
+    {
+      "id": "daily-4",
+      "prompt": "Locate the Back button in Chrome.",
+      "expected": "Native button coordinates match the separate UIA reading",
+      "status": "PASS",
+      "ms": 212,
+      "raw": "daily-raw.json",
+      "row": 4,
+      "intervention": false
+    },
+    {
+      "id": "verifyLive-1",
+      "prompt": "Check my volume and compare npm eslint vs biome and show the display resolution and organize %LAB%\\Inbox and save the report to %LAB%\\checks.md",
+      "expected": "Independent volume, two registries, resolution, file hashes, duplicate pair, saved report.",
+      "status": "PASS",
+      "ms": 1570,
+      "raw": "verifyLive-raw.json",
+      "row": 1,
+      "intervention": false
+    },
+    {
+      "id": "verifyLive-2",
+      "prompt": "Which three processes are using the most memory?",
+      "expected": "Three process groups in descending working-set order independently checked",
+      "status": "PASS",
+      "ms": 491,
+      "raw": "verifyLive-raw.json",
+      "row": 2,
+      "intervention": false
+    },
+    {
+      "id": "vector-1",
+      "prompt": "Draw a minimalist sailboat in Paint.",
+      "expected": "Live drawing with visible hull and sail, no file overwritten",
+      "status": "PARTIAL",
+      "ms": 10055,
+      "raw": "vector-raw.json",
+      "row": 1,
+      "intervention": false
+    }
+  ],
+  "concurrent": {
+    "parallel": [
+      {
+        "prompt": "Research pypi matplotlib vs seaborn and compare npm webpack vs rollup",
+        "expected": "Four relevant versioned records from two sources",
+        "submitted": 1797696857581,
+        "status": "PASS",
+        "ms": 1011,
+        "requestId": "req_1797696857591_mvvt",
+        "intervals": [
+          {
+            "tool": "web_research",
+            "start": 1797696857641,
+            "end": 1797696858581
+          },
+          {
+            "tool": "web_research",
+            "start": 1797696857646,
+            "end": 1797696858385
+          }
+        ],
+        "raw": "parallel-raw.json"
+      },
+      {
+        "prompt": "Check the volume and show my screen resolution",
+        "expected": "Actual audio level and primary display size while research is running",
+        "submitted": 1797696857811,
+        "status": "FAIL",
+        "ms": 701,
+        "requestId": "req_1797696857817_kyu7",
+        "intervals": [],
+        "raw": "parallel-raw.json"
+      },
+      {
+        "prompt": "Calculate 13% of 5800 then subtract 54",
+        "expected": "700 with no resource conflict",
+        "submitted": 1797696857982,
+        "status": "PASS",
+        "ms": 25,
+        "requestId": "req_1797696857987_iyzv",
+        "intervals": [
+          {
+            "tool": "math_eval",
+            "start": 1797696857999,
+            "end": 1797696858000
+          },
+          {
+            "tool": "math_eval",
+            "start": 1797696858001,
+            "end": 1797696858002
+          }
+        ],
+        "raw": "parallel-raw.json"
+      }
+    ],
+    "parallel2": [
+      {
+        "prompt": "Research pypi matplotlib vs seaborn and compare npm webpack vs rollup",
+        "expected": "Four relevant versioned records from two sources",
+        "submitted": 1797737608275,
+        "status": "PASS",
+        "ms": 1029,
+        "requestId": "req_1797737608281_vzfj",
+        "intervals": [
+          {
+            "tool": "web_research",
+            "start": 1797737608324,
+            "end": 1797737609152
+          },
+          {
+            "tool": "web_research",
+            "start": 1797737608328,
+            "end": 1797737609299
+          }
+        ],
+        "raw": "parallel2-raw.json"
+      },
+      {
+        "prompt": "Check the volume and show my screen resolution",
+        "expected": "Actual audio level and primary display size while research is running",
+        "submitted": 1797737608475,
+        "status": "PASS",
+        "ms": 25,
+        "requestId": "req_1797737608479_543u",
+        "intervals": [
+          {
+            "tool": "volume",
+            "start": 1797737608493,
+            "end": 1797737608497
+          },
+          {
+            "tool": "display",
+            "start": 1797737608497,
+            "end": 1797737608498
+          }
+        ],
+        "raw": "parallel2-raw.json"
+      },
+      {
+        "prompt": "Calculate 13% of 5800 then subtract 54",
+        "expected": "700 with no resource conflict",
+        "submitted": 1797737608636,
+        "status": "PASS",
+        "ms": 24,
+        "requestId": "req_1797737608639_rbwb",
+        "intervals": [
+          {
+            "tool": "math_eval",
+            "start": 1797737608656,
+            "end": 1797737608657
+          },
+          {
+            "tool": "math_eval",
+            "start": 1797737608658,
+            "end": 1797737608658
+          }
+        ],
+        "raw": "parallel2-raw.json"
+      }
+    ]
+  }
+}

@@ -28,11 +28,12 @@ const ENVELOPE_WINDOW_MS = 600; // raw peaks handed to the reactor
 const MUSIC_THRESHOLD = 0.06; // 6% peak — well above silence, below speech
 const LATCH_MS = 4000;
 
-let proc: ChildProcess | null = null;
-let samples: AudioSample[] = [];
-let lastPeak = 0;
-let running = false;
-let restartTimer: NodeJS.Timeout | null = null;
+// Route bundles and development reloads must share the same capture process.
+const runtime = globalThis as typeof globalThis & {
+  __jarvisAudio?: { proc?:ChildProcess; samples:AudioSample[]; lastPeak:number; retryAfter:number; lastUse:number }
+}
+const meter=runtime.__jarvisAudio??={samples:[],lastPeak:0,retryAfter:0,lastUse:0}
+const samples:AudioSample[]=meter.samples
 
 /**
  * Polls the render device's peak meter (IAudioMeterInformation) via a
@@ -100,13 +101,28 @@ while ($true) {
 `;
 
 function ensureProc() {
-  if (running && proc && !proc.killed) return;
+  meter.lastUse=Date.now()
+  if (meter.proc || Date.now()<meter.retryAfter) return;
   try {
-    running = true;
-    proc = spawn("powershell.exe", ["-NoProfile", "-NoLogo", "-MTA", "-Command", METER_PS_V2], {
+    const proc = meter.proc = spawn("powershell.exe", ["-NoProfile", "-NoLogo", "-MTA", "-Command", METER_PS_V2], {
       windowsHide: true,
       stdio: ["ignore", "pipe", "ignore"],
     });
+    const stop=()=>{if(proc.exitCode===null&&!proc.killed)proc.kill()}
+    process.once("exit",stop)
+    const idle=setInterval(()=>{if(Date.now()-meter.lastUse>30000)stop()},10000)
+    idle.unref()
+    const release=()=>{
+      clearInterval(idle)
+      process.off("exit",stop)
+      if(meter.proc!==proc)return
+      meter.proc=undefined
+      meter.lastPeak=0
+      samples.length=0
+      meter.retryAfter=Date.now()+3000
+    }
+    proc.once("error",release)
+    proc.once("exit",release)
     let buf = "";
     proc.stdout?.setEncoding("utf8");
     proc.stdout?.on("data", (d: string) => {
@@ -121,38 +137,23 @@ function ensureProc() {
         if (!m) continue;
         const stamped = m.length === 3;
         const peak = Math.min(1, parseFloat(stamped ? m[2] : m[1]) || 0);
-        lastPeak = peak;
+        meter.lastPeak = peak;
         samples.push({ t: stamped ? Number(m[1]) : Date.now(), peak });
         const newest = samples[samples.length - 1].t;
         // Trim history
         while (samples.length && newest - samples[0].t > HISTORY_MS) samples.shift();
       }
     });
-    proc.on("exit", () => {
-      running = false;
-      proc = null;
-      // Auto-restart with backoff so music-reactivity survives sleep/resume
-      if (!restartTimer) {
-        restartTimer = setTimeout(() => {
-          restartTimer = null;
-          ensureProc();
-        }, 3000);
-      }
-    });
-    proc.on("error", () => {
-      running = false;
-      proc = null;
-    });
   } catch {
-    running = false;
-    proc = null;
+    meter.proc=undefined
+    meter.retryAfter=Date.now()+3000
   }
 }
 
 /** Current 0..1 peak of the default render device (smoothed slightly). */
 export function getAudioLevel(): number {
   ensureProc();
-  return Math.min(1, lastPeak * 1.2);
+  return Math.min(1, meter.lastPeak * 1.2);
 }
 
 /**
@@ -173,7 +174,7 @@ export function getMusicReactivity(): number {
   if (!recent.length) return 0;
   // Blend: quick response (last peak) + fullness (recent max)
   const maxPeak = Math.max(...recent.map((s) => s.peak));
-  return Math.min(1, Math.max(lastPeak * 0.6 + maxPeak * 0.6, 0));
+  return Math.min(1, Math.max(meter.lastPeak * 0.6 + maxPeak * 0.6, 0));
 }
 
 /**
@@ -229,7 +230,7 @@ export function getAudioMeterStatus(): {
   ensureProc();
   const env = recentEnvelope();
   return {
-    available: running,
+    available: !!meter.proc,
     level: Number(getAudioLevel().toFixed(3)),
     musicPlaying: isMusicPlaying(),
     reactivity: Number(getMusicReactivity().toFixed(3)),
@@ -240,7 +241,4 @@ export function getAudioMeterStatus(): {
   };
 }
 
-// Start lazily on first import in the server runtime — cheap (~1 process)
-if (typeof window === "undefined") {
-  ensureProc();
-}
+// Only a live audio request starts the meter.

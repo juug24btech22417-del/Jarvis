@@ -25,6 +25,8 @@ const aliases:Record<string,[string,string,string[]]>={
 }
 export function appName(name:string){return Object.keys(aliases).find(k=>[k,...aliases[k][2]].includes(name.toLowerCase().trim()))}
 function match(w:Win,key:string){
+ // XAML flies out into transient host windows with the same PID as the document.
+ if(/^(?:pop-?uphost|tooltip|xaml window|desktopwindowxamlsource)$/i.test(w.title.trim()))return false
  return new RegExp('^('+aliases[key][1]+')(\\.exe)?$','i').test(w.process)||
    (/^ApplicationFrameHost$/i.test(w.process)&&w.title.toLowerCase()===key)
 }

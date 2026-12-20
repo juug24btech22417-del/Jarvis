@@ -8,6 +8,8 @@ The parent checkout contains reports and the nested jarvis source. Use a local W
 4. The runner opens overlay/orb.js, focuses the visible form, inserts the natural-language text and calls form.requestSubmit. It waits for a new response ID. Screen captures cover the Electron window only. Review the raw JSON and files against the predeclared expectations. observe.ps1 is a separate read-only process. The original Enter-key harness attempt baseline-raw is excluded. before-raw is the comparable baseline. The submission clock excludes speech, and the response timestamp precedes any independent observer process.
 5. Stop only the server process named in the disposable directory's server.pid after checking its command line. Measure.cjs regenerates the evidence tables for the named runs using manually reviewed classifications. Additional runs need their own independent review.
 
+Use PARITY_DESKTOP=yes only for runs deliberately targeting the normal local app on port 3000. A live run can affect the real desktop. Use a blank Paint canvas and keep the mouse clear. Browser control evidence can be checked with browser-observe.ps1. The sketch observer only captures an untitled foreground Paint canvas. The test helper briefly logged generated coordinates during diagnosis of dropped lines. It did not provide any to the application. No geometry logging was enabled in the released helper.
+
 ## Manual acceptance still needed
 
 - Click the microphone. Try a benign spoken app request, interrupt speech, test noise, unplug the mic and check permissions. Review low-confidence and consequential commands before sending. Live testing was deferred by the user.

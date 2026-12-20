@@ -1,0 +1,693 @@
+[
+  {
+    "id": "cross-1",
+    "prompt": "Open Paint and pick the rectangle tool while research npm esbuild vs parcel and organize %LAB%\\Inbox and save the result to %LAB%\\bundle.md",
+    "expected": "Rectangle active, 5 preserved files and duplicates, live bundler metadata and report",
+    "started": 1797737788845,
+    "submitted": 1797737788953,
+    "accepted": true,
+    "ms": 1051,
+    "requestId": "req_1797737788960_m527",
+    "reply": "Rectangle selected in Paint.\nesbuild 0.28.2 — An extremely fast JavaScript and CSS bundler and minifier.\nhttps://registry.npmjs.org/esbuild/latest\nparcel 2.16.4 — Blazing fast, zero configuration web application bundler\nhttps://registry.npmjs.org/parcel/latest\nOrganized 5 files in %USERPROFILE%\\JarvisAcceptance\\cross\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt).\nSaved bundle.md",
+    "route": "compound_dag",
+    "tools": [
+      "control",
+      "web_research",
+      "file_organize",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 960.8429000000033,
+      "synapseMs": 960
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737789003,
+        "end": 1797737789611
+      },
+      {
+        "tool": "web_research",
+        "start": 1797737789005,
+        "end": 1797737789941
+      },
+      {
+        "tool": "file_organize",
+        "start": 1797737789013,
+        "end": 1797737789152
+      },
+      {
+        "tool": "note",
+        "start": 1797737789941,
+        "end": 1797737789956
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "bundle.md",
+        "Rectangle selected in Paint.\nesbuild 0.28.2 — An extremely fast JavaScript and CSS bundler and minifier.\nhttps://registry.npmjs.org/esbuild/latest\nparcel 2.16.4 — Blazing fast, zero configuration web application bundler\nhttps://registry.npmjs.org/parcel/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "observed": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "On",
+      "Line": "Off",
+      "Pencil": "Off",
+      "Edit": "Collapsed",
+      "Eraser": "Off"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 789,
+      "cpu": "5.2"
+    }
+  },
+  {
+    "id": "cross-2",
+    "prompt": "Open Notepad and show the Edit menu and compare pypi fpdf2 vs reportlab and save the result to %LAB%\\pdf.txt",
+    "expected": "Edit expanded, report with two verified package sources",
+    "started": 1797737794798,
+    "submitted": 1797737794853,
+    "accepted": true,
+    "ms": 916,
+    "requestId": "req_1797737794855_rkzw",
+    "reply": "Edit menu open.\nfpdf2 2.9.0 — Simple & fast PDF generation for Python\nhttps://pypi.org/pypi/fpdf2/json\nreportlab 5.1.3 — The Reportlab Toolkit\nhttps://pypi.org/pypi/reportlab/json\nSaved pdf.txt",
+    "route": "compound_dag",
+    "tools": [
+      "control",
+      "web_research",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 860.7594000000099,
+      "synapseMs": 860
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737794875,
+        "end": 1797737795147
+      },
+      {
+        "tool": "web_research",
+        "start": 1797737794876,
+        "end": 1797737795725
+      },
+      {
+        "tool": "note",
+        "start": 1797737795725,
+        "end": 1797737795732
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "bundle.md",
+        "Rectangle selected in Paint.\nesbuild 0.28.2 — An extremely fast JavaScript and CSS bundler and minifier.\nhttps://registry.npmjs.org/esbuild/latest\nparcel 2.16.4 — Blazing fast, zero configuration web application bundler\nhttps://registry.npmjs.org/parcel/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "pdf.txt",
+        "Edit menu open.\nfpdf2 2.9.0 — Simple & fast PDF generation for Python\nhttps://pypi.org/pypi/fpdf2/json\nreportlab 5.1.3 — The Reportlab Toolkit\nhttps://pypi.org/pypi/reportlab/json"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "observed": {
+      "View": "Collapsed",
+      "File": "Collapsed",
+      "Edit": "Expanded"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 799,
+      "cpu": "6.1"
+    }
+  },
+  {
+    "id": "cross-3",
+    "prompt": "Open Windows Settings then go to Display then check the brightness and show screen resolution and save the result to %LAB%\\monitor.txt",
+    "expected": "Live brightness and physical dimensions in report",
+    "started": 1797737797448,
+    "submitted": 1797737797504,
+    "accepted": true,
+    "ms": 2870,
+    "requestId": "req_1797737797508_z4l1",
+    "reply": "Display brightness is 100%.\n1920×1080 physical pixels.\nSaved monitor.txt",
+    "route": "compound_dag",
+    "tools": [
+      "control",
+      "display",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2833.8390999999974,
+      "synapseMs": 2833
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737797525,
+        "end": 1797737799972
+      },
+      {
+        "tool": "display",
+        "start": 1797737797527,
+        "end": 1797737797529
+      },
+      {
+        "tool": "note",
+        "start": 1797737799973,
+        "end": 1797737800356
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "bundle.md",
+        "Rectangle selected in Paint.\nesbuild 0.28.2 — An extremely fast JavaScript and CSS bundler and minifier.\nhttps://registry.npmjs.org/esbuild/latest\nparcel 2.16.4 — Blazing fast, zero configuration web application bundler\nhttps://registry.npmjs.org/parcel/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "monitor.txt",
+        "Display brightness is 100%.\n1920×1080 physical pixels."
+      ],
+      [
+        "pdf.txt",
+        "Edit menu open.\nfpdf2 2.9.0 — Simple & fast PDF generation for Python\nhttps://pypi.org/pypi/fpdf2/json\nreportlab 5.1.3 — The Reportlab Toolkit\nhttps://pypi.org/pypi/reportlab/json"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "apps": [
+      "electron",
+      "ApplicationFrameHost",
+      "Notepad",
+      "mspaint",
+      "WindowsTerminal",
+      "comet",
+      "chrome"
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 791,
+      "cpu": "3.5"
+    }
+  },
+  {
+    "id": "cross-4",
+    "prompt": "Which five processes are using the most memory and why?",
+    "expected": "Five fresh working-set readings with limitations",
+    "started": 1797737812787,
+    "submitted": 1797737812844,
+    "accepted": true,
+    "ms": 1192,
+    "requestId": "req_1797737812847_hznn",
+    "reply": "3.2 of 15.7 GiB available. Largest grouped working sets (shared pages can overlap):\n1. Jarvis Next server ×1 · 2204 MiB. May host active work. Check running tasks before quitting.\n2. chrome ×17 · 1326 MiB. Save forms and close unused tabs individually.\n3. Memory Compression ×1 · 1299 MiB. Windows component. Leave running.\n4. electron ×12 · 1236 MiB. May host active work. Check running tasks before quitting.\n5. svchost ×104 · 1126 MiB. Windows component. Leave running.\nNo apps closed. I can't verify unsaved work or diagnose a leak from one reading.",
+    "route": "reflex",
+    "tools": [
+      "memory"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 853.0032000000065,
+      "synapseMs": 845
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "memory",
+        "start": 1797737813178,
+        "end": 1797737814001
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "bundle.md",
+        "Rectangle selected in Paint.\nesbuild 0.28.2 — An extremely fast JavaScript and CSS bundler and minifier.\nhttps://registry.npmjs.org/esbuild/latest\nparcel 2.16.4 — Blazing fast, zero configuration web application bundler\nhttps://registry.npmjs.org/parcel/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "monitor.txt",
+        "Display brightness is 100%.\n1920×1080 physical pixels."
+      ],
+      [
+        "pdf.txt",
+        "Edit menu open.\nfpdf2 2.9.0 — Simple & fast PDF generation for Python\nhttps://pypi.org/pypi/fpdf2/json\nreportlab 5.1.3 — The Reportlab Toolkit\nhttps://pypi.org/pypi/reportlab/json"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "system": [
+      {
+        "Name": "Jarvis Next server",
+        "MiB": 2201
+      },
+      {
+        "Name": "chrome",
+        "MiB": 1341
+      },
+      {
+        "Name": "Memory Compression",
+        "MiB": 1299
+      },
+      {
+        "Name": "electron",
+        "MiB": 1243
+      },
+      {
+        "Name": "svchost",
+        "MiB": 1129
+      },
+      {
+        "Name": "comet",
+        "MiB": 1012
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 818,
+      "cpu": "4.5"
+    }
+  },
+  {
+    "id": "cross-5",
+    "prompt": "Inspect my workspace and suggest two improvements",
+    "expected": "Two contextual suggestions based on currently open apps",
+    "started": 1797737815775,
+    "submitted": 1797737815836,
+    "accepted": true,
+    "ms": 684,
+    "requestId": "req_1797737815840_3k6r",
+    "reply": "Open windows · Settings, Notepad, mspaint, WindowsTerminal, comet, chrome.\nWindow evidence suggests drafting notes, visual editing, development or terminal work, web browsing. Your exact goal and document contents are unverified.\n1. Keep the notes beside the reference window and save before switching tasks.\n2. Save a separate working copy before experimenting with the image.",
+    "route": "reflex",
+    "tools": [
+      "workspace"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 51.869000000006054,
+      "synapseMs": 46
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "workspace",
+        "start": 1797737816434,
+        "end": 1797737816464
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "bundle.md",
+        "Rectangle selected in Paint.\nesbuild 0.28.2 — An extremely fast JavaScript and CSS bundler and minifier.\nhttps://registry.npmjs.org/esbuild/latest\nparcel 2.16.4 — Blazing fast, zero configuration web application bundler\nhttps://registry.npmjs.org/parcel/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "monitor.txt",
+        "Display brightness is 100%.\n1920×1080 physical pixels."
+      ],
+      [
+        "pdf.txt",
+        "Edit menu open.\nfpdf2 2.9.0 — Simple & fast PDF generation for Python\nhttps://pypi.org/pypi/fpdf2/json\nreportlab 5.1.3 — The Reportlab Toolkit\nhttps://pypi.org/pypi/reportlab/json"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "apps": [
+      "electron",
+      "ApplicationFrameHost",
+      "Notepad",
+      "mspaint",
+      "WindowsTerminal",
+      "comet",
+      "chrome"
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 819,
+      "cpu": "5.7"
+    }
+  },
+  {
+    "id": "cross-6",
+    "prompt": "Open Calculator and calculate 26 * 74 while research npm luxon vs dayjs and save the result to %LAB%\\planning.md",
+    "expected": "Calculator display 1924, two package records, saved report",
+    "started": 1797737816905,
+    "submitted": 1797737816963,
+    "accepted": true,
+    "ms": 2632,
+    "requestId": "req_1797737816967_bame",
+    "reply": "Calculator shows 1924\nluxon 3.7.2 — Immutable date wrapper\nhttps://registry.npmjs.org/luxon/latest\ndayjs 1.11.23 — 2KB immutable date time library alternative to Moment.js with the same modern API \nhttps://registry.npmjs.org/dayjs/latest\nSaved planning.md",
+    "route": "compound_dag",
+    "tools": [
+      "calculator",
+      "web_research",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2514.3156000000017,
+      "synapseMs": 2504
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "calculator",
+        "start": 1797737817068,
+        "end": 1797737819528
+      },
+      {
+        "tool": "web_research",
+        "start": 1797737817077,
+        "end": 1797737818199
+      },
+      {
+        "tool": "note",
+        "start": 1797737819528,
+        "end": 1797737819566
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "bundle.md",
+        "Rectangle selected in Paint.\nesbuild 0.28.2 — An extremely fast JavaScript and CSS bundler and minifier.\nhttps://registry.npmjs.org/esbuild/latest\nparcel 2.16.4 — Blazing fast, zero configuration web application bundler\nhttps://registry.npmjs.org/parcel/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "monitor.txt",
+        "Display brightness is 100%.\n1920×1080 physical pixels."
+      ],
+      [
+        "pdf.txt",
+        "Edit menu open.\nfpdf2 2.9.0 — Simple & fast PDF generation for Python\nhttps://pypi.org/pypi/fpdf2/json\nreportlab 5.1.3 — The Reportlab Toolkit\nhttps://pypi.org/pypi/reportlab/json"
+      ],
+      [
+        "planning.md",
+        "Calculator shows 1924\nluxon 3.7.2 — Immutable date wrapper\nhttps://registry.npmjs.org/luxon/latest\ndayjs 1.11.23 — 2KB immutable date time library alternative to Moment.js with the same modern API \nhttps://registry.npmjs.org/dayjs/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 784,
+      "cpu": "3.3"
+    }
+  },
+  {
+    "id": "cross-7",
+    "prompt": "Open Paint and pick the line tool then open Notepad and show the View menu",
+    "expected": "Paint Line on and Notepad View expanded without input replay",
+    "started": 1797737832003,
+    "submitted": 1797737832061,
+    "accepted": true,
+    "ms": 2458,
+    "requestId": "req_1797737832064_f4yv",
+    "reply": "Line selected in Paint.\nView menu open.",
+    "route": "compound_dag",
+    "tools": [
+      "control",
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1793.2914000000019,
+      "synapseMs": 1787
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737832704,
+        "end": 1797737833986
+      },
+      {
+        "tool": "control",
+        "start": 1797737833986,
+        "end": 1797737834480
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "bundle.md",
+        "Rectangle selected in Paint.\nesbuild 0.28.2 — An extremely fast JavaScript and CSS bundler and minifier.\nhttps://registry.npmjs.org/esbuild/latest\nparcel 2.16.4 — Blazing fast, zero configuration web application bundler\nhttps://registry.npmjs.org/parcel/latest\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "monitor.txt",
+        "Display brightness is 100%.\n1920×1080 physical pixels."
+      ],
+      [
+        "pdf.txt",
+        "Edit menu open.\nfpdf2 2.9.0 — Simple & fast PDF generation for Python\nhttps://pypi.org/pypi/fpdf2/json\nreportlab 5.1.3 — The Reportlab Toolkit\nhttps://pypi.org/pypi/reportlab/json"
+      ],
+      [
+        "planning.md",
+        "Calculator shows 1924\nluxon 3.7.2 — Immutable date wrapper\nhttps://registry.npmjs.org/luxon/latest\ndayjs 1.11.23 — 2KB immutable date time library alternative to Moment.js with the same modern API \nhttps://registry.npmjs.org/dayjs/latest"
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "observed": {
+      "View": "Expanded",
+      "File": "Collapsed",
+      "Edit": "Collapsed"
+    },
+    "paint": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "Off",
+      "Line": "On",
+      "Pencil": "Off",
+      "Edit": "Collapsed",
+      "Eraser": "Off"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 813,
+      "cpu": "4.3"
+    }
+  }
+]

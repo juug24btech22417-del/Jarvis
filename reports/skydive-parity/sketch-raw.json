@@ -1,0 +1,161 @@
+[
+  {
+    "id": "sketch-1",
+    "prompt": "In Paint, sketch a paper airplane with a folded wing and a dotted flight trail.",
+    "expected": "Check actual visible unsaved drawing on a clean canvas",
+    "started": 1797738268172,
+    "submitted": 1797738268276,
+    "accepted": true,
+    "ms": 4311,
+    "requestId": "req_1797738268282_am6v",
+    "reply": "sketch: Invalid drawing geometry. The canvas is unchanged.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 4232.8986,
+      "synapseMs": 4231
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797738268326,
+        "end": 1797738272555
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 4227,
+        "firstToken": 713,
+        "tokens": 727
+      }
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 800,
+      "cpu": "6.7"
+    }
+  },
+  {
+    "id": "sketch-2",
+    "prompt": "Locate the Minimize control in Windows Terminal.",
+    "expected": "Match the real UIA element without pressing it",
+    "started": 1797738273329,
+    "submitted": 1797738273388,
+    "accepted": true,
+    "ms": 864,
+    "requestId": "req_1797738273390_hv0k",
+    "reply": "interaction: No accessible match in Windows Terminal. Check the control's visible label.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 822.4469000000026,
+      "synapseMs": 822
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738274074,
+        "end": 1797738274225
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 664,
+        "firstToken": 524,
+        "tokens": 161
+      }
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 803,
+      "cpu": "7.8"
+    }
+  },
+  {
+    "id": "sketch-3",
+    "prompt": "Locate the Maximize control in Calculator.",
+    "expected": "Locate control without pressing it",
+    "started": 1797738274621,
+    "submitted": 1797738274694,
+    "accepted": true,
+    "ms": 953,
+    "requestId": "req_1797738274698_c1lb",
+    "reply": "interaction: No accessible match in Calculator. Check the control's visible label.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 914.0737000000008,
+      "synapseMs": 913
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738275354,
+        "end": 1797738275622
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 640,
+        "firstToken": 508,
+        "tokens": 159
+      }
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 807,
+      "cpu": "7.8"
+    }
+  }
+]

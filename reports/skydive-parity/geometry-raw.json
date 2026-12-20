@@ -1,0 +1,55 @@
+[
+  {
+    "id": "geometry-1",
+    "prompt": "In Paint draw a simple diamond outline.",
+    "expected": "A closed diamond with four distinct corners on the canvas, earlier drawings preserved",
+    "started": 1797738631874,
+    "submitted": 1797738631960,
+    "accepted": true,
+    "ms": 8096,
+    "requestId": "req_1797738631968_xtwk",
+    "reply": "Paint linework verified (2 paths, 529 changed pixels). Unsaved. Check the subject visually.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 7995.672300000006,
+      "synapseMs": 7994
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797738632010,
+        "end": 1797738640002
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 1184,
+        "firstToken": 468,
+        "tokens": 196
+      }
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 759,
+      "cpu": "5.5"
+    }
+  }
+]

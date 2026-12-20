@@ -1,3 +1,6 @@
+import {memoryReport,workspaceReport} from "./diagnostics"
+import {discoverVideo} from "./videoSession"
+import {interact,sketch,validateInteraction} from "./interaction"
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
@@ -12,7 +15,7 @@ import { getWorldModel } from "./worldModel";
 import { runTaskGraph, type DagNode } from "./orchestrator";
 import { redactSecrets } from "./privacy";
 export type CapabilityTool =
-  | "control" | "display" | "volume" | "calculator" | "focus" | "note" | "media_discover"
+  | "interaction" | "sketch" | "memory" | "workspace" | "control" | "display" | "volume" | "calculator" | "focus" | "note" | "media_discover"
   | "media_control"
   | "app_open"
   | "screen_inspect"
@@ -221,11 +224,42 @@ async function organizeFolderSafely(folderPath: string, signal:AbortSignal): Pro
 type Step={tool:CapabilityTool,input:string,dep?:number}
 const memory=new Map<string,{value?:number;previous?:string;turn:string}>()
 const active=new Map<string,{session:string;tool:string;ctrl:AbortController}>()
+function inspectIntent(text:string):Step|null{
+ // Diagnostic questions are local. Never send the window list or process tree to the planner.
+ if(/\b(?:open (?!on|windows|apps|applications)|close (?:all|the|my|it)|kill|delete|restart|end task|and (?:play|research|search|save|write|launch|send|move|switch)|shut down)\b/i.test(text))return null
+ const count=text.toLowerCase().match(/\b([1-9]|one|two|three|four|five|six|seven|eight|nine|ten)\b/)?.[1]
+ const n=Number(count)||"zero one two three four five six seven eight nine ten".split(" ").indexOf(count||"")
+ const memory=/\b(ram|memory|working sets?)\b/i.test(text)&&/\b(why|usage|using|consum\w+|process\w*|biggest|most|top|hog\w*)\b/i.test(text)
+ const workspace=/\b(screen|workspace|desktop|windows|open apps)\b/i.test(text)&&/\b(suggest\w*|improve\w*|advice|recommend\w*|workflow|tips)\b/i.test(text)
+ if(memory===workspace)return null
+ return {tool:memory?"memory":"workspace",input:String(n>0?n:3)}
+}
+function videoIntent(text:string):Step|null{
+ if(!/\b(?:video|youtube)\b/i.test(text)||!/\b(?:find|search|play|watch|choose|pick)\b/i.test(text))return null
+ if(/\b(?:don't|not play|never|avoid|without|send|download|share|delete|write|save (?:to|the file)|open (?!youtube)|turn off|disable|instead|also research|volume|folder)\b/i.test(text))return null
+ const related=/\bsame (?:channel|creator|uploader)\b/i.test(text)
+ const topic=text.match(/\b(?:about|on|for)\s+([\p{L}\p{N} '+-]+?)(?=\s+(?:released|posted|uploaded|from|and|with|under|recently|but)\b|[.,?!;]|$)/iu)?.[1]?.trim()
+ if(!related&&!topic)return null
+ const minutes=Number(text.match(/\b(?:under|less than|shorter than|within)\s+(\d+)\s*min/i)?.[1])
+ return {tool:"media_discover",input:JSON.stringify({topic,related,recent:/\b(?:latest|fresh|new|recent\w*)\b/i.test(text),maxMinutes:minutes||(/\bshort\b|not? (?:too )?long/i.test(text)?12:60),captions:/\b(?:subtitles|captions|cc)\b/i.test(text),skip:/\bskip\b.*\bintro/i.test(text),play:/\b(?:play|watch|start)\b/i.test(text)})}
+}
 function parse(text:string):Step[]|null{
  const clean=text.trim().replace(/^(?:(?:hey )?jarvis[,\s]+|please |can you |could you )+/i,"").replace(/[.!?]+$/,"").replace(/(\d),(?=\d{3}\b)/g,"$1")
  if(/^(?:save|write) (?:the )?(?:result|report|output) (?:in|to|as) /i.test(clean))return [{tool:"clarify",input:"What should the file contain? Include the source request and a new filename."}]
  const code=clean.match(/^(?:write|create|generate) (?:a )?(python|javascript|typescript) (?:script|function|module) (?:to |that )?(.+?) (?:in|as|at|to) "?([a-z]:\\[^"]+\.(?:py|js|ts))"?$/i)
  if(code&&!/\b(?:run|execute|install|deploy|send|launch|overwrite)\b/i.test(code[2])&&code[3].endsWith(({python:".py",javascript:".js",typescript:".ts"} as Record<string,string>)[code[1].toLowerCase()]))return [{tool:"file_write_code",input:JSON.stringify(code.slice(1))}]
+ if(/\bpaint\b/i.test(clean)&&/\b(?:draw|sketch|illustrate)\b/i.test(clean)&&!/\b(?:not|don't|never|save|send|open file|delete|overwrite|clear|erase|instead|upload|share|print|research|search|close|run)\b/i.test(clean)){
+   return [{tool:"sketch",input:clean}]
+ }
+ const locate=clean.match(/^(?:locate|find|where is|point out) (?:the )?([\p{L}\d][\p{L}\d -]{1,55}) (?:in|on) ([\p{L}\d][\p{L}\d .-]{1,55})$/iu)
+ if(locate&&!/\b(and|then|while|also|don't|not)\b/i.test(clean)){
+  const data={label:locate[1],app:locate[2],operation:"locate" as const}
+  if(validateInteraction(clean,data))return [{tool:"interaction",input:JSON.stringify(data)}]
+ }
+ const diagnostic=inspectIntent(clean)
+ if(diagnostic)return [diagnostic]
+ const video=videoIntent(clean)
+ if(video)return [video]
  const parts=clean.split(/(?:,\s+|\s+(?:and |while |then |also )|;\s*)+(?:and |then |also )*/i)
  if(parts.length>10)return null
  const steps:Step[]=[]
@@ -322,13 +356,17 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
  try{
   if(!steps){
    let out=""
-   for await(const t of streamFreeModelTokens({system:'You are Jarvis, concise and dry. Return only JSON. For a fully covered read-only request return {"steps":["calculate 2*7","screen resolution","check volume"]} using only relevant arithmetic, resolution or volume queries. Otherwise return {"answer":"..."} for conversation or clarification. You cannot perform actions or see the screen. Never claim you performed a task.',user:instruction,signal,meter:trace.models,onFirstToken:()=>event("task.progress","Reading response")}))out+=t
+   for await(const t of streamFreeModelTokens({system:'You are Jarvis. Respond in JSON only. For a single request to locate a named control, expand a menu or select a tab, use {"interaction":{"app":"exact application name from request","label":"exact control label from request","operation":"locate or expand or select"}}. Only use one operation. Do not omit any objectives. For read-only math, system volume level or physical resolution, use {"steps":["one complete instruction per item"]}. Otherwise return {"answer":"..."} for conversation or clarification. Never claim you performed an action.',user:instruction,signal,meter:trace.models,onFirstToken:()=>event("task.progress","Reading response")}))out+=t
    const fence=String.fromCharCode(96).repeat(3)
    const raw=out.trim()
    const data=JSON.parse(raw.startsWith(fence+"json")&&raw.endsWith(fence)?raw.slice(7,-3):raw)
    if(typeof data.answer==="string"){reply=(/\b(open|find|send|research|look up|compare|play|show|save|write|click|create)\b/i.test(instruction)?"No action taken. ":"")+data.answer;trace.decision="passthrough";trace.unresolvedObjectives.push("No execution");return {handled:true,reply,trace}}
+   if(data.interaction&&validateInteraction(instruction,data.interaction)){
+    steps=[{tool:"interaction",input:JSON.stringify(data.interaction)}]
+   }else{
    steps=Array.isArray(data.steps)&&data.steps.every((s:unknown)=>typeof s==="string")?parse(data.steps.join(" and ")):null
    if(!steps?.length||!steps.every(s=>["math_eval","display"].includes(s.tool)||s.tool==="volume"&&s.input==="level"))throw Error("I couldn't safely resolve every objective. No action taken.")
+   }
   }
   guard()
   trace.decision=steps.length>1?"compound_dag":steps[0].tool==="calculator"?"calculator_task":"reflex"
@@ -344,18 +382,24 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
    const dependsOn=[...new Set(needs.map(String))]
    return {id:String(i),dependsOn,run:async()=>{
     guard()
-    const resources:ResourceLockKind[]=({control:["foreground_window","device"],calculator:["foreground_window"],focus:["foreground_window"],app_open:["foreground_window"],screen_inspect:["foreground_window"],file_organize:["filesystem"],note:["filesystem"],file_write_code:["filesystem"],volume:["device"],media_control:["device"]} as Partial<Record<CapabilityTool,ResourceLockKind[]>>)[tool]||[]
-    const local=AbortSignal.any([signal,ctrl.signal,AbortSignal.timeout(14500)])
+    const resources:ResourceLockKind[]=({sketch:["mouse","foreground_window"],interaction:["foreground_window"],media_discover:["browser"],control:["foreground_window","device"],calculator:["foreground_window"],focus:["foreground_window"],app_open:["foreground_window"],screen_inspect:["foreground_window"],file_organize:["filesystem"],note:["filesystem"],file_write_code:["filesystem"],volume:["device"],media_control:["device"]} as Partial<Record<CapabilityTool,ResourceLockKind[]>>)[tool]||[]
+    const timeout=tool==="media_discover"?32000:tool==="sketch"?27500:14500
+    const local=AbortSignal.any([signal,ctrl.signal,AbortSignal.timeout(timeout)])
     const release=await getResourceLocks().acquire(resources,key,local)
     const timing={tool,start:Date.now(),end:0}
     trace.intervals!.push(timing)
     try{
      guard();local.throwIfAborted()
-     const safety=evaluateActionSafety({action_id:key,task_id:id,session_id:session,plan_revision:1,action_type:resources.includes("filesystem")?"file_write":"invoke_tool",target:input,arguments:{tool,input},dependencies:dependsOn,risk_level:resources.includes("filesystem")?"medium":"low",required_resources:resources,timeout:14500,retry_policy:{maxAttempts:1,backoffMs:0}})
+     const safety=evaluateActionSafety({action_id:key,task_id:id,session_id:session,plan_revision:1,action_type:resources.includes("filesystem")?"file_write":"invoke_tool",target:input,arguments:{tool,input},dependencies:dependsOn,risk_level:resources.includes("filesystem")?"medium":"low",required_resources:resources,timeout,retry_policy:{maxAttempts:1,backoffMs:0}})
      if(safety.verdict!=="allow")throw Error(safety.reason)
      trace.tools.push(tool);event("task.progress",tool)
      let text="",value:number|undefined
      switch(tool){
+      case "interaction":text=await interact(JSON.parse(input),local);break
+      case "sketch":text=await sketch(input,local,trace.models!);break
+      case "workspace":text=await workspaceReport(Number(input),local);break
+      case "memory":text=await memoryReport(Number(input),local);break
+      case "media_discover":text=await discoverVideo(JSON.parse(input),local);break
       case "control":{
        const {app,kind,name,change}=JSON.parse(input)
        const w=await openApp(app,local,false,app==="settings")
@@ -390,7 +434,7 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
        const [language,goal,file]=JSON.parse(input)
        await validateFolder(path.dirname(file))
        let source=""
-       for await(const t of streamFreeModelTokens({user:language+" "+goal,system:"Return only plain source code. No markdown, no external actions. No secrets.",signal:local,meter:trace.models,maxTokens:1200}))source+=t
+       for await(const t of streamFreeModelTokens({user:language+" "+goal,purpose:"code",system:"Return only plain source code. No markdown, no external actions. No secrets.",signal:local,meter:trace.models,maxTokens:1200}))source+=t
        if(!source.trim()||source.includes(String.fromCharCode(96).repeat(3))||source.includes("\0"))throw Error("Invalid code draft. No file created.")
        guard();local.throwIfAborted()
        await fs.writeFile(file,source,{flag:"wx",signal:local})

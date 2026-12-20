@@ -49,6 +49,7 @@ $script:LastThumb = $null
 
 . (Join-Path $PSScriptRoot 'synapse-operations.ps1')
 . (Join-Path $PSScriptRoot 'synapse-controls.ps1')
+. (Join-Path $PSScriptRoot 'synapse-sketch.ps1')
 function Handle-UiaTree($req) {
   $hwndVal = if ($req.hwnd) { [long]$req.hwnd } else { 0 }
   $h = if ($hwndVal -gt 0) { [IntPtr]::new($hwndVal) } else { [JSynapseWin]::GetForegroundWindow() }
@@ -60,13 +61,20 @@ function Handle-UiaTree($req) {
 
   $maxItems = if ($req.maxItems) { [int]$req.maxItems } else { 1200 }
   $maxDepth = if ($req.maxDepth) { [int]$req.maxDepth } else { 16 }
-  $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+  # A single cache request avoids a cross-process round trip per property.
+  $cache=[System.Windows.Automation.CacheRequest]::new()
+  $cache.TreeFilter=[System.Windows.Automation.Automation]::ControlViewCondition
+  $cache.TreeScope=[System.Windows.Automation.TreeScope]::Element
+  foreach($field in 'Name','IsPassword','IsOffscreen','BoundingRectangle','ControlType','AutomationId','IsEnabled','HasKeyboardFocus'){
+    $prop=$field+'Property'
+    $cache.Add([System.Windows.Automation.AutomationElement]::$prop)
+  }
   $out = New-Object System.Collections.ArrayList
 
   function Walk($el, $depth) {
     if ($depth -gt $maxDepth -or $out.Count -ge $maxItems) { return }
     try {
-      $cur = $el.Current
+      $cur = if($depth -eq 0){$el.Current}else{$el.Cached}
       $name = $cur.Name
       $r = $cur.BoundingRectangle
       $type = $cur.ControlType.ProgrammaticName
@@ -84,15 +92,22 @@ function Handle-UiaTree($req) {
         })
       }
     } catch { }
-    $c = $null
-    try { $c = $walker.GetFirstChild($el) } catch { }
-    while ($c) {
-      Walk $c ($depth + 1)
-      try { $c = $walker.GetNextSibling($c) } catch { $c = $null }
-    }
+    if($depth -ge $maxDepth -or $out.Count -ge $maxItems){return}
+    try {
+      # Collect siblings in one provider call. Never walk through a password field.
+      if($cur.IsPassword -or ($browserFrame -and $cur.ControlType -eq [Windows.Automation.ControlType]::Document)){return}
+      $children=$el.FindAll([System.Windows.Automation.TreeScope]::Children,[System.Windows.Automation.Condition]::TrueCondition)
+      foreach($child in $children){
+        if($out.Count -ge $maxItems){break}
+        Walk $child ($depth+1)
+      }
+    } catch { }
   }
 
-  Walk $root 0
+  # Browser DOM and arbitrary page instructions do not belong in the native toolbar tree.
+  $browserFrame=$root.Current.ClassName -like 'Chrome_WidgetWin*'
+  $cache.Push()
+  try { Walk $root 0 } finally { $cache.Pop() }
   return @{ ok = $true; elements = @($out) }
 }
 
@@ -283,6 +298,21 @@ while ($true) {
     $id = $req.id
     $op = [string]$req.op
     $res = switch ($op) {
+      'memory' {
+        $processes=@(Get-CimInstance Win32_Process -Property Name,ProcessId,ParentProcessId,WorkingSetSize,CommandLine -OperationTimeoutSec 4)
+        $groups=@{}
+        foreach($p in $processes){
+          $label=$p.Name -replace '\.exe$',''
+          if($label -eq 'powershell' -and $p.CommandLine -match 'IAudioMeterInformation' -and $p.CommandLine -match 'AudioMeter.*|GetPeakValue'){$label='Jarvis audio meter'}
+          if($label -eq 'node' -and $p.CommandLine -match 'Jarvis.*next.*start-server'){$label='Jarvis Next server'}
+          if(!$groups.ContainsKey($label)){$groups[$label]=@{name=$label;bytes=[long]0;count=0}}
+          $groups[$label].bytes+=[long]$p.WorkingSetSize
+          $groups[$label].count++
+        }
+        $top=@($groups.Values|Sort-Object { $_.bytes } -Descending|Select-Object -First 15)
+        @{ok=$true;groups=$top}
+      }
+      'sketch' { Invoke-JarvisSketch $req }
       'control' { Invoke-JarvisControl $req }
       'calculate' { Invoke-JarvisCalculation $req }
       'media' { Invoke-JarvisMedia $req }

@@ -1,0 +1,346 @@
+[
+  {
+    "id": "daily-1",
+    "prompt": "Compare npm picomatch vs minimatch and show screen resolution and check the volume and organize %LAB%\\Inbox and save the report as %LAB%\\review.md",
+    "expected": "Independent registries, 1920x1080, live level, five intact files with duplicates and combined report",
+    "started": 1797739212712,
+    "submitted": 1797739212813,
+    "accepted": true,
+    "ms": 856,
+    "requestId": "req_1797739212820_fklb",
+    "reply": "picomatch 4.0.7 — Blazing fast and accurate glob matcher written in JavaScript, with no dependencies and full support for standard and extended Bash glob features, including braces, extglobs, POSIX brackets, and regular expressions.\nhttps://registry.npmjs.org/picomatch/latest\nminimatch 11.0.19 — a glob matcher in javascript\nhttps://registry.npmjs.org/minimatch/latest\n1920×1080 physical pixels.\nVolume is 100%.\nOrganized 5 files in %USERPROFILE%\\JarvisAcceptance\\daily\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt).\nSaved review.md",
+    "route": "compound_dag",
+    "tools": [
+      "web_research",
+      "display",
+      "volume",
+      "file_organize",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 788.5173000000068,
+      "synapseMs": 787
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "web_research",
+        "start": 1797739212865,
+        "end": 1797739213626
+      },
+      {
+        "tool": "display",
+        "start": 1797739212872,
+        "end": 1797739212875
+      },
+      {
+        "tool": "volume",
+        "start": 1797739212875,
+        "end": 1797739212896
+      },
+      {
+        "tool": "file_organize",
+        "start": 1797739212896,
+        "end": 1797739212992
+      },
+      {
+        "tool": "note",
+        "start": 1797739213627,
+        "end": 1797739213642
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "review.md",
+        "picomatch 4.0.7 — Blazing fast and accurate glob matcher written in JavaScript, with no dependencies and full support for standard and extended Bash glob features, including braces, extglobs, POSIX brackets, and regular expressions.\nhttps://registry.npmjs.org/picomatch/latest\nminimatch 11.0.19 — a glob matcher in javascript\nhttps://registry.npmjs.org/minimatch/latest\n1920×1080 physical pixels.\nVolume is 100%.\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "apps": [
+      "electron",
+      "comet",
+      "chrome",
+      "WindowsTerminal",
+      "mspaint",
+      "ApplicationFrameHost",
+      "Notepad",
+      "ApplicationFrameHost"
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 775,
+      "cpu": "9.6"
+    }
+  },
+  {
+    "id": "daily-2",
+    "prompt": "Which three processes are using the most RAM?",
+    "expected": "Ranked list matches independent grouped process sample",
+    "started": 1797739214052,
+    "submitted": 1797739214125,
+    "accepted": true,
+    "ms": 646,
+    "requestId": "req_1797739214129_ppjc",
+    "reply": "6.4 of 15.7 GiB available. Largest grouped working sets (shared pages can overlap):\n1. electron ×11 · 1341 MiB. May host active work. Check running tasks before quitting.\n2. Memory Compression ×1 · 1091 MiB. Windows component. Leave running.\n3. chrome ×13 · 1022 MiB. Save forms and close unused tabs individually.\nNo apps closed. I can't verify unsaved work or diagnose a leak from one reading.",
+    "route": "reflex",
+    "tools": [
+      "memory"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 561.6631999999809,
+      "synapseMs": 561
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "memory",
+        "start": 1797739214145,
+        "end": 1797739214702
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "review.md",
+        "picomatch 4.0.7 — Blazing fast and accurate glob matcher written in JavaScript, with no dependencies and full support for standard and extended Bash glob features, including braces, extglobs, POSIX brackets, and regular expressions.\nhttps://registry.npmjs.org/picomatch/latest\nminimatch 11.0.19 — a glob matcher in javascript\nhttps://registry.npmjs.org/minimatch/latest\n1920×1080 physical pixels.\nVolume is 100%.\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "system": [
+      {
+        "Name": "electron",
+        "MiB": 1347
+      },
+      {
+        "Name": "Memory Compression",
+        "MiB": 1091
+      },
+      {
+        "Name": "chrome",
+        "MiB": 1022
+      },
+      {
+        "Name": "comet",
+        "MiB": 860
+      },
+      {
+        "Name": "node",
+        "MiB": 803
+      },
+      {
+        "Name": "svchost",
+        "MiB": 693
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 812,
+      "cpu": "7.1"
+    }
+  },
+  {
+    "id": "daily-3",
+    "prompt": "Find the New Tab button in Comet.",
+    "expected": "Native control coordinates match the separate UIA reading",
+    "started": 1797739216298,
+    "submitted": 1797739216380,
+    "accepted": true,
+    "ms": 232,
+    "requestId": "req_1797739216384_hvh2",
+    "reply": "New Tab · Button centered at 355, 27 in comet.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 149.92010000001756,
+      "synapseMs": 149
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797739216445,
+        "end": 1797739216591
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "review.md",
+        "picomatch 4.0.7 — Blazing fast and accurate glob matcher written in JavaScript, with no dependencies and full support for standard and extended Bash glob features, including braces, extglobs, POSIX brackets, and regular expressions.\nhttps://registry.npmjs.org/picomatch/latest\nminimatch 11.0.19 — a glob matcher in javascript\nhttps://registry.npmjs.org/minimatch/latest\n1920×1080 physical pixels.\nVolume is 100%.\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 820,
+      "cpu": "9.1"
+    }
+  },
+  {
+    "id": "daily-4",
+    "prompt": "Locate the Back button in Chrome.",
+    "expected": "Native button coordinates match the separate UIA reading",
+    "started": 1797739216984,
+    "submitted": 1797739217040,
+    "accepted": true,
+    "ms": 212,
+    "requestId": "req_1797739217042_06ac",
+    "reply": "Back · Button centered at 25, 80 in chrome.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 181.16670000000158,
+      "synapseMs": 180
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797739217057,
+        "end": 1797739217236
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "review.md",
+        "picomatch 4.0.7 — Blazing fast and accurate glob matcher written in JavaScript, with no dependencies and full support for standard and extended Bash glob features, including braces, extglobs, POSIX brackets, and regular expressions.\nhttps://registry.npmjs.org/picomatch/latest\nminimatch 11.0.19 — a glob matcher in javascript\nhttps://registry.npmjs.org/minimatch/latest\n1920×1080 physical pixels.\nVolume is 100%.\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 823,
+      "cpu": "8.4"
+    }
+  }
+]

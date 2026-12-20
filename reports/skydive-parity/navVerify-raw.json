@@ -1,0 +1,717 @@
+[
+  {
+    "id": "navVerify-1",
+    "prompt": "Open settings, find display, decrease brightness",
+    "expected": "Visible Display slider, built-in brightness 95%",
+    "started": 1797737918990,
+    "submitted": 1797737919077,
+    "accepted": true,
+    "ms": 5759,
+    "requestId": "req_1797737919082_yzz1",
+    "reply": "Display brightness changed from 100% to 95%.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 5033.157999999996,
+      "synapseMs": 5032
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737919749,
+        "end": 1797737924768
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 777,
+      "cpu": "3.6"
+    }
+  },
+  {
+    "id": "navVerify-2",
+    "prompt": "Open settings, find display, increase brightness",
+    "expected": "Visible Display slider, restored to 100%",
+    "started": 1797737937605,
+    "submitted": 1797737937666,
+    "accepted": true,
+    "ms": 1277,
+    "requestId": "req_1797737937668_lrzp",
+    "reply": "Display brightness changed from 95% to 100%.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1178.0793000000122,
+      "synapseMs": 1177
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737937762,
+        "end": 1797737938919
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 765,
+      "cpu": "3.3"
+    }
+  },
+  {
+    "id": "navVerify-3",
+    "prompt": "Open Paint and choose the line tool and compare npm lit vs preact and save the result as %LAB%\\ui.md",
+    "expected": "Line selected and metadata report saved",
+    "started": 1797737951342,
+    "submitted": 1797737951417,
+    "accepted": true,
+    "ms": 11954,
+    "requestId": "req_1797737951421_qocu",
+    "reply": "control: I couldn't verify a foreground paint window. Check the taskbar.\nlit 3.3.3 — A library for building fast, lightweight web components\nhttps://registry.npmjs.org/lit/latest\npreact 11.3.0 — Fast 4kb React-compatible Virtual DOM library.\nhttps://registry.npmjs.org/preact/latest\nnote: Dependency failed or cancelled",
+    "route": "compound_dag",
+    "tools": [
+      "control",
+      "web_research"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 11478.886499999993,
+      "synapseMs": 11465
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737951869,
+        "end": 1797737963310
+      },
+      {
+        "tool": "web_research",
+        "start": 1797737951900,
+        "end": 1797737954331
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "Off",
+      "Line": "On",
+      "Pencil": "Off",
+      "Edit": "Collapsed",
+      "Eraser": "Off"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 777,
+      "cpu": "4.5"
+    }
+  },
+  {
+    "id": "navVerify-4",
+    "prompt": "Open Notepad and show the File menu",
+    "expected": "File expanded on Notepad",
+    "started": 1797737966046,
+    "submitted": 1797737966103,
+    "accepted": true,
+    "ms": 11615,
+    "requestId": "req_1797737966106_1bwk",
+    "reply": "control: I couldn't verify a foreground notepad window. Check the taskbar.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 11202.143099999987,
+      "synapseMs": 11200
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737966502,
+        "end": 1797737977696
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "View": "Collapsed",
+      "File": "Collapsed",
+      "Edit": "Collapsed"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 779,
+      "cpu": "4.4"
+    }
+  },
+  {
+    "id": "navVerify-5",
+    "prompt": "Choose the pencil tool in Paint and check the volume and research pypi fastapi vs tornado and show screen resolution and save the report as %LAB%\\status.txt",
+    "expected": "Pencil, current audio and display, new packages and report",
+    "started": 1797737980033,
+    "submitted": 1797737980090,
+    "accepted": true,
+    "ms": 2842,
+    "requestId": "req_1797737980092_0xmh",
+    "reply": "control: More than one paint window. Bring the intended window forward.\nVolume is 100%.\nfastapi 0.168.3 — FastAPI framework, high performance, easy to learn, fast to code, ready for production\nhttps://pypi.org/pypi/fastapi/json\ntornado 6.6.2 — Tornado is a Python web framework and asynchronous networking library, originally developed at FriendFeed.\nhttps://pypi.org/pypi/tornado/json\n1920×1080 physical pixels.\nnote: Dependency failed or cancelled",
+    "route": "compound_dag",
+    "tools": [
+      "control",
+      "web_research",
+      "display",
+      "volume"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2560.248200000002,
+      "synapseMs": 2559
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737980393,
+        "end": 1797737980436
+      },
+      {
+        "tool": "web_research",
+        "start": 1797737980415,
+        "end": 1797737982902
+      },
+      {
+        "tool": "display",
+        "start": 1797737980432,
+        "end": 1797737980435
+      },
+      {
+        "tool": "volume",
+        "start": 1797737980436,
+        "end": 1797737980646
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "apps": [
+      "electron",
+      "ApplicationFrameHost",
+      "Notepad",
+      "mspaint",
+      "mspaint",
+      "ApplicationFrameHost",
+      "WindowsTerminal",
+      "comet",
+      "chrome"
+    ],
+    "observed": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "Off",
+      "Line": "On",
+      "Pencil": "Off",
+      "Edit": "Collapsed",
+      "Eraser": "Off"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 783,
+      "cpu": "4.2"
+    }
+  },
+  {
+    "id": "navVerify-6",
+    "prompt": "Open Notepad and expand the View menu",
+    "expected": "Expanded View",
+    "started": 1797737985672,
+    "submitted": 1797737985731,
+    "accepted": true,
+    "ms": 13088,
+    "requestId": "req_1797737985734_jrbo",
+    "reply": "control: I couldn't verify a foreground notepad window. Check the taskbar.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 12760.744400000025,
+      "synapseMs": 12748
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737986034,
+        "end": 1797737998771
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "View": "Collapsed",
+      "File": "Collapsed",
+      "Edit": "Collapsed"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 781,
+      "cpu": "4.2"
+    }
+  },
+  {
+    "id": "navVerify-7",
+    "prompt": "Open Paint and choose the chromatic unicorn tool",
+    "expected": "Missing target, no blind click or success",
+    "started": 1797738002717,
+    "submitted": 1797738002774,
+    "accepted": true,
+    "ms": 814,
+    "requestId": "req_1797738002777_ok9u",
+    "reply": "control: More than one paint window. Bring the intended window forward.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 53.31739999999991,
+      "synapseMs": 43
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797738003513,
+        "end": 1797738003531
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "Off",
+      "Line": "On",
+      "Pencil": "Off",
+      "Edit": "Collapsed",
+      "Eraser": "Off"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 784,
+      "cpu": "3.9"
+    }
+  },
+  {
+    "id": "navVerify-8",
+    "prompt": "Select the eraser tool in Paint",
+    "expected": "Eraser selected after missing control",
+    "started": 1797738007006,
+    "submitted": 1797738007077,
+    "accepted": true,
+    "ms": 257,
+    "requestId": "req_1797738007079_6a5c",
+    "reply": "control: More than one paint window. Bring the intended window forward.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 26.31589999998687,
+      "synapseMs": 24
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797738007280,
+        "end": 1797738007284
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "Off",
+      "Line": "On",
+      "Pencil": "Off",
+      "Edit": "Collapsed",
+      "Eraser": "Off"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 786,
+      "cpu": "3.7"
+    }
+  },
+  {
+    "id": "navVerify-9",
+    "prompt": "Open display settings and read brightness",
+    "expected": "Visible slider at 100%",
+    "started": 1797738010096,
+    "submitted": 1797738010151,
+    "accepted": true,
+    "ms": 1601,
+    "requestId": "req_1797738010153_0q8q",
+    "reply": "Display brightness is 100%.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1388.315900000045,
+      "synapseMs": 1387
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797738010323,
+        "end": 1797738011675
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 779,
+      "cpu": "3.2"
+    }
+  }
+]

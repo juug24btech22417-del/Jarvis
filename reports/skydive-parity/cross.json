@@ -1,0 +1,30 @@
+[
+  [
+    "Open Paint and pick the rectangle tool while research npm esbuild vs parcel and organize %LAB%\\Inbox and save the result to %LAB%\\bundle.md",
+    "Rectangle active, 5 preserved files and duplicates, live bundler metadata and report"
+  ],
+  [
+    "Open Notepad and show the Edit menu and compare pypi fpdf2 vs reportlab and save the result to %LAB%\\pdf.txt",
+    "Edit expanded, report with two verified package sources"
+  ],
+  [
+    "Open Windows Settings then go to Display then check the brightness and show screen resolution and save the result to %LAB%\\monitor.txt",
+    "Live brightness and physical dimensions in report"
+  ],
+  [
+    "Which five processes are using the most memory and why?",
+    "Five fresh working-set readings with limitations"
+  ],
+  [
+    "Inspect my workspace and suggest two improvements",
+    "Two contextual suggestions based on currently open apps"
+  ],
+  [
+    "Open Calculator and calculate 26 * 74 while research npm luxon vs dayjs and save the result to %LAB%\\planning.md",
+    "Calculator display 1924, two package records, saved report"
+  ],
+  [
+    "Open Paint and pick the line tool then open Notepad and show the View menu",
+    "Paint Line on and Notepad View expanded without input replay"
+  ]
+]

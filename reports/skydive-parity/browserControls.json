@@ -1,0 +1,18 @@
+[
+  [
+    "Find the Back button in Chrome.",
+    "Locate a single enabled native control or state if unavailable. Do not navigate."
+  ],
+  [
+    "Locate the Home button in Chrome.",
+    "Locate the available control, or clarify if missing."
+  ],
+  [
+    "Where is the New Tab button in Chrome?",
+    "Return an actual current control position, no tab created"
+  ],
+  [
+    "Find the New Tab button in Comet.",
+    "Resolve a separate installed browser by its window identity without starting another process"
+  ]
+]

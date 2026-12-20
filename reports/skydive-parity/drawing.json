@@ -1,0 +1,14 @@
+[
+  [
+    "Draw a simple mountain range with a rising sun in Paint.",
+    "Independently inspect Paint for peaks and sun"
+  ],
+  [
+    "Locate the New tab button in Windows Terminal.",
+    "Locate an existing button or report unavailable"
+  ],
+  [
+    "Locate the History button in Calculator.",
+    "Visible UIA result without any press"
+  ]
+]

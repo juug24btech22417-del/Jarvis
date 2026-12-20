@@ -1,0 +1,144 @@
+[
+  {
+    "id": "artwork-1",
+    "prompt": "In Paint, sketch a paper airplane with a folded wing and a dotted flight trail.",
+    "expected": "Check actual visible unsaved drawing on a clean canvas",
+    "started": 1797738437720,
+    "submitted": 1797738437815,
+    "accepted": true,
+    "ms": 11679,
+    "requestId": "req_1797738437822_7b7v",
+    "reply": "sketch: Incomplete provider response.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 11600.871400000002,
+      "synapseMs": 11598
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797738437880,
+        "end": 1797738449470
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "incomplete",
+        "ms": 11311,
+        "firstToken": 1716
+      }
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 764,
+      "cpu": "5.6"
+    }
+  },
+  {
+    "id": "artwork-2",
+    "prompt": "Locate the Minimize control in Windows Terminal.",
+    "expected": "Match the real UIA element without pressing it",
+    "started": 1797738450256,
+    "submitted": 1797738450332,
+    "accepted": true,
+    "ms": 2074,
+    "requestId": "req_1797738450337_iw83",
+    "reply": "interaction: No accessible match in Windows Terminal. Check the control's visible label.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2030.418099999999,
+      "synapseMs": 2030
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738450358,
+        "end": 1797738452382
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 767,
+      "cpu": "6.5"
+    }
+  },
+  {
+    "id": "artwork-3",
+    "prompt": "Locate the Maximize control in Calculator.",
+    "expected": "Locate control without pressing it",
+    "started": 1797738452765,
+    "submitted": 1797738452821,
+    "accepted": true,
+    "ms": 398,
+    "requestId": "req_1797738452825_sfg5",
+    "reply": "Maximize Calculator · Button centered at 1533, 147 in ApplicationFrameHost.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 344.0240999999987,
+      "synapseMs": 343
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738452839,
+        "end": 1797738453179
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 771,
+      "cpu": "9.5"
+    }
+  }
+]

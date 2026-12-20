@@ -1,0 +1,18 @@
+[
+  [
+    "Where is the New Tab button in Windows Terminal?",
+    "Match accessible New Tab location without activating it"
+  ],
+  [
+    "Find the Minimize button in Calculator.",
+    "Match Minimize Calculator, window remains active"
+  ],
+  [
+    "Locate the History control in Calculator.",
+    "Open history flyout available, no click"
+  ],
+  [
+    "Locate the address bar in Windows Terminal.",
+    "No such visible target and no input sent"
+  ]
+]

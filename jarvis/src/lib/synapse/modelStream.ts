@@ -5,7 +5,7 @@ import { redactSecrets } from './privacy'
 export interface Meter {model:string;status:number|string;ms:number;firstToken?:number;tokens?:number}
 export interface StreamOptions {
  system:string;user:string;maxTokens?:number;temperature?:number;timeoutMs?:number;
- signal?:AbortSignal;onFirstToken?:(ms:number)=>void;meter?:Meter[]
+ purpose?:"geometry"|"code";signal?:AbortSignal;onFirstToken?:(ms:number)=>void;meter?:Meter[]
 }
 let catalog:{at:number;ids:string[]}={at:0,ids:[]}
 const cooldown=new Map<string,number>()
@@ -24,7 +24,9 @@ export async function* streamFreeModelTokens(opts:StreamOptions):AsyncGenerator<
    const {data}=await r.json()
    catalog={at:Date.now(),ids:data.filter(freeSku).map((m:{id:string})=>m.id)}
  }
- const picks=['google/gemma-4-26b-a4b-it:free','google/gemma-4-31b-it:free','nvidia/nemotron-3.5-lightning:free','nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free']
+ const fast=['nvidia/nemotron-3.5-lightning:free','google/gemma-4-26b-a4b-it:free','google/gemma-4-31b-it:free','nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free']
+ // For structured creative work, prefer larger instruction models over low-latency routing.
+ const picks=opts.purpose?['nvidia/nemotron-3.5-super-vl:free','z-ai/glm-5.3:free',...fast]:fast
  let reason='No free provider currently available. Check model availability or retry later.'
  for(const model of picks.filter(id=>catalog.ids.includes(id)&&(cooldown.get(id)||0)<Date.now()).slice(0,2)){
    signal.throwIfAborted()
@@ -34,7 +36,7 @@ export async function* streamFreeModelTokens(opts:StreamOptions):AsyncGenerator<
    try{
      const res=await client.transport(base+'chat/completions',{method:'POST',redirect:'error',signal,
        headers:{Authorization:'Bearer '+client.key,'Content-Type':'application/json'},
-       body:JSON.stringify({model,reasoning:{enabled:false},stream:true,stream_options:{include_usage:true},temperature:opts.temperature??0,
+       body:JSON.stringify({model,reasoning:model.startsWith('z-ai/')?{enabled:true,exclude:true}:{enabled:false},stream:true,stream_options:{include_usage:true},temperature:opts.temperature??0,
          provider:{max_price:{prompt:0,completion:0}},max_tokens:opts.maxTokens??740,
          messages:[{role:'system',content:opts.system},{role:'user',content:user}]})})
      m.status=res.status

@@ -1,0 +1,188 @@
+[
+  {
+    "id": "verifyLive-1",
+    "prompt": "Check my volume and compare npm eslint vs biome and show the display resolution and organize %LAB%\\Inbox and save the report to %LAB%\\checks.md",
+    "expected": "Independent volume, two registries, resolution, file hashes, duplicate pair, saved report.",
+    "started": 1797760720119,
+    "volumeBefore": 19,
+    "submitted": 1797760720505,
+    "accepted": true,
+    "ms": 1570,
+    "requestId": "req_1797760720524_lx5z",
+    "volumeAfter": 19,
+    "reply": "Volume is 19%.\neslint 10.17.0 — An AST-based pattern checker for JavaScript.\nhttps://registry.npmjs.org/eslint/latest\nbiome 0.3.3 — A simple way to manage environment variables on a per-project basis\nhttps://registry.npmjs.org/biome/latest\n1920×1080 physical pixels.\nOrganized 5 files in %USERPROFILE%\\JarvisAcceptance\\verifyLive\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt).\nSaved checks.md",
+    "route": "compound_dag",
+    "tools": [
+      "volume",
+      "web_research",
+      "display",
+      "file_organize",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1403.052799999714,
+      "synapseMs": 1402
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "volume",
+        "start": 1797760720603,
+        "end": 1797760720610
+      },
+      {
+        "tool": "web_research",
+        "start": 1797760720610,
+        "end": 1797760721969
+      },
+      {
+        "tool": "display",
+        "start": 1797760720613,
+        "end": 1797760720616
+      },
+      {
+        "tool": "file_organize",
+        "start": 1797760720616,
+        "end": 1797760720689
+      },
+      {
+        "tool": "note",
+        "start": 1797760721971,
+        "end": 1797760721991
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "checks.md",
+        "Volume is 19%.\neslint 10.17.0 — An AST-based pattern checker for JavaScript.\nhttps://registry.npmjs.org/eslint/latest\nbiome 0.3.3 — A simple way to manage environment variables on a per-project basis\nhttps://registry.npmjs.org/biome/latest\n1920×1080 physical pixels.\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 758,
+      "cpu": "10.5"
+    }
+  },
+  {
+    "id": "verifyLive-2",
+    "prompt": "Which three processes are using the most memory?",
+    "expected": "Three process groups in descending working-set order independently checked",
+    "started": 1797760722777,
+    "submitted": 1797760722864,
+    "accepted": true,
+    "ms": 491,
+    "requestId": "req_1797760722870_moaw",
+    "reply": "4.8 of 15.7 GiB available. Largest grouped working sets (shared pages can overlap):\n1. chrome ×18 · 2381 MiB. Save forms and close unused tabs individually.\n2. svchost ×107 · 1304 MiB. Windows component. Leave running.\n3. electron ×11 · 1255 MiB. May host active work. Check running tasks before quitting.\nNo apps closed. I can't verify unsaved work or diagnose a leak from one reading.",
+    "route": "reflex",
+    "tools": [
+      "memory"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 356.3924000002444,
+      "synapseMs": 356
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "memory",
+        "start": 1797760722892,
+        "end": 1797760723239
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "checks.md",
+        "Volume is 19%.\neslint 10.17.0 — An AST-based pattern checker for JavaScript.\nhttps://registry.npmjs.org/eslint/latest\nbiome 0.3.3 — A simple way to manage environment variables on a per-project basis\nhttps://registry.npmjs.org/biome/latest\n1920×1080 physical pixels.\nOrganized 5 files in %LAB%\\Inbox into category folders (nothing deleted). Duplicates detected (preserved, nothing deleted): dawn2.txt (duplicate of dawn.txt)."
+      ],
+      [
+        "Inbox\\Code_Data\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\Documents\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Documents\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\Images\\graph.png",
+        "fixture"
+      ],
+      [
+        "Inbox\\Spreadsheets\\dawn.csv",
+        "a,b"
+      ]
+    ],
+    "system": [
+      {
+        "Name": "chrome",
+        "MiB": 2381
+      },
+      {
+        "Name": "svchost",
+        "MiB": 1306
+      },
+      {
+        "Name": "electron",
+        "MiB": 1270
+      },
+      {
+        "Name": "Memory Compression",
+        "MiB": 769
+      },
+      {
+        "Name": "comet",
+        "MiB": 631
+      },
+      {
+        "Name": "explorer",
+        "MiB": 416
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 801,
+      "cpu": "8.8"
+    }
+  }
+]

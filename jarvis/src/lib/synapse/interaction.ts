@@ -1,0 +1,84 @@
+import {getDesktopContext} from "@/lib/computer/desktop"
+import {isSensitiveWindow} from "./privacy"
+import {getWinHelper} from "./winHelper"
+import {appName,openApp,helperAction} from "./nativeTools"
+import {streamFreeModelTokens,type Meter} from "./modelStream"
+
+type Interaction={app:string;label:string;operation:"locate"|"expand"|"select"}
+const norm=(s:string)=>s.toLowerCase().replace(/\.exe$/,"").replace(/[\s._-]/g,"")
+export function validateInteraction(query:string,data:Interaction) {
+ if(!data||!["expand","locate","select"].includes(data.operation))return false
+ if(![data.app,data.label].every(s=>typeof s==="string"&&s.trim().length>=2&&s.length<=64&&norm(query).includes(norm(s))))return false
+ if(data.operation!=="locate"&&!/\b(?:activate|open|switch|select|choose|expand|pick|show)\b/i.test(query))return false
+ return !/\b(send|submit|buy|purchase|delete|remove|install|transfer|confirm|pay|credentials|close|save|shutdown|execute|run|security|password|share|update|reset|publish)\b/i.test(query)
+}
+export async function interact(data:Interaction,signal:AbortSignal){
+ const {app,label,operation}=data
+ const id=appName(app)
+ const current=async()=>{
+  const ctx=await getDesktopContext()
+  const candidates=ctx?.windows.filter(w=>!isSensitiveWindow(w.process,w.title)&&
+   [w.process,w.title.split(/\s[-–—]\s/).at(-1)||""].some(s=>norm(s)===norm(app)))||[]
+  if(candidates.length!==1)throw Error("I need one accessible "+app+" window. Open it and close any duplicate windows, then retry.")
+  return candidates[0]
+ }
+ const w=id?await openApp(id,signal):await current()
+ signal.throwIfAborted()
+ if(isSensitiveWindow(w.process,w.title))throw Error("This window is excluded from screen awareness.")
+ if(!id){
+  const native=require("@/lib/os/win32.cjs")
+  native.focusExact(w.hwnd)
+  if((await current()).hwnd!==w.hwnd||native.getDesktopContextNative().foregroundHwnd!==w.hwnd)throw Error("Focus changed. Try again.")
+ }
+ // Resolve the control from this window only. Never pass model coordinates or instructions to Windows.
+ const result=await getWinHelper().request<{elements?:Array<{type:string;name:string;enabled:boolean;x:number;y:number;w:number;h:number}>}>("uia_tree",{hwnd:w.hwnd,maxItems:350,maxDepth:16},5700,signal)
+ const requested=label.toLowerCase().split(/[^a-z0-9]+/).filter(s=>s&&!["the","button","control","icon","menu","tab","bar"].includes(s))
+ const elements=result.elements?.filter(e=>e.enabled&&
+    (operation==="locate"||e.type===(operation==="select"?"TabItem":"MenuItem")))||[]
+ let matches=elements.filter(e=>norm(e.name)===norm(label))
+ if(!matches.length&&operation==="locate"&&requested.length){
+   matches=elements.filter(e=>requested.every(t=>e.name.toLowerCase().split(/[^a-z0-9]+/).includes(t))&&e.name.length<65)
+   const namedRole=label.toLowerCase().match(/\b(button|menu|tab)\b/)?.[1]
+   if(namedRole&&matches.some(e=>e.type.toLowerCase().includes(namedRole)))matches=matches.filter(e=>e.type.toLowerCase().includes(namedRole))
+ }
+ if(matches.length!==1)throw Error(matches.length?"Several matches. Narrow the target.":"No accessible match in "+app+". Check the control's visible label.")
+ const item=matches[0]
+ if(operation==="locate")return item.name+" · "+item.type+" centered at "+Math.round(item.x+item.w/2)+", "+Math.round(item.y+item.h/2)+" in "+w.process+"."
+ const r=await helperAction("control",{hwnd:w.hwnd,kind:item.type,name:item.name},signal)
+ return r.status||""
+}
+
+function pathsFrom(source:string):number[][]{
+ const parsed=JSON.parse(source.trim().replace(/^\x60{3}(?:json)?\s*|\x60{3}$/g,""))
+ const values=parsed.paths??parsed.lines??parsed
+ if(!Array.isArray(values)||!values.length||values.length>40)throw Error("Invalid stroke count. The canvas is unchanged.")
+ const paths=values.map(v=>{
+   const points=v?.points??v?.path??v
+   if(!Array.isArray(points))throw Error("Invalid points. The canvas is unchanged.")
+   const pairs=points.map(p=>p&&typeof p==="object"&&!Array.isArray(p)?[p.x,p.y]:p)
+   if(pairs.some(p=>Array.isArray(p)&&p.length!==2))throw Error("Invalid point pair.")
+   const list=pairs.flat()
+   if(list.length%2||list.length<2||list.some(p=>typeof p!=="number"||!Number.isFinite(p)||Math.abs(p)>10000))throw Error("Invalid coordinates. The canvas is unchanged.")
+   return list.length===2?[...list,...list]:list
+ })
+ const all=paths.flat()
+ if(all.length>420)throw Error("Too many points. Try a simpler sketch.")
+ const x=all.filter((_,i)=>i%2===0),y=all.filter((_,i)=>i%2===1)
+ const span=Math.max(Math.max(...x)-Math.min(...x),Math.max(...y)-Math.min(...y))
+ if(span<=0)throw Error("The drawing has no extent.")
+ const center=[(Math.min(...x)+Math.max(...x))/2,(Math.min(...y)+Math.max(...y))/2]
+ return paths.map(line=>line.map((v:number,i:number)=>Math.round(50+88*(v-center[i%2])/span)))
+}
+export async function sketch(query:string,signal:AbortSignal,meter:Meter[]){
+ let source=""
+ for await(const part of streamFreeModelTokens({
+   user:query,signal,meter,purpose:'geometry',maxTokens:1650,timeoutMs:16800,
+   system:'Design a recognizable minimal monochrome line illustration requested by the user. Return a single JSON object {"paths":[[[x,y],[x,y]],[[x,y],[x,y],[x,y]]]}. Replace x and y with numeric values from 0 to 100, y downward. Each path is a continuous line. Use at most 14 paths and 90 points in total. Only JSON. Use visually meaningful shapes and recognizable outlines. Do not repeat points unless closing a path. Do not invent lines unrelated to the subject. No comments, strings, markdown, explanations, commands or code.'
+ }))source+=part
+ const paths=pathsFrom(source)
+ signal.throwIfAborted()
+ const w=await openApp("paint",signal)
+ if(isSensitiveWindow(w.process,w.title))throw Error("Paint is excluded by privacy settings.")
+ const res=await helperAction("sketch",{hwnd:w.hwnd,paths,kind:"Button",name:"Pencil"},signal)
+ return res.status||""
+}

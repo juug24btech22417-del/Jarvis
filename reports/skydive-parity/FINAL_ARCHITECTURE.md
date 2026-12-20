@@ -17,6 +17,16 @@ The local parser admits whole supported clauses. The dispatcher uses the existin
 | Note | Explicit new .txt or .md under user subfolder | Exclusive create, read back and compare. Errors leave existing files intact |
 | Arithmetic | Numeric expression or typed prior numeric output | Bounded grammar without eval, refuse invalid dependency. Calculator mode uses UI Automation on a specific foreground window and requires display readback |
 
+## Live inspection and interaction
+
+Diagnostics read grouped Windows working sets through the STA helper, without sending process details to the model. Workspace hints are derived from visible window identities and therefore cannot establish what a document says. SystemAudioMeterService now shares capture state through globalThis, uses on-demand restart, and releases the child after idle. Twelve consecutive requests produced one active child after restart.
+
+The interaction adapter can match an already open unlisted process, resolve visible named controls through UI Automation and report positions. The menu and tab adapters require live role matches and use the corresponding accessibility patterns. Paint tool selection is scoped to toggle controls. Display uses the Windows page URI, UIA range pattern and independent WMI level readback. Model-generated drawing coordinates are relative to the live blank canvas. The helper rejects occupied drawing areas and checks focus and emergency state while moving the pointer. A stopped drawing may be partial and unsaved. The test harness does not supply the drawing.
+
+The YouTube adapter searches in a clean Playwright context. It uses a 30-day recency window and a 12-minute default for a short video. It looks for player identity, a matching creator, captions and an actual intro boundary. Continuity is in memory for that managed session. Its real playback tests have not passed. Private browser sessions remain outside its scope.
+
+The free adapter can also return a named interaction whose label and app must appear in the prompt, or draft a new source file under an explicit user path. Saved code is untested until separately validated. There is no universally capable agent loop. Known aliases, request grammars and platform adapters are still necessary on this branch.
+
 ## Boundaries
 
 Startup removes listed inference credentials from the server environment after capturing the dedicated OpenRouter adapter. Its catalog check requires zero rates and a free suffix. The transport applies zero prompt and completion price caps, a timeout and limited fallback. Model responses are buffered through the final SSE sentinel before parsing a restricted read plan or conversational answer. No partial argument execution. No screenshot or environment data is supplied by this planner. Redaction is heuristic. Model prose is unverified and must not be used as an action receipt.

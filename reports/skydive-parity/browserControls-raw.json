@@ -1,0 +1,182 @@
+[
+  {
+    "id": "browserControls-1",
+    "prompt": "Find the Back button in Chrome.",
+    "expected": "Locate a single enabled native control or state if unavailable. Do not navigate.",
+    "started": 1797738821195,
+    "submitted": 1797738821348,
+    "accepted": true,
+    "ms": 15316,
+    "requestId": "req_1797738821359_x89f",
+    "reply": "interaction: win-helper startup timed out",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 15215.3272,
+      "synapseMs": 15214
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738821416,
+        "end": 1797738836622
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 656,
+      "cpu": "4.5"
+    }
+  },
+  {
+    "id": "browserControls-2",
+    "prompt": "Locate the Home button in Chrome.",
+    "expected": "Locate the available control, or clarify if missing.",
+    "started": 1797738837396,
+    "submitted": 1797738837452,
+    "accepted": true,
+    "ms": 17081,
+    "requestId": "req_1797738837454_q13e",
+    "reply": "interaction: No accessible match in Chrome. Check the control's visible label.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 16777.44260000001,
+      "synapseMs": 16773
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738837783,
+        "end": 1797738854508
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 639,
+      "cpu": "4.5"
+    }
+  },
+  {
+    "id": "browserControls-3",
+    "prompt": "Where is the New Tab button in Chrome?",
+    "expected": "Return an actual current control position, no tab created",
+    "started": 1797738854902,
+    "submitted": 1797738854960,
+    "accepted": true,
+    "ms": 1422,
+    "requestId": "req_1797738854963_lzx2",
+    "reply": "New Tab · Button centered at 663, 26 in chrome.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1336.6953999999969,
+      "synapseMs": 1335
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738855014,
+        "end": 1797738856346
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 645,
+      "cpu": "6.2"
+    }
+  },
+  {
+    "id": "browserControls-4",
+    "prompt": "Find the New Tab button in Comet.",
+    "expected": "Resolve a separate installed browser by its window identity without starting another process",
+    "started": 1797738856740,
+    "submitted": 1797738856795,
+    "accepted": true,
+    "ms": 2319,
+    "requestId": "req_1797738856797_zcc8",
+    "reply": "New Tab · Button centered at 355, 27 in comet.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2208.466400000005,
+      "synapseMs": 2200
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738856862,
+        "end": 1797738859056
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 650,
+      "cpu": "6.2"
+    }
+  }
+]

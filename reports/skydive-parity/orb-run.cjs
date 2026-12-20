@@ -1,4 +1,5 @@
 const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path');
+const observedVolume=()=>Number(require('child_process').execFileSync('node.exe',['-e',"console.log(require('./src/lib/os/volume.cjs').readLevel())"],{windowsHide:true,timeout:5000,encoding:'utf8'}).trim())
 const run=process.env.PARITY_RUN||'baseline',dir=process.env.PARITY_OUT;
 const sleep=n=>new Promise(r=>setTimeout(r,n));
 const out=path.join(dir,run+'-raw.json');
@@ -85,23 +86,35 @@ async function main(){
       await wc.insertText(instruction);
       await wait(()=>js("document.activeElement.value==="+JSON.stringify(instruction)),2000)
       const before=await js('Object.keys(window.__jarvisResponses||{})')
+      if(/volume/i.test(prompt)) row.volumeBefore=observedVolume()
       row.submitted=Date.now();
       await js("document.activeElement.form.requestSubmit()")
       row.accepted=await js("!document.querySelector("+JSON.stringify(input)+")?.value")
-      const r=await wait(()=>js('Object.values(window.__jarvisResponses||{}).find(x=>!'+JSON.stringify(before)+'.includes(x.requestId))||null'),20000)
+      const r=await wait(()=>js('Object.values(window.__jarvisResponses||{}).find(x=>!'+JSON.stringify(before)+'.includes(x.requestId))||null'),39000)
       row.ms=Date.now()-row.submitted;row.requestId=r.requestId;
-      row.reply=r.content.replace(/(Visible text · )[^\n]*/ig,"$1[withheld]").replace(/(Notepad · )[^\n]*/ig,"$1[title withheld]").replace(/[A-Z]:\\Users\\[^\\\s]+/ig,'%USERPROFILE%').slice(0,540);
+      if(/volume/i.test(prompt)) row.volumeAfter=observedVolume()
+      row.reply=r.content.replace(/(Visible text · )[^\n]*/ig,"$1[withheld]").replace(/(Notepad · )[^\n]*/ig,"$1[title withheld]").replace(/[A-Z]:\\Users\\[^\\\s]+/ig,'%USERPROFILE%').slice(0,1100);
       row.route=r.synapse?.decision;row.tools=r.synapse?.tools;row.claim=r.synapse?.verified;row.timings=r.timings;row.calls=r.synapse?.apiCalls;row.intervals=r.synapse?.intervals;row.models=r.synapse?.models
       const desktop=require('./src/lib/os/win32.cjs').getDesktopContextNative(50)
       if(/foreground/.test(expected))row.foreground=desktop.windows.find(w=>w.hwnd===desktop.foregroundHwnd)?.process
       row.windows=desktop.windows.filter(w=>/^(notepad|mspaint|paint|calculatorapp|calculator)$/i.test(w.process)).map(w=>({app:w.process,front:w.hwnd===desktop.foregroundHwnd}))
       if(fs.existsSync(fixture))row.files=fs.readdirSync(fixture,{recursive:true}).filter(f=>fs.statSync(path.join(fixture,f)).isFile()).map(f=>[f,fs.readFileSync(path.join(fixture,f),'utf8').replaceAll(fixture,'%LAB%').slice(0,700)])
-      if(run.startsWith('nav')||/Calculator display/.test(expected)){
+      if(/Paint received|Paint linework|missed part/.test(row.reply)){
+        try{require('child_process').execFileSync('powershell.exe',['-NoProfile','-File',path.join(dir,'canvas.ps1'),path.join(dir,row.id+'-canvas.png')],{windowsHide:true,timeout:9500})}catch{row.canvasEvidence=false}
+      }
+      if(/\b(ram|memory)\b/i.test(prompt)){
+        try{row.system=JSON.parse(require('child_process').execFileSync('powershell.exe',['-NoProfile','-File',path.join(dir,'processes.ps1')],{windowsHide:true,timeout:8000,encoding:'utf8'}))}catch{row.system=null}
+      }
+      if(/work|screen/i.test(prompt))row.apps=desktop.windows.map(w=>w.process)
+      if(run.startsWith('nav')||run.startsWith('cross')||/Calculator display/.test(expected)){
         const mode=/brightness/i.test(prompt)?'settings':/notepad/i.test(prompt)?'Notepad':/paint/i.test(prompt)?'mspaint':/calculator/i.test(prompt)?'calculator':''
-        if(mode)try{row.observed=JSON.parse(require('child_process').execFileSync('powershell.exe',['-NoProfile','-File',path.join(dir,'observe.ps1'),mode],{windowsHide:true,timeout:6000,encoding:'utf8'}))}catch{row.observed=null}
+        if(mode)try{row.observed=JSON.parse(require('child_process').execFileSync('powershell.exe',['-NoProfile','-File',path.join(dir,'observe.ps1'),mode],{windowsHide:true,timeout:12000,encoding:'utf8'}))}catch{row.observed=null}
+      }
+      if(/paint/i.test(prompt)&&/notepad/i.test(prompt)){
+        try{row.paint=JSON.parse(require("child_process").execFileSync("powershell.exe",["-NoProfile","-File",path.join(dir,"observe.ps1"),"mspaint"],{windowsHide:true,timeout:6000,encoding:"utf8"}))}catch{row.paint=null}
       }
       await sleep(120);row.shown=await js('document.body.innerText.includes('+JSON.stringify(r.content.slice(0,18))+')')
-      if(process.env.PARITY_SHOTS==='1'&&!prompt.includes('%LAB%')&&!/window|screen|visible|foreground|active|looking|notepad/i.test(prompt)&&[1,5].includes(serial)){await sleep(300);const pic=await wc.capturePage();fs.writeFileSync(path.join(dir,row.id+'.png'),pic.toPNG())}
+      if(process.env.PARITY_SHOTS==='1'&&!prompt.includes('%LAB%')&&!/window|screen|visible|foreground|active|looking|notepad/i.test(prompt)&&!/video|ram|workspace|process|memory/i.test(prompt)&&[1,5].includes(serial)){await sleep(300);const pic=await wc.capturePage();fs.writeFileSync(path.join(dir,row.id+'.png'),pic.toPNG())}
     }catch(e){row.error=e.message.slice(0,100);row.ms=row.submitted?Date.now()-row.submitted:null;row.ui=await js("Array.from(document.querySelectorAll('input')).map(x=>x.placeholder).slice(0,5)")}
     row.electron=sample();rows.push(row);fs.writeFileSync(out,JSON.stringify(rows,null,2));console.log(row.id,row.ms,row.route,row.error||'');
     if(!row.submitted&&row.error)break;

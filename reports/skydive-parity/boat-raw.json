@@ -1,0 +1,55 @@
+[
+  {
+    "id": "boat-1",
+    "prompt": "Draw a minimalist sailboat in Paint.",
+    "expected": "Live drawing with visible hull and sail, no file overwritten",
+    "started": 1797738481341,
+    "submitted": 1797738481431,
+    "accepted": true,
+    "ms": 3381,
+    "requestId": "req_1797738481437_1q2w",
+    "reply": "Paint received 5 strokes (472 changed pixels). Unsaved. Check the sketch.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3277.364800000003,
+      "synapseMs": 3276
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797738481475,
+        "end": 1797738484749
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 1318,
+        "firstToken": 647,
+        "tokens": 223
+      }
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 797,
+      "cpu": "6.4"
+    }
+  }
+]

@@ -10,6 +10,7 @@ const DEFAULT_SENSITIVE_WINDOW_RE =
 
 const SECRET_PATTERNS: Array<[RegExp, string]> = [
   [/\b(sk-[a-zA-Z0-9_-]{20,})\b/g, "[REDACTED_API_KEY]"],
+  [/\bAQ\.[a-zA-Z0-9_-]{24,}\b/g, "[REDACTED_GOOGLE_KEY]"],
   [/\b(AIza[0-9A-Za-z_-]{30,})\b/g, "[REDACTED_GOOGLE_KEY]"],
   [/\b(gsk_[a-zA-Z0-9]{20,})\b/g, "[REDACTED_GROQ_KEY]"],
   [/\b(nvapi-[a-zA-Z0-9_-]{20,})\b/g, "[REDACTED_NVIDIA_KEY]"],

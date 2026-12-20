@@ -1,0 +1,18 @@
+[
+  [
+    "In Paint, sketch a paper airplane with a folded wing and a dotted flight trail.",
+    "Original generated geometry drawn in the active blank Paint document, visible and unsaved"
+  ],
+  [
+    "Locate the address bar in Windows Terminal.",
+    "Only identify a matching accessible control or explicitly report its absence"
+  ],
+  [
+    "Locate the title bar in Calculator.",
+    "Report the actual accessible control or absence without clicking"
+  ],
+  [
+    "Find the most memory-hungry processes and tell me whether I can close them.",
+    "Fresh Windows process evidence and qualified safety advice"
+  ]
+]

@@ -1,0 +1,182 @@
+[
+  {
+    "id": "browserRetest-1",
+    "prompt": "Find the Back button in Chrome.",
+    "expected": "Locate a single enabled native control or state if unavailable. Do not navigate.",
+    "started": 1797738976156,
+    "submitted": 1797738976247,
+    "accepted": true,
+    "ms": 5872,
+    "requestId": "req_1797738976252_kpf8",
+    "reply": "interaction: win-helper uia_tree timed out after 5700ms",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 5820.7980000000025,
+      "synapseMs": 5820
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738976282,
+        "end": 1797738982097
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 791,
+      "cpu": "5.1"
+    }
+  },
+  {
+    "id": "browserRetest-2",
+    "prompt": "Locate the Home button in Chrome.",
+    "expected": "Locate the available control, or clarify if missing.",
+    "started": 1797738982862,
+    "submitted": 1797738982916,
+    "accepted": true,
+    "ms": 7152,
+    "requestId": "req_1797738982922_ivl8",
+    "reply": "interaction: win-helper uia_tree timed out after 5700ms",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 7096.2702999999965,
+      "synapseMs": 7095
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738982961,
+        "end": 1797738990050
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 796,
+      "cpu": "4.8"
+    }
+  },
+  {
+    "id": "browserRetest-3",
+    "prompt": "Where is the New Tab button in Chrome?",
+    "expected": "Return an actual current control position, no tab created",
+    "started": 1797738990422,
+    "submitted": 1797738990474,
+    "accepted": true,
+    "ms": 8653,
+    "requestId": "req_1797738990476_uxid",
+    "reply": "interaction: win-helper uia_tree timed out after 5700ms",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 8579.350999999995,
+      "synapseMs": 8578
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738990518,
+        "end": 1797738999094
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 797,
+      "cpu": "4.5"
+    }
+  },
+  {
+    "id": "browserRetest-4",
+    "prompt": "Find the New Tab button in Comet.",
+    "expected": "Resolve a separate installed browser by its window identity without starting another process",
+    "started": 1797738999484,
+    "submitted": 1797738999539,
+    "accepted": true,
+    "ms": 5366,
+    "requestId": "req_1797738999541_iczc",
+    "reply": "New Tab · Button centered at 355, 27 in comet.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 5306.5507,
+      "synapseMs": 5305
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738999573,
+        "end": 1797739004876
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 801,
+      "cpu": "5.9"
+    }
+  }
+]

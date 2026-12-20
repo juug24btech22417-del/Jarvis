@@ -1,0 +1,182 @@
+[
+  {
+    "id": "toolbar-1",
+    "prompt": "Find the Back button in Chrome.",
+    "expected": "Locate a single enabled native control or state if unavailable. Do not navigate.",
+    "started": 1797739186732,
+    "submitted": 1797739186819,
+    "accepted": true,
+    "ms": 3550,
+    "requestId": "req_1797739186825_thw4",
+    "reply": "Back · Button centered at 25, 80 in chrome.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3455.8013999999966,
+      "synapseMs": 3455
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797739186859,
+        "end": 1797739190311
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 786,
+      "cpu": "5.5"
+    }
+  },
+  {
+    "id": "toolbar-2",
+    "prompt": "Locate the Home button in Chrome.",
+    "expected": "Locate the available control, or clarify if missing.",
+    "started": 1797739191099,
+    "submitted": 1797739191156,
+    "accepted": true,
+    "ms": 346,
+    "requestId": "req_1797739191159_y3q0",
+    "reply": "interaction: No accessible match in Chrome. Check the control's visible label.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 297.1988999999885,
+      "synapseMs": 290
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797739191189,
+        "end": 1797739191474
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 800,
+      "cpu": "7.8"
+    }
+  },
+  {
+    "id": "toolbar-3",
+    "prompt": "Where is the New Tab button in Chrome?",
+    "expected": "Return an actual current control position, no tab created",
+    "started": 1797739191862,
+    "submitted": 1797739191919,
+    "accepted": true,
+    "ms": 207,
+    "requestId": "req_1797739191922_rxuz",
+    "reply": "New Tab · Button centered at 663, 26 in chrome.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 143.2791000000143,
+      "synapseMs": 142
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797739191942,
+        "end": 1797739192082
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 801,
+      "cpu": "7.5"
+    }
+  },
+  {
+    "id": "toolbar-4",
+    "prompt": "Find the New Tab button in Comet.",
+    "expected": "Resolve a separate installed browser by its window identity without starting another process",
+    "started": 1797739192486,
+    "submitted": 1797739192551,
+    "accepted": true,
+    "ms": 450,
+    "requestId": "req_1797739192556_73xx",
+    "reply": "New Tab · Button centered at 355, 27 in comet.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 281.4242999999842,
+      "synapseMs": 280
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797739192677,
+        "end": 1797739192950
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 802,
+      "cpu": "8.8"
+    }
+  }
+]

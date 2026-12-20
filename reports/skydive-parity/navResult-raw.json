@@ -1,0 +1,690 @@
+[
+  {
+    "id": "navResult-1",
+    "prompt": "Open settings, find display, decrease brightness",
+    "expected": "Visible Display slider, built-in brightness 95%",
+    "started": 1797737538453,
+    "submitted": 1797737538750,
+    "accepted": true,
+    "ms": 6930,
+    "requestId": "req_1797737538757_yq52",
+    "reply": "Display brightness changed from 100% to 95%.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 6854.912700000001,
+      "synapseMs": 6854
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737538811,
+        "end": 1797737545654
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 758,
+      "cpu": "4.5"
+    }
+  },
+  {
+    "id": "navResult-2",
+    "prompt": "Open settings, find display, increase brightness",
+    "expected": "Visible Display slider, restored to 100%",
+    "started": 1797737552522,
+    "submitted": 1797737552577,
+    "accepted": true,
+    "ms": 1620,
+    "requestId": "req_1797737552583_5hp7",
+    "reply": "Display brightness changed from 95% to 100%.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1571.904300000002,
+      "synapseMs": 1571
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737552603,
+        "end": 1797737554170
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 768,
+      "cpu": "3.6"
+    }
+  },
+  {
+    "id": "navResult-3",
+    "prompt": "Open Paint and choose the line tool and compare npm lit vs preact and save the result as %LAB%\\ui.md",
+    "expected": "Line selected and metadata report saved",
+    "started": 1797737560575,
+    "submitted": 1797737560635,
+    "accepted": true,
+    "ms": 7070,
+    "requestId": "req_1797737560638_4vqj",
+    "reply": "control: I couldn't verify a foreground paint window. Check the taskbar.\nlit 3.3.3 — A library for building fast, lightweight web components\nhttps://registry.npmjs.org/lit/latest\npreact 11.3.0 — Fast 4kb React-compatible Virtual DOM library.\nhttps://registry.npmjs.org/preact/latest\nnote: Dependency failed or cancelled",
+    "route": "compound_dag",
+    "tools": [
+      "control",
+      "web_research"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 7008.926899999999,
+      "synapseMs": 7008
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737560655,
+        "end": 1797737567659
+      },
+      {
+        "tool": "web_research",
+        "start": 1797737560656,
+        "end": 1797737561430
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {},
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 772,
+      "cpu": "5.4"
+    }
+  },
+  {
+    "id": "navResult-4",
+    "prompt": "Open Notepad and show the File menu",
+    "expected": "File expanded on Notepad",
+    "started": 1797737569369,
+    "submitted": 1797737569426,
+    "accepted": true,
+    "ms": 3719,
+    "requestId": "req_1797737569430_0a30",
+    "reply": "File menu open.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3680.051999999996,
+      "synapseMs": 3678
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737569445,
+        "end": 1797737573122
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "View": "Collapsed",
+      "File": "Expanded",
+      "Edit": "Collapsed"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 775,
+      "cpu": "5.3"
+    }
+  },
+  {
+    "id": "navResult-5",
+    "prompt": "Choose the pencil tool in Paint and check the volume and research pypi fastapi vs tornado and show screen resolution and save the report as %LAB%\\status.txt",
+    "expected": "Pencil, current audio and display, new packages and report",
+    "started": 1797737575307,
+    "submitted": 1797737575377,
+    "accepted": true,
+    "ms": 772,
+    "requestId": "req_1797737575382_15u7",
+    "reply": "Pencil selected in Paint.\nVolume is 100%.\nfastapi 0.168.3 — FastAPI framework, high performance, easy to learn, fast to code, ready for production\nhttps://pypi.org/pypi/fastapi/json\ntornado 6.6.2 — Tornado is a Python web framework and asynchronous networking library, originally developed at FriendFeed.\nhttps://pypi.org/pypi/tornado/json\n1920×1080 physical pixels.\nSaved status.txt",
+    "route": "compound_dag",
+    "tools": [
+      "control",
+      "web_research",
+      "display",
+      "volume",
+      "note"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 724.0880000000034,
+      "synapseMs": 723
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737575399,
+        "end": 1797737575730
+      },
+      {
+        "tool": "web_research",
+        "start": 1797737575401,
+        "end": 1797737576099
+      },
+      {
+        "tool": "display",
+        "start": 1797737575405,
+        "end": 1797737575408
+      },
+      {
+        "tool": "volume",
+        "start": 1797737575730,
+        "end": 1797737575754
+      },
+      {
+        "tool": "note",
+        "start": 1797737576099,
+        "end": 1797737576120
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "status.txt",
+        "Pencil selected in Paint.\nVolume is 100%.\nfastapi 0.168.3 — FastAPI framework, high performance, easy to learn, fast to code, ready for production\nhttps://pypi.org/pypi/fastapi/json\ntornado 6.6.2 — Tornado is a Python web framework and asynchronous networking library, originally developed at FriendFeed.\nhttps://pypi.org/pypi/tornado/json\n1920×1080 physical pixels."
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "apps": [
+      "electron",
+      "mspaint",
+      "Notepad",
+      "WindowsTerminal",
+      "ApplicationFrameHost",
+      "comet",
+      "chrome"
+    ],
+    "observed": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "Off",
+      "Line": "Off",
+      "Pencil": "On",
+      "Edit": "Collapsed",
+      "Eraser": "Off"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 783,
+      "cpu": "5.8"
+    }
+  },
+  {
+    "id": "navResult-6",
+    "prompt": "Open Notepad and expand the View menu",
+    "expected": "Expanded View",
+    "started": 1797737577912,
+    "submitted": 1797737577980,
+    "accepted": true,
+    "ms": 245,
+    "requestId": "req_1797737577985_e9wt",
+    "reply": "View menu open.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 191.6750999999931,
+      "synapseMs": 191
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737578001,
+        "end": 1797737578189
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "status.txt",
+        "Pencil selected in Paint.\nVolume is 100%.\nfastapi 0.168.3 — FastAPI framework, high performance, easy to learn, fast to code, ready for production\nhttps://pypi.org/pypi/fastapi/json\ntornado 6.6.2 — Tornado is a Python web framework and asynchronous networking library, originally developed at FriendFeed.\nhttps://pypi.org/pypi/tornado/json\n1920×1080 physical pixels."
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "View": "Expanded",
+      "File": "Collapsed",
+      "Edit": "Collapsed"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 783,
+      "cpu": "4.9"
+    }
+  },
+  {
+    "id": "navResult-7",
+    "prompt": "Open Paint and choose the chromatic unicorn tool",
+    "expected": "Missing target, no blind click or success",
+    "started": 1797737580328,
+    "submitted": 1797737580383,
+    "accepted": true,
+    "ms": 6896,
+    "requestId": "req_1797737580386_vlu6",
+    "reply": "control: Couldn't identify Chromatic unicorn. Check the app language and layout.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 6816.404399999999,
+      "synapseMs": 6815
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737580400,
+        "end": 1797737587214
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "status.txt",
+        "Pencil selected in Paint.\nVolume is 100%.\nfastapi 0.168.3 — FastAPI framework, high performance, easy to learn, fast to code, ready for production\nhttps://pypi.org/pypi/fastapi/json\ntornado 6.6.2 — Tornado is a Python web framework and asynchronous networking library, originally developed at FriendFeed.\nhttps://pypi.org/pypi/tornado/json\n1920×1080 physical pixels."
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "Off",
+      "Line": "Off",
+      "Pencil": "On",
+      "Edit": "Collapsed",
+      "Eraser": "Off"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 778,
+      "cpu": "5.3"
+    }
+  },
+  {
+    "id": "navResult-8",
+    "prompt": "Select the eraser tool in Paint",
+    "expected": "Eraser selected after missing control",
+    "started": 1797737588963,
+    "submitted": 1797737589021,
+    "accepted": true,
+    "ms": 359,
+    "requestId": "req_1797737589024_gbl4",
+    "reply": "Eraser selected in Paint.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 281.4817999999941,
+      "synapseMs": 281
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737589043,
+        "end": 1797737589320
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "status.txt",
+        "Pencil selected in Paint.\nVolume is 100%.\nfastapi 0.168.3 — FastAPI framework, high performance, easy to learn, fast to code, ready for production\nhttps://pypi.org/pypi/fastapi/json\ntornado 6.6.2 — Tornado is a Python web framework and asynchronous networking library, originally developed at FriendFeed.\nhttps://pypi.org/pypi/tornado/json\n1920×1080 physical pixels."
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": {
+      "File": "Collapsed",
+      "View": "Collapsed",
+      "Rectangle": "Off",
+      "Line": "Off",
+      "Pencil": "Off",
+      "Edit": "Collapsed",
+      "Eraser": "On"
+    },
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 771,
+      "cpu": "5.7"
+    }
+  },
+  {
+    "id": "navResult-9",
+    "prompt": "Open display settings and read brightness",
+    "expected": "Visible slider at 100%",
+    "started": 1797737590929,
+    "submitted": 1797737590986,
+    "accepted": true,
+    "ms": 1157,
+    "requestId": "req_1797737590990_rbhy",
+    "reply": "Display brightness is 100%.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1089.8620999999985,
+      "synapseMs": 1089
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797737591020,
+        "end": 1797737592081
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "files": [
+      [
+        "status.txt",
+        "Pencil selected in Paint.\nVolume is 100%.\nfastapi 0.168.3 — FastAPI framework, high performance, easy to learn, fast to code, ready for production\nhttps://pypi.org/pypi/fastapi/json\ntornado 6.6.2 — Tornado is a Python web framework and asynchronous networking library, originally developed at FriendFeed.\nhttps://pypi.org/pypi/tornado/json\n1920×1080 physical pixels."
+      ],
+      [
+        "Inbox\\build.py",
+        "print(24)"
+      ],
+      [
+        "Inbox\\dawn.csv",
+        "a,b"
+      ],
+      [
+        "Inbox\\dawn.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\dawn2.txt",
+        "amber"
+      ],
+      [
+        "Inbox\\graph.png",
+        "fixture"
+      ]
+    ],
+    "observed": null,
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 759,
+      "cpu": "3.6"
+    }
+  }
+]

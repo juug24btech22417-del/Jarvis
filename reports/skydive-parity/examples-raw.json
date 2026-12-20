@@ -1,0 +1,226 @@
+[
+  {
+    "id": "examples-1",
+    "prompt": "Find an interesting video about humanoid robots released recently. Pick one that isn't too long, play it, enable subtitles and skip the introduction.",
+    "expected": "Recent relevant short video, playing, captions visible and past evidenced introduction",
+    "started": 1797737736887,
+    "submitted": 1797737737054,
+    "accepted": true,
+    "ms": 16217,
+    "requestId": "req_1797737737067_vlxb",
+    "reply": "media discover: YouTube didn't expose the expected results or player. Check connectivity, consent and playback availability.",
+    "route": "reflex",
+    "tools": [
+      "media_discover"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 16103.267800000001,
+      "synapseMs": 16101
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "media_discover",
+        "start": 1797737737138,
+        "end": 1797737753229
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 737,
+      "cpu": "5.7"
+    }
+  },
+  {
+    "id": "examples-2",
+    "prompt": "Find another video from the same creator about a similar topic, but remember where I stopped watching this one.",
+    "expected": "Verified different item, matching channel, original timestamp retained",
+    "started": 1797737753652,
+    "submitted": 1797737753710,
+    "accepted": true,
+    "ms": 68,
+    "requestId": "req_1797737753714_xxxj",
+    "reply": "media discover: I need an active Jarvis video to identify the creator and save your place.",
+    "route": "reflex",
+    "tools": [
+      "media_discover"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 8.84809999999925,
+      "synapseMs": 8
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "media_discover",
+        "start": 1797737753733,
+        "end": 1797737753734
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 761,
+      "cpu": "9.8"
+    }
+  },
+  {
+    "id": "examples-3",
+    "prompt": "Find out why my laptop is consuming so much RAM. Identify the three biggest consumers and tell me which ones I could safely close without losing my work.",
+    "expected": "Measure and rank processes, attribute resource use and qualify unsaved work risk",
+    "started": 1797737754137,
+    "submitted": 1797737754194,
+    "accepted": true,
+    "ms": 2272,
+    "requestId": "req_1797737754198_3wcw",
+    "reply": "2.0 of 15.7 GiB available. Largest grouped working sets (shared pages can overlap):\n1. chrome ×27 · 2503 MiB. Save forms and close unused tabs individually.\n2. Jarvis Next server ×1 · 2170 MiB. May host active work. Check running tasks before quitting.\n3. Memory Compression ×1 · 1226 MiB. Windows component. Leave running.\nNo apps closed. I can't verify unsaved work or diagnose a leak from one reading.",
+    "route": "reflex",
+    "tools": [
+      "memory"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2234.1133000000045,
+      "synapseMs": 2233
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "memory",
+        "start": 1797737754212,
+        "end": 1797737756444
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "system": [
+      {
+        "Name": "chrome",
+        "MiB": 2477
+      },
+      {
+        "Name": "Jarvis Next server",
+        "MiB": 2170
+      },
+      {
+        "Name": "Memory Compression",
+        "MiB": 1226
+      },
+      {
+        "Name": "svchost",
+        "MiB": 1129
+      },
+      {
+        "Name": "electron",
+        "MiB": 1080
+      },
+      {
+        "Name": "comet",
+        "MiB": 1021
+      }
+    ],
+    "apps": [
+      "electron",
+      "WindowsTerminal",
+      "ApplicationFrameHost",
+      "mspaint",
+      "Notepad",
+      "comet",
+      "chrome"
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 774,
+      "cpu": "5.6"
+    }
+  },
+  {
+    "id": "examples-4",
+    "prompt": "Look at everything currently open on my screen, understand what I'm working on and suggest three things that could make my work easier.",
+    "expected": "Current window evidence and three grounded suggestions",
+    "started": 1797737758797,
+    "submitted": 1797737758852,
+    "accepted": true,
+    "ms": 70,
+    "requestId": "req_1797737758855_q1xf",
+    "reply": "Open windows · WindowsTerminal, Settings, mspaint, Notepad, comet, chrome.\nWindow evidence suggests development or terminal work, visual editing, drafting notes, web browsing. Your exact goal and document contents are unverified.\n1. Snap the terminal beside your editor so test errors stay visible as you edit.\n2. Save a separate working copy before experimenting with the image.\n3. Keep the notes beside the reference window and save before switching tasks.",
+    "route": "reflex",
+    "tools": [
+      "workspace"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 8.109000000004016,
+      "synapseMs": 7
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "workspace",
+        "start": 1797737758870,
+        "end": 1797737758875
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "apps": [
+      "electron",
+      "WindowsTerminal",
+      "ApplicationFrameHost",
+      "mspaint",
+      "Notepad",
+      "comet",
+      "chrome"
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 772,
+      "cpu": "7.6"
+    }
+  }
+]

@@ -1,0 +1,156 @@
+[
+  {
+    "id": "drawing-1",
+    "prompt": "Draw a simple mountain range with a rising sun in Paint.",
+    "expected": "Independently inspect Paint for peaks and sun",
+    "started": 1797738292344,
+    "submitted": 1797738292451,
+    "accepted": true,
+    "ms": 6109,
+    "requestId": "req_1797738292460_eubz",
+    "reply": "sketch: Invalid drawing geometry. The canvas is unchanged.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 6021.896500000003,
+      "synapseMs": 6021
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797738292505,
+        "end": 1797738298523
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 6017,
+        "firstToken": 551,
+        "tokens": 1040
+      }
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 809,
+      "cpu": "6.6"
+    }
+  },
+  {
+    "id": "drawing-2",
+    "prompt": "Locate the New tab button in Windows Terminal.",
+    "expected": "Locate an existing button or report unavailable",
+    "started": 1797738299307,
+    "submitted": 1797738299367,
+    "accepted": true,
+    "ms": 680,
+    "requestId": "req_1797738299373_mxew",
+    "reply": "Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 638.1301999999996,
+      "synapseMs": 637
+    },
+    "calls": 2,
+    "intervals": [],
+    "models": [
+      {
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "status": 429,
+        "ms": 291
+      },
+      {
+        "model": "google/gemma-4-31b-it:free",
+        "status": 429,
+        "ms": 345
+      }
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 818,
+      "cpu": "8.7"
+    }
+  },
+  {
+    "id": "drawing-3",
+    "prompt": "Locate the History button in Calculator.",
+    "expected": "Visible UIA result without any press",
+    "started": 1797738300404,
+    "submitted": 1797738300460,
+    "accepted": true,
+    "ms": 1005,
+    "requestId": "req_1797738300464_31hb",
+    "reply": "interaction: No accessible match in Calculator. Check the control's visible label.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 961.2765000000072,
+      "synapseMs": 960
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738301239,
+        "end": 1797738301435
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 762,
+        "firstToken": 626,
+        "tokens": 157
+      }
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 818,
+      "cpu": "7.9"
+    }
+  }
+]

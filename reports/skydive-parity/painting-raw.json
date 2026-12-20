@@ -1,0 +1,239 @@
+[
+  {
+    "id": "painting-1",
+    "prompt": "In Paint, sketch a paper airplane with a folded wing and a dotted flight trail.",
+    "expected": "Original generated geometry drawn in the active blank Paint document, visible and unsaved",
+    "started": 1797738233764,
+    "submitted": 1797738233850,
+    "accepted": true,
+    "ms": 1157,
+    "requestId": "req_1797738233857_fy9j",
+    "reply": "sketch: Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1063.369999999999,
+      "synapseMs": 1061
+    },
+    "calls": 2,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797738233915,
+        "end": 1797738234967
+      }
+    ],
+    "models": [
+      {
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "status": 429,
+        "ms": 486
+      },
+      {
+        "model": "google/gemma-4-31b-it:free",
+        "status": 429,
+        "ms": 287
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 753,
+      "cpu": "7.9"
+    }
+  },
+  {
+    "id": "painting-2",
+    "prompt": "Locate the address bar in Windows Terminal.",
+    "expected": "Only identify a matching accessible control or explicitly report its absence",
+    "started": 1797738235751,
+    "submitted": 1797738235808,
+    "accepted": true,
+    "ms": 13668,
+    "requestId": "req_1797738235811_apj9",
+    "reply": "interaction: No accessible match in Windows Terminal. Check the control's visible label.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 13616.620099999998,
+      "synapseMs": 13615
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738236558,
+        "end": 1797738249442
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 721,
+        "firstToken": 582,
+        "tokens": 160
+      }
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 777,
+      "cpu": "5.0"
+    }
+  },
+  {
+    "id": "painting-3",
+    "prompt": "Locate the title bar in Calculator.",
+    "expected": "Report the actual accessible control or absence without clicking",
+    "started": 1797738249846,
+    "submitted": 1797738249925,
+    "accepted": true,
+    "ms": 1042,
+    "requestId": "req_1797738249929_qsqg",
+    "reply": "interaction: No accessible match in Calculator. Check the control's visible label.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1005.229000000003,
+      "synapseMs": 1004
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738250640,
+        "end": 1797738250947
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 689,
+        "firstToken": 531,
+        "tokens": 158
+      }
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 782,
+      "cpu": "7.4"
+    }
+  },
+  {
+    "id": "painting-4",
+    "prompt": "Find the most memory-hungry processes and tell me whether I can close them.",
+    "expected": "Fresh Windows process evidence and qualified safety advice",
+    "started": 1797738251337,
+    "submitted": 1797738251396,
+    "accepted": true,
+    "ms": 1007,
+    "requestId": "req_1797738251398_mc8y",
+    "reply": "3.0 of 15.7 GiB available. Largest grouped working sets (shared pages can overlap):\n1. Jarvis Next server ×1 · 2696 MiB. May host active work. Check running tasks before quitting.\n2. Memory Compression ×1 · 1432 MiB. Windows component. Leave running.\n3. electron ×11 · 1098 MiB. May host active work. Check running tasks before quitting.\nNo apps closed. I can't verify unsaved work or diagnose a leak from one reading.",
+    "route": "reflex",
+    "tools": [
+      "memory"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 959.2402000000002,
+      "synapseMs": 958
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "memory",
+        "start": 1797738251417,
+        "end": 1797738252372
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "system": [
+      {
+        "Name": "Jarvis Next server",
+        "MiB": 2697
+      },
+      {
+        "Name": "Memory Compression",
+        "MiB": 1432
+      },
+      {
+        "Name": "electron",
+        "MiB": 1104
+      },
+      {
+        "Name": "svchost",
+        "MiB": 1090
+      },
+      {
+        "Name": "chrome",
+        "MiB": 1000
+      },
+      {
+        "Name": "comet",
+        "MiB": 987
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 792,
+      "cpu": "6.1"
+    }
+  }
+]

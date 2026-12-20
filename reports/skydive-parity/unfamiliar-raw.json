@@ -1,0 +1,182 @@
+[
+  {
+    "id": "unfamiliar-1",
+    "prompt": "Where is the New Tab button in Windows Terminal?",
+    "expected": "Match accessible New Tab location without activating it",
+    "started": 1797738470803,
+    "submitted": 1797738470893,
+    "accepted": true,
+    "ms": 115,
+    "requestId": "req_1797738470901_spku",
+    "reply": "interaction: I need one accessible Windows Terminal window. Open it and close any duplicate windows, then retry.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 5.5483000000022,
+      "synapseMs": 5
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738470945,
+        "end": 1797738470947
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 723,
+      "cpu": "16.6"
+    }
+  },
+  {
+    "id": "unfamiliar-2",
+    "prompt": "Find the Minimize button in Calculator.",
+    "expected": "Match Minimize Calculator, window remains active",
+    "started": 1797738471380,
+    "submitted": 1797738471451,
+    "accepted": true,
+    "ms": 632,
+    "requestId": "req_1797738471456_6gol",
+    "reply": "interaction: No accessible match in Calculator. Check the control's visible label.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 602.0650000000023,
+      "synapseMs": 601
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738471471,
+        "end": 1797738472070
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 749,
+      "cpu": "8.1"
+    }
+  },
+  {
+    "id": "unfamiliar-3",
+    "prompt": "Locate the History control in Calculator.",
+    "expected": "Open history flyout available, no click",
+    "started": 1797738472440,
+    "submitted": 1797738472503,
+    "accepted": true,
+    "ms": 296,
+    "requestId": "req_1797738472506_tt6l",
+    "reply": "Open history flyout · Button centered at 1588, 197 in ApplicationFrameHost.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 232.58899999999994,
+      "synapseMs": 232
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738472528,
+        "end": 1797738472758
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 755,
+      "cpu": "8.2"
+    }
+  },
+  {
+    "id": "unfamiliar-4",
+    "prompt": "Locate the address bar in Windows Terminal.",
+    "expected": "No such visible target and no input sent",
+    "started": 1797738473157,
+    "submitted": 1797738473233,
+    "accepted": true,
+    "ms": 204,
+    "requestId": "req_1797738473237_v4r0",
+    "reply": "interaction: No accessible match in Windows Terminal. Check the control's visible label.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 155.65939999999682,
+      "synapseMs": 154
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797738473254,
+        "end": 1797738473406
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 760,
+      "cpu": "9.4"
+    }
+  }
+]

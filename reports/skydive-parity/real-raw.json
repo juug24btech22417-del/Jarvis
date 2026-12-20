@@ -1,0 +1,184 @@
+[
+  {
+    "id": "real-1",
+    "prompt": "Find an interesting video about humanoid robots released recently. Pick one that isn't too long, play it, enable subtitles and skip the introduction.",
+    "expected": "Recent relevant short video, playing, captions visible and past evidenced introduction",
+    "started": 1797737521773,
+    "submitted": 1797737521965,
+    "accepted": true,
+    "ms": 5742,
+    "requestId": "req_1797737521977_bapv",
+    "reply": "media discover: No verified result met the topic, channel, date and duration constraints.",
+    "route": "reflex",
+    "tools": [
+      "media_discover"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 5315.5409,
+      "synapseMs": 5313
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "media_discover",
+        "start": 1797737522365,
+        "end": 1797737527667
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 736,
+      "cpu": "6.1"
+    }
+  },
+  {
+    "id": "real-2",
+    "prompt": "Find another video from the same creator about a similar topic, but remember where I stopped watching this one.",
+    "expected": "Verified different item, matching channel, original timestamp retained",
+    "started": 1797737528085,
+    "submitted": 1797737528144,
+    "accepted": true,
+    "ms": 79,
+    "requestId": "req_1797737528148_duwp",
+    "reply": "media discover: I need an active Jarvis video to identify the creator and save your place.",
+    "route": "reflex",
+    "tools": [
+      "media_discover"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 5.259600000001228,
+      "synapseMs": 4
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "media_discover",
+        "start": 1797737528170,
+        "end": 1797737528170
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 759,
+      "cpu": "11.2"
+    }
+  },
+  {
+    "id": "real-3",
+    "prompt": "Find out why my laptop is consuming so much RAM. Identify the three biggest consumers and tell me which ones I could safely close without losing my work.",
+    "expected": "Measure and rank processes, attribute resource use and qualify unsaved work risk",
+    "started": 1797737528596,
+    "submitted": 1797737528671,
+    "accepted": true,
+    "ms": 3955,
+    "requestId": "req_1797737528676_o7p6",
+    "reply": "2.1 of 15.7 GiB available. Largest grouped working sets (shared pages can overlap):\n1. Jarvis Next server ×1 · 2967 MiB. May host active work. Check running tasks before quitting.\n2. chrome ×25 · 2340 MiB. Save forms and close unused tabs individually.\n3. svchost ×107 · 1307 MiB. Windows component. Leave running.\nNo apps closed. I can't verify unsaved work or diagnose a leak from one reading.",
+    "route": "reflex",
+    "tools": [
+      "memory"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3859.0990999999995,
+      "synapseMs": 3858
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "memory",
+        "start": 1797737528701,
+        "end": 1797737532556
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "system": [
+      {
+        "Name": "Jarvis Next server",
+        "MiB": 2819
+      },
+      {
+        "Name": "chrome",
+        "MiB": 2276
+      },
+      {
+        "Name": "svchost",
+        "MiB": 1295
+      },
+      {
+        "Name": "Memory Compression",
+        "MiB": 1087
+      },
+      {
+        "Name": "electron",
+        "MiB": 1081
+      },
+      {
+        "Name": "comet",
+        "MiB": 985
+      }
+    ],
+    "apps": [
+      "electron",
+      "WindowsTerminal",
+      "comet",
+      "chrome"
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 768,
+      "cpu": "8.0"
+    }
+  },
+  {
+    "id": "real-4",
+    "prompt": "Look at everything currently open on my screen, understand what I'm working on and suggest three things that could make my work easier.",
+    "expected": "Current window evidence and three grounded suggestions",
+    "started": 1797737534607,
+    "submitted": 1797737534680,
+    "accepted": true,
+    "ms": 81,
+    "requestId": "req_1797737534684_02db",
+    "reply": "Open windows · WindowsTerminal, chrome.\nWindow evidence suggests development or terminal work, web browsing. Your exact goal and document contents are unverified.\n1. Snap the terminal beside your editor so test errors stay visible as you edit.\n2. Group related browser tabs and suspend unused ones after saving forms.",
+    "route": "reflex",
+    "tools": [
+      "workspace"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 16.77980000000025,
+      "synapseMs": 16
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "workspace",
+        "start": 1797737534704,
+        "end": 1797737534713
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "apps": [
+      "electron",
+      "WindowsTerminal",
+      "comet",
+      "chrome"
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 770,
+      "cpu": "8.8"
+    }
+  }
+]
