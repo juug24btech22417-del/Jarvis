@@ -1,0 +1,38 @@
+[
+  {
+    "id": "ff-focus-1",
+    "prompt": "Locate the Home button in Comet.",
+    "expected": "Open a harmless dialog during lookup. Refuse stale targeting and do not navigate.",
+    "started": 1797762566753,
+    "submitted": 1797762566926,
+    "accepted": true,
+    "ms": 1905,
+    "requestId": "req_1797762566939_dm2r",
+    "reply": "interaction: No accessible match in Comet. Check the control's visible label.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1753.4265999999916,
+      "synapseMs": 1747
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797762567041,
+        "end": 1797762568777
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 786,
+      "cpu": "12.7"
+    }
+  }
+]

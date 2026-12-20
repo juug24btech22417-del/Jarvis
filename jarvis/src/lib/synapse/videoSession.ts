@@ -1,7 +1,7 @@
 import type {Browser,Page} from "playwright"
 
 type Bookmark={id:string;seconds:number;creator:string;topic:string}
-type State={browser:Browser;page:Page;topic:string;creator:string;id:string;previous?:Bookmark}
+type State={session:string;browser:Browser;page:Page;topic:string;creator:string;id:string;previous?:Bookmark}
 const cache=globalThis as typeof globalThis & {__videoSession?:State}
 const watch=(id:string)=>"https://www.youtube.com/watch?v="+id
 const channel=(url:string)=>new URL(url,"https://www.youtube.com").pathname
@@ -10,12 +10,71 @@ export async function inspectPlayer(page:Page){
  return page.evaluate(()=>{
   const v=document.querySelector("video")
   const creator=document.querySelector<HTMLAnchorElement>("ytd-watch-metadata #owner a[href],#upload-info a[href]")
-  return {id:new URL(location.href).searchParams.get("v"),creator:creator?.pathname,time:v?.currentTime,paused:v?.paused,ad:!!document.querySelector(".ad-showing"),captions:document.querySelector(".ytp-subtitles-button")?.getAttribute("aria-pressed")==="true"}
+  const u=new URL(location.href)
+  const id=u.origin==="https://www.youtube.com"&&u.pathname==="/watch"?u.searchParams.get("v"):null
+  const player=document.querySelector("#movie_player") as (Element & {getVideoData?:()=>{video_id?:string}})|null
+  return {id:id&&player?.getVideoData?.()?.video_id===id?id:null,creator:creator?.pathname,time:v?.currentTime,paused:v?.paused,ad:!!document.querySelector(".ad-showing"),captions:document.querySelector(".ytp-subtitles-button")?.getAttribute("aria-pressed")==="true"}
  })
 }
 
-export async function discoverVideo(args:{topic:string;recent:boolean;maxMinutes:number;related:boolean;captions:boolean;skip:boolean;play:boolean},signal:AbortSignal){
+// Return null only for commands outside the owned player. A changed tab must
+// never turn a failed video action into an unrelated global media action.
+export async function controlVideo(action:{command:string;target:string;seconds?:number},signal:AbortSignal,session:string){
  const current=cache.__videoSession
+ if(["music","spotify"].includes(action.target))return null
+ if(!current||current.session!==session||current.page.isClosed()){
+   if(action.seconds!==undefined||action.target==="youtube"||action.target==="video")throw Error("Open a video through Jarvis first so I can verify the player.")
+   return null
+ }
+ const {page,id,creator}=current
+ if(!action.target)throw Error("Do you mean the Jarvis video or music? Name the target so I can verify it.")
+ if(!["play","pause","seek","captions","noCaptions"].includes(action.command))throw Error("I can't verify that navigation. The current video is unchanged.")
+ signal.throwIfAborted()
+ const before=await inspectPlayer(page)
+ if(before.id!==id||before.creator!==creator||before.ad)throw Error("The video changed or an ad is playing. Wait for the original video and retry.")
+ signal.throwIfAborted()
+ const expected=await page.evaluate(async ({id,action})=>{
+   const movie=document.querySelector("#movie_player") as any
+   const v=movie?.querySelector("video") as HTMLVideoElement|null
+   if(!v||movie.getVideoData?.()?.video_id!==id||movie.classList.contains("ad-showing")||new URL(location.href).searchParams.get("v")!==id) return null
+   if(action.command==="seek"){
+     const t=v.currentTime+Number(action.seconds)
+     if(!Number.isFinite(t)||!Number.isFinite(v.duration)||t<0||t>=v.duration)return null
+     v.currentTime=t
+     return t
+   }
+   if(action.command==="pause")v.pause()
+   else if(action.command==="play"){if(v.paused)await v.play()}
+   else {
+     const button=movie.querySelector(".ytp-subtitles-button")
+     if(!button||button.getAttribute("aria-disabled")==="true")return null
+     if((button.getAttribute("aria-pressed")==="true")!==(action.command==="captions"))button.click()
+   }
+   return v.currentTime
+ },{id,action})
+ if(expected===null)throw Error("The player doesn't support that action at this position.")
+ const end=Date.now()+2400
+ do{
+   signal.throwIfAborted()
+   const state=await inspectPlayer(page)
+   if(state.ad||state.id!==id||state.creator!==creator)break
+   const t=state.time
+   if(t!==undefined){
+     if(action.command==="pause"&&state.paused)return "Video paused at "+Math.floor(t)+"s."
+     if(action.command==="play"&&!state.paused&&t>expected)return "Video playing at "+Math.floor(t)+"s."
+     if(action.command==="seek"&&Math.abs(t-expected)<2)return "Video position "+Math.round(t)+"s."
+     if(action.command==="captions"&&state.captions)return "Captions enabled."
+     if(action.command==="noCaptions"&&!state.captions)return "Captions disabled."
+   }
+   await new Promise(resolve=>setTimeout(resolve,90))
+ }while(Date.now()<end)
+ throw Error("The player changed or didn't confirm the action. Check the video before retrying.")
+}
+
+export async function discoverVideo(args:{topic:string;recent:boolean;maxMinutes:number;related:boolean;captions:boolean;skip:boolean;play:boolean},signal:AbortSignal,session:string){
+ const current=cache.__videoSession
+ if(current&&!current.page.isClosed()&&current.session!==session)throw Error("A different session owns the video window. Close it before starting another.")
+ let stage="loading search results"
  let previous:Bookmark|undefined
  if(args.related){
    if(!current||current.page.isClosed())throw Error("I need an active Jarvis video to identify the creator and save your place.")
@@ -32,20 +91,36 @@ export async function discoverVideo(args:{topic:string;recent:boolean;maxMinutes
   signal.throwIfAborted()
   signal.addEventListener("abort",cleanup,{once:true})
   page=await browser.newPage({locale:"en-US",acceptDownloads:false})
+  signal.throwIfAborted()
   page.setDefaultTimeout(4000)
   const url=new URL("https://www.youtube.com/results")
   url.searchParams.set("search_query",topic)
   if(args.recent)url.searchParams.set("sp","EgIIBA==")
-  await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:8500})
-  const results=page.locator("ytd-video-renderer")
-  await results.first().waitFor({timeout:6500})
-  await page.waitForFunction(()=>Array.from(document.querySelectorAll("ytd-video-renderer")).filter(n=>n.querySelector("ytd-channel-name a[href]")&&n.querySelector("#metadata-line")?.textContent?.includes("ago")).length>=3,null,{timeout:2300}).catch(()=>{})
-  const items=await results.evaluateAll(nodes=>nodes.slice(0,30).map(node=>{
+  const response=await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:8500})
+  signal.throwIfAborted()
+  if(!response?.ok())throw Error("YouTube search failed ("+response?.status()+"). Check your connection and try again.")
+  stage="reading video metadata"
+  // Renderers outside the viewport often have no duration badge. Prefer the
+  // public search response embedded in the page and fall back to visible text.
+  await page.waitForFunction(()=>!!(window as any).ytInitialData?.contents||!!document.querySelector("ytd-video-renderer a#video-title"),null,{timeout:5500})
+  const items=await page.evaluate(()=>{
+    const sections=(window as any).ytInitialData?.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents
+    const result:Array<{title:string;href:string;creator:string;time:string;date:string}>=[]
+    for(const group of sections??[])for(const entry of group.itemSectionRenderer?.contents??[]){
+      const v=entry.videoRenderer
+      const by=v?.ownerText?.runs?.[0]?.navigationEndpoint?.browseEndpoint
+      const creator=by?.canonicalBaseUrl
+      const time=v?.lengthText?.simpleText
+      if(v?.videoId&&creator&&time)result.push({title:v.title?.runs?.[0]?.text??"",href:"https://www.youtube.com/watch?v="+v.videoId,creator,time,date:v.publishedTimeText?.simpleText??""})
+    }
+    if(result.length)return result
+    return Array.from(document.querySelectorAll("ytd-video-renderer")).slice(0,30).map(node=>{
    const link=node.querySelector<HTMLAnchorElement>("a#video-title")
    return {title:link?.title||link?.textContent||"",href:link?.href||"",creator:node.querySelector<HTMLAnchorElement>("ytd-channel-name a")?.href||"",
      time:(node as HTMLElement).innerText.match(/(?:^|\n)((?:\d+:)?\d+:\d\d)(?=\n|$)/)?.[1]||"",
      date:node.querySelector<HTMLElement>("#metadata-line")?.innerText||""}
-  }))
+    })
+  })
   const terms=topic.toLowerCase().split(/\s+/).filter(x=>x.length>2)
   const matches=items.map(item=>{
     const id=new URL(item.href||url.href).searchParams.get("v")||""
@@ -58,11 +133,19 @@ export async function discoverVideo(args:{topic:string;recent:boolean;maxMinutes
   const choice=matches.sort((a,b)=>b.score-a.score||a.days-b.days)[0]
   if(!choice)throw Error("No verified result met the topic, channel, date and duration constraints.")
   signal.throwIfAborted()
-  if(!args.play&&!previous)return choice.title+" · "+choice.time+" "+watch(choice.id)
+  if(!args.play&&!previous)return choice.title+" · "+choice.time+" · "+choice.date.replace(/\s+/g," ")+" "+watch(choice.id)
+  stage="opening the selected video"
   await page.goto(watch(choice.id),{waitUntil:"domcontentloaded",timeout:8000})
-  await page.waitForFunction(()=>document.querySelector("video")?.readyState!>=2&&!document.querySelector(".ad-showing")&&!!document.querySelector("ytd-watch-metadata #owner a[href]"),null,{timeout:7000})
+  stage="waiting for the selected video to load"
+  await page.waitForFunction(()=>document.querySelector("video")?.readyState!>=2&&!document.querySelector(".ad-showing")&&!!document.querySelector("ytd-watch-metadata #owner a[href]"),null,{timeout:20000})
   const initial=await inspectPlayer(page)
   if(initial.id!==choice.id||initial.creator!==channel(choice.creator))throw Error("Player identity did not match the selected item.")
+  signal.throwIfAborted()
+  stage="checking playback"
+  if(initial.paused)await page.locator(".ytp-play-button").click()
+  await page.waitForFunction(()=>{const v=document.querySelector("video");return v&&!v.paused&&v.currentTime>0},null)
+  const playing=await inspectPlayer(page)
+  if(playing.id!==choice.id||playing.ad||playing.paused||playing.creator!==initial.creator)throw Error("Playback changed. No follow-up controls were sent.")
   signal.throwIfAborted()
   if(previous&&current){
     const original=await inspectPlayer(current.page)
@@ -70,12 +153,13 @@ export async function discoverVideo(args:{topic:string;recent:boolean;maxMinutes
     previous.seconds=original.time
     await current.page.locator("video").first().evaluate(v=>(v as HTMLVideoElement).pause())
   }
-  if(initial.paused)await page.locator(".ytp-play-button").click()
-  await page.waitForFunction(()=>{const v=document.querySelector("video");return v&&!v.paused&&v.currentTime>0},null)
   signal.throwIfAborted()
-  cache.__videoSession={browser,page,topic,creator:initial.creator!,id:choice.id,previous}
+  cache.__videoSession={session,browser,page,topic,creator:initial.creator!,id:choice.id,previous}
   committed=true
-  if(current&&current.page!==page)await current.page.close().catch(()=>{})
+  if(current&&!current.page.isClosed()){
+    const old=await inspectPlayer(current.page).catch(()=>null)
+    if(old?.id===current.id&&!old.ad)await current.page.close().catch(()=>{})
+  }
   const result=[choice.title+" · "+choice.time+" · "+choice.date.replace(/\s+/g," ")+" "+watch(choice.id)]
   if(previous)result.push("Resume "+watch(previous.id)+"&t="+Math.floor(previous.seconds)+"s")
   if(args.captions){
@@ -98,7 +182,12 @@ export async function discoverVideo(args:{topic:string;recent:boolean;maxMinutes
   if(result.some(s=>/unverified|unavailable|No reliable/.test(s)))throw Error(result.join("\n"))
   return result.join("\n")
  }catch(e){
-  if((e as Error).name==="TimeoutError")throw Error("YouTube didn't expose the expected results or player. Check connectivity, consent and playback availability.")
+  signal.throwIfAborted()
+  if((e as Error).name==="TimeoutError"){
+    const ad=await page?.locator(".ad-showing").count().catch(()=>0)
+    if(ad)throw Error("An ad was still playing. I couldn't verify the video. Try again when playback is available.")
+    throw Error("YouTube timed out while "+stage+". Check connectivity, playback restrictions or consent and retry.")
+  }
   throw e
  }finally{
   signal.removeEventListener("abort",cleanup)

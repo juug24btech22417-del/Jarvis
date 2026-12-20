@@ -1,0 +1,85 @@
+{
+  "requests": [
+    {
+      "prompt": "Research pypi scipy vs sympy and check my display resolution and organize %USERPROFILE%\\JarvisAcceptance\\parallelStopA\\Inbox",
+      "expected": "Live package data and display plus interruptible organization",
+      "submitted": 1797762207941
+    },
+    {
+      "prompt": "Stop organizing the files, but keep the music playing and continue the research.",
+      "expected": "Only stop organizing. No playback requested in this variant.",
+      "submitted": 1797762208201
+    }
+  ],
+  "answers": [
+    {
+      "requestId": "req_1797762208207_cb9j",
+      "content": "Cancellation requested. Other tasks are unchanged. Check for completed changes.",
+      "timings": {
+        "serverTotalMs": 1.0971999999892432
+      },
+      "synapse": null,
+      "clientTotalMs": 31.7,
+      "at": 1797762208238
+    },
+    {
+      "requestId": "req_1797762207950_m115",
+      "content": "scipy 1.18.1 — Fundamental algorithms for scientific computing in Python\nhttps://pypi.org/pypi/scipy/json\nsympy 1.14.0 — Computer algebra system (CAS) in Python\nhttps://pypi.org/pypi/sympy/json\n1920×1080 physical pixels.\nfile organize: This operation was aborted",
+      "timings": {
+        "serverTotalMs": 1188.8368999999948,
+        "synapseMs": 1188
+      },
+      "synapse": {
+        "traceId": "6a259d6e-50d6-428f-b8be-6e6e7763ef7c",
+        "requestId": "req_1797762207950_m115",
+        "at": 1797762208002,
+        "instruction": "[local]",
+        "decision": "compound_dag",
+        "reachedSynapse": true,
+        "objectives": [
+          "web_research",
+          "display",
+          "file_organize"
+        ],
+        "completedObjectives": [
+          "web_research",
+          "display"
+        ],
+        "failedObjectives": [
+          "file_organize"
+        ],
+        "unresolvedObjectives": [],
+        "evidence": [],
+        "tools": [
+          "web_research",
+          "display",
+          "file_organize"
+        ],
+        "apiCalls": 0,
+        "verified": false,
+        "latencyMs": 1188,
+        "status": "partial",
+        "intervals": [
+          {
+            "tool": "web_research",
+            "start": 1797762208009,
+            "end": 1797762209188
+          },
+          {
+            "tool": "display",
+            "start": 1797762208020,
+            "end": 1797762208023
+          },
+          {
+            "tool": "file_organize",
+            "start": 1797762208023,
+            "end": 1797762208233
+          }
+        ],
+        "models": []
+      },
+      "clientTotalMs": 1245.6,
+      "at": 1797762209196
+    }
+  ]
+}

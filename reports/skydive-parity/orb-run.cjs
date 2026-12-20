@@ -89,6 +89,7 @@ async function main(){
       if(/volume/i.test(prompt)) row.volumeBefore=observedVolume()
       row.submitted=Date.now();
       await js("document.activeElement.form.requestSubmit()")
+      if(run.startsWith('ff-dialog'))fs.writeFileSync(run+'.submitted',String(Date.now()))
       row.accepted=await js("!document.querySelector("+JSON.stringify(input)+")?.value")
       const r=await wait(()=>js('Object.values(window.__jarvisResponses||{}).find(x=>!'+JSON.stringify(before)+'.includes(x.requestId))||null'),39000)
       row.ms=Date.now()-row.submitted;row.requestId=r.requestId;

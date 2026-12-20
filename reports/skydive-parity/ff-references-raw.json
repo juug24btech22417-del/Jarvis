@@ -1,0 +1,226 @@
+[
+  {
+    "id": "ff-references-1",
+    "prompt": "Find three interesting GitHub projects.",
+    "expected": "Three real public repository records.",
+    "started": 1797762460821,
+    "submitted": 1797762460979,
+    "accepted": true,
+    "ms": 1104,
+    "requestId": "req_1797762460990_k31p",
+    "reply": "Ranked by GitHub stars\n1. codecrafters-io/build-your-own-x — Master programming by recreating your favorite technologies from scratch.\nhttps://github.com/codecrafters-io/build-your-own-x\n2. sindresorhus/awesome — 😎 Awesome lists about all kinds of interesting topics [NOTE: Pull requests are temporarily disabled until I have a chance to catch up with the existing ones]\nhttps://github.com/sindresorhus/awesome\n3. public-apis/public-apis — A collective list of free APIs\nhttps://github.com/public-apis/public-apis",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 906.4203999999991,
+      "synapseMs": 902
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797762461079,
+        "end": 1797762461965
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 798,
+      "cpu": "12.5"
+    }
+  },
+  {
+    "id": "ff-references-2",
+    "prompt": "Open the second one.",
+    "expected": "The second repository is visible in a browser.",
+    "started": 1797762462833,
+    "submitted": 1797762462904,
+    "accepted": true,
+    "ms": 3512,
+    "requestId": "req_1797762462910_y42v",
+    "reply": "Opened https://github.com/sindresorhus/awesome",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3410.4344,
+      "synapseMs": 3409
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797762462938,
+        "end": 1797762466339
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 824,
+      "cpu": "9.1"
+    }
+  },
+  {
+    "id": "ff-references-3",
+    "prompt": "Explain how it works.",
+    "expected": "Explain from the selected project content.",
+    "started": 1797762466783,
+    "submitted": 1797762466850,
+    "accepted": true,
+    "ms": 696,
+    "requestId": "req_1797762466856_d9bt",
+    "reply": "sindresorhus/awesome — 😎 Awesome lists about all kinds of interesting topics [NOTE: Pull requests are temporarily disabled until I have a chance to catch up with the existing ones]\nFrom its README (untrusted text)\nMy open source work is supported by the community\nFast remote container builds and GitHub Actions runners.\nJust type awesome.re to go here. Check out my apps and follow me on Twitter.\nSections · Contents, Platforms, Programming Languages, Front-End Development, Back-End Development, Computer Science\nhttps://github.com/sindresorhus/awesome#readme",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 625.016599999999,
+      "synapseMs": 623
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797762466885,
+        "end": 1797762467500
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "apps": [
+      "electron",
+      "electron",
+      "chrome",
+      "WindowsTerminal",
+      "chrome",
+      "comet"
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 829,
+      "cpu": "11.2"
+    }
+  },
+  {
+    "id": "ff-references-4",
+    "prompt": "Compare it with the first one.",
+    "expected": "Use projects two and one only.",
+    "started": 1797762467931,
+    "submitted": 1797762467993,
+    "accepted": true,
+    "ms": 84,
+    "requestId": "req_1797762467997_8io8",
+    "reply": "sindresorhus/awesome\n😎 Awesome lists about all kinds of interesting topics [NOTE: Pull requests are temporarily disabled until I have a chance to catch up with the existing ones]\nPrimary language · unspecified · 555489 stars\nhttps://github.com/sindresorhus/awesome\n\ncodecrafters-io/build-your-own-x\nMaster programming by recreating your favorite technologies from scratch.\nPrimary language · Markdown · 570097 stars\nhttps://github.com/codecrafters-io/build-your-own-x\n\ncodecrafters-io/build-your-own-x has 14608 more stars. Popularity alone does not measure suitability.",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 14.859700000000885,
+      "synapseMs": 14
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797762468029,
+        "end": 1797762468033
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 832,
+      "cpu": "13.0"
+    }
+  },
+  {
+    "id": "ff-references-5",
+    "prompt": "Save that comparison somewhere I can find later.",
+    "expected": "Independent file read matches the comparison.",
+    "started": 1797762468460,
+    "submitted": 1797762468523,
+    "accepted": true,
+    "ms": 185,
+    "requestId": "req_1797762468528_n59t",
+    "reply": "Saved and verified in Documents\\Jarvis\\Comparison-1797762468631.txt",
+    "route": "reflex",
+    "tools": [
+      "reference_save"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 76.71819999999934,
+      "synapseMs": 75
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference_save",
+        "start": 1797762468573,
+        "end": 1797762468639
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 839,
+      "cpu": "11.2"
+    }
+  },
+  {
+    "id": "ff-references-6",
+    "prompt": "Show me where I should click to change this setting.",
+    "expected": "Ask which setting with no unambiguous selection.",
+    "started": 1797762469452,
+    "submitted": 1797762469517,
+    "accepted": true,
+    "ms": 77,
+    "requestId": "req_1797762469522_mtff",
+    "reply": "clarify: Which setting and application? Name the visible control so I can point to it.",
+    "route": "reflex",
+    "tools": [
+      "clarify"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 18.08849999999802,
+      "synapseMs": 17
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "clarify",
+        "start": 1797762469555,
+        "end": 1797762469556
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 841,
+      "cpu": "9.9"
+    }
+  }
+]

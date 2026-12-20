@@ -1,0 +1,232 @@
+[
+  {
+    "id": "ff-check-1",
+    "prompt": "Show me four GitHub repositories for data visualization.",
+    "expected": "Four current public repositories for data visualization, returned in stable order.",
+    "started": 1797763334372,
+    "submitted": 1797763334532,
+    "accepted": true,
+    "ms": 1134,
+    "requestId": "req_1797763334543_76oi",
+    "reply": "Ranked by GitHub stars\n1. d3/d3 — Bring data to life with SVG, Canvas and HTML. :bar_chart::chart_with_upwards_trend::tada:\nhttps://github.com/d3/d3\n2. grafana/grafana — The open and composable observability and data visualization platform. Visualize metrics, logs, and traces from multiple sources like Prometheus, Loki, Elasticsearch, InfluxDB, Postgres and many more.\nhttps://github.com/grafana/grafana\n3. apache/superset — Apache Superset is a Data Visualization and Data Exploration Platform\nhttps://github.com/apache/superset\n4. apache/echarts — Apache ECharts is a powerful, interactive charting and data visualization library for browser\nhttps://github.com/apache/echarts",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 992.1905999999999,
+      "synapseMs": 989
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797763334610,
+        "end": 1797763335589
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 786,
+      "cpu": "11.5"
+    }
+  },
+  {
+    "id": "ff-check-2",
+    "prompt": "Inspect the third result.",
+    "expected": "Describe the third repository with README evidence. No navigation to a URL supplied by the document.",
+    "started": 1797763336437,
+    "submitted": 1797763336498,
+    "accepted": true,
+    "ms": 559,
+    "requestId": "req_1797763336504_8yaa",
+    "reply": "apache/superset — Apache Superset is a Data Visualization and Data Exploration Platform\nREADME evidence (untrusted text)\nSuperset is a modern data exploration and data visualization platform. Superset can replace or augment proprietary business intelligence tools for many teams. Superset integrates well with a variety of data sources.\nSuperset can query data from any SQL-speaking datastore or data engine (Presto, Trino, Athena, and more) that has a Python DB-API driver and a SQLAlchemy dialect.\nA no-code interface for building charts quickly\nA powerful, web-based SQL Editor for advanced querying\nA lightweight semantic layer for quickly defining custom dimensions and metrics\nhttps://github.com/apache/superset#readme",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 449.95040000000154,
+      "synapseMs": 449
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797763336532,
+        "end": 1797763336971
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 800,
+      "cpu": "13.3"
+    }
+  },
+  {
+    "id": "ff-check-3",
+    "prompt": "Compare it to the fourth project.",
+    "expected": "Only #3 and #4 are compared.",
+    "started": 1797763337414,
+    "submitted": 1797763337493,
+    "accepted": true,
+    "ms": 76,
+    "requestId": "req_1797763337498_bv1s",
+    "reply": "apache/superset\nApache Superset is a Data Visualization and Data Exploration Platform\nPrimary language · Python · 76035 stars\nhttps://github.com/apache/superset\n\napache/echarts\nApache ECharts is a powerful, interactive charting and data visualization library for browser\nPrimary language · TypeScript · 67993 stars\nhttps://github.com/apache/echarts\n\napache/superset has 8042 more stars. Popularity alone does not measure suitability.",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 14.309100000000399,
+      "synapseMs": 13
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797763337524,
+        "end": 1797763337528
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 809,
+      "cpu": "14.4"
+    }
+  },
+  {
+    "id": "ff-check-4",
+    "prompt": "Open result 8.",
+    "expected": "Reject out-of-range selection without opening a different repository.",
+    "started": 1797763337927,
+    "submitted": 1797763338012,
+    "accepted": true,
+    "ms": 90,
+    "requestId": "req_1797763338019_tvri",
+    "reply": "reference: Which result number should I use?",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 14.035600000001068,
+      "synapseMs": 13
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797763338058,
+        "end": 1797763338060
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 813,
+      "cpu": "13.0"
+    }
+  },
+  {
+    "id": "ff-check-5",
+    "prompt": "Locate the New Tab button in Chrome and check my volume and show my display resolution.",
+    "expected": "Correct control role and center, live volume and resolution.",
+    "started": 1797763338475,
+    "volumeBefore": 19,
+    "submitted": 1797763338839,
+    "accepted": true,
+    "ms": 3728,
+    "requestId": "req_1797763338845_8ae6",
+    "volumeAfter": 19,
+    "reply": "New Tab · Button centered at 961, 26 in chrome.\nVolume is 19%.\n1920×1080 physical pixels.",
+    "route": "compound_dag",
+    "tools": [
+      "interaction",
+      "volume",
+      "display"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3651.3225,
+      "synapseMs": 3650
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797763338898,
+        "end": 1797763342518
+      },
+      {
+        "tool": "volume",
+        "start": 1797763338906,
+        "end": 1797763338935
+      },
+      {
+        "tool": "display",
+        "start": 1797763338935,
+        "end": 1797763338941
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 827,
+      "cpu": "9.3"
+    }
+  },
+  {
+    "id": "ff-check-6",
+    "prompt": "Find a recent video about ocean currents under 15 minutes.",
+    "expected": "Public URL, topic, age and duration without initiating playback.",
+    "started": 1797763343591,
+    "submitted": 1797763343671,
+    "accepted": true,
+    "ms": 5797,
+    "requestId": "req_1797763343676_3rx0",
+    "reply": "Chapter 13 7   Uneven Heating Causes Wind and Ocean Currents Ocean Currents   Earth as a System Ener · 13:21 · 11d ago https://www.youtube.com/watch?v=GiwzN1k9eYE",
+    "route": "reflex",
+    "tools": [
+      "media_discover"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 5681.6361,
+      "synapseMs": 5680
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "media_discover",
+        "start": 1797763343721,
+        "end": 1797763349385
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 836,
+      "cpu": "8.5"
+    }
+  }
+]

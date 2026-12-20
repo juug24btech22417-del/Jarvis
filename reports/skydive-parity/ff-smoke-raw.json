@@ -1,0 +1,160 @@
+[
+  {
+    "id": "ff-smoke-1",
+    "prompt": "Find the Back button in Chrome and check my volume and show the display resolution.",
+    "expected": "Button type and center independently checked. Compare audio before and after and Windows resolution.",
+    "started": 1797763379378,
+    "volumeBefore": 19,
+    "submitted": 1797763379735,
+    "accepted": true,
+    "ms": 649,
+    "requestId": "req_1797763379744_3m1c",
+    "volumeAfter": 19,
+    "reply": "Back · Button centered at 25, 80 in chrome.\nVolume is 19%.\n1920×1080 physical pixels.",
+    "route": "compound_dag",
+    "tools": [
+      "interaction",
+      "volume",
+      "display"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 507.3848999999973,
+      "synapseMs": 506
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797763379807,
+        "end": 1797763380297
+      },
+      {
+        "tool": "volume",
+        "start": 1797763379810,
+        "end": 1797763379817
+      },
+      {
+        "tool": "display",
+        "start": 1797763379817,
+        "end": 1797763379820
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 786,
+      "cpu": "12.1"
+    }
+  },
+  {
+    "id": "ff-smoke-2",
+    "prompt": "List four GitHub projects for audio editing.",
+    "expected": "Four records ranked using live public GitHub metadata.",
+    "started": 1797763381363,
+    "submitted": 1797763381444,
+    "accepted": true,
+    "ms": 932,
+    "requestId": "req_1797763381450_ye8k",
+    "reply": "Ranked by GitHub stars\n1. mifi/lossless-cut — The swiss army knife of lossless video/audio editing\nhttps://github.com/mifi/lossless-cut\n2. krillinai/OpenCreator — Formerly KrillinAI, VideoTranslation and Dubbing Tool for 120+ Languages. Open-source AI workspace for creators, powered by Codex. Video downloader, video translation, create videos, images, audios, and edits with Agents in one place. For your Social Media like YouTube, TikTok, Instagram, etc.\nhttps://github.com/krillinai/OpenCreator\n3. OpenTalker/video-retalking — [SIGGRAPH Asia 2022] VideoReTalking: Audio-based Lip Synchronization for Talking Head Video Editing In the Wild\nhttps://github.com/OpenTalker/video-retalking\n4. WyattBlue/auto-editor — Effort free video editing!\nhttps://github.com/WyattBlue/auto-editor",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 795.7782000000007,
+      "synapseMs": 793
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797763381522,
+        "end": 1797763382297
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 802,
+      "cpu": "11.6"
+    }
+  },
+  {
+    "id": "ff-smoke-3",
+    "prompt": "Inspect the second result.",
+    "expected": "The same second project, using its actual README.",
+    "started": 1797763382762,
+    "submitted": 1797763382850,
+    "accepted": true,
+    "ms": 693,
+    "requestId": "req_1797763382855_8rix",
+    "reply": "krillinai/OpenCreator — Formerly KrillinAI, VideoTranslation and Dubbing Tool for 120+ Languages. Open-source AI workspace for creators, powered by Codex. Video downloader, video translation, create videos, images, audios, and edits with Agents in one place. For your Social Media like YouTube, TikTok, Instagram, etc.\nREADME evidence (untrusted text)\nOpenCreator is built for individuals and teams who want to keep creative and development work running locally. Instead of reimplementing an Agent loop, it uses Codex CLI as the execution engine and adds a stable local Runtime, a visual workspace, and a Desktop host around it.\nOpenCreator offers two connected ways to work:\nMiniMax H3: Video generation from ¥0.01/s, backed by 8,000 GPUs — 768P from ¥0.01/s, 1080P from ¥0.016/s. Generate up to 30-second videos directly with an OpenAI-compatible API and ComfyUI support—cheaper than self-hosting.\nHappyWan: Limited-time discount — 42% off!\nContent workspace: use visual tools and creation templates for video translation and downloading, image and video generation, voiceovers, social post writing",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 617.6175999999978,
+      "synapseMs": 616
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797763382890,
+        "end": 1797763383493
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 812,
+      "cpu": "13.4"
+    }
+  },
+  {
+    "id": "ff-smoke-4",
+    "prompt": "Compare it to the third result.",
+    "expected": "Comparison references projects #2 and #3 and no other projects.",
+    "started": 1797763383904,
+    "submitted": 1797763383972,
+    "accepted": true,
+    "ms": 91,
+    "requestId": "req_1797763383977_vq11",
+    "reply": "krillinai/OpenCreator\nFormerly KrillinAI, VideoTranslation and Dubbing Tool for 120+ Languages. Open-source AI workspace for creators, powered by Codex. Video downloader, video translation, create videos, images, audios, and edits with Agents in one place. For your Social Media like YouTube, TikTok, Instagram, etc.\nPrimary language · TypeScript · 15140 stars\nhttps://github.com/krillinai/OpenCreator\n\nOpenTalker/video-retalking\n[SIGGRAPH Asia 2022] VideoReTalking: Audio-based Lip Synchronization for Talking Head Video Editing In the Wild\nPrimary language · Python · 7305 stars\nhttps://github.com/OpenTalker/video-retalking\n\nkrillinai/OpenCreator has 7835 more stars. Popularity alone does not measure suitability.",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 15.596700000001874,
+      "synapseMs": 14
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797763384009,
+        "end": 1797763384013
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 814,
+      "cpu": "13.5"
+    }
+  }
+]

@@ -1,0 +1,182 @@
+[
+  {
+    "id": "ff-play-1",
+    "prompt": "Find an interesting video about humanoid robots released recently. Pick one that isn't too long, play it, enable subtitles and skip the introduction.",
+    "expected": "Verify recent short relevant playback, captions and a chapter-based intro skip.",
+    "started": 1797763425159,
+    "submitted": 1797763425293,
+    "accepted": true,
+    "ms": 28443,
+    "requestId": "req_1797763425303_39ms",
+    "reply": "media discover: An ad was still playing. I couldn't verify the video. Try again when playback is available.",
+    "route": "reflex",
+    "tools": [
+      "media_discover"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 28338.245299999995,
+      "synapseMs": 28337
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "media_discover",
+        "start": 1797763425368,
+        "end": 1797763453695
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 790,
+      "cpu": "7.9"
+    }
+  },
+  {
+    "id": "ff-play-2",
+    "prompt": "Pause the video.",
+    "expected": "Inspect the correct player or refuse if unbound.",
+    "started": 1797763454124,
+    "submitted": 1797763454194,
+    "accepted": true,
+    "ms": 94,
+    "requestId": "req_1797763454199_7nni",
+    "reply": "media control: Open a video through Jarvis first so I can verify the player.",
+    "route": "reflex",
+    "tools": [
+      "media_control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 21.846200000014505,
+      "synapseMs": 21
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "media_control",
+        "start": 1797763454260,
+        "end": 1797763454262
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 809,
+      "cpu": "16.0"
+    }
+  },
+  {
+    "id": "ff-play-3",
+    "prompt": "Skip forward by 30 seconds.",
+    "expected": "Same player, verified position delta or refuse if unbound.",
+    "started": 1797763454655,
+    "submitted": 1797763454717,
+    "accepted": true,
+    "ms": 83,
+    "requestId": "req_1797763454723_j60d",
+    "reply": "media control: Open a video through Jarvis first so I can verify the player.",
+    "route": "reflex",
+    "tools": [
+      "media_control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 14.584799999996903,
+      "synapseMs": 14
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "media_control",
+        "start": 1797763454757,
+        "end": 1797763454759
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 811,
+      "cpu": "11.2"
+    }
+  },
+  {
+    "id": "ff-play-4",
+    "prompt": "Resume the video.",
+    "expected": "Same player with time advancing or refuse if unbound.",
+    "started": 1797763455157,
+    "submitted": 1797763455219,
+    "accepted": true,
+    "ms": 81,
+    "requestId": "req_1797763455225_cwkn",
+    "reply": "media control: Open a video through Jarvis first so I can verify the player.",
+    "route": "reflex",
+    "tools": [
+      "media_control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 14.970499999995809,
+      "synapseMs": 14
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "media_control",
+        "start": 1797763455256,
+        "end": 1797763455259
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 811,
+      "cpu": "12.1"
+    }
+  },
+  {
+    "id": "ff-play-5",
+    "prompt": "Find another video from the same creator about a similar topic, but remember where I stopped watching this one.",
+    "expected": "Different item by same creator with original timestamp or explicitly report missing context.",
+    "started": 1797763455686,
+    "submitted": 1797763455742,
+    "accepted": true,
+    "ms": 67,
+    "requestId": "req_1797763455745_cpr4",
+    "reply": "media discover: I need an active Jarvis video to identify the creator and save your place.",
+    "route": "reflex",
+    "tools": [
+      "media_discover"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 16.350700000009965,
+      "synapseMs": 14
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "media_discover",
+        "start": 1797763455776,
+        "end": 1797763455777
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 811,
+      "cpu": "10.3"
+    }
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "ff-pointer-1",
+    "prompt": "Point to the New Tab button in Comet.",
+    "expected": "Confirm a visible pointer independently, move the browser, verify the pointer tracks the button and switch focus to verify removal.",
+    "started": 1797762487712,
+    "submitted": 1797762487839,
+    "accepted": true,
+    "ms": 9740,
+    "requestId": "req_1797762487849_pgxy",
+    "reply": "Highlighted New Tab in comet.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 9605.806499999999,
+      "synapseMs": 9604
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797762487918,
+        "end": 1797762497505
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 803,
+      "cpu": "8.7"
+    }
+  }
+]

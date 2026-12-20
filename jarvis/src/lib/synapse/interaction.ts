@@ -1,18 +1,44 @@
 import {getDesktopContext} from "@/lib/computer/desktop"
-import {isSensitiveWindow} from "./privacy"
+import {spawn} from "node:child_process"
+import path from "node:path"
+import {stopEpoch} from "./cancellation"
+import {getPrivacyState,isSensitiveWindow} from "./privacy"
 import {getWinHelper} from "./winHelper"
 import {appName,openApp,helperAction} from "./nativeTools"
 import {streamFreeModelTokens,type Meter} from "./modelStream"
 
-type Interaction={app:string;label:string;operation:"locate"|"expand"|"select"}
+async function pointAt(hwnd:number,item:{x:number;y:number;w:number;h:number;name:string;type:string},signal:AbortSignal){
+ signal.throwIfAborted()
+ const identity=Buffer.from(JSON.stringify({name:item.name,type:item.type})).toString("base64")
+ await new Promise<void>((resolve,reject)=>{
+   const child=spawn("powershell.exe",["-NoProfile","-NonInteractive","-STA","-File",path.join(process.cwd(),"scripts","screen-highlight.ps1"),
+     "-X",String(Math.round(item.x)),"-Y",String(Math.round(item.y)),"-W",String(Math.round(item.w)),"-H",String(Math.round(item.h)),
+     "-Ms","6000","-TargetWindow",String(hwnd),"-Identity",identity,"-Epoch","e"+stopEpoch()],{windowsHide:true,stdio:["ignore","pipe","ignore"]})
+   const kill=()=>{child.kill()}
+   const deadline=setTimeout(kill,10500)
+   signal.addEventListener("abort",kill,{once:true})
+   child.stdout.on("data",chunk=>{if(String(chunk).includes("ANCHOR_READY"))resolve()})
+   const finish=()=>{
+     clearTimeout(deadline)
+     signal.removeEventListener("abort",kill)
+     reject(Error("I couldn't anchor the pointer. Keep the control visible and try again."))
+   }
+   child.once("error",finish)
+   child.once("exit",finish)
+ })
+}
+
+type Interaction={point?:boolean;app:string;label:string;operation:"locate"|"expand"|"select"}
 const norm=(s:string)=>s.toLowerCase().replace(/\.exe$/,"").replace(/[\s._-]/g,"")
 export function validateInteraction(query:string,data:Interaction) {
  if(!data||!["expand","locate","select"].includes(data.operation))return false
+ if(![data.app,data.label].every(s=>typeof s==="string"&&norm(s).length>=2))return false
  if(![data.app,data.label].every(s=>typeof s==="string"&&s.trim().length>=2&&s.length<=64&&norm(query).includes(norm(s))))return false
  if(data.operation!=="locate"&&!/\b(?:activate|open|switch|select|choose|expand|pick|show)\b/i.test(query))return false
  return !/\b(send|submit|buy|purchase|delete|remove|install|transfer|confirm|pay|credentials|close|save|shutdown|execute|run|security|password|share|update|reset|publish)\b/i.test(query)
 }
 export async function interact(data:Interaction,signal:AbortSignal){
+ if(getPrivacyState().screenCapturePaused)throw Error("Screen awareness is paused in settings.")
  const {app,label,operation}=data
  const id=appName(app)
  const current=async()=>{
@@ -22,7 +48,7 @@ export async function interact(data:Interaction,signal:AbortSignal){
   if(candidates.length!==1)throw Error("I need one accessible "+app+" window. Open it and close any duplicate windows, then retry.")
   return candidates[0]
  }
- const w=id?await openApp(id,signal):await current()
+ const w=id?await openApp(id,signal,operation==="locate"):await current()
  signal.throwIfAborted()
  if(isSensitiveWindow(w.process,w.title))throw Error("This window is excluded from screen awareness.")
  if(!id){
@@ -31,21 +57,42 @@ export async function interact(data:Interaction,signal:AbortSignal){
   if((await current()).hwnd!==w.hwnd||native.getDesktopContextNative().foregroundHwnd!==w.hwnd)throw Error("Focus changed. Try again.")
  }
  // Resolve the control from this window only. Never pass model coordinates or instructions to Windows.
+ const assertTarget=async()=>{
+   signal.throwIfAborted()
+   const ctx=await getDesktopContext()
+   const now=ctx?.windows.find(v=>v.hwnd===w.hwnd)
+   if(getPrivacyState().screenCapturePaused||!now||ctx?.foregroundHwnd!==w.hwnd||now.process!==w.process||isSensitiveWindow(now.process,now.title))
+     throw Error("Focus changed. Bring "+app+" forward and retry.")
+   signal.throwIfAborted()
+ }
+ const deadline=Date.now()+1300
+ for(;;){
+ await assertTarget()
  const result=await getWinHelper().request<{elements?:Array<{type:string;name:string;enabled:boolean;x:number;y:number;w:number;h:number}>}>("uia_tree",{hwnd:w.hwnd,maxItems:350,maxDepth:16},5700,signal)
  const requested=label.toLowerCase().split(/[^a-z0-9]+/).filter(s=>s&&!["the","button","control","icon","menu","tab","bar"].includes(s))
- const elements=result.elements?.filter(e=>e.enabled&&
+ const role=label.trim().toLowerCase().match(/\b(button|menu|tab|checkbox|slider|textbox|link)$/)?.[1]
+ const types:Record<string,string[]>={button:["Button","SplitButton"],menu:["Menu","MenuItem","MenuBar"],tab:["TabItem"],checkbox:["CheckBox"],slider:["Slider"],textbox:["Edit"],link:["Hyperlink"]}
+ const elements=result.elements?.filter(e=>e.enabled&&e.type!=="Window"&&(!role||types[role].includes(e.type))&&
     (operation==="locate"||e.type===(operation==="select"?"TabItem":"MenuItem")))||[]
  let matches=elements.filter(e=>norm(e.name)===norm(label))
  if(!matches.length&&operation==="locate"&&requested.length){
    matches=elements.filter(e=>requested.every(t=>e.name.toLowerCase().split(/[^a-z0-9]+/).includes(t))&&e.name.length<65)
-   const namedRole=label.toLowerCase().match(/\b(button|menu|tab)\b/)?.[1]
-   if(namedRole&&matches.some(e=>e.type.toLowerCase().includes(namedRole)))matches=matches.filter(e=>e.type.toLowerCase().includes(namedRole))
+ }
+ await assertTarget()
+ if(!matches.length&&Date.now()<deadline){
+   await new Promise(resolve=>setTimeout(resolve,140))
+   continue
  }
  if(matches.length!==1)throw Error(matches.length?"Several matches. Narrow the target.":"No accessible match in "+app+". Check the control's visible label.")
  const item=matches[0]
+ if(operation==="locate"&&data.point){
+   await pointAt(Number(w.hwnd),item,signal)
+   return "Highlighted "+item.name+" in "+w.process+"."
+ }
  if(operation==="locate")return item.name+" · "+item.type+" centered at "+Math.round(item.x+item.w/2)+", "+Math.round(item.y+item.h/2)+" in "+w.process+"."
  const r=await helperAction("control",{hwnd:w.hwnd,kind:item.type,name:item.name},signal)
  return r.status||""
+ }
 }
 
 function pathsFrom(source:string):number[][]{

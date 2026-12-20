@@ -1,5 +1,6 @@
+import {referenceIntent,resolveReference,type Collection} from "./references"
 import {memoryReport,workspaceReport} from "./diagnostics"
-import {discoverVideo} from "./videoSession"
+import {discoverVideo,controlVideo} from "./videoSession"
 import {interact,sketch,validateInteraction} from "./interaction"
 import crypto from "crypto";
 import fs from "fs/promises";
@@ -15,7 +16,7 @@ import { getWorldModel } from "./worldModel";
 import { runTaskGraph, type DagNode } from "./orchestrator";
 import { redactSecrets } from "./privacy";
 export type CapabilityTool =
-  | "interaction" | "sketch" | "memory" | "workspace" | "control" | "display" | "volume" | "calculator" | "focus" | "note" | "media_discover"
+  | "reference" | "reference_save" | "interaction" | "sketch" | "memory" | "workspace" | "control" | "display" | "volume" | "calculator" | "focus" | "note" | "media_discover"
   | "media_control"
   | "app_open"
   | "screen_inspect"
@@ -222,7 +223,7 @@ async function organizeFolderSafely(folderPath: string, signal:AbortSignal): Pro
 
 
 type Step={tool:CapabilityTool,input:string,dep?:number}
-const memory=new Map<string,{value?:number;previous?:string;turn:string}>()
+const memory=new Map<string,{value?:number;previous?:string;turn:string;collection?:Collection}>()
 const active=new Map<string,{session:string;tool:string;ctrl:AbortController}>()
 function inspectIntent(text:string):Step|null{
  // Diagnostic questions are local. Never send the window list or process tree to the planner.
@@ -251,11 +252,7 @@ function parse(text:string):Step[]|null{
  if(/\bpaint\b/i.test(clean)&&/\b(?:draw|sketch|illustrate)\b/i.test(clean)&&!/\b(?:not|don't|never|save|send|open file|delete|overwrite|clear|erase|instead|upload|share|print|research|search|close|run)\b/i.test(clean)){
    return [{tool:"sketch",input:clean}]
  }
- const locate=clean.match(/^(?:locate|find|where is|point out) (?:the )?([\p{L}\d][\p{L}\d -]{1,55}) (?:in|on) ([\p{L}\d][\p{L}\d .-]{1,55})$/iu)
- if(locate&&!/\b(and|then|while|also|don't|not)\b/i.test(clean)){
-  const data={label:locate[1],app:locate[2],operation:"locate" as const}
-  if(validateInteraction(clean,data))return [{tool:"interaction",input:JSON.stringify(data)}]
- }
+ if(/^(?:show me where|where) (?:i should|should i|to) click (?:to change|for) (?:this|that|the) setting$/i.test(clean))return [{tool:"clarify",input:"Which setting and application? Name the visible control so I can point to it."}]
  const diagnostic=inspectIntent(clean)
  if(diagnostic)return [diagnostic]
  const video=videoIntent(clean)
@@ -274,12 +271,20 @@ function parse(text:string):Step[]|null{
    if(application===app&&prev?.tool==="app_open")steps.pop()
    push("control",JSON.stringify({app,kind,name:name[0].toUpperCase()+name.slice(1),change}))
   }
-  if((m=s.match(/^(open|launch|start|focus|switch to|bring up) (.+)$/))&&appName(m[2]))push(/focus|switch/.test(m[1])?"focus":"app_open",appName(m[2])!)
+  const locate=p.trim().match(/^(?:locate|find|where is|point out|point to|highlight|show me where to click for) (?:the )?([\p{L}\d][\p{L}\d -]{1,55}) (?:in|on) ([\p{L}\d][\p{L}\d .-]{1,55})$/iu)
+  if(locate){
+    const data={point:/^(?:point|highlight|show)/i.test(p.trim()),label:locate[1],app:locate[2],operation:"locate" as const}
+    if(!validateInteraction(p,data))return null
+    push("interaction",JSON.stringify(data))
+  }
+  else if((m=s.match(/^(open|launch|start|focus|switch to|bring up) (.+)$/))&&appName(m[2]))push(/focus|switch/.test(m[1])?"focus":"app_open",appName(m[2])!)
   else if(/^(?:(?:what(?:'s| is)|show|check|tell me|read)(?: me)? )?(?:(?:the|my|current|primary) )*(?:screen|display|monitor)? ?resolution$/.test(s))push("display")
   else if(/^(?:(?:what|which) (?:app|application|window|program) is (?:currently )?(?:open|active|in (?:the )?foreground|focused)|what am i looking at(?: right now)?|identify (?:the )?(?:active|current) (?:window|app))$/.test(s))push("screen_inspect")
   else if(/^(?:read|inspect) (?:my |the )?(?:screen|visible text|active window)$/.test(s))push("screen_inspect","text")
   else if((m=s.match(/^(mute|unmute|raise|lower|increase|decrease|check|what is|show)(?: (?:the |my )?(?:system )?volume(?: level)?)?$/))&&(/volume/.test(s)||/mute/.test(s)))push("volume",/mute/.test(s)?s.split(" ")[0]:/lower|decrease/.test(s)?"down":/increase|raise/.test(s)?"up":"level")
   else if((m=s.match(/^set (?:the )?volume to (100|[0-9]{1,2})(?:%| percent)?$/)))push("volume",m[1])
+  else if((m=s.match(/^(?:skip|seek|jump|go) (?:the video )?(forward|backwards?|back) (?:by )?(\d{1,4}) (seconds?|minutes?)$/))&&Number(m[2])>0)push("media_control",JSON.stringify({command:"seek",target:"video",seconds:Number(m[2])*(m[3].startsWith("min")?60:1)*(m[1]==="forward"?1:-1)}))
+  else if((m=s.match(/^(enable|disable|turn on|turn off) (?:the )?(?:captions|subtitles)(?: on (?:the )?video)?$/)))push("media_control",JSON.stringify({command:/disable|off/.test(m[1])?"noCaptions":"captions",target:"video"}))
   else if((m=s.match(/^(pause|resume|continue playing|play|next|previous)(?: (?:the )?(music|song|track|spotify|youtube|video|it))?$/)))push("media_control",JSON.stringify({command:/resume|continue/.test(m[1])?"play":m[1],target:/song|track/.test(m[2])?"music":m[2]==="it"?"":m[2]||""}))
   else if(/^(?:(?:find|show|open|go to|navigate to) )?(?:the )?display(?: settings| page)?$/.test(s)&&(application==="settings"||s.endsWith(" settings")))control("settings","Slider","Brightness","read")
   else if((m=s.match(/^(increase|decrease|raise|lower|check|show|read|turn up|turn down) (?:the |my )?(?:screen |display )?brightness$/))){
@@ -340,7 +345,8 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
  const repeat=/^(?:repeat|do (?:that|it|the same thing) again)[.!]?$/i.test(clean)
  const instruction=repeat?mem?.previous:clean
  if(!instruction)return {handled:true,reply:"Which action should I repeat?"}
- let steps=parse(instruction)
+ const reference=referenceIntent(instruction,mem?.collection)
+ let steps:Step[]|null=reference?[{tool:reference.action==="save"?"reference_save":"reference",input:JSON.stringify(reference)}]:parse(instruction)
  if(!steps&&!/[;,]|\b(and|while|then)\b/i.test(clean)&&/\b(?:spotify|youtube|handoff|telegram|workflow|replay|ring|journey|time travel|scroll|phone)\b/i.test(clean)&&!/\b(pause|previous|next|resume|skip|back)\b/i.test(clean))return {handled:false}
  const trace:RoutingTrace={traceId:id,requestId,at:Date.now(),instruction:"[local]",decision:"reflex",reachedSynapse:true,objectives:[],completedObjectives:[],failedObjectives:[],unresolvedObjectives:[],evidence:[],tools:[],apiCalls:0,verified:false,latencyMs:0,status:"error",intervals:[],models:[]}
  clearEmergencyStop()
@@ -351,17 +357,25 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
  event("action.started","Understanding")
  memory.set(session,{...mem,turn:id})
  if(memory.size>64)memory.delete(memory.keys().next().value!)
+ let collection:Collection|undefined
  const outputs=new Map<number,{text:string;value?:number}>()
  let reply=""
  try{
   if(!steps){
    let out=""
-   for await(const t of streamFreeModelTokens({system:'You are Jarvis. Respond in JSON only. For a single request to locate a named control, expand a menu or select a tab, use {"interaction":{"app":"exact application name from request","label":"exact control label from request","operation":"locate or expand or select"}}. Only use one operation. Do not omit any objectives. For read-only math, system volume level or physical resolution, use {"steps":["one complete instruction per item"]}. Otherwise return {"answer":"..."} for conversation or clarification. Never claim you performed an action.',user:instruction,signal,meter:trace.models,onFirstToken:()=>event("task.progress","Reading response")}))out+=t
+   for await(const t of streamFreeModelTokens({system:'You are Jarvis. Respond in JSON only. For a single request to locate a named control, expand a menu or select a tab, use {"interaction":{"app":"exact application name from request","label":"exact control label from request","operation":"locate or expand or select"}}. For several read-only control lookups across applications use {"lookups":[{"app":"exact app","label":"exact label"}]} in order. Only expand or select for a single operation. Do not omit any objectives. For read-only math, system volume level or physical resolution, use {"steps":["one complete instruction per item"]}. Otherwise return {"answer":"..."} for conversation or clarification. Never claim you performed an action.',user:instruction,signal,meter:trace.models,onFirstToken:()=>event("task.progress","Reading response")}))out+=t
    const fence=String.fromCharCode(96).repeat(3)
    const raw=out.trim()
    const data=JSON.parse(raw.startsWith(fence+"json")&&raw.endsWith(fence)?raw.slice(7,-3):raw)
    if(typeof data.answer==="string"){reply=(/\b(open|find|send|research|look up|compare|play|show|save|write|click|create)\b/i.test(instruction)?"No action taken. ":"")+data.answer;trace.decision="passthrough";trace.unresolvedObjectives.push("No execution");return {handled:true,reply,trace}}
-   if(data.interaction&&validateInteraction(instruction,data.interaction)){
+   if(Array.isArray(data.lookups)&&data.lookups.length>0&&data.lookups.length<=6){
+     steps=data.lookups.map((entry:{app:string;label:string})=>{
+       const lookup={app:entry?.app,label:entry?.label,operation:"locate" as const}
+       if(!validateInteraction(instruction,lookup))throw Error("Specify a visible control label and application for each lookup.")
+       return {tool:"interaction",input:JSON.stringify(lookup)}
+     }) as Step[]
+     trace.unresolvedObjectives.push("Check interpreted targets")
+   }else if(data.interaction&&validateInteraction(instruction,data.interaction)){
     steps=[{tool:"interaction",input:JSON.stringify(data.interaction)}]
    }else{
    steps=Array.isArray(data.steps)&&data.steps.every((s:unknown)=>typeof s==="string")?parse(data.steps.join(" and ")):null
@@ -376,13 +390,14 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
    const key=id+"-"+i,ctrl=new AbortController()
    active.set(key,{session,tool,ctrl})
    const needs=dep!=null&&dep>=0?[dep]:[]
+   if(i&&tool==="media_control"&&plan[i-1].tool==="media_control")needs.push(i-1)
    if(i&&tool==="control"&&plan[i-1].tool==="control")needs.push(i-1)
    if(i&&tool==="screen_inspect"&&["app_open","focus","calculator","control"].includes(plan[i-1].tool))needs.push(i-1)
    if(tool==="note")for(let j=0;j<i;j++)needs.push(j)
    const dependsOn=[...new Set(needs.map(String))]
    return {id:String(i),dependsOn,run:async()=>{
     guard()
-    const resources:ResourceLockKind[]=({sketch:["mouse","foreground_window"],interaction:["foreground_window"],media_discover:["browser"],control:["foreground_window","device"],calculator:["foreground_window"],focus:["foreground_window"],app_open:["foreground_window"],screen_inspect:["foreground_window"],file_organize:["filesystem"],note:["filesystem"],file_write_code:["filesystem"],volume:["device"],media_control:["device"]} as Partial<Record<CapabilityTool,ResourceLockKind[]>>)[tool]||[]
+    const resources:ResourceLockKind[]=({reference:["browser"],reference_save:["filesystem"],sketch:["mouse","foreground_window"],interaction:["foreground_window"],media_discover:["browser"],control:["foreground_window","device"],calculator:["foreground_window"],focus:["foreground_window"],app_open:["foreground_window"],screen_inspect:["foreground_window"],file_organize:["filesystem"],note:["filesystem"],file_write_code:["filesystem"],volume:["device"],media_control:["browser","device"]} as Partial<Record<CapabilityTool,ResourceLockKind[]>>)[tool]||[]
     const timeout=tool==="media_discover"?32000:tool==="sketch"?27500:14500
     const local=AbortSignal.any([signal,ctrl.signal,AbortSignal.timeout(timeout)])
     const release=await getResourceLocks().acquire(resources,key,local)
@@ -395,11 +410,47 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
      trace.tools.push(tool);event("task.progress",tool)
      let text="",value:number|undefined
      switch(tool){
+      case "reference":{
+        const result=await resolveReference(JSON.parse(input),mem?.collection,local)
+        collection=result.collection
+        text=result.text
+        break}
+      case "reference_save":{
+        const previous=mem?.collection
+        if(!previous?.comparison||Date.now()-previous.at>1800000)throw Error("Compare two results first so I can save the right comparison.")
+        const home=process.env.USERPROFILE
+        if(!home)throw Error("Your local user folder is unavailable.")
+        const dir=path.join(home,"Documents","Jarvis")
+        const parent=path.dirname(dir)
+        if((await fs.realpath(parent)).toLowerCase()!==parent.toLowerCase())throw Error("Documents is redirected. Choose a local destination.")
+        local.throwIfAborted()
+        await fs.mkdir(dir,{recursive:true})
+        await validateFolder(dir)
+        const file=path.join(dir,"Comparison-"+Date.now()+".txt")
+        guard();local.throwIfAborted()
+        await fs.writeFile(file,previous.comparison,{flag:"wx",signal:local})
+        if(await fs.readFile(file,"utf8")!==previous.comparison)throw Error("Could not verify the saved comparison.")
+        text="Saved and verified in Documents\\Jarvis\\"+path.basename(file)
+        break}
       case "interaction":text=await interact(JSON.parse(input),local);break
       case "sketch":text=await sketch(input,local,trace.models!);break
       case "workspace":text=await workspaceReport(Number(input),local);break
       case "memory":text=await memoryReport(Number(input),local);break
-      case "media_discover":text=await discoverVideo(JSON.parse(input),local);break
+      case "media_discover":{
+        const args=JSON.parse(input)
+        // Browser launch and page creation may stall before Playwright's navigation timer starts.
+        const deadline=AbortSignal.any([local,AbortSignal.timeout(args.play||args.related?30500:16000)])
+        let expire:()=>void=()=>{}
+        const stopped=new Promise<never>((_,reject)=>{
+          expire=()=>reject(Error(local.aborted?"Interrupted video request.":"YouTube took too long. Check your connection and try again."))
+          deadline.addEventListener("abort",expire,{once:true})
+        })
+        try{
+          deadline.throwIfAborted()
+          text=await Promise.race([discoverVideo(args,deadline,session),stopped])
+        }finally{deadline.removeEventListener("abort",expire)}
+        break
+      }
       case "control":{
        const {app,kind,name,change}=JSON.parse(input)
        const w=await openApp(app,local,false,app==="settings")
@@ -423,7 +474,11 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
       case "volume":text=volume(input);break
       case "screen_inspect":text=await screen(!!input,local);break
       case "app_open":case "focus":text=(await openApp(input,local,tool==="focus")).process+" in front.";break
-      case "media_control":text=(await helperAction("media",JSON.parse(input),local)).status||"";break
+      case "media_control":{
+        const action=JSON.parse(input)
+        text=await controlVideo(action,local,session)??(await helperAction("media",action,local)).status??""
+        break
+      }
       case "file_organize":{
        const r=await organizeFolderSafely(input,local)
        if(!r.ok)throw Error(r.reply)
@@ -465,10 +520,11 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
    trace.failedObjectives.push(s.tool)
    return s.tool.replaceAll("_"," ")+": "+(r?.error?.includes("EEXIST")?"File already exists. Choose a new name.":redactSecrets(r?.error||"Unverified"))
   }).join("\n")
-  trace.verified=!trace.failedObjectives.length
+  trace.verified=!trace.failedObjectives.length&&!trace.unresolvedObjectives.length
   trace.status=trace.verified?"ok":outputs.size?"partial":"error"
   const current=memory.get(session)
   if(current?.turn===id){
+   current.collection=reference&&trace.verified?(collection??mem?.collection):undefined
    if(plan.some(s=>["calculator","math_eval"].includes(s.tool)))current.value=trace.verified?[...outputs.values()].reverse().find(o=>o.value!==undefined)?.value:undefined
    current.previous=trace.verified&&plan.every(s=>["display","app_open","screen_inspect","math_eval","web_research"].includes(s.tool)&&s.dep!==-1)?instruction:undefined
   }

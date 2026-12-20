@@ -1,0 +1,216 @@
+[
+  {
+    "id": "ff-extra-1",
+    "prompt": "Show me four GitHub repositories for data visualization.",
+    "expected": "Four current public repositories for data visualization, returned in stable order.",
+    "started": 1797763048060,
+    "submitted": 1797763048214,
+    "accepted": true,
+    "ms": 893,
+    "requestId": "req_1797763048227_8rrz",
+    "reply": "Ranked by GitHub stars\n1. d3/d3 — Bring data to life with SVG, Canvas and HTML. :bar_chart::chart_with_upwards_trend::tada:\nhttps://github.com/d3/d3\n2. grafana/grafana — The open and composable observability and data visualization platform. Visualize metrics, logs, and traces from multiple sources like Prometheus, Loki, Elasticsearch, InfluxDB, Postgres and many more.\nhttps://github.com/grafana/grafana\n3. apache/superset — Apache Superset is a Data Visualization and Data Exploration Platform\nhttps://github.com/apache/superset\n4. apache/echarts — Apache ECharts is a powerful, interactive charting and data visualization library for browser\nhttps://github.com/apache/echarts",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 760.1054000000004,
+      "synapseMs": 759
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797763048292,
+        "end": 1797763049042
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 778,
+      "cpu": "13.6"
+    }
+  },
+  {
+    "id": "ff-extra-2",
+    "prompt": "Inspect the third result.",
+    "expected": "Describe the third repository with README evidence. No navigation to a URL supplied by the document.",
+    "started": 1797763049913,
+    "submitted": 1797763049982,
+    "accepted": true,
+    "ms": 530,
+    "requestId": "req_1797763049988_uljb",
+    "reply": "apache/superset — Apache Superset is a Data Visualization and Data Exploration Platform\nIts README works as a directory. It groups 25 linked entries under headings such as Why Superset?, Screenshots & Gifs, Supported Databases, Installation and Configuration. Choose a topic, then follow an entry to its own documentation. Examples include Join our community's Slack, Join our dev@superset.apache.org mailing list, Superset \"In the Wild\".\nhttps://github.com/apache/superset#readme",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 463.84100000000035,
+      "synapseMs": 463
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797763050017,
+        "end": 1797763050471
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 796,
+      "cpu": "12.3"
+    }
+  },
+  {
+    "id": "ff-extra-3",
+    "prompt": "Compare it to the fourth project.",
+    "expected": "Only #3 and #4 are compared.",
+    "started": 1797763050888,
+    "submitted": 1797763050972,
+    "accepted": true,
+    "ms": 78,
+    "requestId": "req_1797763050977_jzth",
+    "reply": "apache/superset\nApache Superset is a Data Visualization and Data Exploration Platform\nPrimary language · Python · 76035 stars\nhttps://github.com/apache/superset\n\napache/echarts\nApache ECharts is a powerful, interactive charting and data visualization library for browser\nPrimary language · TypeScript · 67993 stars\nhttps://github.com/apache/echarts\n\napache/superset has 8042 more stars. Popularity alone does not measure suitability.",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 15.746500000001106,
+      "synapseMs": 15
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797763051009,
+        "end": 1797763051013
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 807,
+      "cpu": "13.8"
+    }
+  },
+  {
+    "id": "ff-extra-4",
+    "prompt": "Open result 8.",
+    "expected": "Reject out-of-range selection without opening a different repository.",
+    "started": 1797763051432,
+    "submitted": 1797763051511,
+    "accepted": true,
+    "ms": 126,
+    "requestId": "req_1797763051515_2t5a",
+    "reply": "reference: Which result number should I use?",
+    "route": "reflex",
+    "tools": [
+      "reference"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 12.448200000002544,
+      "synapseMs": 12
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "reference",
+        "start": 1797763051538,
+        "end": 1797763051540
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 809,
+      "cpu": "12.3"
+    }
+  },
+  {
+    "id": "ff-extra-5",
+    "prompt": "Locate the New Tab button in Chrome and check my volume and show my display resolution.",
+    "expected": "Correct control role and center, live volume and resolution.",
+    "started": 1797763052008,
+    "volumeBefore": 19,
+    "submitted": 1797763052398,
+    "accepted": true,
+    "ms": 2544,
+    "requestId": "req_1797763052403_i3rn",
+    "volumeAfter": 19,
+    "reply": "New Tab · Button centered at 961, 26 in chrome.\nVolume is 19%.\n1920×1080 physical pixels.",
+    "route": "compound_dag",
+    "tools": [
+      "interaction",
+      "volume",
+      "display"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2478.4184999999998,
+      "synapseMs": 2476
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797763052430,
+        "end": 1797763054874
+      },
+      {
+        "tool": "volume",
+        "start": 1797763052435,
+        "end": 1797763052457
+      },
+      {
+        "tool": "display",
+        "start": 1797763052457,
+        "end": 1797763052460
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 822,
+      "cpu": "8.9"
+    }
+  },
+  {
+    "id": "ff-extra-6",
+    "prompt": "Find a recent video about ocean currents under 15 minutes.",
+    "expected": "Public URL, topic, age and duration without initiating playback.",
+    "started": 1797763056009,
+    "submitted": 1797763056097,
+    "accepted": true,
+    "error": "Timed out waiting for UI",
+    "ms": 39055,
+    "ui": [
+      "Say 'Hey JARVIS' or type a command...",
+      "",
+      ""
+    ],
+    "electron": {
+      "count": 6,
+      "wsMiB": 834,
+      "cpu": "7.6"
+    }
+  }
+]

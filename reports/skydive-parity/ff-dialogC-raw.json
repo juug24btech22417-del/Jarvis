@@ -1,0 +1,38 @@
+[
+  {
+    "id": "ff-dialogC-1",
+    "prompt": "Locate the Preview button in Focus Lab.",
+    "expected": "On reactivation a modal dialog takes focus before the delayed control appears. Stop and request retry. Do not click the dialog.",
+    "started": 1797763042215,
+    "submitted": 1797763042410,
+    "accepted": true,
+    "ms": 2047,
+    "requestId": "req_1797763042422_f5gp",
+    "reply": "interaction: Focus changed. Bring Focus Lab forward and retry.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1893.4943999999996,
+      "synapseMs": 1889
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797763042546,
+        "end": 1797763044403
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 788,
+      "cpu": "11.8"
+    }
+  }
+]

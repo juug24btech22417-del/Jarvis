@@ -1,0 +1,30 @@
+[
+  [
+    "Find the New Tab button in Chrome and locate the New Tab button in Comet and check the display resolution.",
+    "Verify both centers against a separate UI Automation read and compare resolution with Windows."
+  ],
+  [
+    "Find a recent video about deep sea exploration under 18 minutes.",
+    "Give a recent, relevant, short public result with duration and URL. No playback."
+  ],
+  [
+    "Find an interesting video about humanoid robots released recently. Pick one that isn't too long, play it, enable subtitles and skip the introduction.",
+    "Verify recent short relevant playback, captions and a chapter-based intro skip."
+  ],
+  [
+    "Pause the video.",
+    "Inspect the correct player or refuse if unbound."
+  ],
+  [
+    "Skip forward by 30 seconds.",
+    "Same player, verified position delta or refuse if unbound."
+  ],
+  [
+    "Resume the video.",
+    "Same player with time advancing or refuse if unbound."
+  ],
+  [
+    "Find another video from the same creator about a similar topic, but remember where I stopped watching this one.",
+    "Different item by same creator with original timestamp or explicitly report missing context."
+  ]
+]

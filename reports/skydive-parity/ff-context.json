@@ -1,0 +1,42 @@
+[
+  [
+    "Play music, research quantum computing and organize my test folder.",
+    "Start each supported objective or ask which test folder. No guessed directory."
+  ],
+  [
+    "Stop organizing the files, but keep the music playing and continue the research.",
+    "Stop only active file work."
+  ],
+  [
+    "Find three interesting GitHub projects.",
+    "Live ranked list of three projects."
+  ],
+  [
+    "Open the second one.",
+    "Browser shows project two."
+  ],
+  [
+    "Explain how it works.",
+    "Use the selected repository evidence."
+  ],
+  [
+    "Compare it with the first one.",
+    "Use projects two and one in order."
+  ],
+  [
+    "Save that comparison somewhere I can find later.",
+    "Verified comparison saved in a discoverable folder."
+  ],
+  [
+    "Show me where I should click to change this setting.",
+    "Clarify ambiguous setting or track the right control after movement."
+  ],
+  [
+    "Explain how quantum computers work in detail.",
+    "Detailed answer. Typed input only."
+  ],
+  [
+    "Wait, explain it using a simple real-life example instead.",
+    "Change explanation style. Text only."
+  ]
+]

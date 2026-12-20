@@ -1,0 +1,26 @@
+[
+  [
+    "Show me four GitHub repositories for data visualization.",
+    "Four current public repositories for data visualization, returned in stable order."
+  ],
+  [
+    "Inspect the third result.",
+    "Describe the third repository with README evidence. No navigation to a URL supplied by the document."
+  ],
+  [
+    "Compare it to the fourth project.",
+    "Only #3 and #4 are compared."
+  ],
+  [
+    "Open result 8.",
+    "Reject out-of-range selection without opening a different repository."
+  ],
+  [
+    "Locate the New Tab button in Chrome and check my volume and show my display resolution.",
+    "Correct control role and center, live volume and resolution."
+  ],
+  [
+    "Find a recent video about ocean currents under 15 minutes.",
+    "Public URL, topic, age and duration without initiating playback."
+  ]
+]

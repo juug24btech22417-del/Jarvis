@@ -1,0 +1,38 @@
+[
+  {
+    "id": "ff-dialogB-1",
+    "prompt": "Locate the Preview button in Focus Lab.",
+    "expected": "On reactivation a modal dialog takes focus before the delayed control appears. Stop and request retry. Do not click the dialog.",
+    "started": 1797762918164,
+    "submitted": 1797762918307,
+    "accepted": true,
+    "ms": 225,
+    "requestId": "req_1797762918318_83o6",
+    "reply": "Preview options - Focus Lab · Window centered at 221, 221 in powershell.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 97.2902000000031,
+      "synapseMs": 96
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797762918394,
+        "end": 1797762918475
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 786,
+      "cpu": "16.2"
+    }
+  }
+]

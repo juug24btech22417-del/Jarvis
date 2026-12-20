@@ -5,7 +5,10 @@ param(
   [int]$H = 60,
   [string]$Label = "",
   [int]$Ms = 4000,
-  [string]$Color = "#8DE3FF"
+  [string]$Color = "#8DE3FF",
+  [long]$TargetWindow = 0,
+  [string]$Identity = "",
+  [string]$Epoch = ""
 )
 
 # A one-shot, always-on-top, CLICK-THROUGH highlight ring.
@@ -28,13 +31,42 @@ Add-Type @"
 using System;
 using System.Runtime.InteropServices;
 public class JarvisHL {
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr w);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr hWnd, int nIndex);
   [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 }
 "@
 
+if ($TargetWindow) {
+  $ErrorActionPreference='Stop'
+  Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+  $expected=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Identity)) | ConvertFrom-Json
+  $flag=Join-Path $env:TEMP 'jarvis-synapse-stop.flag'
+  function Read-Anchor {
+    if([JarvisHL]::IsIconic([IntPtr]::new($TargetWindow)) -or [JarvisHL]::GetForegroundWindow().ToInt64() -ne $TargetWindow -or [IO.File]::Exists($flag)){return}
+    $now=if([IO.File]::Exists("$flag.epoch")){[IO.File]::ReadAllText("$flag.epoch")}else{""}
+    if("e$now" -ne $Epoch){return}
+    $cur=$anchor.Current
+    if($cur.IsOffscreen -or !$cur.IsEnabled -or $cur.IsPassword -or $cur.Name -cne $expected.name -or $cur.ControlType.ProgrammaticName -ne "ControlType.$($expected.type)"){return}
+    $b=$cur.BoundingRectangle
+    if(!$b.IsEmpty -and $b.Width -gt 0 -and $b.Height -gt 0){return $b}
+  }
+  $point=[System.Windows.Point]::new($X+$W/2,$Y+$H/2)
+  $anchor=[Windows.Automation.AutomationElement]::FromPoint($point)
+  $rect=Read-Anchor
+  if(!$rect -or !$rect.Contains($point)){exit 2}
+  $parent=$anchor
+  for($i=0;$i -lt 24 -and $parent;$i++){
+    if($parent.Current.NativeWindowHandle -eq $TargetWindow){break}
+    $parent=[Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($parent)
+  }
+  if(!$parent -or $parent.Current.NativeWindowHandle -ne $TargetWindow){exit 2}
+}
+
 $win = New-Object System.Windows.Window
+$win.ShowActivated=$false
 $win.WindowStyle = 'None'
 $win.AllowsTransparency = $true
 $win.Background = 'Transparent'
@@ -104,5 +136,22 @@ $global:jarvisHLTimer.Add_Tick({
   try { $global:jarvisHLWin.Close() } catch { }
   [System.Windows.Threading.Dispatcher]::CurrentDispatcher.InvokeShutdown()
 })
+if($TargetWindow){
+  $tracker=New-Object System.Windows.Threading.DispatcherTimer
+  $tracker.Interval=[TimeSpan]::FromMilliseconds(90)
+  $tracker.Add_Tick({
+    try{
+      $b=Read-Anchor
+      if(!$b){throw 'Target changed'}
+      [void][JarvisHL]::SetWindowPos($hwnd,$after,[int]$b.X-$pad,[int]$b.Y-$pad,[int]$b.Width+2*$pad,[int]$b.Height+2*$pad,$SWP_NOACTIVATE)
+    }catch{
+      $tracker.Stop()
+      $win.Close()
+      [System.Windows.Threading.Dispatcher]::CurrentDispatcher.InvokeShutdown()
+    }
+  })
+  $tracker.Start()
+  [Console]::WriteLine('ANCHOR_READY')
+}
 $global:jarvisHLTimer.Start()
 [System.Windows.Threading.Dispatcher]::Run()

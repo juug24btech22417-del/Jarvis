@@ -1,0 +1,26 @@
+[
+  [
+    "Find three interesting GitHub projects.",
+    "Three real public repository records."
+  ],
+  [
+    "Open the second one.",
+    "The second repository is visible in a browser."
+  ],
+  [
+    "Explain how it works.",
+    "Explain from the selected project content."
+  ],
+  [
+    "Compare it with the first one.",
+    "Use projects two and one only."
+  ],
+  [
+    "Save that comparison somewhere I can find later.",
+    "Independent file read matches the comparison."
+  ],
+  [
+    "Show me where I should click to change this setting.",
+    "Ask which setting with no unambiguous selection."
+  ]
+]

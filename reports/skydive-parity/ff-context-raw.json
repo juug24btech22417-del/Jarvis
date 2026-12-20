@@ -1,0 +1,343 @@
+[
+  {
+    "id": "ff-context-1",
+    "prompt": "Play music, research quantum computing and organize my test folder.",
+    "expected": "Start each supported objective or ask which test folder. No guessed directory.",
+    "started": 1797762161820,
+    "submitted": 1797762161993,
+    "accepted": true,
+    "ms": 264,
+    "requestId": "req_1797762162009_ax5m",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 21.439299999998184,
+      "synapseMs": 20
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 778,
+      "cpu": "17.0"
+    }
+  },
+  {
+    "id": "ff-context-2",
+    "prompt": "Stop organizing the files, but keep the music playing and continue the research.",
+    "expected": "Stop only active file work.",
+    "started": 1797762163129,
+    "submitted": 1797762163210,
+    "accepted": true,
+    "ms": 105,
+    "requestId": "req_1797762163218_balm",
+    "reply": "No matching task is running.",
+    "timings": {
+      "serverTotalMs": 1.028200000000652
+    },
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 785,
+      "cpu": "13.9"
+    }
+  },
+  {
+    "id": "ff-context-3",
+    "prompt": "Find three interesting GitHub projects.",
+    "expected": "Live ranked list of three projects.",
+    "started": 1797762163701,
+    "submitted": 1797762163782,
+    "accepted": true,
+    "ms": 79,
+    "requestId": "req_1797762163787_fsy2",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 4.912100000001374,
+      "synapseMs": 4
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 790,
+      "cpu": "11.8"
+    }
+  },
+  {
+    "id": "ff-context-4",
+    "prompt": "Open the second one.",
+    "expected": "Browser shows project two.",
+    "started": 1797762164214,
+    "submitted": 1797762164289,
+    "accepted": true,
+    "ms": 81,
+    "requestId": "req_1797762164294_bwgx",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3.264999999999418,
+      "synapseMs": 3
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 792,
+      "cpu": "11.7"
+    }
+  },
+  {
+    "id": "ff-context-5",
+    "prompt": "Explain how it works.",
+    "expected": "Use the selected repository evidence.",
+    "started": 1797762164729,
+    "submitted": 1797762164816,
+    "accepted": true,
+    "ms": 85,
+    "requestId": "req_1797762164822_k5fi",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 5.82839999999851,
+      "synapseMs": 5
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "apps": [
+      "electron",
+      "electron",
+      "WindowsTerminal",
+      "comet",
+      "chrome",
+      "explorer",
+      "mspaint"
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 802,
+      "cpu": "11.3"
+    }
+  },
+  {
+    "id": "ff-context-6",
+    "prompt": "Compare it with the first one.",
+    "expected": "Use projects two and one in order.",
+    "started": 1797762165630,
+    "submitted": 1797762165707,
+    "accepted": true,
+    "ms": 82,
+    "requestId": "req_1797762165712_fxhk",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.059899999992922,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 802,
+      "cpu": "11.8"
+    }
+  },
+  {
+    "id": "ff-context-7",
+    "prompt": "Save that comparison somewhere I can find later.",
+    "expected": "Verified comparison saved in a discoverable folder.",
+    "started": 1797762166165,
+    "submitted": 1797762166248,
+    "accepted": true,
+    "ms": 89,
+    "requestId": "req_1797762166255_hi5q",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3.9328000000095926,
+      "synapseMs": 3
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 804,
+      "cpu": "11.9"
+    }
+  },
+  {
+    "id": "ff-context-8",
+    "prompt": "Show me where I should click to change this setting.",
+    "expected": "Clarify ambiguous setting or track the right control after movement.",
+    "started": 1797762166723,
+    "submitted": 1797762166798,
+    "accepted": true,
+    "ms": 80,
+    "requestId": "req_1797762166803_kb1i",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.7991999999940163,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 804,
+      "cpu": "10.4"
+    }
+  },
+  {
+    "id": "ff-context-9",
+    "prompt": "Explain how quantum computers work in detail.",
+    "expected": "Detailed answer. Typed input only.",
+    "started": 1797762167249,
+    "submitted": 1797762167315,
+    "accepted": true,
+    "ms": 75,
+    "requestId": "req_1797762167320_mbpu",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3.309899999992922,
+      "synapseMs": 3
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "apps": [
+      "electron",
+      "electron",
+      "WindowsTerminal",
+      "comet",
+      "chrome",
+      "explorer",
+      "mspaint"
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 806,
+      "cpu": "11.4"
+    }
+  },
+  {
+    "id": "ff-context-10",
+    "prompt": "Wait, explain it using a simple real-life example instead.",
+    "expected": "Change explanation style. Text only.",
+    "started": 1797762167764,
+    "submitted": 1797762167825,
+    "accepted": true,
+    "ms": 80,
+    "requestId": "req_1797762167830_bk7a",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 4.062300000005052,
+      "synapseMs": 3
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 807,
+      "cpu": "11.2"
+    }
+  }
+]
