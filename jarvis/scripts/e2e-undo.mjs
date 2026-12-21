@@ -142,7 +142,7 @@ try {
   );
   check("preview explains the plan", /This will undo 2 actions/.test(preview?.message || ""), preview?.message);
 
-  const confirm = await undo({ text: "undo the last 2 actions", confirm: true });
+  const confirm = await undo({ text: "undo the last 2 actions", confirm: true, expected: preview.plan.steps.map(step => step.id) });
   check("confirmed undo succeeds", confirm?.status === "done", JSON.stringify(confirm));
   check(
     "both files are back",

@@ -5,7 +5,7 @@ import { redactSecrets } from './privacy'
 export interface Meter {model:string;status:number|string;ms:number;firstToken?:number;tokens?:number}
 export interface StreamOptions {
  system:string;user:string;maxTokens?:number;temperature?:number;timeoutMs?:number;
- purpose?:"geometry"|"code";signal?:AbortSignal;onFirstToken?:(ms:number)=>void;meter?:Meter[]
+ json?:boolean;purpose?:"geometry"|"code";signal?:AbortSignal;onFirstToken?:(ms:number)=>void;meter?:Meter[]
 }
 let catalog:{at:number;ids:string[]}={at:0,ids:[]}
 const cooldown=new Map<string,number>()
@@ -36,7 +36,7 @@ export async function* streamFreeModelTokens(opts:StreamOptions):AsyncGenerator<
    try{
      const res=await client.transport(base+'chat/completions',{method:'POST',redirect:'error',signal,
        headers:{Authorization:'Bearer '+client.key,'Content-Type':'application/json'},
-       body:JSON.stringify({model,reasoning:model.startsWith('z-ai/')?{enabled:true,exclude:true}:{enabled:false},stream:true,stream_options:{include_usage:true},temperature:opts.temperature??0,
+       body:JSON.stringify({model,...(opts.json?{response_format:{type:"json_object"}}:{}),reasoning:model.startsWith('z-ai/')?{enabled:true,exclude:true}:{enabled:false},stream:true,stream_options:{include_usage:true},temperature:opts.temperature??0,
          provider:{max_price:{prompt:0,completion:0}},max_tokens:opts.maxTokens??740,
          messages:[{role:'system',content:opts.system},{role:'user',content:user}]})})
      m.status=res.status

@@ -4,7 +4,7 @@ import path from "node:path"
 import {stopEpoch} from "./cancellation"
 import {getPrivacyState,isSensitiveWindow} from "./privacy"
 import {getWinHelper} from "./winHelper"
-import {appName,openApp,helperAction} from "./nativeTools"
+import {appName,openApp,helperAction,observed,paintWindow} from "./nativeTools"
 import {streamFreeModelTokens,type Meter} from "./modelStream"
 
 async function pointAt(hwnd:number,item:{x:number;y:number;w:number;h:number;name:string;type:string},signal:AbortSignal){
@@ -43,6 +43,8 @@ export function validateInteraction(query:string,data:Interaction) {
 export async function interact(data:Interaction,signal:AbortSignal){
  if(getPrivacyState().screenCapturePaused)throw Error("Screen awareness is paused in settings.")
  const {app,label,operation}=data
+ // A relative target stays bound to the observed window even if another copy of the app is open.
+ const relative=app==="@current"&&operation==="locate"?await observed():undefined
  const id=appName(app)
  const current=async()=>{
   const ctx=await getDesktopContext()
@@ -56,13 +58,17 @@ export async function interact(data:Interaction,signal:AbortSignal){
   }
   return candidates[0]
  }
- const w=id?await openApp(id,signal,operation==="locate"):await current()
+ const w=relative??(id?await openApp(id,signal,operation==="locate"):await current())
  signal.throwIfAborted()
  if(isSensitiveWindow(w.process,w.title))throw Error("This window is excluded from screen awareness.")
  if(!id){
   const native=require("@/lib/os/win32.cjs")
   native.focusExact(w.hwnd)
-  if((await current()).hwnd!==w.hwnd||native.getDesktopContextNative().foregroundHwnd!==w.hwnd)throw Error("Focus changed. Try again.")
+  if(relative&&native.getDesktopContextNative().foregroundHwnd!==w.hwnd){
+    await new Promise(resolve=>setTimeout(resolve,100))
+    signal.throwIfAborted()
+  }
+  if((!relative&&(await current()).hwnd!==w.hwnd)||native.getDesktopContextNative().foregroundHwnd!==w.hwnd)throw Error("Focus changed. Try again.")
  }
  // Resolve the control from this window only. Never pass model coordinates or instructions to Windows.
  const assertTarget=async()=>{
@@ -70,19 +76,24 @@ export async function interact(data:Interaction,signal:AbortSignal){
    const ctx=await getDesktopContext()
    const now=ctx?.windows.find(v=>v.hwnd===w.hwnd)
    if(getPrivacyState().screenCapturePaused||!now||ctx?.foregroundHwnd!==w.hwnd||now.process!==w.process||isSensitiveWindow(now.process,now.title))
-     throw Error("Focus changed. Bring "+app+" forward and retry.")
+     throw Error("Focus changed. Bring "+w.process+" forward and retry.")
    signal.throwIfAborted()
  }
  const deadline=Date.now()+1300
  for(;;){
  await assertTarget()
- const result=await getWinHelper().request<{elements?:Array<{type:string;name:string;enabled:boolean;x:number;y:number;w:number;h:number}>}>("uia_tree",{hwnd:w.hwnd,maxItems:350,maxDepth:16},5700,signal)
+ const result=await getWinHelper().request<{elements?:Array<{type:string;name:string;enabled:boolean;x:number;y:number;w:number;h:number}>}>("uia_tree",{hwnd:w.hwnd,maxItems:350,maxDepth:20,readControls:operation==="locate"},5700,signal)
  const requested=label.toLowerCase().split(/[^a-z0-9]+/).filter(s=>s&&!["the","button","control","icon","menu","tab","bar"].includes(s))
  const role=label.trim().toLowerCase().match(/\b(button|menu|tab|checkbox|slider|textbox|link)$/)?.[1]
  const types:Record<string,string[]>={button:["Button","SplitButton"],menu:["Menu","MenuItem","MenuBar"],tab:["TabItem"],checkbox:["CheckBox"],slider:["Slider"],textbox:["Edit"],link:["Hyperlink"]}
- const elements=result.elements?.filter(e=>e.enabled&&e.type!=="Window"&&(!role||types[role].includes(e.type))&&
+ const visible=result.elements?.filter(e=>e.type!=="Window")||[]
+ const elements=visible.filter(e=>e.enabled&&(!role||types[role].includes(e.type))&&
     (operation==="locate"||e.type===(operation==="select"?"TabItem":"MenuItem")))||[]
  let matches=elements.filter(e=>norm(e.name)===norm(label))
+ if(!matches.length&&operation==="locate"&&role){
+   const bare=norm(label.slice(0,-role.length))
+   if(bare)matches=elements.filter(e=>norm(e.name)===bare)
+ }
  if(!matches.length&&operation==="locate"&&requested.length){
    matches=elements.filter(e=>requested.every(t=>e.name.toLowerCase().split(/[^a-z0-9]+/).includes(t))&&e.name.length<65)
  }
@@ -91,7 +102,19 @@ export async function interact(data:Interaction,signal:AbortSignal){
    await new Promise(resolve=>setTimeout(resolve,140))
    continue
  }
- if(matches.length!==1)throw Error(matches.length?"Several matches. Narrow the target.":"No accessible match in "+app+". Check the control's visible label.")
+ if(matches.length!==1){
+   // Give a grounded alternative without letting an approximate match trigger an action.
+   const candidates=(matches.length?matches:visible)
+     .filter(e=>/^(Button|MenuItem|TabItem|CheckBox|RadioButton|Slider|ComboBox)$/.test(e.type)&&
+       /^[\p{L}\p{N} _-]{2,35}$/u.test(e.name)&&!isSensitiveWindow(w.process,e.name))
+     .map(e=>({name:e.name,score:requested.filter(t=>e.name.toLowerCase().includes(t)).length}))
+     .sort((a,b)=>b.score-a.score)
+   const disabled=role&&visible.find(e=>!e.enabled&&types[role].includes(e.type)&&norm(e.name)===norm(label.slice(0,-role.length)))
+   if(disabled)throw Error(disabled.name+" is visible but disabled in "+w.process+".")
+   const options=[...new Set(candidates.map(e=>e.name))].slice(0,5)
+   throw Error((matches.length?"Several controls match":"No exact accessible match")+" in "+w.process+
+     (options.length?". Visible controls include "+options.join(", ")+". Which one?":". Bring the control into view and try again."))
+ }
  const item=matches[0]
  if(operation==="locate"&&data.point){
    await pointAt(Number(w.hwnd),item,signal)
@@ -105,9 +128,17 @@ export async function interact(data:Interaction,signal:AbortSignal){
 
 function pathsFrom(source:string):number[][]{
  const parsed=JSON.parse(source.trim().replace(/^\x60{3}(?:json)?\s*|\x60{3}$/g,""))
- const values=parsed.paths??parsed.lines??parsed
+ const values=parsed.parts??parsed.paths??parsed.lines??parsed
  if(!Array.isArray(values)||!values.length||values.length>40)throw Error("Invalid stroke count. The canvas is unchanged.")
  const paths=values.map(v=>{
+   if(v?.box){
+     if(!Array.isArray(v.box)||v.box.length!==4||v.box.some((p:unknown)=>typeof p!=="number"||!Number.isFinite(p)))throw Error("Invalid shape bounds.")
+     const [l,t,r,b]=v.box,cx=(l+r)/2,cy=(t+b)/2
+     if(r<=l||b<=t||l<0||t<0||r>100||b>100)throw Error("The shape does not fit the canvas.")
+     if(v.shape==="rect")return [l,t,r,t,r,b,l,b,l,t]
+     if(v.shape==="ellipse")return Array.from({length:21},(_,i)=>[cx+(r-l)*Math.cos(i*Math.PI/10)/2,cy+(b-t)*Math.sin(i*Math.PI/10)/2]).flat()
+     throw Error("Unsupported shape. Nothing drawn.")
+   }
    const points=v?.points??v?.path??v
    if(!Array.isArray(points))throw Error("Invalid points. The canvas is unchanged.")
    const pairs=points.map(p=>p&&typeof p==="object"&&!Array.isArray(p)?[p.x,p.y]:p)
@@ -124,16 +155,17 @@ function pathsFrom(source:string):number[][]{
  const center=[(Math.min(...x)+Math.max(...x))/2,(Math.min(...y)+Math.max(...y))/2]
  return paths.map(line=>line.map((v:number,i:number)=>Math.round(50+88*(v-center[i%2])/span)))
 }
-export async function sketch(query:string,signal:AbortSignal,meter:Meter[]){
+export async function sketch(query:string,signal:AbortSignal,meter:Meter[],paintHwnd?:number){
  let source=""
  for await(const part of streamFreeModelTokens({
-   user:query,signal,meter,purpose:'geometry',maxTokens:1650,timeoutMs:16800,
-   system:'Design a recognizable minimal monochrome line illustration requested by the user. Return a single JSON object {"paths":[[[x,y],[x,y]],[[x,y],[x,y],[x,y]]]}. Replace x and y with numeric values from 0 to 100, y downward. Each path is a continuous line. Use at most 14 paths and 90 points in total. Only JSON. Use visually meaningful shapes and recognizable outlines. Do not repeat points unless closing a path. Do not invent lines unrelated to the subject. No comments, strings, markdown, explanations, commands or code.'
+   user:query,signal,meter,purpose:'geometry',maxTokens:1300,timeoutMs:11500,json:true,
+   system:'Design a clear black outline drawing on white. Return valid JSON only. Use a 100 by 100 grid, origin top left, x right and y down. Structure {"parts":[{"name":"outline","points":[[x,y],[x,y],[x,y]]}]}. Replace all coordinates with numbers. Each part is one named continuous stroke. Name and include EVERY requested component separately. For rectangles and ellipses instead use {"name":"detail","shape":"rect","box":[left,top,right,bottom]} or shape "ellipse". Bounds are absolute edges NOT widths. Keep all points in 0..100. For living subjects, prefer a large front-view portrait with a round head, mirrored ears or characteristic features, expressive eyes, muzzle or mouth and species-specific details. Use ellipses for rounded forms. Every feature must overlap or touch its parent. Keep every facial feature inside the head. Use a centered view. Put details inside the outline. Connect adjacent parts with matching coordinates. Close every fillable region by repeating the first point. Separate left and right elements. Use up to 12 parts, 75 points. No code or prose.'
  }))source+=part
  const paths=pathsFrom(source)
  signal.throwIfAborted()
- const w=await openApp("paint",signal)
+ const w=await paintWindow(signal,paintHwnd)
  if(isSensitiveWindow(w.process,w.title))throw Error("Paint is excluded by privacy settings.")
- const res=await helperAction("sketch",{hwnd:w.hwnd,paths,kind:"Button",name:"Pencil"},signal)
- return res.status||""
+ const key=crypto.randomUUID()
+ const res=await helperAction("sketch",{key,hwnd:w.hwnd,paths,kind:"Button",name:"Pencil"},signal)
+ return {text:res.status||"",drawing:{hwnd:w.hwnd,key,at:Date.now()}}
 }

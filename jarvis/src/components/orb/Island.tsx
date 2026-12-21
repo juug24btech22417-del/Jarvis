@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState,useRef,type MutableRefObject,type PointerEventHandler} from "react";
-import {Mic,Square,ArrowDownLeft,ArrowUpRight,Keyboard,Smartphone,SkipForward,Play,Pause,Layers,AudioLines,ChevronRight,LoaderCircle} from "lucide-react";
+import {Square,ArrowDownLeft,ArrowUpRight,Keyboard,Smartphone,SkipForward,Play,Pause,Layers,AudioLines,ChevronRight,LoaderCircle} from "lucide-react";
 import {useJarvisStore,type GhostWorker} from "@/store/jarvis.store";
 import {useAudioReactivity} from "@/hooks/useAudioReactivity";
 import OrbCore,{type Gaze} from "./OrbCore";
@@ -83,7 +83,7 @@ export default function Island({listening,transcript,onListen,wrap,gaze,onPress,
   const transfer=item&&(!item.at||item.at+3550>(data?.now||0))?item:null;
   const voice=["listening","speaking","thinking","booting"].includes(state);
   const expanded=!!(["executing","multitasking","awaiting_approval","recovering"].includes(state)||listening||hover||transfer||keyboard||voice||toast||worker||ingest||error||music||panel);
-  const controls=hover&&!ingest&&!listening&&!voice&&!worker&&!transfer&&!error&&state==="idle";
+  const controls=hover&&!panel&&!ingest&&!listening&&!voice&&!worker&&!transfer&&!error&&state==="idle";
   const detail=controls&&(media??music);
   const title=listening?"Voice":state==="executing"?"Working":state==="multitasking"?"Multitasking":state==="awaiting_approval"?"Approval needed":error||(ingest?"Release to absorb":state==="listening"?"Listening":state==="speaking"?"Speaking":state==="thinking"?"Thinking":state==="booting"?"Starting":
     transfer?(transfer.spatial?"Spatial Drop":transfer.from==="phone"?"Incoming":"Sending"):
@@ -110,7 +110,7 @@ export default function Island({listening,transcript,onListen,wrap,gaze,onPress,
         <div className="island-title" key={title} aria-live="polite">{title}</div>
         <div className="island-label">{label}</div>
       </div>
-      <button className="island-mic" onPointerDown={e=>e.stopPropagation()} onClick={onListen} aria-label={listening?"Stop listening":"Speak to Jarvis"} title={listening?"Stop listening":"Speak to Jarvis · Windows dictation"}>{listening?<Square/>:<Mic/>}</button>
+      <button className="island-mic" onPointerDown={e=>e.stopPropagation()} onClick={onListen} aria-label={listening?"Stop listening":"Speak to Jarvis"} title={listening?"Stop listening":"Speak to Jarvis · local speech"}>{listening?<Square/>:<AudioLines/>}</button>
       {expanded&&<div className="island-tail">
         {controls?<div className="island-actions">
           {detail?<>

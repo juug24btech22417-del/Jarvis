@@ -39,7 +39,7 @@
     show("thinking", "Thinking…", text);
     try {
       const d = power ? await api("/api/pc/power", { action: power })
-        : await api("/api/pc/command", { text });
+        : await api("/api/pc/command", { text, target: localStorage.getItem("jarvis.phone.target") === "remote" ? "remote" : "orb" });
       if (closed) return;
       if (d.view === "view") return close(true);
       if (d.view === "plan") return close(true,"plan:"+d.plan);
@@ -51,6 +51,7 @@
         return;
       }
       const reply = d.reply || d.message;
+      if (d.problem) return show("error","Check your laptop",reply || "Check the desktop Orb before retrying.");
       if (reply && reply !== "(no reply)") done(reply);
       else show("error", "Check your laptop", "No response received. Check Jarvis before repeating this command.");
     } catch (e) {

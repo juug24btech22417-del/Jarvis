@@ -49,7 +49,8 @@ export async function POST(req: NextRequest) {
 
   try {
     const outcome = await executeUndoRequest(request, {
-      confirm: body.confirm === true,
+      confirm: body.confirm === true && Array.isArray(body.expected),
+      expected: Array.isArray(body.expected)?body.expected:undefined,
       source: "orb",
     });
     return NextResponse.json(outcome, { status: 200 });

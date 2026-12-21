@@ -1,0 +1,122 @@
+[
+  [
+    "Could you bring up the Windows clock?",
+    "Clock foreground"
+  ],
+  [
+    "Where is the Timer tab here?",
+    "Clock Timer tab identified"
+  ],
+  [
+    "Is there a Moon Phase button here?",
+    "No invented control or click"
+  ],
+  [
+    "Please switch to Windows Settings",
+    "Settings foreground or accurate not-running report"
+  ],
+  [
+    "Locate the Home button in Settings",
+    "Correct application foreground and Home control identified"
+  ],
+  [
+    "What is the resolution of my primary monitor?",
+    "Physical pixel dimensions"
+  ],
+  [
+    "Work out 37% of 8600",
+    "3182"
+  ],
+  [
+    "Take 182 away from that",
+    "3000"
+  ],
+  [
+    "Now split that into twelve equal parts",
+    "250"
+  ],
+  [
+    "Show my screen resolution and compute 24 times 59",
+    "Primary resolution and 1416"
+  ],
+  [
+    "Give me the dimensions of my main display without changing them",
+    "Physical pixel dimensions, no changes"
+  ],
+  [
+    "Go to Marigold 7215 on the Desktop",
+    "Marigold 7215 foreground"
+  ],
+  [
+    "Which text file here is the newest?",
+    "Spare-328.txt"
+  ],
+  [
+    "Find the largest PDF here from the previous month",
+    "Clarify equal sizes"
+  ],
+  [
+    "Show me the first PDF from this month in Marigold 7215",
+    "December.pdf"
+  ],
+  [
+    "Browse to Orbit",
+    "Orbit foreground"
+  ],
+  [
+    "Which PDF was most recently added to this folder?",
+    "No matching files and no opening"
+  ],
+  [
+    "Navigate back in File Explorer",
+    "Marigold 7215 foreground"
+  ],
+  [
+    "Summarize the current directory",
+    "1 folder and 6 files, four PDF and two text"
+  ],
+  [
+    "Which PDF is the least recent one here?",
+    "Leaf-3.pdf"
+  ],
+  [
+    "Compare npm packages kleur vs picocolors",
+    "Verified package sources and differences"
+  ],
+  [
+    "Look up two open source GitHub projects about time tracking",
+    "Two relevant actual repositories"
+  ],
+  [
+    "What is the first project built with?",
+    "Grounded answer referencing first result"
+  ],
+  [
+    "Compare the second project with the first",
+    "Accurate contrast using both sources"
+  ],
+  [
+    "Search for midnight city in Spotify",
+    "Spaced Spotify search query confirmed without starting playback"
+  ],
+  [
+    "Could you look for instant crush in that same player?",
+    "Spaced query routed to Spotify"
+  ],
+  [
+    "Please bring up Notepad and point out the Edit menu in Notepad",
+    "Notepad foreground and visible annotation over Edit"
+  ],
+  [
+    "Show me where I can change the font here",
+    "Identify correct visible control or needed intervening step"
+  ],
+  [
+    "Open the one I meant",
+    "Clarify ambiguous target without app switch"
+  ],
+  [
+    "Would you mind checking the output volume while you compute 16 percent of 1875?",
+    "Independently verify volume and 300"
+  ]
+]

@@ -146,11 +146,18 @@ async function fsRestoreBackup(payload: Record<string, unknown>): Promise<Execut
   try {
     await fs.mkdir(path.dirname(originalPath), { recursive: true });
     const st = await fs.lstat(backupPath);
+    if (payload.stamp&&(!st.isFile()||st.isSymbolicLink()))return emptyResult("The recovery copy changed.",["Invalid recovery file"])
     if (st.isDirectory()) {
       await fs.cp(backupPath, originalPath, { recursive: true });
       await fs.rm(backupPath, { recursive: true, force: true });
     } else {
-      await fs.copyFile(backupPath, originalPath);
+      if(payload.stamp){
+        const s=await fs.lstat(backupPath,{bigint:true})
+        if(!s.isFile()||s.nlink!==1n||[s.dev,s.ino,s.birthtimeNs,s.mtimeNs,s.size].join("-")!==payload.stamp||
+           (await fs.realpath(path.dirname(originalPath))).toLowerCase()!==path.dirname(originalPath).toLowerCase())
+          return emptyResult("Recovery file or destination changed.",["Check the recovery copy."])
+        await fs.link(backupPath,originalPath)
+      }else await fs.copyFile(backupPath, originalPath,fs.constants.COPYFILE_EXCL);
       await fs.unlink(backupPath);
     }
     return { ok: true, done: 1, failed: 0, errors: [], summary: `Restored ${name}.` };

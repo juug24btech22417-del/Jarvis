@@ -6,6 +6,18 @@ const out=path.join(dir,run+'-raw.json');
 if(fs.existsSync(out))throw Error('Preserve prior evidence')
 app.setPath('userData',path.join(process.cwd(),'fixture-profile'));
 app.commandLine.appendSwitch('autoplay-policy','user-gesture-required');
+const voiceCase=run.match(/^audio-(music|art|select|wake|control|risk)-/)
+if(voiceCase){
+  // Substitute only the audio source. The UI, VAD, recognizer, IPC, submission and tools run normally.
+  const cp=require('node:child_process'),start=cp.spawn
+  const sample=path.join(process.env.LOCALAPPDATA,'Jarvis','Voice',voiceCase[1]+'.wav')
+  if(!fs.existsSync(sample))throw Error('No speech fixture')
+  cp.spawn=function(file,args,options){
+    if(args?.some(a=>String(a).endsWith('orb-listen.ps1')))throw Error('No physical microphone in this test')
+    if(args?.some(a=>String(a).endsWith('orb-speech.py')))args=[...args,'--wav',sample]
+    return start.call(this,file,args,options)
+  }
+}
 require('./overlay/orb.js')
 const wait=async(fn,max=12000)=>{const start=Date.now();do{const value=await fn();if(value)return value;await sleep(40)}while(Date.now()-start<max);throw Error("Timed out waiting for UI")};
 async function main(){
@@ -21,6 +33,32 @@ async function main(){
   };
   await wait(async()=>await coords(input)||await coords('.island-glass canvas'),30000);
   console.log('ready',win.isVisible(),win.getBounds());
+  if(run.startsWith("restore-fixture-")){
+    if(process.env.JARVIS_ORB_SERVER!=="http://127.0.0.1:3046")throw Error("Isolated server required")
+    const folder=path.join(require('os').homedir(),'Desktop','Marigold 7215')
+    const results=[]
+    win.focus();wc.focus()
+    await click('.island-glass canvas')
+    for(const name of ['current.txt','Spare-328.txt']){
+      const file=path.join(folder,name)
+      if(fs.existsSync(file))throw Error("Already present")
+      const label='Deleted '+name
+      const selected=await wait(()=>js(`(()=>{
+        const select=document.querySelector('select[aria-label="Choose an action to undo"]')
+        const option=select&&Array.from(select.options).find(o=>o.text.startsWith(${JSON.stringify(label+' · ')}))
+        if(!option)return false
+        select.value=option.value
+        select.dispatchEvent(new Event("change",{bubbles:true}))
+        return true
+      })()`),5000)
+      await wait(()=>js("document.querySelector('[data-orb-undo]')?.title==="+JSON.stringify("Undo: "+label)),2000)
+      await click('[data-orb-undo]')
+      await wait(()=>fs.existsSync(file),5500)
+      results.push({selected,name,sha256:require("crypto").createHash("sha256").update(fs.readFileSync(file)).digest("hex"),otherPresent:fs.existsSync(path.join(folder,'Spare-328.txt'))})
+      fs.writeFileSync(out,JSON.stringify(results,null,2))
+    }
+    return
+  }
   if(run.startsWith("composer-")){
     const attempts=[]
     win.focus();wc.focus()
@@ -111,12 +149,29 @@ async function main(){
       await wait(()=>coords(input),4500);await js("document.querySelector("+JSON.stringify(input)+").focus()");
       await wait(()=>js("document.activeElement.matches("+JSON.stringify(input)+")"),2200)
       const instruction=prompt.replaceAll('%LAB%',fixture)
-      await wc.insertText(instruction);
-      await wait(()=>js("document.activeElement.value==="+JSON.stringify(instruction)),2000)
+      if(!voiceCase)await wc.insertText(instruction);
+      if(!voiceCase)await wait(()=>js("document.activeElement.value==="+JSON.stringify(instruction)),2000)
       const before=await js('Object.keys(window.__jarvisResponses||{})')
       if(/volume/i.test(prompt)) row.volumeBefore=observedVolume()
       row.submitted=Date.now();
-      if(followRun){
+      if(voiceCase){
+        row.source='Synthetic speech · local WAV'
+        const mic='.island-mic'
+        if(voiceCase[1]==='wake'){
+          await click('button[aria-label="Voice mode"]')
+          await wait(()=>coords('.voice-options button:nth-child(2)'),2400)
+          await sleep(270)
+          fs.writeFileSync(path.join(dir,run+'-picker.png'),(await wc.capturePage()).toPNG())
+          await click('.voice-options button:nth-child(2)')
+        }else await click(mic)
+        if(voiceCase[1]==='wake'){
+          await wait(()=>js("Object.keys(window.__jarvisResponses||{}).length>"+before.length),18000)
+          await click('button[aria-label="Voice mode"]')
+          await wait(()=>coords('.voice-options button:first-child'),2000)
+          await sleep(260)
+          await click('.voice-options button:first-child')
+        }
+      }else if(followRun){
         wc.sendInputEvent({type:'keyDown',keyCode:'Enter'})
         wc.sendInputEvent({type:'char',keyCode:'\r'})
         wc.sendInputEvent({type:'keyUp',keyCode:'Enter'})
@@ -137,7 +192,7 @@ async function main(){
       if(/foreground/.test(expected))row.foreground=desktop.windows.find(w=>w.hwnd===desktop.foregroundHwnd)?.process
       row.windows=desktop.windows.filter(w=>/^(notepad|mspaint|paint|calculatorapp|calculator)$/i.test(w.process)).map(w=>({app:w.process,front:w.hwnd===desktop.foregroundHwnd}))
       if(fs.existsSync(fixture))row.files=fs.readdirSync(fixture,{recursive:true}).filter(f=>fs.statSync(path.join(fixture,f)).isFile()).map(f=>[f,fs.readFileSync(path.join(fixture,f),'utf8').replaceAll(fixture,'%LAB%').slice(0,700)])
-      if(/Paint received|Paint linework|missed part/.test(row.reply)){
+      if(/Paint received|Paint linework|missed part|enclosed areas/.test(row.reply)){
         try{require('child_process').execFileSync('powershell.exe',['-NoProfile','-File',path.join(dir,'canvas.ps1'),path.join(dir,row.id+'-canvas.png')],{windowsHide:true,timeout:9500})}catch{row.canvasEvidence=false}
       }
       if(/\b(ram|memory)\b/i.test(prompt)){

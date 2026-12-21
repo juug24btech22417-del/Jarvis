@@ -124,6 +124,11 @@ function Handle-UiaTree($req) {
 
   # Browser DOM and arbitrary page instructions do not belong in the native toolbar tree.
   $browserFrame=$root.Current.ClassName -like 'Chrome_WidgetWin*'
+  if($browserFrame -and $req.readControls -and !$req.navigation){
+    # A Chromium shell also hosts desktop app controls. Limit this pass to local read-only lookup.
+    $proc=Get-Process -Id $root.Current.ProcessId -ErrorAction SilentlyContinue
+    if($proc -and $proc.ProcessName -notmatch '^(chrome|msedge|brave|opera|vivaldi|chromium|arc|firefox)$'){$browserFrame=$false}
+  }
   $cache.Push()
   try { Walk $root 0 } finally { $cache.Pop() }
   if($req.navigation){
@@ -342,6 +347,7 @@ while ($true) {
         @{ok=$true;groups=$top}
       }
       'sketch' { Invoke-JarvisSketch $req }
+      'paint_fill' { Invoke-JarvisFill $req }
       'control' { Invoke-JarvisControl $req }
       'calculate' { Invoke-JarvisCalculation $req }
       'media' { Invoke-JarvisMedia $req }
@@ -371,6 +377,19 @@ while ($true) {
           if($tabs.Count -eq 1){try{$current=$tabs[0].Document.Folder.Self.Path}catch{}}
         }
         @{ok=$true;roots=$roots;current=$current}
+      }
+      'explorer_action' {
+        $shell=New-Object -ComObject Shell.Application
+        $handle=[long]$req.hwnd
+        $tabs=@($shell.Windows()|Where-Object {[long]$_.HWND -eq $handle -and [IO.Path]::GetFileName($_.FullName) -eq 'explorer.exe'})
+        if($tabs.Count -ne 1 -or $tabs[0].Document.Folder.Self.Path -ne $req.previous -or [JSynapseWin]::GetForegroundWindow().ToInt64() -ne $handle){
+          throw 'Explorer changed. Select a single Explorer tab and try again.'
+        }
+        Assert-CurrentTurn $req
+        if($req.action -eq 'back'){$tabs[0].GoBack()}
+        elseif($req.action -eq 'close'){$tabs[0].Quit()}
+        else{throw 'Unknown Explorer operation.'}
+        @{ok=$true}
       }
       'navigate_folder' {
         $shell=New-Object -ComObject Shell.Application

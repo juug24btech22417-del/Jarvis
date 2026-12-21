@@ -16,26 +16,28 @@ const root = globalThis as typeof globalThis & {
 };
 const desktop = root.phoneDesktop ??= { waiting: new Set<Worker>(), running: new Map<string, Finish>() };
 
+const orbs = new Set<Worker>();
+
 // The desktop command bar and overlay may both be open. Hand each request
 // to one mounted command bar and never replay a timed-out side effect.
-function waitForWork(signal: AbortSignal) {
+function waitForWork(signal: AbortSignal, waiting = desktop.waiting) {
   return new Promise<Work | null>(resolve => {
     const finish: Worker = work => {
       clearTimeout(timer);
       signal.removeEventListener("abort", abort);
-      desktop.waiting.delete(finish);
+      waiting.delete(finish);
       resolve(work);
     };
     const abort = () => finish(null);
     const timer = setTimeout(abort, 22000);
-    desktop.waiting.add(finish);
+    waiting.add(finish);
     signal.addEventListener("abort", abort, { once: true });
     if (signal.aborted) abort();
   });
 }
 
-function askDesktop(text: string): Promise<string | null> | null {
-  const worker = desktop.waiting.values().next().value;
+function askDesktop(text: string, waiting = desktop.waiting): Promise<string | null> | null {
+  const worker = waiting.values().next().value;
   if (!worker) return null;
   return new Promise(resolve => {
     const id = randomUUID();
@@ -56,6 +58,7 @@ const answer = (reply: string, extra = {}) => NextResponse.json({ reply, ...extr
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
+  if (body?.type === "orb-wait") return NextResponse.json({ work: await waitForWork(req.signal, orbs) });
   if (body?.type === "wait") return NextResponse.json({ work: await waitForWork(req.signal) });
   if (body?.type === "finish") {
     const finish = desktop.running.get(body.id);
@@ -67,6 +70,13 @@ export async function POST(req: Request) {
     return new Response(null, { status: 403 });
   }
   const text = body.text.trim().slice(0, 2000).replace(/^(?:hey\s+)?jarvis[,\s]+/i, "");
+  if (body.target === "orb") {
+    if (!text.trim()) return answer("Say your command after Jarvis.", { problem: true });
+    const pending = askDesktop(text, orbs);
+    if (!pending) return answer("The desktop Orb isn't listening for phone requests. Start the Orb on your laptop or wait a moment and try again.", { problem: true });
+    const reply = await pending;
+    return reply ? answer(reply) : answer("No confirmed response. Check the desktop Orb before repeating this command.", { problem: true });
+  }
   const track = spotifyTrackRequest(text);
   if (track) return answer(await playSpotifyTrack(track));
   if (/^(?:show (?:me )?(?:my |the )?(?:laptop |desktop )?screen|live view|\/(?:shot|screenshot)|take a screenshot)[.!]?$/i.test(text)) {

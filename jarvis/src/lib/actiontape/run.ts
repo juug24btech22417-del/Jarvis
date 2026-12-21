@@ -94,7 +94,7 @@ function needsConfirmMessage(plan: UndoPlan): string {
  */
 export async function executeUndoRequest(
   req: UndoRequest,
-  opts?: { confirm?: boolean; source?: string }
+  opts?: { expected?:string[]; confirm?: boolean; source?: string }
 ): Promise<UndoOutcome> {
   const entries = await listEntries(500);
   const plan = buildUndoPlan(entries, req, Date.now());
@@ -110,7 +110,8 @@ export async function executeUndoRequest(
     };
   }
 
-  const needsConfirm = opts?.confirm !== true && (plan.steps.length > 1 || plan.skipped.length > 0);
+  const changed=opts?.expected&&JSON.stringify(opts.expected)!==JSON.stringify(plan.steps.map(s=>s.entry.id))
+  const needsConfirm = changed || (opts?.confirm !== true && (plan.steps.length > 1 || plan.skipped.length > 0));
   if (needsConfirm) {
     return {
       ok: false,

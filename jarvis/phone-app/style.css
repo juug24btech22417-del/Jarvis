@@ -121,6 +121,8 @@ body.chat:not(.recording) .welcome p {margin:0 0 5px}
 .shortcuts {display:flex;gap:9px;margin:0 -16px;padding:4px 16px;overflow:auto;scrollbar-width:none}
 .shortcuts::-webkit-scrollbar {display:none}
 .shortcuts button {display:flex;align-items:center;gap:7px;flex:none;border:1px solid #ffffff21;border-radius:30px;background:#ffffff09;color:#e9e9ea;min-height:42px;padding:9px 14px;font-size:13px;font-weight:480}
+#orb-target[aria-pressed="true"] {background:linear-gradient(120deg,#dedff61b,#c7ddff0d);border-color:#c5d7fb52;color:#ecf3ff}
+#orb-target[aria-pressed="true"] svg {color:#b6cced}
 .shortcuts svg {width:16px;height:16px;color:#c9c9cd}
 .composer {gap:10px;align-items:center;margin-top:16px;flex:none}
 .field,.type-row {display:flex;align-items:center;gap:6px;padding:5px 6px 5px 16px;background:#151516d9;border:1px solid #ffffff26;border-radius:32px;min-width:0;transition:border-color .3s}

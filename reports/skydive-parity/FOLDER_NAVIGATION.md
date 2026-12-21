@@ -17,3 +17,7 @@ The Orb now checks whether its input is visible, even when pointer-down has blur
 - composer-toggle-first-raw.json records six Electron click cycles. Each reopened the same unsent draft and then dismissed it with a second Orb click. The test blurred the input on alternate cycles. Opening took 103–169 ms. These were synthetic Electron clicks, not physical mouse measurements.
 
 The desktop harness uses ordinary typed input and Enter. For runs starting with chain-folder it checks the resulting foreground Explorer address with a separate Windows Shell observer, keeping only approved test labels. The missing-folder and ambiguous-folder cases should leave the current location unchanged and give a useful explanation.
+
+## Desktop repeat
+
+The desktop run in chain-folder-desktop-raw.json reached Desktop, Jarvis files and Desktop again after the misspelling. A missing name left Desktop unchanged. Downloads, Jarvis files on Desktop and Desktop followed in order. The independent observer confirmed those seven locations. Response times in sequence were 1299, 678, 488, 69, 320, 430 and 379 ms. The file composer-toggle-desktop-raw.json records the later toggle checks. These observations apply to that build.

@@ -41,7 +41,7 @@ export async function resolveFolder(request:string,hwnd:number|undefined,signal:
  const key=!parent&&knownFolder(name)
  const known=key&&roots.find(([k])=>k===key)
  if(known)return {location:known[1],label:known[0]}
- if(!validName(name))throw Error("Use a folder name, for example “Go to Project notes on Desktop”.")
+ if(name&&!validName(name))throw Error("Use a folder name, for example “Go to Project notes on Desktop”.")
  const lookup=async(base:string,child:string)=>{
    if(!validName(child))return
    const dir=path.join(base,child)
@@ -57,6 +57,11 @@ export async function resolveFolder(request:string,hwnd:number|undefined,signal:
  const current=data.current
  const here=!parent&&current&&roots.some(([,dir])=>inside(dir,current))&&
    (await fs.realpath(current).catch(()=>"")).toLowerCase()===current.toLowerCase()?current:undefined
+ if(!query){
+   if(here)return {location:here,label:path.basename(here)}
+   throw Error("Select a local folder in Explorer or name a folder in Desktop, Documents or Downloads.")
+ }
+ if(here&&norm(path.basename(here))===name)return {location:here,label:path.basename(here)}
  const candidates=[name,name.replace(/^folder (?:called |named )?| (?:folder|directory|files)$/g,"")]
  for(const child of new Set(candidates)){
    signal.throwIfAborted()

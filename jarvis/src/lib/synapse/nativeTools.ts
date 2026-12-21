@@ -48,7 +48,7 @@ export function display(){
  if(!(width&&height))throw Error("Windows did not return display dimensions.")
  return width+'×'+height+' physical pixels.'
 }
-async function observed(){
+export async function observed(){
  const ctx=await getDesktopContext()
  if(!ctx)throw Error('No accessible desktop. Unlock Windows and try again.')
  const windows=ctx.windows.filter(w=>!(/electron/i.test(w.process)&&/jarvis|electron/i.test(w.title))&&!isSensitiveWindow(w.process,w.title))
@@ -91,6 +91,35 @@ async function requestFocus(hwnd:number,signal:AbortSignal){
  await getWinHelper().request("focus_window",{hwnd,pid:target.pid,from:ctx.foregroundHwnd,epoch:stopEpoch(),deadline:Date.now()+850},1300,signal).catch(()=>{})
  signal.throwIfAborted()
 }
+export async function paintWindow(signal:AbortSignal,existing?:number){
+ const before=await getDesktopContext()
+ const wins=before?.windows.filter(w=>match(w,"paint"))||[]
+ if(existing&&!wins.some(w=>w.hwnd===existing))throw Error("The previous Paint window is no longer open.")
+ signal.throwIfAborted()
+ if(!existing){
+   const exe=path.join(process.env.LOCALAPPDATA||"","Microsoft/WindowsApps/mspaint.exe")
+   if(fs.existsSync(exe)){
+     const child=spawn(exe,[],{stdio:"ignore"})
+     child.once("error",()=>{});child.unref()
+   }else start("paint")
+ }
+ let detectedAt=-1
+ for(let i=0;i<38;i++){
+   const ctx=await getDesktopContext()
+   const targets=ctx?.windows.filter(w=>match(w,"paint")&&(existing?w.hwnd===existing:!wins.some(old=>old.hwnd===w.hwnd)))||[]
+   if(targets.length>1)throw Error("Several new Paint windows appeared. Please select one.")
+   const target=targets[0]
+   if(target?.hwnd&&detectedAt<0)detectedAt=i
+   if(target?.hwnd&&ctx?.foregroundHwnd===target.hwnd)return {...target,hwnd:target.hwnd}
+   if(target?.hwnd&&(i===detectedAt||i===detectedAt+4)){
+     signal.throwIfAborted()
+     native().focusExact(target.hwnd)
+     await requestFocus(target.hwnd,signal)
+   }
+   await wait(150,undefined,{signal})
+ }
+ throw Error("I couldn't verify a dedicated Paint canvas. Check for a Paint dialog and retry.")
+}
 export async function openApp(input:string,signal:AbortSignal,focusOnly=false,displayPage=false):Promise<Win&{launched?:boolean}>{
  const key=appName(input)
  if(!key)throw Error('Choose an installed app by its full name.')
@@ -132,6 +161,26 @@ export async function openApp(input:string,signal:AbortSignal,focusOnly=false,di
  }
  throw Error("I couldn't verify a foreground "+key+" window. Check the taskbar.")
 }
+export async function explorerAction(action:string,signal:AbortSignal,hwnd?:number){
+ const inspect=()=>getWinHelper().request<{handles:number[];foreground:number;previous?:string}>("folder_state",{hwnd},3500,signal)
+ const state=await inspect()
+ if(!hwnd)hwnd=state.handles.includes(state.foreground)?state.foreground:state.handles.length===1?state.handles[0]:undefined
+ if(!hwnd||!state.handles.includes(hwnd))throw Error("Select one Explorer window or ask me to open a folder first.")
+ const before=await inspect()
+ if(!before.previous)throw Error("Select a single Explorer tab before going back or closing it.")
+ signal.throwIfAborted()
+ native().focusExact(hwnd)
+ if((await getDesktopContext())?.foregroundHwnd!==hwnd)await requestFocus(hwnd,signal)
+ await helperAction("explorer_action",{hwnd,action,previous:before.previous},signal)
+ for(let i=0;i<16;i++){
+   await wait(100,undefined,{signal})
+   const after=await inspect()
+   if(action==="close"&&!after.handles.includes(hwnd))return undefined
+   if(action==="back"&&after.previous&&after.previous!==before.previous)return hwnd
+ }
+ throw Error(action==="back"?"Explorer stayed in the same location. There may be no previous folder.":"Explorer is still open. Check for an open dialog.")
+}
+
 export async function openFolder(folder:string,signal:AbortSignal,focusOnly=false,hwnd?:number):Promise<Win & {folderLabel?:string}>{
  const resolved=folder?await resolveFolder(folder,hwnd,signal):undefined
  signal.throwIfAborted()
@@ -225,7 +274,8 @@ export async function browserDestination(site:string,preferred:string,signal:Abo
 export async function helperAction(op:string,params:Record<string,unknown>,signal:AbortSignal){
  signal.throwIfAborted()
  const helper=getWinHelper()
- const result=await helper.request<{ok:boolean;error?:string;value?:string;status?:string}>(op,{...params,epoch:stopEpoch(),deadline:Date.now()+7300},7600,signal)
+ const budget=op==="sketch"?18500:7300
+ const result=await helper.request<{ok:boolean;error?:string;value?:string;status?:string}>(op,{...params,epoch:stopEpoch(),deadline:Date.now()+budget},budget+300,signal)
  if(!result.ok)throw Error(result.error||'Windows could not verify this operation.')
  return result
 }

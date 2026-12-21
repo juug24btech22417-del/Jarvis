@@ -259,5 +259,32 @@
     "durationMs": 4.1,
     "id": "exp_1797537268155_rs6q",
     "at": 1797537268155
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 42,
+    "id": "exp_1797852471961_5hfg",
+    "at": 1797852471961
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2400,
+    "id": "exp_1797852471964_z7xt",
+    "at": 1797852471964
+  },
+  {
+    "intentCategory": "find_element",
+    "app": "electron",
+    "strategy": "native_api",
+    "ok": false,
+    "durationMs": 2253.31,
+    "id": "exp_1797852475731_4sp9",
+    "at": 1797852475732
   }
 ]

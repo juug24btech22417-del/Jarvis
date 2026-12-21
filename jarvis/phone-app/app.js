@@ -328,8 +328,18 @@
     requestAnimationFrame(() => (logEl.scrollTop = logEl.scrollHeight));
   }
 
+  const target = $("#orb-target");
+  const useOrb = () => localStorage.getItem("jarvis.phone.target") !== "remote";
+  function displayTarget() {
+    const orb = useOrb();
+    target.setAttribute("aria-pressed", String(orb));
+    target.querySelector("span").textContent = orb ? "Desktop Orb" : "Phone remote";
+    target.setAttribute("aria-label", orb ? "Desktop Orb active. Switch to phone remote" : "Phone remote active. Switch to desktop Orb");
+    sayEl.placeholder = orb ? "Ask the desktop Orb…" : "Ask Jarvis…";
+  }
+  displayTarget();
   let pendingCommands = 0;
-  async function send(text, spoken = false) {
+  async function send(text, spoken = false, orb = useOrb()) {
     const msg = String(text || "").trim();
     if (!msg) return;
     voice.cancel();
@@ -342,9 +352,9 @@
     pendingCommands++;
     voice.state("thinking");
     addMsg("u", msg);
-    const placeholder = addMsg("j", "Waiting for the laptop…", true);
+    const placeholder = addMsg("j", orb ? "Waiting for the desktop Orb…" : "Waiting for the laptop…", true);
     try {
-      const d = await api("/api/pc/command", { text: msg });
+      const d = await api("/api/pc/command", { text: msg, target: orb ? "orb" : "remote" });
         if (d.handoff) continuity?.refresh();
         if (d.view === "continuity") continuity?.open();
         if (d.view === "files") continuity?.files(d.parts, d.query,d.kind);
@@ -371,8 +381,15 @@
     if (e.key === "Enter") send(sayEl.value);
   });
   $$("#chips button").forEach(b => b.onclick = () => {
+    if (b === target) {
+      if (document.body.classList.contains("recording")) return;
+      localStorage.setItem("jarvis.phone.target",useOrb() ? "remote" : "orb");
+      displayTarget();
+      toast(useOrb() ? "Voice and text go to the desktop Orb" : "Using phone controls and handoff");
+      return;
+    }
     if (b.dataset.go === "continuity") return continuity.open();
-    if (b.dataset.say) return send(b.dataset.say);
+    if (b.dataset.say) return send(b.dataset.say, false, false);
     $('#nav [data-tab="' + b.dataset.go + '"]').click();
     if (b.dataset.go === "view" && !S.streamOn) live.start();
   });

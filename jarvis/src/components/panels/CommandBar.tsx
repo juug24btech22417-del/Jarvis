@@ -1,5 +1,6 @@
 "use client";
 
+import { needsVoiceReview } from '@/lib/voiceReview';
 import { useState, useRef, useEffect, useCallback, useLayoutEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mic, Send, Square, VolumeX, Camera, Monitor, Paperclip, FileText, X } from "lucide-react";
@@ -4456,8 +4457,9 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
   }, [userName, memories, tasks, messages]);
 
   // Send message to Claude API
-  const sendToClaude = async (userMessage: string, signal?: AbortSignal, requestId?: string, tSubmit?: number) => {
+  const sendToClaude = async (userMessage: string, signal?: AbortSignal, requestId?: string, tSubmit?: number, onReply?: (text:string)=>void) => {
     const recordClientResponse = (content: string, extra?: { timings?: unknown; synapse?: unknown }) => {
+      onReply?.(content);
       if (typeof window !== "undefined" && requestId) {
         const w = window as unknown as {
           __jarvisResponses?: Record<string, { requestId: string; content: string; timings?: unknown; synapse?: unknown; clientTotalMs: number | null; at: number }>;
@@ -4822,6 +4824,20 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     finally{window.removeEventListener("jarvis:stop-all",abort)}
   };
 
+  const fromPhone = useRef<(id:string,text:string)=>Promise<string|null>>(async()=>null);
+  fromPhone.current = async (id,text) => {
+    window.dispatchEvent(new CustomEvent("jarvis:phone-turn",{detail:text}));
+    if (needsVoiceReview(text)) return "Review the command in the desktop Orb before sending. Nothing was run.";
+    const turn = new AbortController();
+    const abort = () => turn.abort();
+    window.addEventListener("jarvis:stop-all",abort);
+    addMessage({role:"user",content:text});
+    let reply:string|null = null;
+    try { await sendToClaude(text,turn.signal,id,performance.now(),value=>{reply=value}); }
+    finally { window.removeEventListener("jarvis:stop-all",abort); }
+    return reply;
+  };
+
   // Paired phones use these very same desktop handlers. Only fall back
   // to server chat when the command was not handled by this client.
   const phoneHandler = useRef<(text: string) => Promise<string | null>>(async () => null);
@@ -4840,13 +4856,18 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     const post = (body: object, signal?: AbortSignal) => fetch("/api/remote/command", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
     });
-    async function listen() {
+    async function listen(orb = false) {
       while (!controller.signal.aborted) {
         try {
-          const r = await post({ type: "wait" }, controller.signal);
+          const r = await post({ type: orb ? "orb-wait" : "wait" }, controller.signal);
           if (!r.ok) throw new Error("Desktop command listener unavailable");
           const { work } = await r.json();
           if (!work || controller.signal.aborted) continue;
+          if (orb) {
+            void fromPhone.current(work.id,work.text).catch(()=>null)
+              .then(reply=>post({type:"finish",id:work.id,reply})).catch(()=>{});
+            continue;
+          }
           const reply = await phoneHandler.current(work.text).catch(() =>
             "The desktop command failed. Check Jarvis on the laptop before trying again.");
           await post({ type: "finish", id: work.id, reply });
@@ -4856,6 +4877,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
       }
     }
     void listen();
+    if (location.pathname === "/orb" && "jarvisOrb" in window) void listen(true);
     return () => controller.abort();
   }, []);
 

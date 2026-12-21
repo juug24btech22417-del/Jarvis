@@ -1,5 +1,9 @@
 # Jarvis Orb reports
 
+Latest update · [Phone to desktop Orb, voice and stabilization checks](PHONE_ORB.md)
+
+See [context-aware actions and live checks](CONTEXT_ACTIONS.md) for Explorer, PDF selection, Spotify and natural-language fallback.
+
 Start with [the current follow-up and navigation report](ORB_FOLLOWUPS.md). It covers the persistent input field, opening apps and folders, browser tabs, context changes and the remaining Windows focus problems.
 
 | Report | Contents |

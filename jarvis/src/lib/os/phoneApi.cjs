@@ -366,6 +366,22 @@ module.exports = {
     app.post("/api/pc/command", async (req, res) => {
       const text = String((req.body && req.body.text) || "").trim().slice(0, 2000);
       if (!text) return res.status(400).json({ success: false, error: "empty command" });
+      if (req.body.target === "orb") {
+        if (!req.remoteId) return res.status(403).json({ success:false, error:"Pair this phone first." });
+        if (String(req.body.text).trim().length > 2000) return res.json({success:true,problem:true,reply:"That command is too long. Shorten it and try again."});
+        try {
+          const response = await fetch(APP_BASE + "/api/remote/command", {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({text,target:"orb"}), signal:AbortSignal.timeout(98000)
+          });
+          if (!response.ok) throw Error();
+          const result = await response.json();
+          if (!result.reply) throw Error();
+          return res.json({success:true,source:"orb",reply:result.reply,problem:!!result.problem});
+        } catch {
+          return res.json({success:true,problem:true,reply:"Lost contact with the Orb. Check the laptop before repeating this command."});
+        }
+      }
       const h = history(req);
       try {
         const handoff = await ctx.continuity.command(text, req.remoteId, h);

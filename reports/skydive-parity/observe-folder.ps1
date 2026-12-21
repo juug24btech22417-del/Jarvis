@@ -11,5 +11,7 @@ foreach($item in $shell.Windows()){
   elseif($path -eq $downloads){'Downloads'}
   elseif($path -eq (Join-Path $desktop 'Cobalt Meadow 4837')){'Cobalt Meadow 4837'}
   elseif($path -eq (Join-Path $desktop 'Cobalt Meadow 4837\Spring pack')){'Spring pack'}
+  elseif($path -eq (Join-Path $desktop 'Marigold 7215')){'Marigold 7215'}
+  elseif($path -eq (Join-Path $desktop 'Marigold 7215\Orbit')){'Orbit'}
   else{'Other Explorer location'}
 }

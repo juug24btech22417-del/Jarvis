@@ -89,9 +89,10 @@ export function parseUndoRequest(text: string): UndoRequest | null {
   const t = text.trim().toLowerCase();
   if (!t) return null;
   // Must contain an undo/rewind signal.
-  if (!/\b(undo|revert|roll back|rewind|take back|unsend|un-do)\b/.test(t)) return null;
+  if (!/^(?:please |can you |could you |jarvis[, ]+)*(undo|revert|roll back|rewind|take back|unsend|un-do)\b/.test(t)) return null;
 
   const req: UndoRequest = { onlyLatest: true };
+  if(/\b(?:deletion|deleted file|delete|removal)\b/.test(t))req.kind="file_delete"
 
   // "undo the last 3 actions" / "undo my last 2"
   const countMatch = t.match(/\b(?:last|past)\s+(\d+)\b/);

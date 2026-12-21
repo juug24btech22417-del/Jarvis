@@ -72,6 +72,7 @@ const nextConfig = {
     config.resolve.fallback = {
       ...config.resolve.fallback,
       fs: false,
+      ...(process.platform === "win32" ? { "osx-temperature-sensor": false, "macos-temperature-sensor": false } : {}),
     };
     return config;
   },

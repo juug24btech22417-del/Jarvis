@@ -82,6 +82,31 @@ function Get-VerifiedPlayback([string]$title) {
 $uri = 'spotify:search:' + [uri]::EscapeDataString([uri]::EscapeDataString($query))
 Start-Process -FilePath $uri -WindowStyle Hidden
 $limit = [DateTime]::UtcNow.AddSeconds(17)
+if ($env:JARVIS_SEARCH_ONLY -eq '1') {
+    $edit = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Edit)
+    while ([DateTime]::UtcNow -lt $limit) {
+        Start-Sleep -Milliseconds 220
+        $win=Get-SpotifyWindow
+        if (!$win) { continue }
+        try {
+            $root=[System.Windows.Automation.AutomationElement]::FromHandle($win.MainWindowHandle)
+            $heading=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, "Search for $query | Spotify", [System.Windows.Automation.PropertyConditionFlags]::IgnoreCase)
+            if ($root.FindFirst($scope,$heading)) {
+                Write-Output '{"searched":true}'
+                exit
+            }
+            foreach ($field in $root.FindAll($scope,$edit)) {
+                $pattern=$null
+                if ($field.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern,[ref]$pattern) -and $pattern.Current.Value -eq $query) {
+                    Write-Output '{"searched":true}'
+                    exit
+                }
+            }
+        } catch [System.Windows.Automation.ElementNotAvailableException] { continue }
+    }
+    Write-Output '{"searched":false}'
+    exit
+}
 $words = Get-TrackWords $query
 $chosen = $null
 $attempts = 0

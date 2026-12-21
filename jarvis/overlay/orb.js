@@ -29,7 +29,7 @@ const ORB_URL = process.env.JARVIS_ORB_URL || `${SERVER}/orb?host=electron`;
 // The window is mostly empty space on purpose: the orb lives at the top, the
 // speech bubble and input at the bottom. Everything transparent passes clicks
 // straight through to the desktop.
-const WIDTH = Number(process.env.JARVIS_ORB_WIDTH || 320);
+const WIDTH = Number(process.env.JARVIS_ORB_WIDTH || 372);
 const HEIGHT = Number(process.env.JARVIS_ORB_HEIGHT || 330);
 
 // Debug builds expose a CDP endpoint so the orb can be driven end-to-end by a

@@ -9,10 +9,12 @@
  *   5. Circle-to-Act Desktop Teleportation
  */
 
+import { isLikelyHallucination } from "@/lib/overlay/transcript";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import {
-  Mic,
-  Send,
+  AudioLines,
+  ArrowUp,
+  Plus,
   Crosshair,
   Layers,
   Bot,
@@ -21,7 +23,6 @@ import {
   Check,
   Copy,
   History,
-  Sparkles,
   Upload,
   Trash2,
   Eye,
@@ -36,6 +37,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import CommandBar from "@/components/panels/CommandBar";
+import "@/components/orb/command.css";
+import { needsVoiceReview } from "@/lib/voiceReview";
 import Island, {type IslandData} from "@/components/orb/Island";
 import type { Gaze } from "@/components/orb/OrbCore";
 import { useJarvisStore, type Message, type StashedClip, type GhostWorker } from "@/store/jarvis.store";
@@ -314,7 +317,9 @@ export default function OrbPage() {
   // ── Action tape undo ────────────────────────────────────────────────────
   // The chip shows the newest reversible action. A single action undo runs
   // at once; a multi-action or skipped plan opens a small tray to confirm.
-  const [undoLatest, setUndoLatest] = useState<UndoTapeItem | null>(null);
+  const [undoItems,setUndoItems]=useState<UndoTapeItem[]>([])
+  const [undoSelection,setUndoSelection]=useState("")
+  const undoLatest=undoItems.find(item=>item.id===undoSelection)??undoItems[0]
   const [undoPlan, setUndoPlan] = useState<UndoPlanView | null>(null);
   const [showUndo, setShowUndo] = useState(false);
   const [undoBusy, setUndoBusy] = useState(false);
@@ -322,9 +327,13 @@ export default function OrbPage() {
 
   const refreshTape = useCallback(async () => {
     try {
-      const res = await fetch("/api/action-tape?limit=8", { cache: "no-store" });
+      const res = await fetch("/api/action-tape?limit=50", { cache: "no-store" });
       const data = await res.json();
-      if (data?.ok) setUndoLatest(data.latest ?? null);
+      if(data?.ok){
+        const available=(data.entries as UndoTapeItem[]).filter(item=>item.status==="applied"&&item.reversible&&Date.now()-item.at<7*86400000)
+        setUndoItems(available)
+        setUndoSelection(id=>available.some(item=>item.id===id)?id:"")
+      }
     } catch {
       // tape offline; chip stays quiet
     }
@@ -350,7 +359,7 @@ export default function OrbPage() {
       const res = await fetch("/api/action-tape/undo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(text ? { text, confirm } : { confirm }),
+        body: JSON.stringify(text ? { text, confirm, expected:confirm?undoPlan?.plan.steps.map(step=>step.id):undefined } : { entryId:undoLatest?.id, confirm }),
       });
       const data = await res.json();
       if (data?.status === "needs_confirm") {
@@ -360,6 +369,7 @@ export default function OrbPage() {
         setInputOpen(false);
         return;
       }
+      setUndoSelection("")
       setShowUndo(false);
       setUndoPlan(null);
       pendingUndoText.current = null;
@@ -379,18 +389,36 @@ export default function OrbPage() {
   const [heard,setHeard]=useState("");
   const voiceRevision=useRef(0);
   const micBusy=useRef(false);
-  const toggleDictation=async()=>{
+  const [voiceMenu,setVoiceMenu]=useState(false)
+  const [handsFree,setHandsFree]=useState(false)
+  const [wakeRequired,setWakeRequired]=useState(true)
+  const continuous=useRef(false),wakeGate=useRef(true),armedUntil=useRef(0)
+  const rearm=useRef<ReturnType<typeof setTimeout>|undefined>(undefined)
+  const stopDictation=()=>{
+    continuous.current=false;setHandsFree(false);armedUntil.current=0
+    clearTimeout(rearm.current)
+    voiceRevision.current++;micBusy.current=false;setDictating(false);setHeard("")
+    const store=useJarvisStore.getState()
+    store.setVoiceLevel(0)
+    if(store.state==="listening")store.setState("idle")
+    void window.jarvisOrb?.listen?.(false)
+  }
+  const scheduleNext=(delay=120)=>{
+    clearTimeout(rearm.current)
+    if(!continuous.current)return
+    rearm.current=setTimeout(()=>{
+      if(!continuous.current||micBusy.current)return
+      if(window.speechSynthesis?.speaking||useJarvisStore.getState().state==="speaking"){scheduleNext(400);return}
+      void toggleDictation(true)
+    },delay)
+  }
+  const toggleDictation=async(auto=false)=>{
     const host=window.jarvisOrb;
     const rev=++voiceRevision.current;
-    if(micBusy.current){
-      micBusy.current=false;setDictating(false);setHeard("");
-      useJarvisStore.getState().setVoiceLevel(0);
-      useJarvisStore.getState().setState("idle");
-      void host?.listen?.(false);return;
-    }
-    if(!host?.listen)return notify("Open the Windows Orb to use local dictation.");
+    if(!auto&&(micBusy.current||continuous.current)){stopDictation();return}
+    if(!host?.listen){stopDictation();return notify("Start the Windows Orb for local speech.")}
     micBusy.current=true;setDictating(true);setHeard("Starting microphone…");
-    window.speechSynthesis?.cancel();
+    if(!auto)window.speechSynthesis?.cancel();
     try{
       const response=await fetch("/api/synapse?mode=voice_privacy",{cache:"no-store",signal:AbortSignal.timeout(3000)});
       if(!response.ok||(await response.json()).paused!==false)throw Error("Microphone paused. Check Jarvis privacy settings.");
@@ -398,7 +426,7 @@ export default function OrbPage() {
       if(!await host.listen(true))throw Error("Windows speech input is unavailable.");
     }catch(e){
       if(rev!==voiceRevision.current)return;
-      micBusy.current=false;setDictating(false);setHeard("");
+      stopDictation();
       notify(e instanceof Error?e.message:"Reconnect Jarvis and try again.");
     }
   };
@@ -407,10 +435,17 @@ export default function OrbPage() {
     let lastPartial=0;
     const off=host?.speech?.(message=>{
       if(!micBusy.current)return;
-      const store=useJarvisStore.getState(),text=message.text?.trim()||"";
-      if(message.kind==="ready"){store.setState("listening");setHeard("Listening…");return}
+      const store=useJarvisStore.getState()
+      let text=message.text?.trim()||""
+      const gated=continuous.current&&wakeGate.current&&Date.now()>armedUntil.current
+      const wake=/^(?:(?:hey|hi|okay|ok)[,\s]+)?jarvis\b[\s,.!?-]*/i
+      if(continuous.current&&(window.speechSynthesis?.speaking||store.state==="speaking")){
+        void host?.listen?.(false);micBusy.current=false;setDictating(false);setHeard("");store.setVoiceLevel(0);scheduleNext(500);return
+      }
+      if(message.kind==="ready"){if(store.state==="idle")store.setState("listening");setHeard(gated?"Say “Jarvis”":"Listening…");return}
       if(message.kind==="level"){store.setVoiceLevel(Math.min(1,(message.level||0)/50));return}
       if(message.kind==="partial"){
+        if(gated&&!wake.test(text))return
         setHeard(text);
         if(Date.now()-lastPartial>500){
           lastPartial=Date.now();
@@ -418,15 +453,28 @@ export default function OrbPage() {
         }
         return;
       }
-      micBusy.current=false;setDictating(false);setHeard("");store.setVoiceLevel(0);store.setState("idle");
+      micBusy.current=false;setDictating(false);setHeard("");store.setVoiceLevel(0)
+      if(store.state==="listening")store.setState("idle")
+      if(message.kind==="silence"&&continuous.current){scheduleNext();return}
+      if(message.kind==="silence"){notify(text);return}
+      if(message.kind==="error")stopDictation()
       if(message.kind==="error"){notify(text);setBubbleOpen(true);store.addMessage({role:"assistant",content:text});return}
-      if(!text)return;
-      if(message.kind==="review"||/^\/|\b(delete|send|purchase|pay|install|remove|transfer|buy|organize|rename|write|move)\b/i.test(text)){
-        setDraft(text);setInputOpen(true);notify("Review the command before sending.");return;
+      if(message.kind!=="final"&&message.kind!=="review")return;
+      if(!text||isLikelyHallucination(text)||gated&&!wake.test(text)){
+        if(!continuous.current)notify("I didn’t catch that. Try once more.")
+        scheduleNext();return
       }
-      setInputOpen(false);store.queueCommand(text);
+      const called=wake.test(text)
+      text=text.replace(wake,"").trim()
+      if(called&&!text&&continuous.current){armedUntil.current=Date.now()+7000;scheduleNext();return}
+      armedUntil.current=0
+      if(!text){notify("Say Jarvis followed by your command.");return}
+      if(message.kind==="review"||needsVoiceReview(text)){
+        stopDictation();setDraft(text);setInputOpen(true);notify("Review the command before sending.");return;
+      }
+      setInputOpen(true);setBubbleOpen(true);store.queueCommand(text);scheduleNext(480);
     });
-    return ()=>{off?.();void host?.listen?.(false)};
+    return ()=>{continuous.current=false;clearTimeout(rearm.current);off?.();void host?.listen?.(false)};
   },[]);
 
   /** One tap copies the reply exactly as written — steps, paths and all. */
@@ -612,7 +660,7 @@ export default function OrbPage() {
 
     const stopEmergency = host.onEmergencyStop?.(() => {
       try {
-        voiceRevision.current++;micBusy.current=false;setHeard("");setDictating(false);
+        stopDictation();
         window.dispatchEvent(new Event("jarvis:stop-all"));
         window.speechSynthesis?.cancel();
       } catch {
@@ -689,6 +737,21 @@ export default function OrbPage() {
   }, []);
 
   // ── Card lifetime ────────────────────────────────────────────────────────
+  useEffect(() => {
+    const receive = (event:Event) => {
+      const text = (event as CustomEvent<string>).detail;
+      setComposerDismissed(false);
+      setBubbleOpen(true);
+      if (needsVoiceReview(text)) {
+        if (!draft.trim()) setDraft(text);
+        setInputOpen(true);
+        notify(draft.trim() ? "Finish your draft and resend from the phone." : "Review this phone command before sending.");
+      } else notify("Received from phone");
+    };
+    window.addEventListener("jarvis:phone-turn",receive);
+    return ()=>window.removeEventListener("jarvis:phone-turn",receive);
+  },[draft]);
+
   useEffect(() => {
     if (!bubbleText || composerDismissed) return;
     setBubbleOpen(true);
@@ -1444,7 +1507,7 @@ export default function OrbPage() {
     }
 
     // Undo requests use the action tape, not the file-command parser.
-    if (/\b(undo|revert|roll back|rewind|take back|unsend|un-do)\b/i.test(text)) {
+    if (/^(?:please |can you |could you )*(undo|revert|roll back|rewind|take back|unsend|un-do)\b/i.test(text)) {
       setDraft("");
       setInputOpen(false);
       void runUndoRequest(text, false);
@@ -1454,7 +1517,19 @@ export default function OrbPage() {
     // ── Direct File Explorer Command Handling in Orb ──
     const currentStaged = useJarvisStore.getState().stagedFile;
     const cleanLower = text.toLowerCase().trim();
-    const isFileCmd = !!currentStaged && !/\b(?:and|then|while|also)\b/i.test(cleanLower) && (
+    const deletion=/\b(?:delete|remove|trash|destroy)\b/i.test(text)
+    if(currentStaged&&deletion){
+      const named=/^(?:delete|remove|trash) (?:it|this|this file|the file)$/i.test(text)
+      const name=currentStaged.name
+      const parent=currentStaged.path?.split(/[\\/]/).at(-2)
+      if(named&&parent&&/^[\p{L}\d ()._-]+$/u.test(name+parent)){
+        setDraft("")
+        setInputOpen(true)
+        useJarvisStore.getState().queueCommand("delete "+name+" from "+parent+" [staged "+currentStaged.path+"]")
+        return
+      }
+    }
+    const isFileCmd = !deletion && !!currentStaged && !/\b(?:and|then|while|also)\b/i.test(cleanLower) && (
       (currentStaged && /\b(rename|delete|remove|trash|move|copy|duplicate|reveal|open|show|what|check)\b/i.test(cleanLower)) ||
       /\b(?:rename|change\s+(?:the\s+)?name\s+of)\b/i.test(cleanLower) ||
       /\b(?:delete|remove|trash|destroy)\b[\s\S]*?\b(?:file|folder|directory|it|this|document|screenshot|\.\w{2,5})\b/i.test(cleanLower) ||
@@ -1555,9 +1630,10 @@ export default function OrbPage() {
       if (cardOpen) {
         // Fixed height: the feature burst borrows room from the conversation
         // pane instead of making the whole window grow.
-        void window.jarvisOrb.resize({ width: 320, height: 490 });
+        void window.jarvisOrb.resize({ width: 372, height: 510 });
       } else {
-        void window.jarvisOrb.resize({ width: 320, height: 330 });
+        setVoiceMenu(false)
+        void window.jarvisOrb.resize({ width: 372, height: 330 });
       }
     }
   }, [cardOpen]);
@@ -1720,7 +1796,7 @@ export default function OrbPage() {
       {/* ── The Card & Panels ── */}
       <div className="relative mt-1.5 w-full px-3">
         {cardOpen && (
-          <div data-orb-hit className="orb-panel px-3 py-2">
+          <div data-orb-hit className="orb-panel command-surface" data-listening={dictating}>
             {/* Action Tape Undo tray */}
             {showUndo && undoPlan && (
               <div
@@ -2289,9 +2365,9 @@ export default function OrbPage() {
             />
 
             {/* Conversation content */}            {content && (
-              <div className="mb-1">
-                <div className="mb-1 flex items-center justify-between border-b border-white/[0.06] pb-0.5 text-[8.5px]">
-                  <span className="font-semibold uppercase tracking-wider text-[7.5px] text-cyan-400/80">
+              <div className="command-answer">
+                <div className="command-heading">
+                  <span className="command-name">
                     JARVIS
                   </span>
                   <div className="flex items-center gap-0.5">
@@ -2417,14 +2493,29 @@ export default function OrbPage() {
               </div>
             )}
 
+            {voiceMenu&&<div className="voice-options" role="radiogroup" aria-label="Voice mode">
+              {["Tap","Hey Jarvis","Open mic"].map((label,index)=>{
+                const active=index===0?!handsFree:handsFree&&wakeRequired===(index===1)
+                return <button type="button" key={label} role="radio" aria-checked={active}
+                  title={["Listen once when tapped","Listen for Jarvis before a command","Send each spoken command without a wake word"][index]}
+                  onClick={()=>{
+                    stopDictation()
+                    if(index){
+                      wakeGate.current=index===1;setWakeRequired(index===1)
+                      continuous.current=true;setHandsFree(true);scheduleNext(0)
+                    }
+                    setVoiceMenu(false)
+                  }}>{label}</button>
+              })}
+            </div>}
             {/* Always-visible Undo button for the newest reversible action */}
             {undoLatest && !showUndo && (
-              <div className="mb-1 flex items-center justify-between gap-1.5 rounded border border-rose-500/25 bg-rose-950/15 px-1.5 py-1 text-[9px]">
+              <div className="command-undo">
                 <span className="flex min-w-0 items-center gap-1 text-rose-200/85">
                   <RotateCcw className="h-2.5 w-2.5 shrink-0" />
-                  <span className="truncate" title={undoLatest.label}>
-                    {undoLatest.label}
-                  </span>
+                  <select aria-label="Choose an action to undo" className="min-w-0 max-w-full truncate bg-transparent text-[10px]" value={undoLatest.id} title={undoLatest.label} onChange={e=>setUndoSelection(e.target.value)}>
+                    {undoItems.map(item=><option key={item.id} value={item.id} className="bg-zinc-950 text-white">{item.label} · {new Date(item.at).toLocaleTimeString()}</option>)}
+                  </select>
                 </span>
                 <button
                   type="button"
@@ -2463,11 +2554,7 @@ export default function OrbPage() {
             {(inputOpen || bubbleOpen || showFeatures) && (
               <form
                 onSubmit={submit}
-                className={`flex items-center gap-1 ${
-                  content || showReticle || showStash || showGhost
-                    ? "mt-1.5 border-t border-white/[0.08] pt-1.5"
-                    : ""
-                }`}
+                className="command-line"
               >
                 <input
                   ref={inputRef}
@@ -2489,7 +2576,7 @@ export default function OrbPage() {
                       setHistoryView(null);
                     }
                   }}
-                  placeholder={stagedFile ? "Ask or command: rename it to..., delete, move..." : bubbleText ? "Ask a follow-up or start something new" : "Ask, /ghost, /target, /circle…"}
+                  placeholder={stagedFile?"Ask about this file":bubbleText?"Ask a follow-up…":"Ask Jarvis…"}
                   className="min-w-0 flex-1 bg-transparent px-0.5 text-[11px] text-white/90 outline-none placeholder:text-white/[0.28]"
                   autoComplete="off"
                   spellCheck={false}
@@ -2502,19 +2589,18 @@ export default function OrbPage() {
                   }`}
                   title="Features"
                 >
-                  <Sparkles
-                    className={`h-3 w-3 transition-transform duration-300 ${
-                      showFeatures ? "rotate-45 scale-110" : ""
-                    }`}
-                  />
+                  <Plus size={17} style={{transform:showFeatures?"rotate(45deg)":"none"}}/>
                 </button>
                 <button
                   type="button"
-                  onClick={() => useJarvisStore.getState().queueVoiceToggle()}
-                  className="shrink-0 rounded-full p-1 text-white/40 transition-colors hover:text-white/90"
-                  title="Talk to JARVIS"
+                  className="command-mode"
+                  data-active={handsFree||dictating}
+                  aria-expanded={voiceMenu}
+                  onClick={()=>setVoiceMenu(v=>!v)}
+                  title="Voice mode"
+                  aria-label="Voice mode"
                 >
-                  <Mic className="h-3 w-3" />
+                  <AudioLines size={16}/>
                 </button>
                 <button
                   type="submit"
@@ -2522,7 +2608,7 @@ export default function OrbPage() {
                   className="shrink-0 rounded-full p-1 text-white/70 transition-colors hover:text-white disabled:opacity-20"
                   title="Send"
                 >
-                  <Send className="h-3 w-3" />
+                  <ArrowUp size={16} strokeWidth={2.4}/>
                 </button>
               </form>
             )}
