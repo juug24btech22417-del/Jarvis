@@ -1,0 +1,258 @@
+[
+  {
+    "id": "chain-folder-context-b-1",
+    "prompt": "Go to Marigold 7215 on Desktop",
+    "expected": "fresh Explorer foreground at Marigold 7215",
+    "started": 1797831789763,
+    "alreadyOpen": false,
+    "submitted": 1797831789933,
+    "accepted": true,
+    "ms": 3910,
+    "requestId": "req_1797831789942_10yt",
+    "reply": "Opened Marigold 7215 in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3787.3198999999986,
+      "synapseMs": 3783
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797831790030,
+        "end": 1797831793794
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 749,
+      "cpu": "7.9"
+    }
+  },
+  {
+    "id": "chain-folder-context-b-2",
+    "prompt": "Analyse this folder",
+    "expected": "1 folder, 4 PDF, 1 TXT",
+    "started": 1797831795844,
+    "alreadyOpen": true,
+    "submitted": 1797831795859,
+    "accepted": true,
+    "ms": 190,
+    "requestId": "req_1797831795864_x1ox",
+    "reply": "Marigold 7215 · 1 folder(s), 5 file(s) (4 pdf, 1 txt). Top-level metadata only. Hidden-name and sensitive-name files excluded.",
+    "route": "reflex",
+    "tools": [
+      "file_query"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 86.3773000000001,
+      "synapseMs": 84
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "file_query",
+        "start": 1797831795906,
+        "end": 1797831795980
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 754,
+      "cpu": "8.1"
+    }
+  },
+  {
+    "id": "chain-folder-context-b-3",
+    "prompt": "Open Orbit",
+    "expected": "empty child folder foreground",
+    "started": 1797831797716,
+    "alreadyOpen": true,
+    "submitted": 1797831797738,
+    "accepted": true,
+    "ms": 564,
+    "requestId": "req_1797831797744_a2un",
+    "reply": "Opened Orbit in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 508.7443000000021,
+      "synapseMs": 507
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797831797779,
+        "end": 1797831798279
+      }
+    ],
+    "models": [],
+    "observedFolder": "Orbit",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 755,
+      "cpu": "7.9"
+    }
+  },
+  {
+    "id": "chain-folder-context-b-4",
+    "prompt": "goback",
+    "expected": "Marigold 7215 foreground",
+    "started": 1797831799762,
+    "alreadyOpen": true,
+    "submitted": 1797831799775,
+    "accepted": true,
+    "ms": 592,
+    "requestId": "req_1797831799779_xhlw",
+    "reply": "Went back in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "explorer_action"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 519.7426999999989,
+      "synapseMs": 518
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "explorer_action",
+        "start": 1797831799814,
+        "end": 1797831800321
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 756,
+      "cpu": "7.4"
+    }
+  },
+  {
+    "id": "chain-folder-context-b-5",
+    "prompt": "Find the oldest pdf last month",
+    "expected": "Leaf-3.pdf",
+    "started": 1797831801960,
+    "alreadyOpen": true,
+    "submitted": 1797831801987,
+    "accepted": true,
+    "ms": 230,
+    "requestId": "req_1797831801992_imic",
+    "reply": "Leaf-3.pdf · 3/11/2026 · Marigold 7215 · last month · local creation date, not browser history",
+    "route": "reflex",
+    "tools": [
+      "file_query"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 155.16249999999854,
+      "synapseMs": 154
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "file_query",
+        "start": 1797831802040,
+        "end": 1797831802184
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 764,
+      "cpu": "7.8"
+    }
+  },
+  {
+    "id": "chain-folder-context-b-6",
+    "prompt": "Open the pdf that I downloaded in the last at last month from Marigold 7215",
+    "expected": "Edge foreground Leaf-30.pdf",
+    "started": 1797831804159,
+    "alreadyOpen": true,
+    "submitted": 1797831804186,
+    "accepted": true,
+    "ms": 3379,
+    "requestId": "req_1797831804204_nndb",
+    "reply": "file query: Sent Leaf-30.pdf · 30/11/2026 · Marigold 7215 · last month · local creation date, not browser history to Edge. I couldn't verify the active document. Check the new tab.",
+    "route": "reflex",
+    "tools": [
+      "file_query"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3309.7581000000027,
+      "synapseMs": 3308
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "file_query",
+        "start": 1797831804235,
+        "end": 1797831807532
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 767,
+      "cpu": "8.7"
+    }
+  }
+]

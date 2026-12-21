@@ -12,7 +12,9 @@
 import { isLikelyHallucination } from "@/lib/overlay/transcript";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import {
-  AudioLines,
+  SlidersHorizontal,
+  Keyboard,
+  SendToBack,
   ArrowUp,
   Plus,
   Crosshair,
@@ -445,6 +447,7 @@ export default function OrbPage() {
       if(message.kind==="ready"){if(store.state==="idle")store.setState("listening");setHeard(gated?"Say “Jarvis”":"Listening…");return}
       if(message.kind==="level"){store.setVoiceLevel(Math.min(1,(message.level||0)/50));return}
       if(message.kind==="partial"){
+        if (!text) {setHeard(gated?"Say “Jarvis”":"Listening…");return}
         if(gated&&!wake.test(text))return
         setHeard(text);
         if(Date.now()-lastPartial>500){
@@ -1770,27 +1773,6 @@ export default function OrbPage() {
         @media (prefers-reduced-motion: reduce) {
           .devour-card { animation: none; }
         }
-        /* Feature burst — grows out of the orb */
-        .feature-burst {
-          transform-origin: 50% -46px;
-          animation: burst-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
-        }
-        @keyframes burst-in {
-          from { opacity: 0; transform: translateY(-16px) scale(0.5); filter: blur(6px); }
-          to   { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
-        }
-        .feature-chip {
-          animation: chip-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
-          opacity: 0;
-        }
-        .feature-chip svg { width: 10px; height: 10px; }
-        @keyframes chip-in {
-          from { opacity: 0; transform: translate3d(0, -18px, 0) scale(0.35); filter: blur(4px); }
-          to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .feature-burst, .feature-chip { animation: none; opacity: 1; }
-        }
       `}</style>
 
       {/* ── The Card & Panels ── */}
@@ -2171,10 +2153,23 @@ export default function OrbPage() {
             )}
 
             {/* ── Feature burst — one tap from the composer, out of the orb ── */}
-            {showFeatures && (
+            {showFeatures && (<section className="orbit-tools">
+              <header><span>Continuity</span><i/></header>
+              <div className="device-tools" data-orb-hit>
+                {(["spatial","keyboard"] as const).map((key,index)=>(
+                  <button type="button" key={key} data-chip={key} onClick={async()=>{
+                    const opened=await window.jarvisOrb?.island?.("open",key).catch(()=>null);
+                    if(!opened||("ok" in opened&&!opened.ok))return notify("Can't open Continuity. Start the laptop service and retry.");
+                    setShowFeatures(false);
+                  }}>
+                    {index ? <Keyboard/> : <SendToBack/>}
+                    <span>{index ? "Universal Keyboard" : "Spatial Drop"}</span>
+                  </button>
+                ))}
+              </div>
               <div
                 data-orb-hit
-                className="feature-burst mb-1 grid grid-cols-5 gap-0.5 rounded-lg border border-white/[0.07] bg-black/50 p-0.5 backdrop-blur"
+                className="feature-burst"
               >
                 {([
                   {
@@ -2331,7 +2326,7 @@ export default function OrbPage() {
                       if (f.key !== "upload") setShowFeatures(false);
                     }}
                     title={f.title}
-                    style={{ animationDelay: `${40 + i * 28}ms` }}
+                    style={{ animationDelay: `${Math.floor(i / 2) * 24}ms` }}
                     className={`feature-chip relative flex h-5 items-center justify-center rounded border text-white/45 transition-colors ${
                       f.active
                         ? f.activeClass
@@ -2339,6 +2334,7 @@ export default function OrbPage() {
                     } ${f.pulse ? "animate-pulse" : ""}`}
                   >
                     {f.icon}
+                    <span>{({undo:"Undo",reticle:"Target control",stash:"Clipboard",ghost:"Background task",circle:"Circle to act",leech:"Screen notes",copilot:"Debug an error",omni:"Find files",heal:"Diagnostics",upload:"Add a file",clear:"Clear chat"} as Record<string,string>)[f.key] || f.title}</span>
                     {!!f.badge && (
                       <span
                         className={`absolute -top-1 -right-1 flex h-2.5 w-2.5 items-center justify-center rounded-full text-[6.5px] font-bold ${f.badgeClass}`}
@@ -2349,7 +2345,7 @@ export default function OrbPage() {
                   </button>
                 ))}
               </div>
-            )}
+            </section>)}
 
             {/* Hidden file input for the Upload chip */}
             <input
@@ -2364,7 +2360,7 @@ export default function OrbPage() {
               }}
             />
 
-            {/* Conversation content */}            {content && (
+            {/* Conversation content */}            {content && !showFeatures && (
               <div className="command-answer">
                 <div className="command-heading">
                   <span className="command-name">
@@ -2509,7 +2505,7 @@ export default function OrbPage() {
               })}
             </div>}
             {/* Always-visible Undo button for the newest reversible action */}
-            {undoLatest && !showUndo && (
+            {undoLatest && !showUndo && !showFeatures && (
               <div className="command-undo">
                 <span className="flex min-w-0 items-center gap-1 text-rose-200/85">
                   <RotateCcw className="h-2.5 w-2.5 shrink-0" />
@@ -2583,10 +2579,11 @@ export default function OrbPage() {
                 />
                 <button
                   type="button"
-                  onClick={() => setShowFeatures((v) => !v)}
+                  onClick={() => {setVoiceMenu(false);setShowFeatures((v) => !v)}}
                   className={`shrink-0 rounded-full p-1 transition-colors ${
                     showFeatures ? "bg-cyan-500/20 text-cyan-300" : "text-white/40 hover:text-cyan-300"
                   }`}
+                  aria-expanded={showFeatures}
                   title="Features"
                 >
                   <Plus size={17} style={{transform:showFeatures?"rotate(45deg)":"none"}}/>
@@ -2596,11 +2593,11 @@ export default function OrbPage() {
                   className="command-mode"
                   data-active={handsFree||dictating}
                   aria-expanded={voiceMenu}
-                  onClick={()=>setVoiceMenu(v=>!v)}
+                  onClick={()=>{setShowFeatures(false);setVoiceMenu(v=>!v)}}
                   title="Voice mode"
                   aria-label="Voice mode"
                 >
-                  <AudioLines size={16}/>
+                  <SlidersHorizontal size={16}/>
                 </button>
                 <button
                   type="submit"

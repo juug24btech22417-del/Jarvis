@@ -1,0 +1,30 @@
+[
+  [
+    "Take me to Marigold 7215 on Desktop",
+    "Marigold 7215 foreground"
+  ],
+  [
+    "Give me a quick breakdown of what's sitting in here",
+    "1 subfolder, 4 pdf and 1 txt"
+  ],
+  [
+    "Which PDF arrived earliest during the previous month?",
+    "Leaf-3.pdf"
+  ],
+  [
+    "Can you tell me which document in PDF format landed here most recently this month?",
+    "December.pdf"
+  ],
+  [
+    "Where is the Back button?",
+    "Identify control on active Explorer window"
+  ],
+  [
+    "Locate the Lunar Fan button here",
+    "Report missing control with real alternatives"
+  ],
+  [
+    "Close Explorer",
+    "Test window disappears"
+  ]
+]

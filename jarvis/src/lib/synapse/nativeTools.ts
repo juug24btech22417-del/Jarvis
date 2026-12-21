@@ -6,7 +6,7 @@ import { stopEpoch } from "./cancellation"
 import {resolveFolder} from "./folderNavigation"
 import { BRAND_URLS } from "@/lib/jarvis/commandRouting"
 import { getPrivacyState } from "./privacy"
-import { spawn } from "node:child_process"
+import { spawn,execFile } from "node:child_process"
 import { setTimeout as wait } from "node:timers/promises"
 import path from "node:path"
 import fs from "node:fs"
@@ -28,14 +28,52 @@ const aliases:Record<string,[string,string,string[]]>={
  spotify:['spotify:','spotify',[]],
  clock:['ms-clock:','time|clock|alarms',['alarms']]
 }
+// Resolve only installed packaged applications, never paths or commands from the model.
+const packaged=new Map<string,string>()
+let discovery:Promise<void>|undefined,refreshAt=0
+export async function discoverApp(label:string){
+ const existing=appName(label)
+ if(existing||process.platform!=="win32"||!/^[\p{L}\p{N} ._-]{2,65}$/u.test(label))return existing
+ if(!discovery||Date.now()>refreshAt){
+   refreshAt=Date.now()+300000
+   discovery=new Promise<void>(resolve=>{
+     const shell=path.join(process.env.SystemRoot||"C:\\Windows","System32/WindowsPowerShell/v1.0/powershell.exe")
+     execFile(shell,["-NoProfile","-NonInteractive","-Command","[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | Select-Object Name,AppID | ConvertTo-Json -Compress"],{windowsHide:true,timeout:4500},(err,out)=>{
+       try{
+         if(err)return
+         const names=new Map<string,string>()
+         for(const item of JSON.parse(out)){
+           const key=String(item.Name).trim().toLowerCase()
+           if(!/^Microsoft\.[\w.]+_8wekyb3d8bbwe![\w.]+$/i.test(item.AppID)||Object.hasOwn(aliases,key)||/defender|security|password|terminal|shell|installer|account/.test(key))continue
+           names.set(key,names.has(key)?"":item.AppID)
+         }
+         for(const [key,id] of names)if(id)packaged.set(key,id)
+       }catch{/* An unavailable registry cannot authorize a launch. */}
+       finally{resolve()}
+     })
+   })
+ }
+ await discovery
+ return appName(label)
+}
 export function appName(name:string){
  const requested=name.trim().toLowerCase().replace(/^the\s+/,"").replace(/\s+/g," ")
+ if(packaged.has(requested))return requested
  return Object.keys(aliases).find(k=>{
    const [exe,,names]=aliases[k]
-   return requested===k||names.includes(requested)||(exe.endsWith(".exe")&&exe.toLowerCase()===requested)
+   return requested===k||requested.replace(/^(windows|microsoft) /,'')===k||names.includes(requested)||(exe.endsWith(".exe")&&exe.toLowerCase()===requested)
  })
 }
 function match(w:Win,key:string){
+ const id=packaged.get(key)
+ if(id){
+   const base=path.join(process.env.ProgramFiles||"C:\\Program Files","WindowsApps")
+   const [family,publisher]=id.split("!")[0].toLowerCase().split("_")
+   return native().windowExecutables(w.hwnd).some((exe:string)=>{
+     const [pkg]=path.relative(base,exe).toLowerCase().split(path.sep)
+     return pkg.startsWith(family+"_")&&pkg.endsWith("_"+publisher)
+   })
+ }
  // Chromium's profile picker has no tab strip.
  if(key==="chrome"&&w.title.trim()==="Google Chrome")return false
  // XAML flies out into transient host windows with the same PID as the document.
@@ -73,6 +111,11 @@ export async function screen(detail:boolean,signal:AbortSignal){
  throw Error("The foreground changed during inspection. Try once the window is stable.")
 }
 function start(key:string,displayPage=false,extra:string[]=[]){
+ const id=packaged.get(key)
+ if(id){
+   const child=spawn(path.join(process.env.SystemRoot||"C:\\Windows","explorer.exe"),["shell:AppsFolder\\"+id],{stdio:"ignore"})
+   child.once("error",()=>{});child.unref();return
+ }
  const exe=displayPage?'ms-settings:display':aliases[key][0],win=process.env.SystemRoot||'C:\\Windows'
  const pf=process.env.ProgramFiles||'',pf86=process.env['ProgramFiles(x86)']||'',local=process.env.LOCALAPPDATA||''
  const candidates=[...(key==="terminal"?[path.join(local,"Microsoft/WindowsApps/wt.exe")]:[]),path.join(win,'System32',exe),path.join(win,exe),

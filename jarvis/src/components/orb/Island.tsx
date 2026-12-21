@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState,useRef,type MutableRefObject,type PointerEventHandler} from "react";
-import {Square,ArrowDownLeft,ArrowUpRight,Keyboard,Smartphone,SkipForward,Play,Pause,Layers,AudioLines,ChevronRight,LoaderCircle} from "lucide-react";
+import {Square,ArrowDownLeft,ArrowUpRight,Keyboard,Smartphone,SkipForward,Play,Pause,Layers,Mic,Music2,ChevronRight,LoaderCircle} from "lucide-react";
 import {useJarvisStore,type GhostWorker} from "@/store/jarvis.store";
 import {useAudioReactivity} from "@/hooks/useAudioReactivity";
 import OrbCore,{type Gaze} from "./OrbCore";
@@ -85,7 +85,7 @@ export default function Island({listening,transcript,onListen,wrap,gaze,onPress,
   const expanded=!!(["executing","multitasking","awaiting_approval","recovering"].includes(state)||listening||hover||transfer||keyboard||voice||toast||worker||ingest||error||music||panel);
   const controls=hover&&!panel&&!ingest&&!listening&&!voice&&!worker&&!transfer&&!error&&state==="idle";
   const detail=controls&&(media??music);
-  const title=listening?"Voice":state==="executing"?"Working":state==="multitasking"?"Multitasking":state==="awaiting_approval"?"Approval needed":error||(ingest?"Release to absorb":state==="listening"?"Listening":state==="speaking"?"Speaking":state==="thinking"?"Thinking":state==="booting"?"Starting":
+  const title=listening?(transcript.startsWith("Starting")?"Connecting":transcript.startsWith("Say")?"Wake word":"Listening"):state==="executing"?"Working":state==="multitasking"?"Multitasking":state==="awaiting_approval"?"Approval needed":error||(ingest?"Release to absorb":state==="listening"?"Listening":state==="speaking"?"Speaking":state==="thinking"?"Thinking":state==="booting"?"Starting":
     transfer?(transfer.spatial?"Spatial Drop":transfer.from==="phone"?"Incoming":"Sending"):
     keyboard?"Keyboard linked":worker?.title||toast||(music?track?.name||"Now playing":"Jarvis"));
   const label=state==="booting"?"Jarvis":listening?transcript:error?"Check Jarvis on this laptop":transfer?
@@ -102,17 +102,18 @@ export default function Island({listening,transcript,onListen,wrap,gaze,onPress,
       onPointerLeave={()=>{leave.current=window.setTimeout(()=>{setHover(false);setMedia(null)},240)}}
       onContextMenu={e=>{e.preventDefault();window.jarvisOrb?.menu()}}>
       <div className="island-shell"><i className="island-shine"/></div>
+      <div aria-hidden className="island-orbit"><i/><i/></div>
       <div className="island-glass" title="Click to talk · Drag to move · Drop to absorb">
         {devour!=="idle"||ingest?<OrbCore gazeRef={gaze} isIngesting={ingest} devour={devour==="locked"?"idle":devour} devourImage={shot}/>:<Glass gaze={gaze} active={expanded}/>}
       </div>
       {showCover&&<span aria-hidden className="island-art" style={{backgroundImage:`url("${track?.cover}")`}}/>}
       <div className="island-readout" title={String(title)+" · "+String(label)} aria-hidden={!expanded||controls}>
-        <div className="island-title" key={title} aria-live="polite">{title}</div>
-        <div className="island-label">{label}</div>
+        <div className="island-title" key={state} aria-live="polite">{title}</div>
+        <div className="island-label">{listening&&label==="Listening…"?"Speak now":label}</div>
       </div>
-      <button className="island-mic" onPointerDown={e=>e.stopPropagation()} onClick={onListen} aria-label={listening?"Stop listening":"Speak to Jarvis"} title={listening?"Stop listening":"Speak to Jarvis · local speech"}>{listening?<Square/>:<AudioLines/>}</button>
+      <button className="island-mic" onPointerDown={e=>e.stopPropagation()} onClick={onListen} aria-label={listening?"Stop listening":"Speak to Jarvis"} title={listening?"Stop listening":"Speak to Jarvis · local speech"}>{listening?<Square/>:<Mic/>}</button>
       {expanded&&<div className="island-tail">
-        {controls?<div className="island-actions">
+        {controls?<div key={detail?"playback":"actions"} className="island-actions">
           {detail?<>
             {action("back","Device controls",<Layers/>,()=>setMedia(false))}
             {action("pause","Play or pause",music?<Pause/>:<Play/>,()=>void play("media","play-pause"))}
@@ -120,9 +121,9 @@ export default function Island({listening,transcript,onListen,wrap,gaze,onPress,
           </>:<>
             {action("drop","Spatial Drop",<Smartphone/>,()=>void play("open","spatial"))}
             {action("type","Universal Keyboard",<Keyboard/>,()=>void play("open","keyboard"))}
-            {action("music","Media controls",<AudioLines/>,()=>setMedia(true))}
+            {action("music","Media controls",<Music2/>,()=>setMedia(true))}
           </>}
-        </div>:voice||music?<span ref={wave} className="island-wave">{Array.from({length:11},(_,i)=><i key={i} style={{animationDelay:(-.19*i)+"s",height:(6+14*Math.sin(Math.PI*i/10))+"px"}}/>)}</span>:null}
+        </div>:listening||voice||music?<span ref={wave} className="island-wave">{Array.from({length:11},(_,i)=><i key={i} style={{animationDelay:(-.19*i)+"s",height:(6+14*Math.sin(Math.PI*i/10))+"px"}}/>)}</span>:null}
       </div>}
       {worker&&!transfer&&<div className="island-work"><i style={{width:Math.max(0,Math.min(100,worker.progress))+"%"}}/></div>}
       {transfer&&<div className="island-progress" key={transfer.id}/>}

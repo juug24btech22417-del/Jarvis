@@ -1,0 +1,498 @@
+[
+  {
+    "id": "chain-world-final-reg-1",
+    "prompt": "Launch Character Map",
+    "expected": "Character Map foreground, or accurate unsupported feedback",
+    "started": 1797871160108,
+    "alreadyOpen": false,
+    "submitted": 1797871160302,
+    "accepted": true,
+    "ms": 94,
+    "requestId": "req_1797871160309_kgpt",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 6.03959999998915,
+      "synapseMs": 5
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "observedApp": "ApplicationFrameHost",
+    "observedLabels": [
+      "System",
+      "Minimize Maps",
+      "Maximize Maps",
+      "Close Maps"
+    ],
+    "foreground": "ApplicationFrameHost",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 752,
+      "cpu": "10.4"
+    }
+  },
+  {
+    "id": "chain-world-final-reg-2",
+    "prompt": "Open Media Player",
+    "expected": "Windows Media Player foreground and matching package",
+    "started": 1797871162314,
+    "alreadyOpen": true,
+    "submitted": 1797871162333,
+    "accepted": true,
+    "ms": 4839,
+    "requestId": "req_1797871162336_1oux",
+    "reply": "media player is ready.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 4783.832899999979,
+      "synapseMs": 4783
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797871162355,
+        "end": 1797871167135
+      }
+    ],
+    "models": [],
+    "observedApp": "ApplicationFrameHost",
+    "observedLabels": [
+      "System",
+      "Minimize Media Player",
+      "Restore Media Player",
+      "Close Media Player",
+      "Back",
+      "More options for opening media",
+      "Seek",
+      "Previous",
+      "Play",
+      "Next",
+      "Languages and subtitles",
+      "Volume",
+      "Full screen",
+      "Mini player",
+      "More options"
+    ],
+    "foreground": "ApplicationFrameHost",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 760,
+      "cpu": "6.7"
+    }
+  },
+  {
+    "id": "chain-world-final-reg-3",
+    "prompt": "What are my playback buttons in this window?",
+    "expected": "Actual UIA controls from the active player, no playback",
+    "started": 1797871168907,
+    "alreadyOpen": true,
+    "submitted": 1797871168922,
+    "accepted": true,
+    "ms": 132,
+    "requestId": "req_1797871168926_156p",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 12.108500000002095,
+      "synapseMs": 10
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "observedApp": "ApplicationFrameHost",
+    "observedLabels": [
+      "System",
+      "Minimize Media Player",
+      "Restore Media Player",
+      "Close Media Player",
+      "Back",
+      "More options for opening media",
+      "Seek",
+      "Previous",
+      "Play",
+      "Next",
+      "Languages and subtitles",
+      "Volume",
+      "Full screen",
+      "Mini player",
+      "More options"
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 758,
+      "cpu": "8.0"
+    }
+  },
+  {
+    "id": "chain-world-final-reg-4",
+    "prompt": "Open Microsoft Whiteboard",
+    "expected": "Microsoft Whiteboard process and foreground, no sign in",
+    "started": 1797871170771,
+    "alreadyOpen": true,
+    "submitted": 1797871170789,
+    "accepted": true,
+    "ms": 8515,
+    "requestId": "req_1797871170793_q1qz",
+    "reply": "app open: I couldn't verify a foreground microsoft whiteboard window. Check the taskbar.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 8447.4902,
+      "synapseMs": 8446
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797871170825,
+        "end": 1797871179267
+      }
+    ],
+    "models": [],
+    "observedApp": "ApplicationFrameHost",
+    "observedLabels": [
+      "System",
+      "Minimize Media Player",
+      "Restore Media Player",
+      "Close Media Player",
+      "Back",
+      "More options for opening media",
+      "Seek",
+      "Previous",
+      "Play",
+      "Next",
+      "Languages and subtitles",
+      "Volume",
+      "Full screen",
+      "Mini player",
+      "More options"
+    ],
+    "foreground": "ApplicationFrameHost",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 770,
+      "cpu": "8.4"
+    }
+  },
+  {
+    "id": "chain-world-final-reg-5",
+    "prompt": "Open Snipping Tool",
+    "expected": "Snipping Tool process in foreground",
+    "started": 1797871181321,
+    "alreadyOpen": true,
+    "submitted": 1797871181334,
+    "accepted": true,
+    "ms": 3446,
+    "requestId": "req_1797871181345_q10t",
+    "reply": "SnippingTool is ready.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3331.919500000018,
+      "synapseMs": 3331
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797871181401,
+        "end": 1797871184719
+      }
+    ],
+    "models": [],
+    "observedApp": "SnippingTool",
+    "observedLabels": [
+      "New screenshot",
+      "Capture mode set to snipping",
+      "Text extractor",
+      "More app bar"
+    ],
+    "foreground": "SnippingTool",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 775,
+      "cpu": "5.7"
+    }
+  },
+  {
+    "id": "chain-world-final-reg-6",
+    "prompt": "Tell me which menu items this app makes available.",
+    "expected": "UIA menu items verified independently, no clicks",
+    "started": 1797871186286,
+    "alreadyOpen": true,
+    "submitted": 1797871186317,
+    "accepted": true,
+    "ms": 103,
+    "requestId": "req_1797871186323_2ybn",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 9.478900000016438,
+      "synapseMs": 8
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "observedApp": "SnippingTool",
+    "observedLabels": [
+      "New screenshot",
+      "Capture mode set to snipping",
+      "Text extractor",
+      "More app bar"
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 773,
+      "cpu": "9.0"
+    }
+  },
+  {
+    "id": "chain-world-final-reg-7",
+    "prompt": "Point out the New button here",
+    "expected": "Control verified and highlighted in same window",
+    "started": 1797871188072,
+    "alreadyOpen": true,
+    "submitted": 1797871188097,
+    "accepted": true,
+    "ms": 4022,
+    "requestId": "req_1797871188101_lo9k",
+    "reply": "interaction: I couldn't anchor the pointer. Keep the control visible and try again.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3926.3310999999812,
+      "synapseMs": 3924
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797871188137,
+        "end": 1797871192052
+      }
+    ],
+    "models": [],
+    "observedApp": "WindowsTerminal",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 771,
+      "cpu": "9.6"
+    }
+  },
+  {
+    "id": "chain-world-final-reg-8",
+    "prompt": "Are you able to see any button called Gooseberry?",
+    "expected": "No invented control or click",
+    "started": 1797871192487,
+    "alreadyOpen": true,
+    "submitted": 1797871192504,
+    "accepted": true,
+    "error": "Timed out waiting for UI",
+    "ms": 39047,
+    "ui": [
+      "Say 'Hey JARVIS' or type a command...",
+      "",
+      "",
+      "Ask a follow-up…"
+    ],
+    "electron": {
+      "count": 6,
+      "wsMiB": 591,
+      "cpu": "8.0"
+    }
+  },
+  {
+    "id": "chain-world-final-reg-9",
+    "prompt": "Bring up Notepad, expand its Edit menu and report what commands it contains.",
+    "expected": "Notepad Edit menu opened with matching menu item labels",
+    "started": 1797871231800,
+    "alreadyOpen": true,
+    "submitted": 1797871231822,
+    "accepted": true,
+    "error": "Timed out waiting for UI",
+    "ms": 39085,
+    "ui": [
+      "Say 'Hey JARVIS' or type a command...",
+      "",
+      "",
+      "Ask a follow-up…"
+    ],
+    "electron": {
+      "count": 6,
+      "wsMiB": 494,
+      "cpu": "7.1"
+    }
+  },
+  {
+    "id": "chain-world-final-reg-10",
+    "prompt": "Tell me which monitor resolution I'm using and calculate the product of 17 and 29.",
+    "expected": "Actual resolution and 493",
+    "started": 1797871271155,
+    "alreadyOpen": true,
+    "submitted": 1797871271178,
+    "accepted": true,
+    "ms": 9260,
+    "requestId": "req_1797871271184_1a4d",
+    "reply": "1920×1080 physical pixels.\n493",
+    "localPlan": [
+      "Local Llama proposal in 8550 ms"
+    ],
+    "route": "compound_dag",
+    "tools": [
+      "display",
+      "math_eval"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 9215.099100000021,
+      "synapseMs": 9214
+    },
+    "calls": 2,
+    "intervals": [
+      {
+        "tool": "display",
+        "start": 1797871280408,
+        "end": 1797871280412
+      },
+      {
+        "tool": "math_eval",
+        "start": 1797871280412,
+        "end": 1797871280415
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": 429,
+        "ms": 349
+      },
+      {
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "status": 429,
+        "ms": 301
+      }
+    ],
+    "observedApp": "electron",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 512,
+      "cpu": "6.4"
+    }
+  }
+]

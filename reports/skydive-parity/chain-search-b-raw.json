@@ -1,0 +1,136 @@
+[
+  {
+    "id": "chain-search-b-1",
+    "prompt": "Open Spotify",
+    "expected": "Spotify foreground",
+    "started": 1797831883002,
+    "alreadyOpen": false,
+    "submitted": 1797831883092,
+    "accepted": true,
+    "ms": 108,
+    "requestId": "req_1797831883097_hio0",
+    "reply": "Spotify in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 10.450899999996182,
+      "synapseMs": 10
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797831883135,
+        "end": 1797831883143
+      }
+    ],
+    "models": [],
+    "foreground": "Spotify",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 736,
+      "cpu": "9.7"
+    }
+  },
+  {
+    "id": "chain-search-b-2",
+    "prompt": "Search for agar tu hota",
+    "expected": "Spotify accessibility heading confirms spaced query",
+    "started": 1797831883936,
+    "alreadyOpen": true,
+    "submitted": 1797831883946,
+    "accepted": true,
+    "ms": 2761,
+    "requestId": "req_1797831883949_q8gw",
+    "reply": "Spotify search shows agar tu hota.",
+    "route": "reflex",
+    "tools": [
+      "spotify_query"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2721.4943000000058,
+      "synapseMs": 2720
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "spotify_query",
+        "start": 1797831883964,
+        "end": 1797831886681
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 756,
+      "cpu": "4.6"
+    }
+  },
+  {
+    "id": "chain-search-b-3",
+    "prompt": "Could you pull up the results for counting stars on Spotify for me?",
+    "expected": "Spotify shows counting stars search results, no playback",
+    "started": 1797831887079,
+    "alreadyOpen": true,
+    "submitted": 1797831887086,
+    "accepted": true,
+    "ms": 164,
+    "requestId": "req_1797831887089_e3bt",
+    "reply": "Understood, Boss. Right now I can only handle tasks, reminders, calculations, time queries, and a few other local commands. For full AI responses, wait a minute and try again, or check your API keys in .env.local.",
+    "timings": null,
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 762,
+      "cpu": "7.5"
+    }
+  }
+]

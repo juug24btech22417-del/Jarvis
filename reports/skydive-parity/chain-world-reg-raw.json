@@ -1,0 +1,546 @@
+[
+  {
+    "id": "chain-world-reg-1",
+    "prompt": "Bring up Notepad and tell me what menus I can use there.",
+    "expected": "Notepad foreground with actual menu names",
+    "started": 1797870274271,
+    "alreadyOpen": false,
+    "submitted": 1797870274465,
+    "accepted": true,
+    "ms": 283,
+    "requestId": "req_1797870274474_fr35",
+    "reply": "Free inference returned HTTP 400. No action taken.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 205.0460000000021,
+      "synapseMs": 204
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "prime-intellect/intellect-4:free",
+        "status": 400,
+        "ms": 200
+      }
+    ],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 791,
+      "cpu": "9.4"
+    }
+  },
+  {
+    "id": "chain-world-reg-2",
+    "prompt": "Could you expand the View menu in Notepad?",
+    "expected": "View visibly expanded",
+    "started": 1797870275133,
+    "alreadyOpen": true,
+    "submitted": 1797870275150,
+    "accepted": true,
+    "ms": 4716,
+    "requestId": "req_1797870275156_skz3",
+    "reply": "View menu open.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 4523.864600000001,
+      "synapseMs": 4522
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797870275286,
+        "end": 1797870279787
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 829,
+      "cpu": "10.3"
+    }
+  },
+  {
+    "id": "chain-world-reg-3",
+    "prompt": "What buttons are available in the current window?",
+    "expected": "List real accessible button labels in current window",
+    "started": 1797870280237,
+    "alreadyOpen": true,
+    "submitted": 1797870280268,
+    "accepted": true,
+    "ms": 611,
+    "requestId": "req_1797870280275_btjf",
+    "reply": "Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 540.9101000000082,
+      "synapseMs": 539
+    },
+    "calls": 2,
+    "intervals": [],
+    "models": [
+      {
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "status": 429,
+        "ms": 286
+      },
+      {
+        "model": "google/gemma-4-31b-it:free",
+        "status": 429,
+        "ms": 251
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 833,
+      "cpu": "12.1"
+    }
+  },
+  {
+    "id": "chain-world-reg-4",
+    "prompt": "Get Windows Settings on screen and show me the available navigation controls.",
+    "expected": "Settings foreground plus grounded control inventory",
+    "started": 1797870281258,
+    "alreadyOpen": true,
+    "submitted": 1797870281302,
+    "accepted": true,
+    "ms": 361,
+    "requestId": "req_1797870281308_ehdx",
+    "reply": "Free inference returned HTTP 400. No action taken.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 270.00359999999637,
+      "synapseMs": 269
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "prime-intellect/intellect-4:free",
+        "status": 400,
+        "ms": 267
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "apps": [
+      "electron",
+      "electron",
+      "Notepad",
+      "Notepad",
+      "SnippingTool",
+      "MicrosoftWhiteboard",
+      "ApplicationFrameHost",
+      "WindowsTerminal",
+      "explorer",
+      "chrome",
+      "electron",
+      "comet"
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 834,
+      "cpu": "12.5"
+    }
+  },
+  {
+    "id": "chain-world-reg-5",
+    "prompt": "Which processes have the two biggest memory footprints right now?",
+    "expected": "Live process names with memory use",
+    "started": 1797870282049,
+    "alreadyOpen": true,
+    "submitted": 1797870282086,
+    "accepted": true,
+    "ms": 1085,
+    "requestId": "req_1797870282093_o1q1",
+    "reply": "3.4 of 15.7 GiB available. Largest grouped working sets (shared pages can overlap):\n1. electron ×17 · 1977 MiB. May host active work. Check running tasks before quitting.\n2. chrome ×16 · 1391 MiB. Save forms and close unused tabs individually.\nNo apps closed. I can't verify unsaved work or diagnose a leak from one reading.",
+    "route": "reflex",
+    "tools": [
+      "memory"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 980.4358999999968,
+      "synapseMs": 976
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "memory",
+        "start": 1797870282132,
+        "end": 1797870283102
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "system": [
+      {
+        "Name": "electron",
+        "MiB": 1970
+      },
+      {
+        "Name": "chrome",
+        "MiB": 1391
+      },
+      {
+        "Name": "svchost",
+        "MiB": 1289
+      },
+      {
+        "Name": "Memory Compression",
+        "MiB": 1253
+      },
+      {
+        "Name": "node",
+        "MiB": 926
+      },
+      {
+        "Name": "java",
+        "MiB": 620
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 846,
+      "cpu": "10.2"
+    }
+  },
+  {
+    "id": "chain-world-reg-6",
+    "prompt": "What's my sound level, and how many pixels across and down does my display have?",
+    "expected": "Both reading results with no changes",
+    "started": 1797870285477,
+    "alreadyOpen": true,
+    "submitted": 1797870285539,
+    "accepted": true,
+    "ms": 360,
+    "requestId": "req_1797870285549_0ja6",
+    "reply": "Free inference returned HTTP 400. No action taken.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 255.59909999999218,
+      "synapseMs": 253
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "prime-intellect/intellect-4:free",
+        "status": 400,
+        "ms": 250
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 849,
+      "cpu": "14.0"
+    }
+  },
+  {
+    "id": "chain-world-reg-7",
+    "prompt": "What's left over if we deduct 48 from 930?",
+    "expected": "882",
+    "started": 1797870286273,
+    "alreadyOpen": true,
+    "submitted": 1797870286326,
+    "accepted": true,
+    "ms": 430,
+    "requestId": "req_1797870286331_cpdy",
+    "reply": "Free inference returned HTTP 400. No action taken.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 273.38469999999506,
+      "synapseMs": 269
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "prime-intellect/intellect-4:free",
+        "status": 400,
+        "ms": 267
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 849,
+      "cpu": "11.6"
+    }
+  },
+  {
+    "id": "chain-world-reg-8",
+    "prompt": "Split that evenly among six people.",
+    "expected": "147",
+    "started": 1797870287128,
+    "alreadyOpen": true,
+    "submitted": 1797870287153,
+    "accepted": true,
+    "ms": 319,
+    "requestId": "req_1797870287157_q54n",
+    "reply": "Free inference returned HTTP 400. No action taken.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 264.53190000000177,
+      "synapseMs": 263
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "prime-intellect/intellect-4:free",
+        "status": 400,
+        "ms": 262
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 850,
+      "cpu": "12.1"
+    }
+  },
+  {
+    "id": "chain-world-reg-9",
+    "prompt": "Is there a Check for updates button in the current window? Just look, don't press anything.",
+    "expected": "Read-only grounded report, no click",
+    "started": 1797870287863,
+    "alreadyOpen": true,
+    "submitted": 1797870287892,
+    "accepted": true,
+    "ms": 512,
+    "requestId": "req_1797870287907_4l5e",
+    "reply": "Free inference returned HTTP 400. No action taken.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 362.4389999999985,
+      "synapseMs": 357
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "prime-intellect/intellect-4:free",
+        "status": 400,
+        "ms": 355
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 849,
+      "cpu": "10.9"
+    }
+  },
+  {
+    "id": "chain-world-reg-10",
+    "prompt": "Could you start the Snipping Tool and tell me whether the delay control is there?",
+    "expected": "Snipping Tool foreground, correct delay control checked",
+    "started": 1797870288779,
+    "alreadyOpen": true,
+    "submitted": 1797870288800,
+    "accepted": true,
+    "ms": 286,
+    "requestId": "req_1797870288805_osj1",
+    "reply": "Free inference returned HTTP 400. No action taken.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 231.1993000000075,
+      "synapseMs": 230
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "prime-intellect/intellect-4:free",
+        "status": 400,
+        "ms": 227
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 850,
+      "cpu": "11.4"
+    }
+  },
+  {
+    "id": "chain-world-reg-11",
+    "prompt": "Find the menu for changing the page orientation in the application I'm using.",
+    "expected": "Grounded control or accurate absence, no invented click",
+    "started": 1797870289463,
+    "alreadyOpen": true,
+    "submitted": 1797870289498,
+    "accepted": true,
+    "ms": 308,
+    "requestId": "req_1797870289502_yvp9",
+    "reply": "Free inference returned HTTP 400. No action taken.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 245.6984999999986,
+      "synapseMs": 244
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "prime-intellect/intellect-4:free",
+        "status": 400,
+        "ms": 237
+      }
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 849,
+      "cpu": "11.7"
+    }
+  }
+]

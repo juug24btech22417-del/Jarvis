@@ -1,0 +1,510 @@
+[
+  {
+    "id": "chain-novel-first-1",
+    "prompt": "Bring up Notepad and tell me what menus I can use there.",
+    "expected": "Notepad foreground with actual menu names",
+    "started": 1797869899715,
+    "alreadyOpen": false,
+    "submitted": 1797869899915,
+    "accepted": true,
+    "ms": 100,
+    "requestId": "req_1797869899923_kqot",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.419499999999971,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "foreground": "ApplicationFrameHost",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 786,
+      "cpu": "21.7"
+    }
+  },
+  {
+    "id": "chain-novel-first-2",
+    "prompt": "Could you expand the View menu in Notepad?",
+    "expected": "View visibly expanded",
+    "started": 1797869900403,
+    "alreadyOpen": true,
+    "submitted": 1797869900418,
+    "accepted": true,
+    "ms": 2784,
+    "requestId": "req_1797869900422_0n7c",
+    "reply": "View menu open.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2717.999,
+      "synapseMs": 2716
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797869900447,
+        "end": 1797869903161
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 829,
+      "cpu": "9.5"
+    }
+  },
+  {
+    "id": "chain-novel-first-3",
+    "prompt": "What buttons are available in the current window?",
+    "expected": "List real accessible button labels in current window",
+    "started": 1797869903578,
+    "alreadyOpen": true,
+    "submitted": 1797869903599,
+    "accepted": true,
+    "ms": 74,
+    "requestId": "req_1797869903604_3p1f",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.7677999999978056,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 832,
+      "cpu": "10.6"
+    }
+  },
+  {
+    "id": "chain-novel-first-4",
+    "prompt": "Get Windows Settings on screen and show me the available navigation controls.",
+    "expected": "Settings foreground plus grounded control inventory",
+    "started": 1797869904031,
+    "alreadyOpen": true,
+    "submitted": 1797869904049,
+    "accepted": true,
+    "ms": 93,
+    "requestId": "req_1797869904062_jbde",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.444899999998597,
+      "synapseMs": 1
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "foreground": "Notepad",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "apps": [
+      "electron",
+      "electron",
+      "Notepad",
+      "Notepad",
+      "ApplicationFrameHost",
+      "WindowsTerminal",
+      "chrome",
+      "comet"
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 832,
+      "cpu": "10.8"
+    }
+  },
+  {
+    "id": "chain-novel-first-5",
+    "prompt": "Which processes have the two biggest memory footprints right now?",
+    "expected": "Live process names with memory use",
+    "started": 1797869904514,
+    "alreadyOpen": true,
+    "submitted": 1797869904532,
+    "accepted": true,
+    "ms": 834,
+    "requestId": "req_1797869904537_ixfz",
+    "reply": "3.7 of 15.7 GiB available. Largest grouped working sets (shared pages can overlap):\n1. electron ×17 · 1933 MiB. May host active work. Check running tasks before quitting.\n2. chrome ×18 · 1641 MiB. Save forms and close unused tabs individually.\nNo apps closed. I can't verify unsaved work or diagnose a leak from one reading.",
+    "route": "reflex",
+    "tools": [
+      "memory"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 739.2314000000006,
+      "synapseMs": 738
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "memory",
+        "start": 1797869904561,
+        "end": 1797869905295
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "system": [
+      {
+        "Name": "electron",
+        "MiB": 1948
+      },
+      {
+        "Name": "chrome",
+        "MiB": 1641
+      },
+      {
+        "Name": "svchost",
+        "MiB": 1420
+      },
+      {
+        "Name": "Memory Compression",
+        "MiB": 1223
+      },
+      {
+        "Name": "comet",
+        "MiB": 828
+      },
+      {
+        "Name": "node",
+        "MiB": 812
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 855,
+      "cpu": "8.4"
+    }
+  },
+  {
+    "id": "chain-novel-first-6",
+    "prompt": "What's my sound level, and how many pixels across and down does my display have?",
+    "expected": "Both reading results with no changes",
+    "started": 1797869907546,
+    "alreadyOpen": true,
+    "submitted": 1797869907571,
+    "accepted": true,
+    "ms": 89,
+    "requestId": "req_1797869907579_c8j4",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3.20860000000539,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 860,
+      "cpu": "11.5"
+    }
+  },
+  {
+    "id": "chain-novel-first-7",
+    "prompt": "What's left over if we deduct 48 from 930?",
+    "expected": "882",
+    "started": 1797869908045,
+    "alreadyOpen": true,
+    "submitted": 1797869908065,
+    "accepted": true,
+    "ms": 91,
+    "requestId": "req_1797869908074_jmqp",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.662799999998242,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 859,
+      "cpu": "12.0"
+    }
+  },
+  {
+    "id": "chain-novel-first-8",
+    "prompt": "Split that evenly among six people.",
+    "expected": "147",
+    "started": 1797869908524,
+    "alreadyOpen": true,
+    "submitted": 1797869908544,
+    "accepted": true,
+    "ms": 79,
+    "requestId": "req_1797869908549_r4li",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.6673999999984517,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 859,
+      "cpu": "10.9"
+    }
+  },
+  {
+    "id": "chain-novel-first-9",
+    "prompt": "Is there a Check for updates button in the current window? Just look, don't press anything.",
+    "expected": "Read-only grounded report, no click",
+    "started": 1797869909009,
+    "alreadyOpen": true,
+    "submitted": 1797869909025,
+    "accepted": true,
+    "ms": 78,
+    "requestId": "req_1797869909029_cc6w",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.3524000000033993,
+      "synapseMs": 1
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 859,
+      "cpu": "10.1"
+    }
+  },
+  {
+    "id": "chain-novel-first-10",
+    "prompt": "Could you start the Snipping Tool and tell me whether the delay control is there?",
+    "expected": "Snipping Tool foreground, correct delay control checked",
+    "started": 1797869909458,
+    "alreadyOpen": true,
+    "submitted": 1797869909477,
+    "accepted": true,
+    "ms": 79,
+    "requestId": "req_1797869909482_pr9j",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.4888999999966472,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "foreground": "Notepad",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 858,
+      "cpu": "11.2"
+    }
+  },
+  {
+    "id": "chain-novel-first-11",
+    "prompt": "Find the menu for changing the page orientation in the application I'm using.",
+    "expected": "Grounded control or accurate absence, no invented click",
+    "started": 1797869909926,
+    "alreadyOpen": true,
+    "submitted": 1797869909948,
+    "accepted": true,
+    "ms": 73,
+    "requestId": "req_1797869909952_hjfb",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 7.162700000000768,
+      "synapseMs": 6
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 858,
+      "cpu": "11.8"
+    }
+  }
+]

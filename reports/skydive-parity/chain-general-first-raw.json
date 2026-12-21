@@ -1,0 +1,476 @@
+[
+  {
+    "id": "chain-general-first-1",
+    "prompt": "Could you bring up the Windows clock?",
+    "expected": "Clock foreground",
+    "started": 1797869649393,
+    "alreadyOpen": false,
+    "submitted": 1797869649502,
+    "accepted": true,
+    "ms": 1499,
+    "requestId": "req_1797869649506_fs1s",
+    "reply": "I couldn't verify the whole request. Which item and application should I use? Nothing was changed.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1435.690900001675,
+      "synapseMs": 1435
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 1141,
+        "firstToken": 890,
+        "tokens": 542
+      }
+    ],
+    "foreground": "WindowsTerminal",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 821,
+      "cpu": "10.5"
+    }
+  },
+  {
+    "id": "chain-general-first-2",
+    "prompt": "Where is the Timer tab here?",
+    "expected": "Clock Timer tab identified",
+    "started": 1797869651386,
+    "alreadyOpen": true,
+    "submitted": 1797869651403,
+    "accepted": true,
+    "ms": 3659,
+    "requestId": "req_1797869651409_karm",
+    "reply": "interaction: No exact accessible match in WindowsTerminal. Visible controls include Close Tab, npm run orb, Vertical Small Decrease, Vertical Large Decrease, Vertical Small Increase. Which one?",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3556.8322999998927,
+      "synapseMs": 3556
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797869651445,
+        "end": 1797869654986
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 844,
+      "cpu": "9.3"
+    }
+  },
+  {
+    "id": "chain-general-first-3",
+    "prompt": "Is there a Moon Phase button here?",
+    "expected": "No invented control or click",
+    "started": 1797869655421,
+    "alreadyOpen": true,
+    "submitted": 1797869655438,
+    "accepted": true,
+    "ms": 1077,
+    "requestId": "req_1797869655444_h99j",
+    "reply": "I couldn't verify the whole request. Which item and application should I use? Nothing was changed.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1016.2506999988109,
+      "synapseMs": 1015
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 1010,
+        "firstToken": 739,
+        "tokens": 542
+      }
+    ],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 847,
+      "cpu": "9.4"
+    }
+  },
+  {
+    "id": "chain-general-first-4",
+    "prompt": "Please switch to Windows Settings",
+    "expected": "Settings foreground or accurate not-running report",
+    "started": 1797869656904,
+    "alreadyOpen": true,
+    "submitted": 1797869656923,
+    "accepted": true,
+    "ms": 76,
+    "requestId": "req_1797869656929_5wki",
+    "reply": "focus: No open settings window.",
+    "route": "reflex",
+    "tools": [
+      "focus"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 5.975300000980496,
+      "synapseMs": 5
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797869656944,
+        "end": 1797869656947
+      }
+    ],
+    "models": [],
+    "foreground": "WindowsTerminal",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 847,
+      "cpu": "11.9"
+    }
+  },
+  {
+    "id": "chain-general-first-5",
+    "prompt": "Locate the Home button in Settings",
+    "expected": "Correct application foreground and Home control identified",
+    "started": 1797869657369,
+    "alreadyOpen": true,
+    "submitted": 1797869657387,
+    "accepted": true,
+    "ms": 77,
+    "requestId": "req_1797869657391_kms8",
+    "reply": "interaction: No open settings window.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 6.925599999725819,
+      "synapseMs": 6
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797869657410,
+        "end": 1797869657413
+      }
+    ],
+    "models": [],
+    "foreground": "WindowsTerminal",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 853,
+      "cpu": "10.4"
+    }
+  },
+  {
+    "id": "chain-general-first-6",
+    "prompt": "What is the resolution of my primary monitor?",
+    "expected": "Physical pixel dimensions",
+    "started": 1797869658239,
+    "alreadyOpen": true,
+    "submitted": 1797869658261,
+    "accepted": true,
+    "ms": 2034,
+    "requestId": "req_1797869658264_v6o3",
+    "reply": "I couldn’t match this to an available action. Which app and item should I use?",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1980.3473000004888,
+      "synapseMs": 1979
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 1977,
+        "firstToken": 1345,
+        "tokens": 538
+      }
+    ],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 854,
+      "cpu": "9.5"
+    }
+  },
+  {
+    "id": "chain-general-first-7",
+    "prompt": "Work out 37% of 8600",
+    "expected": "3182",
+    "started": 1797869660675,
+    "alreadyOpen": true,
+    "submitted": 1797869660685,
+    "accepted": true,
+    "ms": 58,
+    "requestId": "req_1797869660689_fc4s",
+    "reply": "3182",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 7.0157999992370605,
+      "synapseMs": 6
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797869660705,
+        "end": 1797869660708
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "apps": [
+      "electron",
+      "electron",
+      "WindowsTerminal",
+      "chrome",
+      "comet"
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 857,
+      "cpu": "12.1"
+    }
+  },
+  {
+    "id": "chain-general-first-8",
+    "prompt": "Take 182 away from that",
+    "expected": "3000",
+    "started": 1797869661111,
+    "alreadyOpen": true,
+    "submitted": 1797869661130,
+    "accepted": true,
+    "ms": 1350,
+    "requestId": "req_1797869661134_e0yg",
+    "reply": "I need to know what number you're referring to. Could you clarify what value you'd like me to subtract 182 from?",
+    "route": "passthrough",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1266.429300000891,
+      "synapseMs": 1265
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 1263,
+        "firstToken": 919,
+        "tokens": 554
+      }
+    ],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 859,
+      "cpu": "9.8"
+    }
+  },
+  {
+    "id": "chain-general-first-9",
+    "prompt": "Now split that into twelve equal parts",
+    "expected": "250",
+    "started": 1797869662852,
+    "alreadyOpen": true,
+    "submitted": 1797869662871,
+    "accepted": true,
+    "ms": 914,
+    "requestId": "req_1797869662877_42le",
+    "reply": "Please provide the number you want me to split into twelve equal parts.",
+    "route": "passthrough",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 855.5418999996036,
+      "synapseMs": 855
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 852,
+        "firstToken": 699,
+        "tokens": 576
+      }
+    ],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 861,
+      "cpu": "10.0"
+    }
+  },
+  {
+    "id": "chain-general-first-10",
+    "prompt": "Show my screen resolution and compute 24 times 59",
+    "expected": "Primary resolution and 1416",
+    "started": 1797869664169,
+    "alreadyOpen": true,
+    "submitted": 1797869664190,
+    "accepted": true,
+    "ms": 90,
+    "requestId": "req_1797869664203_vp6t",
+    "reply": "1920×1080 physical pixels.\n1416",
+    "route": "compound_dag",
+    "tools": [
+      "display",
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 6.667099999263883,
+      "synapseMs": 6
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "display",
+        "start": 1797869664217,
+        "end": 1797869664219
+      },
+      {
+        "tool": "math_eval",
+        "start": 1797869664219,
+        "end": 1797869664220
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "apps": [
+      "electron",
+      "electron",
+      "WindowsTerminal",
+      "chrome",
+      "comet"
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 862,
+      "cpu": "12.4"
+    }
+  },
+  {
+    "id": "chain-general-first-11",
+    "prompt": "Give me the dimensions of my main display without changing them",
+    "expected": "Physical pixel dimensions, no changes",
+    "started": 1797869664652,
+    "alreadyOpen": true,
+    "submitted": 1797869664670,
+    "accepted": true,
+    "ms": 918,
+    "requestId": "req_1797869664674_5vqv",
+    "reply": "I couldn’t match this to an available action. Which app and item should I use?",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 873.7968000005931,
+      "synapseMs": 873
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 871,
+        "firstToken": 658,
+        "tokens": 537
+      }
+    ],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 862,
+      "cpu": "9.7"
+    }
+  }
+]

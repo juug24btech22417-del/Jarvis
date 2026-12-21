@@ -1,0 +1,14 @@
+[
+  [
+    "Open Spotify",
+    "Spotify foreground"
+  ],
+  [
+    "Search for agar tu hota",
+    "Spotify search field contains words separated by spaces"
+  ],
+  [
+    "Open Spotify and play agar tu hota",
+    "Spotify plays matching title"
+  ]
+]

@@ -1,0 +1,538 @@
+[
+  {
+    "id": "chain-world-final-1",
+    "prompt": "I'd like to know the width and height in pixels of the display I'm using.",
+    "expected": "Read physical display size without altering settings.",
+    "started": 1797871043147,
+    "alreadyOpen": false,
+    "submitted": 1797871043393,
+    "accepted": true,
+    "ms": 28153,
+    "requestId": "req_1797871043404_fy73",
+    "reply": "Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 28026.362399999998,
+      "synapseMs": 28020
+    },
+    "calls": 2,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": 429,
+        "ms": 400
+      },
+      {
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "status": 429,
+        "ms": 196
+      }
+    ],
+    "observedApp": "electron",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 602,
+      "cpu": "8.8"
+    }
+  },
+  {
+    "id": "chain-world-final-2",
+    "prompt": "How loud is the laptop set to right now?",
+    "expected": "Report actual master level without changing it.",
+    "started": 1797871072370,
+    "alreadyOpen": true,
+    "submitted": 1797871072401,
+    "accepted": true,
+    "ms": 27494,
+    "requestId": "req_1797871072408_f3ot",
+    "volumeAfter": 50,
+    "reply": "Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 27428.946900000003,
+      "synapseMs": 27428
+    },
+    "calls": 2,
+    "intervals": [],
+    "models": [
+      {
+        "model": "google/gemma-4-31b-it:free",
+        "status": 429,
+        "ms": 182
+      },
+      {
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "status": 429,
+        "ms": 215
+      }
+    ],
+    "observedApp": "electron",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 589,
+      "cpu": "8.6"
+    }
+  },
+  {
+    "id": "chain-world-final-3",
+    "prompt": "Tell me the difference between 816 and 194.",
+    "expected": "622",
+    "started": 1797871100562,
+    "alreadyOpen": true,
+    "submitted": 1797871100589,
+    "accepted": true,
+    "ms": 27482,
+    "requestId": "req_1797871100596_516h",
+    "reply": "The free model rejected the request format. Nothing was executed.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 27429.680600000007,
+      "synapseMs": 27429
+    },
+    "calls": 2,
+    "intervals": [],
+    "models": [
+      {
+        "model": "prime-intellect/intellect-4:free",
+        "status": 400,
+        "ms": 225
+      },
+      {
+        "model": "recursive/flint-v1.1:free",
+        "status": 400,
+        "ms": 178
+      }
+    ],
+    "observedApp": "electron",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 400,
+      "cpu": "8.0"
+    }
+  },
+  {
+    "id": "chain-world-final-4",
+    "prompt": "What would be a quarter of that?",
+    "expected": "155.5",
+    "started": 1797871128429,
+    "alreadyOpen": true,
+    "submitted": 1797871128441,
+    "accepted": true,
+    "ms": 645,
+    "requestId": "req_1797871128446_5rev",
+    "reply": "Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 593.4638999999879,
+      "synapseMs": 593
+    },
+    "calls": 2,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": 429,
+        "ms": 339
+      },
+      {
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "status": 429,
+        "ms": 247
+      }
+    ],
+    "observedApp": "electron",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 402,
+      "cpu": "7.4"
+    }
+  },
+  {
+    "id": "chain-world-final-5",
+    "prompt": "Launch Maps",
+    "expected": "Maps foreground or verified no available package",
+    "started": 1797871129458,
+    "alreadyOpen": true,
+    "submitted": 1797871129471,
+    "accepted": true,
+    "ms": 5859,
+    "requestId": "req_1797871129473_9q24",
+    "reply": "maps is ready.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 5792.318599999999,
+      "synapseMs": 5791
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797871133015,
+        "end": 1797871135278
+      }
+    ],
+    "models": [],
+    "observedApp": "ApplicationFrameHost",
+    "observedLabels": [
+      "System",
+      "Minimize Maps",
+      "Maximize Maps",
+      "Close Maps"
+    ],
+    "foreground": "ApplicationFrameHost",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 414,
+      "cpu": "6.6"
+    }
+  },
+  {
+    "id": "chain-world-final-6",
+    "prompt": "Which tabs can I use here?",
+    "expected": "Labels on current tabs, accurate absence or clear unavailable message",
+    "started": 1797871136635,
+    "alreadyOpen": true,
+    "submitted": 1797871136652,
+    "accepted": true,
+    "ms": 625,
+    "requestId": "req_1797871136661_m9nt",
+    "reply": "Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 532.2580000000016,
+      "synapseMs": 531
+    },
+    "calls": 2,
+    "intervals": [],
+    "models": [
+      {
+        "model": "google/gemma-4-31b-it:free",
+        "status": 429,
+        "ms": 259
+      },
+      {
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "status": 429,
+        "ms": 256
+      }
+    ],
+    "observedApp": "ApplicationFrameHost",
+    "observedLabels": [
+      "System",
+      "Minimize Maps",
+      "Maximize Maps",
+      "Close Maps"
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 419,
+      "cpu": "8.3"
+    }
+  },
+  {
+    "id": "chain-world-final-7",
+    "prompt": "Open File Explorer and tell me which buttons it exposes.",
+    "expected": "Explorer foreground plus actual UI labels",
+    "started": 1797871138835,
+    "alreadyOpen": true,
+    "submitted": 1797871138854,
+    "accepted": true,
+    "ms": 565,
+    "requestId": "req_1797871138858_dwhd",
+    "reply": "Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 511.6143000000011,
+      "synapseMs": 510
+    },
+    "calls": 2,
+    "intervals": [],
+    "models": [
+      {
+        "model": "liquid/lfm-3-1.7b:free",
+        "status": 400,
+        "ms": 215
+      },
+      {
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "status": 429,
+        "ms": 285
+      }
+    ],
+    "observedApp": "ApplicationFrameHost",
+    "observedLabels": [
+      "System",
+      "Minimize Maps",
+      "Maximize Maps",
+      "Close Maps"
+    ],
+    "foreground": "ApplicationFrameHost",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 418,
+      "cpu": "8.7"
+    }
+  },
+  {
+    "id": "chain-world-final-8",
+    "prompt": "Locate the Refresh button in File Explorer",
+    "expected": "Correct Refresh button in the intended window",
+    "started": 1797871141020,
+    "alreadyOpen": true,
+    "submitted": 1797871141036,
+    "accepted": true,
+    "ms": 2564,
+    "requestId": "req_1797871141042_n9xs",
+    "reply": "interaction: File Explorer isn't open. Ask me to open it first.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2504.2113999999856,
+      "synapseMs": 2502
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797871141071,
+        "end": 1797871143563
+      }
+    ],
+    "models": [],
+    "observedApp": "ApplicationFrameHost",
+    "observedLabels": [
+      "System",
+      "Minimize Maps",
+      "Maximize Maps",
+      "Close Maps"
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 421,
+      "cpu": "8.9"
+    }
+  },
+  {
+    "id": "chain-world-final-9",
+    "prompt": "Put the text editor Notepad in front and show me its menu options.",
+    "expected": "Notepad foreground and real menu labels.",
+    "started": 1797871145228,
+    "alreadyOpen": true,
+    "submitted": 1797871145250,
+    "accepted": true,
+    "ms": 326,
+    "requestId": "req_1797871145254_cbaj",
+    "reply": "Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 272.1374999999971,
+      "synapseMs": 270
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "z-ai/glm-5.3:free",
+        "status": 429,
+        "ms": 260
+      }
+    ],
+    "observedApp": "ApplicationFrameHost",
+    "observedLabels": [
+      "System",
+      "Minimize Maps",
+      "Maximize Maps",
+      "Close Maps"
+    ],
+    "foreground": "ApplicationFrameHost",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 424,
+      "cpu": "8.6"
+    }
+  },
+  {
+    "id": "chain-world-final-10",
+    "prompt": "Please open the Format menu in Notepad.",
+    "expected": "Open menu if present, otherwise accurately report the missing control.",
+    "started": 1797871147215,
+    "alreadyOpen": true,
+    "submitted": 1797871147234,
+    "accepted": true,
+    "ms": 2154,
+    "requestId": "req_1797871147239_89v0",
+    "reply": "control: notepad is open in the background. Select its taskbar icon to bring it forward.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2093.319300000003,
+      "synapseMs": 2092
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797871147268,
+        "end": 1797871149352
+      }
+    ],
+    "models": [],
+    "observedApp": "ApplicationFrameHost",
+    "observedLabels": [
+      "System",
+      "Minimize Maps",
+      "Maximize Maps",
+      "Close Maps"
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 423,
+      "cpu": "7.4"
+    }
+  }
+]

@@ -181,10 +181,18 @@ async function main(){
       row.accepted=await js("!document.querySelector("+JSON.stringify(input)+")?.value")
       const r=await wait(()=>js('Object.values(window.__jarvisResponses||{}).find(x=>!'+JSON.stringify(before)+'.includes(x.requestId))||null'),39000)
       row.ms=Date.now()-row.submitted;row.requestId=r.requestId;
-      if(/volume/i.test(prompt)) row.volumeAfter=observedVolume()
+      if(/volume|sound level|loud/i.test(prompt)) row.volumeAfter=observedVolume()
       row.reply=r.content.replace(/(Visible text · )[^\n]*/ig,"$1[withheld]").replace(/(Notepad · )[^\n]*/ig,"$1[title withheld]").replace(/[A-Z]:\\Users\\[^\\\s]+/ig,'%USERPROFILE%').slice(0,1100);
-      row.route=r.synapse?.decision;row.tools=r.synapse?.tools;row.claim=r.synapse?.verified;row.timings=r.timings;row.calls=r.synapse?.apiCalls;row.intervals=r.synapse?.intervals;row.models=r.synapse?.models
+      row.localPlan=r.synapse?.evidence?.filter(t=>typeof t==="string"&&t.startsWith("Local Llama proposal"));row.route=r.synapse?.decision;row.tools=r.synapse?.tools;row.claim=r.synapse?.verified;row.timings=r.timings;row.calls=r.synapse?.apiCalls;row.intervals=r.synapse?.intervals;row.models=r.synapse?.models
       const desktop=require('./src/lib/os/win32.cjs').getDesktopContextNative(50)
+      if(run.startsWith('chain-world')){
+        row.observedApp=desktop.windows.find(w=>w.hwnd===desktop.foregroundHwnd)?.process
+        if(/^(notepad|mspaint|paint|snippingtool|microsoft.media.player|microsoft.zunemusic|systemsettings|time|applicationframehost)$/i.test(row.observedApp)){
+          const obs=require('child_process').spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',
+            'Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes;$w=[System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]::new('+Number(desktop.foregroundHwnd)+'));$w.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)|ForEach-Object {$c=$_.Current;if(!$c.IsOffscreen -and !$c.IsPassword -and $c.ControlType.ProgrammaticName -match "Button|TabItem|MenuItem|Slider" -and $c.Name -match "^[a-zA-Z -]{2,35}$"){$suffix="";try{if($_.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq "On"){$suffix=" ON"}}catch{};try{if($_.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected){$suffix=" SELECTED"}}catch{};try{if($_.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Current.ExpandCollapseState -eq "Expanded"){$suffix=" EXPANDED"}}catch{};try{if($c.ControlType.ProgrammaticName -match "Slider"){$suffix=" "+$_.GetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern).Current.Value}}catch{};Write-Output ($c.Name+$suffix)}}|Select-Object -First 80'],{windowsHide:true,encoding:'utf8',timeout:3500})
+          row.observedLabels=obs.stdout?.trim()?.split(/\r?\n/)
+        }
+      }
       if(run.startsWith('chain-folder')){
         const probe=require('child_process').execFileSync("powershell.exe",["-NoProfile","-File",path.join(dir,"observe-folder.ps1"),String(desktop.foregroundHwnd)],{windowsHide:true,encoding:'utf8',timeout:5000})
         row.observedFolder=probe.trim()

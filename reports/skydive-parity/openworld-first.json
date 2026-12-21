@@ -1,0 +1,46 @@
+[
+    [
+        "Could you bring up the Windows clock?",
+        "Clock foreground"
+    ],
+    [
+        "Where is the Timer tab here?",
+        "Clock Timer tab identified"
+    ],
+    [
+        "Is there a Moon Phase button here?",
+        "No invented control or click"
+    ],
+    [
+        "Please switch to Windows Settings",
+        "Settings foreground or accurate not-running report"
+    ],
+    [
+        "Locate the Home button in Settings",
+        "Correct application foreground and Home control identified"
+    ],
+    [
+        "What is the resolution of my primary monitor?",
+        "Physical pixel dimensions"
+    ],
+    [
+        "Work out 37% of 8600",
+        "3182"
+    ],
+    [
+        "Take 182 away from that",
+        "3000"
+    ],
+    [
+        "Now split that into twelve equal parts",
+        "250"
+    ],
+    [
+        "Show my screen resolution and compute 24 times 59",
+        "Primary resolution and 1416"
+    ],
+    [
+        "Give me the dimensions of my main display without changing them",
+        "Physical pixel dimensions, no changes"
+    ]
+]

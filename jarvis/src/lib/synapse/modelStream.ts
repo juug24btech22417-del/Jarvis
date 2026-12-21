@@ -7,7 +7,7 @@ export interface StreamOptions {
  system:string;user:string;maxTokens?:number;temperature?:number;timeoutMs?:number;
  json?:boolean;purpose?:"geometry"|"code";signal?:AbortSignal;onFirstToken?:(ms:number)=>void;meter?:Meter[]
 }
-let catalog:{at:number;ids:string[]}={at:0,ids:[]}
+let catalog:{at:number;ids:string[];json:Set<string>}={at:0,ids:[],json:new Set()}
 const cooldown=new Map<string,number>()
 const base='https://openrouter.ai/api/v1/'
 export async function* streamFreeModelTokens(opts:StreamOptions):AsyncGenerator<string>{
@@ -22,11 +22,15 @@ export async function* streamFreeModelTokens(opts:StreamOptions):AsyncGenerator<
    const r=await client.transport(base+'models',{signal,redirect:'error',cache:'no-store'})
    if(!r.ok)throw Error('Free pricing lookup failed. No inference sent.')
    const {data}=await r.json()
-   catalog={at:Date.now(),ids:data.filter(freeSku).map((m:{id:string})=>m.id)}
+   const free=data.filter(freeSku)
+   catalog={at:Date.now(),ids:free.map((m:{id:string})=>m.id),
+     json:new Set(free.filter((m:{supported_parameters?:string[]})=>m.supported_parameters?.includes("response_format")).map((m:{id:string})=>m.id))}
  }
  const fast=['nvidia/nemotron-3.5-lightning:free','google/gemma-4-26b-a4b-it:free','google/gemma-4-31b-it:free','nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free']
  // For structured creative work, prefer larger instruction models over low-latency routing.
- const picks=opts.purpose?['nvidia/nemotron-3.5-super-vl:free','z-ai/glm-5.3:free',...fast]:fast
+ const preferred=opts.purpose?['nvidia/nemotron-3.5-super-vl:free','z-ai/glm-5.3:free',...fast]:fast
+ const picks=[...new Set([...preferred,...catalog.json])]
+
  let reason='No free provider currently available. Check model availability or retry later.'
  for(const model of picks.filter(id=>catalog.ids.includes(id)&&(cooldown.get(id)||0)<Date.now()).slice(0,2)){
    signal.throwIfAborted()
@@ -36,13 +40,18 @@ export async function* streamFreeModelTokens(opts:StreamOptions):AsyncGenerator<
    try{
      const res=await client.transport(base+'chat/completions',{method:'POST',redirect:'error',signal,
        headers:{Authorization:'Bearer '+client.key,'Content-Type':'application/json'},
-       body:JSON.stringify({model,...(opts.json?{response_format:{type:"json_object"}}:{}),reasoning:model.startsWith('z-ai/')?{enabled:true,exclude:true}:{enabled:false},stream:true,stream_options:{include_usage:true},temperature:opts.temperature??0,
+       body:JSON.stringify({model,...(opts.json&&catalog.json.has(model)?{response_format:{type:"json_object"}}:{}),reasoning:model.startsWith('z-ai/')?{enabled:true,exclude:true}:{enabled:false},stream:true,stream_options:{include_usage:true},temperature:opts.temperature??0,
          provider:{max_price:{prompt:0,completion:0}},max_tokens:opts.maxTokens??740,
          messages:[{role:'system',content:opts.system},{role:'user',content:user}]})})
      m.status=res.status
      if(!res.ok||!res.body){
        await res.body?.cancel()
        if(res.status===401||res.status===403)throw Error('OpenRouter denied access. Check the key and model permissions.')
+       if(res.status===400||res.status===404){
+         cooldown.set(model,Date.now()+300000)
+         reason="The free model rejected the request format. Nothing was executed."
+         continue
+       }
        if(res.status===429||res.status>=500){
          cooldown.set(model,Date.now()+Math.max(60000,(Number(res.headers.get('retry-after'))||0)*1000))
          reason='Free inference is busy or rate limited. Retry later. Local controls are still available.'

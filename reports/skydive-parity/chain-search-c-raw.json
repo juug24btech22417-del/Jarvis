@@ -1,0 +1,134 @@
+[
+  {
+    "id": "chain-search-c-1",
+    "prompt": "Open Spotify",
+    "expected": "Spotify foreground",
+    "started": 1797832084743,
+    "alreadyOpen": false,
+    "submitted": 1797832084820,
+    "accepted": true,
+    "ms": 96,
+    "requestId": "req_1797832084825_vj3g",
+    "reply": "Spotify in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 28.47889999999461,
+      "synapseMs": 28
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797832084847,
+        "end": 1797832084873
+      }
+    ],
+    "models": [],
+    "foreground": "Spotify",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 737,
+      "cpu": "10.5"
+    }
+  },
+  {
+    "id": "chain-search-c-2",
+    "prompt": "Search for agar tu hota",
+    "expected": "Spotify accessibility heading confirms spaced query",
+    "started": 1797832085646,
+    "alreadyOpen": true,
+    "submitted": 1797832085664,
+    "accepted": true,
+    "ms": 1296,
+    "requestId": "req_1797832085669_kgch",
+    "reply": "Spotify search shows agar tu hota.",
+    "route": "reflex",
+    "tools": [
+      "spotify_query"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1216.9647999999943,
+      "synapseMs": 1216
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "spotify_query",
+        "start": 1797832085690,
+        "end": 1797832086903
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 751,
+      "cpu": "6.9"
+    }
+  },
+  {
+    "id": "chain-search-c-3",
+    "prompt": "Could you pull up the results for counting stars on Spotify for me?",
+    "expected": "Spotify shows counting stars search results, no playback",
+    "started": 1797832087333,
+    "alreadyOpen": true,
+    "submitted": 1797832087345,
+    "accepted": true,
+    "ms": 2454,
+    "requestId": "req_1797832087348_9t0y",
+    "reply": "Spotify search shows counting stars on Spotify.",
+    "route": "reflex",
+    "tools": [
+      "spotify_query"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2405.3766000000032,
+      "synapseMs": 2404
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "spotify_query",
+        "start": 1797832088237,
+        "end": 1797832089760
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 879,
+        "firstToken": 651,
+        "tokens": 482
+      }
+    ],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 762,
+      "cpu": "5.5"
+    }
+  }
+]

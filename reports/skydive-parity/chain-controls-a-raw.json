@@ -1,0 +1,444 @@
+[
+  {
+    "id": "chain-controls-a-1",
+    "prompt": "Open Notepad",
+    "expected": "Notepad foreground",
+    "started": 1797831849468,
+    "alreadyOpen": false,
+    "submitted": 1797831849549,
+    "accepted": true,
+    "ms": 3608,
+    "requestId": "req_1797831849554_dzuz",
+    "reply": "Notepad in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3468.957799999989,
+      "synapseMs": 3462
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797831849637,
+        "end": 1797831853092
+      }
+    ],
+    "models": [],
+    "foreground": "Notepad",
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 787,
+      "cpu": "5.4"
+    }
+  },
+  {
+    "id": "chain-controls-a-2",
+    "prompt": "Locate the File menu here",
+    "expected": "Notepad File menu located",
+    "started": 1797831853545,
+    "alreadyOpen": true,
+    "submitted": 1797831853555,
+    "accepted": true,
+    "ms": 1331,
+    "requestId": "req_1797831853558_w5tl",
+    "reply": "File · MenuItem centered at 232, 265 in Notepad.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1275.9559000000008,
+      "synapseMs": 1240
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797831853680,
+        "end": 1797831854863
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 815,
+      "cpu": "5.9"
+    }
+  },
+  {
+    "id": "chain-controls-a-3",
+    "prompt": "Where is the Lunar Fan button?",
+    "expected": "Missing control notice with no activation",
+    "started": 1797831855243,
+    "alreadyOpen": true,
+    "submitted": 1797831855253,
+    "accepted": true,
+    "ms": 1751,
+    "requestId": "req_1797831855255_x5qg",
+    "reply": "interaction: No exact accessible match in Notepad. Visible controls include Close Tab, Add New Tab, Writing tools, User avatar, Settings. Which one?",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1590.5874999999942,
+      "synapseMs": 1589
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797831855371,
+        "end": 1797831856954
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 815,
+      "cpu": "5.7"
+    }
+  },
+  {
+    "id": "chain-controls-a-4",
+    "prompt": "Open Paint",
+    "expected": "Paint foreground",
+    "started": 1797831857362,
+    "alreadyOpen": true,
+    "submitted": 1797831857372,
+    "accepted": true,
+    "ms": 2453,
+    "requestId": "req_1797831857375_wmks",
+    "reply": "mspaint in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2384.816500000001,
+      "synapseMs": 2384
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797831857405,
+        "end": 1797831859785
+      }
+    ],
+    "models": [],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 819,
+      "cpu": "5.2"
+    }
+  },
+  {
+    "id": "chain-controls-a-5",
+    "prompt": "Where is the File menu?",
+    "expected": "Paint File menu located",
+    "started": 1797831860182,
+    "alreadyOpen": true,
+    "submitted": 1797831860191,
+    "accepted": true,
+    "ms": 768,
+    "requestId": "req_1797831860195_kgfh",
+    "reply": "File · MenuItem centered at 424, 319 in mspaint.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 692.0865000000049,
+      "synapseMs": 691
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797831860221,
+        "end": 1797831860910
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 827,
+      "cpu": "7.0"
+    }
+  },
+  {
+    "id": "chain-controls-a-6",
+    "prompt": "Open Settings",
+    "expected": "Settings foreground",
+    "started": 1797831861691,
+    "alreadyOpen": true,
+    "submitted": 1797831861782,
+    "accepted": true,
+    "ms": 2086,
+    "requestId": "req_1797831861785_hank",
+    "reply": "ApplicationFrameHost in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2035.3943,
+      "synapseMs": 2034
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797831861793,
+        "end": 1797831863827
+      }
+    ],
+    "models": [],
+    "foreground": "ApplicationFrameHost",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 836,
+      "cpu": "5.0"
+    }
+  },
+  {
+    "id": "chain-controls-a-7",
+    "prompt": "Find the Home button here",
+    "expected": "Locate Home or explain actual available controls",
+    "started": 1797831864227,
+    "alreadyOpen": true,
+    "submitted": 1797831864238,
+    "accepted": true,
+    "ms": 866,
+    "requestId": "req_1797831864246_ouha",
+    "reply": "Home · Button centered at 572, 92 in ApplicationFrameHost.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 730.3809000000037,
+      "synapseMs": 729
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797831864369,
+        "end": 1797831865087
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 837,
+      "cpu": "5.9"
+    }
+  },
+  {
+    "id": "chain-controls-a-8",
+    "prompt": "Open Spotify",
+    "expected": "Spotify foreground",
+    "started": 1797831865474,
+    "alreadyOpen": true,
+    "submitted": 1797831865482,
+    "accepted": true,
+    "ms": 284,
+    "requestId": "req_1797831865485_mp4m",
+    "reply": "Spotify in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 139.60550000000512,
+      "synapseMs": 126
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797831865606,
+        "end": 1797831865730
+      }
+    ],
+    "models": [],
+    "foreground": "Spotify",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 837,
+      "cpu": "6.2"
+    }
+  },
+  {
+    "id": "chain-controls-a-9",
+    "prompt": "Locate the Search button here",
+    "expected": "Spotify search button located",
+    "started": 1797831866143,
+    "alreadyOpen": true,
+    "submitted": 1797831866150,
+    "accepted": true,
+    "ms": 1419,
+    "requestId": "req_1797831866153_87gm",
+    "reply": "interaction: No exact accessible match in Spotify. Bring the control into view and try again.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1346.5010000000038,
+      "synapseMs": 1346
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797831866175,
+        "end": 1797831867519
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 837,
+      "cpu": "4.9"
+    }
+  }
+]

@@ -1,0 +1,57 @@
+[
+  {
+    "id": "audio-wake-a-1",
+    "prompt": "Hey Jarvis, open Paint",
+    "expected": "Paint foreground using hands-free wake gating",
+    "started": 1797851929276,
+    "submitted": 1797851930142,
+    "source": "Synthetic speech · local WAV",
+    "accepted": true,
+    "ms": 14444,
+    "requestId": "req_1797851942148_8e3j",
+    "reply": "Paint is ready.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2079.2047999999995,
+      "synapseMs": 2076
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797851942194,
+        "end": 1797851944249
+      }
+    ],
+    "models": [],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 929,
+      "cpu": "10.2"
+    }
+  }
+]

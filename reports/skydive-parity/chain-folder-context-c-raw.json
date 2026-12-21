@@ -1,0 +1,258 @@
+[
+  {
+    "id": "chain-folder-context-c-1",
+    "prompt": "Go to Marigold 7215 on Desktop",
+    "expected": "fresh Explorer foreground at Marigold 7215",
+    "started": 1797832027532,
+    "alreadyOpen": false,
+    "submitted": 1797832027619,
+    "accepted": true,
+    "ms": 2825,
+    "requestId": "req_1797832027625_n0ow",
+    "reply": "Opened Marigold 7215 in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2766.2758999999996,
+      "synapseMs": 2764
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797832027670,
+        "end": 1797832030423
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 753,
+      "cpu": "6.0"
+    }
+  },
+  {
+    "id": "chain-folder-context-c-2",
+    "prompt": "Analyse this folder",
+    "expected": "1 folder, 4 PDF, 1 TXT",
+    "started": 1797832031912,
+    "alreadyOpen": true,
+    "submitted": 1797832031921,
+    "accepted": true,
+    "ms": 77,
+    "requestId": "req_1797832031925_j8lp",
+    "reply": "Marigold 7215 · 1 folder(s), 5 file(s) (4 pdf, 1 txt). Top-level metadata only. Hidden-name and sensitive-name files excluded.",
+    "route": "reflex",
+    "tools": [
+      "file_query"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 43.082399999999325,
+      "synapseMs": 42
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "file_query",
+        "start": 1797832031945,
+        "end": 1797832031979
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 768,
+      "cpu": "5.8"
+    }
+  },
+  {
+    "id": "chain-folder-context-c-3",
+    "prompt": "Open Orbit",
+    "expected": "empty child folder foreground",
+    "started": 1797832032988,
+    "alreadyOpen": true,
+    "submitted": 1797832033000,
+    "accepted": true,
+    "ms": 361,
+    "requestId": "req_1797832033003_5szj",
+    "reply": "Opened Orbit in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 271.15280000000166,
+      "synapseMs": 270
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797832033021,
+        "end": 1797832033285
+      }
+    ],
+    "models": [],
+    "observedFolder": "Orbit",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 776,
+      "cpu": "5.9"
+    }
+  },
+  {
+    "id": "chain-folder-context-c-4",
+    "prompt": "goback",
+    "expected": "Marigold 7215 foreground",
+    "started": 1797832034381,
+    "alreadyOpen": true,
+    "submitted": 1797832034395,
+    "accepted": true,
+    "ms": 346,
+    "requestId": "req_1797832034398_u3ii",
+    "reply": "Went back in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "explorer_action"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 292.72479999999996,
+      "synapseMs": 291
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "explorer_action",
+        "start": 1797832034417,
+        "end": 1797832034705
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 782,
+      "cpu": "6.1"
+    }
+  },
+  {
+    "id": "chain-folder-context-c-5",
+    "prompt": "Find the oldest pdf last month",
+    "expected": "Leaf-3.pdf",
+    "started": 1797832035692,
+    "alreadyOpen": true,
+    "submitted": 1797832035704,
+    "accepted": true,
+    "ms": 114,
+    "requestId": "req_1797832035709_xmyr",
+    "reply": "Leaf-3.pdf · 3/11/2026 · Marigold 7215 · last month · local creation date, not browser history",
+    "route": "reflex",
+    "tools": [
+      "file_query"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 46.90839999999844,
+      "synapseMs": 46
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "file_query",
+        "start": 1797832035732,
+        "end": 1797832035775
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 792,
+      "cpu": "5.4"
+    }
+  },
+  {
+    "id": "chain-folder-context-c-6",
+    "prompt": "Open the pdf that I downloaded in the last at last month from Marigold 7215",
+    "expected": "Edge foreground Leaf-30.pdf",
+    "started": 1797832037218,
+    "alreadyOpen": true,
+    "submitted": 1797832037229,
+    "accepted": true,
+    "ms": 1095,
+    "requestId": "req_1797832037232_fyf5",
+    "reply": "Edge shows Leaf-30.pdf · 30/11/2026 · Marigold 7215 · last month · local creation date, not browser history",
+    "route": "reflex",
+    "tools": [
+      "file_query"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1034.3574000000008,
+      "synapseMs": 1033
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "file_query",
+        "start": 1797832037252,
+        "end": 1797832038283
+      }
+    ],
+    "models": [],
+    "observedFolder": "",
+    "foreground": "msedge",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 792,
+      "cpu": "5.5"
+    }
+  }
+]

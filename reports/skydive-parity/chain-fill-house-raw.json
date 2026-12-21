@@ -1,0 +1,112 @@
+[
+  {
+    "id": "chain-fill-house-1",
+    "prompt": "Draw a small house with a pointed roof, front door and two square windows in Paint",
+    "expected": "Paint foreground showing a small house with a pointed roof, front door and two square windows",
+    "started": 1797833065703,
+    "alreadyOpen": false,
+    "submitted": 1797833065795,
+    "accepted": true,
+    "ms": 18153,
+    "requestId": "req_1797833065802_du5j",
+    "reply": "Paint linework verified (paths 4, 1182 changed pixels). Unsaved. Check the subject visually.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 18067.4923,
+      "synapseMs": 18064
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797833065847,
+        "end": 1797833083902
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "status": "ok",
+        "ms": 10641,
+        "firstToken": 837,
+        "tokens": 441
+      }
+    ],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 742,
+      "cpu": "5.4"
+    }
+  },
+  {
+    "id": "chain-fill-house-2",
+    "prompt": "Colour it red",
+    "expected": "Same Paint foreground, enclosed regions red and outer background white",
+    "started": 1797833085300,
+    "alreadyOpen": true,
+    "submitted": 1797833085312,
+    "accepted": true,
+    "ms": 648,
+    "requestId": "req_1797833085324_g1zu",
+    "reply": "paint fill: Exception calling \"Seeds\" with \"3\" argument(s): \"Drawing changed. No colour applied.\"",
+    "route": "reflex",
+    "tools": [
+      "paint_fill"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 592.3816999999981,
+      "synapseMs": 591
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "paint_fill",
+        "start": 1797833085348,
+        "end": 1797833085935
+      }
+    ],
+    "models": [],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 744,
+      "cpu": "6.3"
+    }
+  }
+]

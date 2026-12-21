@@ -1,0 +1,42 @@
+[
+  [
+    "I'd like to know the width and height in pixels of the display I'm using.",
+    "Read physical display size without altering settings."
+  ],
+  [
+    "How loud is the laptop set to right now?",
+    "Report actual master level without changing it."
+  ],
+  [
+    "Tell me the difference between 816 and 194.",
+    "622"
+  ],
+  [
+    "What would be a quarter of that?",
+    "155.5"
+  ],
+  [
+    "Launch Maps",
+    "Maps foreground or verified no available package"
+  ],
+  [
+    "Which tabs can I use here?",
+    "Labels on current tabs, accurate absence or clear unavailable message"
+  ],
+  [
+    "Open File Explorer and tell me which buttons it exposes.",
+    "Explorer foreground plus actual UI labels"
+  ],
+  [
+    "Locate the Refresh button in File Explorer",
+    "Correct Refresh button in the intended window"
+  ],
+  [
+    "Put the text editor Notepad in front and show me its menu options.",
+    "Notepad foreground and real menu labels."
+  ],
+  [
+    "Please open the Format menu in Notepad.",
+    "Open menu if present, otherwise accurately report the missing control."
+  ]
+]

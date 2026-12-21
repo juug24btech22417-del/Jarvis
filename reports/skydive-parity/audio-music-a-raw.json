@@ -1,0 +1,49 @@
+[
+  {
+    "id": "audio-music-a-1",
+    "prompt": "Open Spotify",
+    "expected": "Spotify foreground",
+    "started": 1797851500198,
+    "submitted": 1797851500328,
+    "source": "Synthetic speech · local WAV",
+    "accepted": true,
+    "ms": 8361,
+    "requestId": "req_1797851502347_43w4",
+    "reply": "Spotify in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 6233.009399999995,
+      "synapseMs": 6232
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797851502410,
+        "end": 1797851508634
+      }
+    ],
+    "models": [],
+    "foreground": "Spotify",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 765,
+      "cpu": "8.6"
+    }
+  }
+]

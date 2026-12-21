@@ -1,0 +1,42 @@
+[
+  [
+    "Launch Character Map",
+    "Character Map foreground, or accurate unsupported feedback"
+  ],
+  [
+    "Open Media Player",
+    "Windows Media Player foreground and matching package"
+  ],
+  [
+    "What are my playback buttons in this window?",
+    "Actual UIA controls from the active player, no playback"
+  ],
+  [
+    "Open Microsoft Whiteboard",
+    "Microsoft Whiteboard process and foreground, no sign in"
+  ],
+  [
+    "Open Snipping Tool",
+    "Snipping Tool process in foreground"
+  ],
+  [
+    "Tell me which menu items this app makes available.",
+    "UIA menu items verified independently, no clicks"
+  ],
+  [
+    "Point out the New button here",
+    "Control verified and highlighted in same window"
+  ],
+  [
+    "Are you able to see any button called Gooseberry?",
+    "No invented control or click"
+  ],
+  [
+    "Bring up Notepad, expand its Edit menu and report what commands it contains.",
+    "Notepad Edit menu opened with matching menu item labels"
+  ],
+  [
+    "Tell me which monitor resolution I'm using and calculate the product of 17 and 29.",
+    "Actual resolution and 493"
+  ]
+]

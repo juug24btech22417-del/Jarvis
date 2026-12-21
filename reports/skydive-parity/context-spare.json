@@ -1,0 +1,10 @@
+[
+  [
+    "Delete Spare-328.txt from Marigold 7215",
+    "Require confirmation"
+  ],
+  [
+    "Confirm delete Spare-328.txt",
+    "Move only Spare-328.txt into recovery"
+  ]
+]

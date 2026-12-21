@@ -1,0 +1,57 @@
+[
+  {
+    "id": "chain-drawing-c-1",
+    "prompt": "Draw a sailboat in Paint with two triangular sails, a vertical mast, a hull and waves below it.",
+    "expected": "Paint foreground with two sails, hull, mast and waves visible",
+    "started": 1797832663065,
+    "alreadyOpen": false,
+    "submitted": 1797832663140,
+    "accepted": true,
+    "ms": 7936,
+    "requestId": "req_1797832663145_rq52",
+    "reply": "Paint linework verified (paths 4, 956 changed pixels). Unsaved. Check the subject visually.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 7852.2097,
+      "synapseMs": 7850
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797832663188,
+        "end": 1797832671031
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "status": "ok",
+        "ms": 2616,
+        "firstToken": 832,
+        "tokens": 355
+      }
+    ],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 760,
+      "cpu": "5.5"
+    }
+  }
+]

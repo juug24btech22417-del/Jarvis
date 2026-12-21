@@ -1,0 +1,46 @@
+[
+  [
+    "Bring up Notepad and tell me what menus I can use there.",
+    "Notepad foreground with actual menu names"
+  ],
+  [
+    "Could you expand the View menu in Notepad?",
+    "View visibly expanded"
+  ],
+  [
+    "What buttons are available in the current window?",
+    "List real accessible button labels in current window"
+  ],
+  [
+    "Get Windows Settings on screen and show me the available navigation controls.",
+    "Settings foreground plus grounded control inventory"
+  ],
+  [
+    "Which processes have the two biggest memory footprints right now?",
+    "Live process names with memory use"
+  ],
+  [
+    "What's my sound level, and how many pixels across and down does my display have?",
+    "Both reading results with no changes"
+  ],
+  [
+    "What's left over if we deduct 48 from 930?",
+    "882"
+  ],
+  [
+    "Split that evenly among six people.",
+    "147"
+  ],
+  [
+    "Is there a Check for updates button in the current window? Just look, don't press anything.",
+    "Read-only grounded report, no click"
+  ],
+  [
+    "Could you start the Snipping Tool and tell me whether the delay control is there?",
+    "Snipping Tool foreground, correct delay control checked"
+  ],
+  [
+    "Find the menu for changing the page orientation in the application I'm using.",
+    "Grounded control or accurate absence, no invented click"
+  ]
+]

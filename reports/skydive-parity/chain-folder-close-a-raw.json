@@ -1,0 +1,129 @@
+[
+  {
+    "id": "chain-folder-close-a-1",
+    "prompt": "Go to Marigold 7215 on Desktop",
+    "expected": "Marigold 7215 foreground",
+    "started": 1797831672577,
+    "alreadyOpen": false,
+    "submitted": 1797831672708,
+    "accepted": true,
+    "ms": 231,
+    "requestId": "req_1797831672714_cmko",
+    "reply": "Opened Marigold 7215 in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 106.59200000000419,
+      "synapseMs": 106
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797831672773,
+        "end": 1797831672874
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 732,
+      "cpu": "10.0"
+    }
+  },
+  {
+    "id": "chain-folder-close-a-2",
+    "prompt": "Close Explorer",
+    "expected": "Only fixture window disappears",
+    "started": 1797831674890,
+    "alreadyOpen": true,
+    "submitted": 1797831674909,
+    "accepted": true,
+    "ms": 398,
+    "requestId": "req_1797831674914_ioth",
+    "reply": "Closed the Explorer window.",
+    "route": "reflex",
+    "tools": [
+      "explorer_action"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 325.1666000000114,
+      "synapseMs": 323
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "explorer_action",
+        "start": 1797831674941,
+        "end": 1797831675259
+      }
+    ],
+    "models": [],
+    "observedFolder": "",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 747,
+      "cpu": "9.7"
+    }
+  },
+  {
+    "id": "chain-folder-close-a-3",
+    "prompt": "Pause Spotify",
+    "expected": "Pause test playback on Spotify",
+    "started": 1797831676674,
+    "alreadyOpen": true,
+    "submitted": 1797831676694,
+    "accepted": true,
+    "ms": 246,
+    "requestId": "req_1797831676699_cm7h",
+    "reply": "Paused",
+    "route": "reflex",
+    "tools": [
+      "media_control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 154.97999999999593,
+      "synapseMs": 154
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "media_control",
+        "start": 1797831676725,
+        "end": 1797831676871
+      }
+    ],
+    "models": [],
+    "observedFolder": "",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 753,
+      "cpu": "8.7"
+    }
+  }
+]

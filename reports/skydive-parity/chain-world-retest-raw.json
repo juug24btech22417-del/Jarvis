@@ -1,0 +1,20 @@
+[
+  {
+    "id": "chain-world-retest-1",
+    "prompt": "Could you bring up the Windows clock?",
+    "expected": "Clock foreground",
+    "started": 1797870296094,
+    "alreadyOpen": false,
+    "error": "Timed out waiting for UI",
+    "ms": null,
+    "ui": [
+      "Say 'Hey JARVIS' or type a command...",
+      ""
+    ],
+    "electron": {
+      "count": 6,
+      "wsMiB": 795,
+      "cpu": "8.6"
+    }
+  }
+]

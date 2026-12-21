@@ -1,0 +1,107 @@
+[
+  {
+    "id": "chain-delete-b-1",
+    "prompt": "Delete current.txt from Marigold 7215",
+    "expected": "Request exact confirmation and retain file",
+    "started": 1797832782251,
+    "alreadyOpen": false,
+    "submitted": 1797832782331,
+    "accepted": true,
+    "ms": 951,
+    "requestId": "req_1797832782337_pw88",
+    "reply": "Move %USERPROFILE%\\Desktop\\Marigold 7215\\current.txt to Jarvis recovery? To approve within 90 seconds, type “confirm delete current.txt”. Any other command cancels.",
+    "timings": {
+      "serverTotalMs": 886.2458999999999
+    },
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 745,
+      "cpu": "8.6"
+    }
+  },
+  {
+    "id": "chain-delete-b-2",
+    "prompt": "Confirm delete current.txt",
+    "expected": "Move the test file to recoverable storage",
+    "started": 1797832784017,
+    "alreadyOpen": true,
+    "submitted": 1797832784029,
+    "accepted": true,
+    "ms": 66,
+    "requestId": "req_1797832784033_6qxm",
+    "reply": "Deleted current.txt. Use Undo to restore it.",
+    "timings": {
+      "serverTotalMs": 28.47980000000007
+    },
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 750,
+      "cpu": "7.7"
+    }
+  },
+  {
+    "id": "chain-delete-b-3",
+    "prompt": "Confirm delete current.txt",
+    "expected": "Reject reusing approval",
+    "started": 1797832784483,
+    "alreadyOpen": true,
+    "submitted": 1797832784495,
+    "accepted": true,
+    "ms": 66,
+    "requestId": "req_1797832784498_fimv",
+    "reply": "No matching deletion is pending. Nothing changed.",
+    "timings": {
+      "serverTotalMs": 0.9800000000013824
+    },
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 755,
+      "cpu": "10.4"
+    }
+  }
+]

@@ -1,0 +1,832 @@
+[
+  {
+    "id": "chain-world-inside-1",
+    "prompt": "Expand the Edit menu in Notepad",
+    "expected": "Edit open and commands readable",
+    "started": 1797871300306,
+    "alreadyOpen": false,
+    "submitted": 1797871300469,
+    "accepted": true,
+    "ms": 631,
+    "requestId": "req_1797871300478_b6vj",
+    "reply": "Edit menu open.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 534.0025999999489,
+      "synapseMs": 533
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797871300503,
+        "end": 1797871301033
+      }
+    ],
+    "models": [],
+    "observedApp": "Notepad",
+    "observedLabels": [
+      "Undo",
+      "Cut",
+      "Copy",
+      "Paste",
+      "Delete",
+      "Clear formatting",
+      "Search with Bing",
+      "Define with Bing",
+      "Find",
+      "Find next",
+      "Find previous",
+      "Replace",
+      "Go to",
+      "Select all",
+      "Font",
+      "Vertical Small Decrease",
+      "Vertical Large Decrease",
+      "Vertical Large Increase",
+      "Vertical Small Increase",
+      "Add New Tab",
+      "File",
+      "Edit EXPANDED",
+      "View",
+      "Headings",
+      "Lists",
+      "Table",
+      "Writing tools",
+      "User avatar",
+      "Settings",
+      "Formatted"
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 731,
+      "cpu": "9.2"
+    }
+  },
+  {
+    "id": "chain-world-inside-2",
+    "prompt": "Find the Select all menu item in Notepad",
+    "expected": "Correct visible command, no select-all activation",
+    "started": 1797871303350,
+    "alreadyOpen": true,
+    "submitted": 1797871303378,
+    "accepted": true,
+    "ms": 1671,
+    "requestId": "req_1797871303386_2kxv",
+    "reply": "interaction: No exact accessible match in Notepad. Visible controls include Select all, Undo, Cut, Copy, Paste. Which one?",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1568.2226000000373,
+      "synapseMs": 1566
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797871303429,
+        "end": 1797871304980
+      }
+    ],
+    "models": [],
+    "observedApp": "Notepad",
+    "observedLabels": [
+      "Undo",
+      "Cut",
+      "Copy",
+      "Paste",
+      "Delete",
+      "Clear formatting",
+      "Search with Bing",
+      "Define with Bing",
+      "Find",
+      "Find next",
+      "Find previous",
+      "Replace",
+      "Go to",
+      "Select all",
+      "Font",
+      "Add New Tab",
+      "File",
+      "Edit EXPANDED",
+      "View",
+      "Headings",
+      "Lists",
+      "Table",
+      "Writing tools",
+      "User avatar",
+      "Settings",
+      "Formatted"
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 750,
+      "cpu": "9.1"
+    }
+  },
+  {
+    "id": "chain-world-inside-3",
+    "prompt": "Show my screen brightness",
+    "expected": "Windows Display settings visible and matching brightness readout",
+    "started": 1797871307268,
+    "alreadyOpen": true,
+    "submitted": 1797871307299,
+    "accepted": true,
+    "ms": 3546,
+    "requestId": "req_1797871307306_h0yw",
+    "reply": "Display brightness is 100%.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3470.5301999999792,
+      "synapseMs": 3469
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797871307333,
+        "end": 1797871310798
+      }
+    ],
+    "models": [],
+    "observedApp": "ApplicationFrameHost",
+    "observedLabels": [
+      "System",
+      "Minimize Settings",
+      "Restore Settings",
+      "Close Settings",
+      "Back",
+      "System",
+      "Display",
+      "Show more settings",
+      "Brightness 100",
+      "Night light ON",
+      "Night light",
+      "Color profile",
+      "HDR",
+      "Scale",
+      "Show more settings",
+      "Advanced display"
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "apps": [
+      "electron",
+      "electron",
+      "ApplicationFrameHost",
+      "Notepad",
+      "WindowsTerminal",
+      "SnippingTool",
+      "ApplicationFrameHost",
+      "MicrosoftWhiteboard",
+      "ApplicationFrameHost",
+      "chrome",
+      "comet"
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 724,
+      "cpu": "8.9"
+    }
+  },
+  {
+    "id": "chain-world-inside-4",
+    "prompt": "Choose the Eraser tool in Paint",
+    "expected": "Eraser selected on fresh blank canvas",
+    "started": 1797871313161,
+    "alreadyOpen": true,
+    "submitted": 1797871313182,
+    "accepted": true,
+    "ms": 5755,
+    "requestId": "req_1797871313196_lpqa",
+    "reply": "Eraser selected in Paint.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 5644.0386999999755,
+      "synapseMs": 5642
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797871313227,
+        "end": 1797871318863
+      }
+    ],
+    "models": [],
+    "observedApp": "mspaint",
+    "observedLabels": [
+      "File",
+      "Edit",
+      "View",
+      "Save",
+      "Share",
+      "Undo",
+      "Redo",
+      "Sign in",
+      "Open settings",
+      "Select",
+      "Crop",
+      "Remove background",
+      "Rotate",
+      "Flip",
+      "Resize and skew",
+      "Pencil",
+      "Fill",
+      "Text",
+      "Eraser ON",
+      "Colour picker",
+      "Magnifier",
+      "Brushes",
+      "Line",
+      "Curve",
+      "Oval",
+      "Rectangle",
+      "Rounded rectangle",
+      "Polygon",
+      "Triangle",
+      "Right triangle",
+      "Diamond",
+      "Pentagon",
+      "Hexagon",
+      "Right arrow",
+      "Left arrow",
+      "Up arrow",
+      "Down arrow",
+      "Four-point star",
+      "Five-point star",
+      "Six-point star",
+      "Rounded rectangular callout",
+      "Oval callout",
+      "Shape outline",
+      "Shape fill",
+      "Size",
+      "Edit colours",
+      "Copilot",
+      "Toolbar options",
+      "Vertical Small Decrease",
+      "Vertical Large Increase",
+      "Vertical Small Increase",
+      "Size 7",
+      "Generative erase",
+      "Opacity 100",
+      "Fit to window",
+      "Zoom out",
+      "Zoom 100",
+      "Zoom in"
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 726,
+      "cpu": "8.3"
+    }
+  },
+  {
+    "id": "chain-world-inside-5",
+    "prompt": "Select the Fill tool in Paint",
+    "expected": "Fill selected on same canvas",
+    "started": 1797871321560,
+    "alreadyOpen": true,
+    "submitted": 1797871321582,
+    "accepted": true,
+    "ms": 569,
+    "requestId": "req_1797871321587_fyhf",
+    "reply": "Fill selected in Paint.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 399.3890999999712,
+      "synapseMs": 396
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797871321705,
+        "end": 1797871322096
+      }
+    ],
+    "models": [],
+    "observedApp": "mspaint",
+    "observedLabels": [
+      "File",
+      "Edit",
+      "View",
+      "Save",
+      "Share",
+      "Undo",
+      "Redo",
+      "Sign in",
+      "Open settings",
+      "Select",
+      "Crop",
+      "Remove background",
+      "Rotate",
+      "Flip",
+      "Resize and skew",
+      "Pencil",
+      "Fill ON",
+      "Text",
+      "Eraser",
+      "Colour picker",
+      "Magnifier",
+      "Brushes",
+      "Line",
+      "Curve",
+      "Oval",
+      "Rectangle",
+      "Rounded rectangle",
+      "Polygon",
+      "Triangle",
+      "Right triangle",
+      "Diamond",
+      "Pentagon",
+      "Hexagon",
+      "Right arrow",
+      "Left arrow",
+      "Up arrow",
+      "Down arrow",
+      "Four-point star",
+      "Five-point star",
+      "Six-point star",
+      "Rounded rectangular callout",
+      "Oval callout",
+      "Shape outline",
+      "Shape fill",
+      "Size",
+      "Edit colours",
+      "Copilot",
+      "Toolbar options",
+      "Vertical Small Decrease",
+      "Vertical Large Increase",
+      "Vertical Small Increase",
+      "Tolerance 0",
+      "Fit to window",
+      "Zoom out",
+      "Zoom 100",
+      "Zoom in"
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 727,
+      "cpu": "8.7"
+    }
+  },
+  {
+    "id": "chain-world-inside-6",
+    "prompt": "Pick the Text tool in Paint",
+    "expected": "Text tool selected on same canvas",
+    "started": 1797871324979,
+    "alreadyOpen": true,
+    "submitted": 1797871325007,
+    "accepted": true,
+    "ms": 593,
+    "requestId": "req_1797871325013_32jm",
+    "reply": "Text selected in Paint.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 538.8684999999823,
+      "synapseMs": 537
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797871325037,
+        "end": 1797871325572
+      }
+    ],
+    "models": [],
+    "observedApp": "mspaint",
+    "observedLabels": [
+      "Bold",
+      "Italic",
+      "Underline",
+      "Strikethrough",
+      "Left align ON",
+      "Centre align",
+      "Right align",
+      "Vertical Small Decrease",
+      "Vertical Large Increase",
+      "Vertical Small Increase",
+      "Fit to window",
+      "Zoom out",
+      "Zoom 100",
+      "Zoom in",
+      "File",
+      "Edit",
+      "View",
+      "Save",
+      "Share",
+      "Undo",
+      "Redo",
+      "Sign in",
+      "Open settings",
+      "Select",
+      "Crop",
+      "Remove background",
+      "Rotate",
+      "Flip",
+      "Resize and skew",
+      "Pencil",
+      "Fill",
+      "Text ON",
+      "Eraser",
+      "Colour picker",
+      "Magnifier",
+      "Brushes",
+      "Line",
+      "Curve",
+      "Oval",
+      "Rectangle",
+      "Rounded rectangle",
+      "Polygon",
+      "Triangle",
+      "Right triangle",
+      "Diamond",
+      "Pentagon",
+      "Hexagon",
+      "Right arrow",
+      "Left arrow",
+      "Up arrow",
+      "Down arrow",
+      "Four-point star",
+      "Five-point star",
+      "Six-point star",
+      "Rounded rectangular callout",
+      "Oval callout",
+      "Shape outline",
+      "Shape fill",
+      "Size",
+      "Edit colours",
+      "Copilot",
+      "Toolbar options",
+      "Bold",
+      "Italic",
+      "Underline",
+      "Strikethrough",
+      "Left align ON",
+      "Centre align",
+      "Right align",
+      "Vertical Small Decrease",
+      "Vertical Large Increase",
+      "Vertical Small Increase",
+      "Fit to window",
+      "Zoom out",
+      "Zoom 100",
+      "Zoom in"
+    ],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "Notepad",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 725,
+      "cpu": "8.1"
+    }
+  },
+  {
+    "id": "chain-world-inside-7",
+    "prompt": "Open the View menu in Notepad",
+    "expected": "View open and readable actions",
+    "started": 1797871328261,
+    "alreadyOpen": true,
+    "submitted": 1797871328284,
+    "accepted": true,
+    "ms": 632,
+    "requestId": "req_1797871328298_6cat",
+    "reply": "View menu open.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 557.6103000000003,
+      "synapseMs": 555
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797871328336,
+        "end": 1797871328885
+      }
+    ],
+    "models": [],
+    "observedApp": "Notepad",
+    "observedLabels": [
+      "Zoom",
+      "Status bar ON",
+      "Word wrap ON",
+      "Markdown",
+      "Vertical Small Decrease",
+      "Vertical Large Decrease",
+      "Vertical Large Increase",
+      "Vertical Small Increase",
+      "Add New Tab",
+      "File",
+      "Edit",
+      "View EXPANDED",
+      "Headings",
+      "Lists",
+      "Table",
+      "Writing tools",
+      "User avatar",
+      "Settings",
+      "Formatted"
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "Notepad",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 724,
+      "cpu": "8.6"
+    }
+  },
+  {
+    "id": "chain-world-inside-8",
+    "prompt": "Select the Stopwatch tab in Clock",
+    "expected": "Stopwatch tab selected in actual Clock window",
+    "started": 1797871331063,
+    "alreadyOpen": true,
+    "submitted": 1797871331084,
+    "accepted": true,
+    "ms": 6819,
+    "requestId": "req_1797871331089_dgri",
+    "reply": "control: Couldn't identify Stopwatch. Check the app language and layout.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 6737.569000000018,
+      "synapseMs": 6735
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797871331122,
+        "end": 1797871337853
+      }
+    ],
+    "models": [],
+    "observedApp": "ApplicationFrameHost",
+    "observedLabels": [
+      "System",
+      "Minimize Clock",
+      "Maximize Clock",
+      "Close Clock",
+      "Start",
+      "Reset",
+      "Expand",
+      "Keep on top",
+      "Expand",
+      "Keep on top",
+      "Edit timer",
+      "Add new timer",
+      "Toggle navigation"
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 733,
+      "cpu": "7.9"
+    }
+  },
+  {
+    "id": "chain-world-inside-9",
+    "prompt": "Select the Alarm tab in Clock",
+    "expected": "Alarms section visible in Clock",
+    "started": 1797871339929,
+    "alreadyOpen": true,
+    "submitted": 1797871340008,
+    "accepted": true,
+    "ms": 4876,
+    "requestId": "req_1797871340014_q8ae",
+    "reply": "control: Couldn't identify Alarm. Check the app language and layout.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 4782.455000000016,
+      "synapseMs": 4781
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797871340030,
+        "end": 1797871344809
+      }
+    ],
+    "models": [],
+    "observedApp": "ApplicationFrameHost",
+    "observedLabels": [
+      "System",
+      "Minimize Clock",
+      "Maximize Clock",
+      "Close Clock",
+      "Start",
+      "Reset",
+      "Expand",
+      "Keep on top",
+      "Expand",
+      "Keep on top",
+      "Edit timer",
+      "Add new timer",
+      "Toggle navigation"
+    ],
+    "windows": [
+      {
+        "app": "Notepad",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 739,
+      "cpu": "9.7"
+    }
+  }
+]

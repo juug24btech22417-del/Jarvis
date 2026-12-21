@@ -54,6 +54,7 @@ const AttachThreadInput = user32.func('bool AttachThreadInput(uint32 idAttach, u
 const GetWindowRect = user32.func('bool GetWindowRect(intptr hWnd, _Out_ WIN32_RECT *lpRect)');
 const SetWindowPos = user32.func('bool SetWindowPos(intptr hWnd, intptr hWndInsertAfter, int X, int Y, int cx, int cy, uint32 uFlags)');
 const GetWindowLongW = user32.func('int32 GetWindowLongW(intptr hWnd, int nIndex)');
+const EnumChildWindows = user32.func('bool EnumChildWindows(intptr parent, void *cb, intptr data)');
 const EnumWindows = user32.func('bool EnumWindows(void *lpEnumFunc, intptr lParam)');
 const EnumDisplayMonitors = user32.func('bool EnumDisplayMonitors(intptr hdc, void *lprcClip, void *lpfnEnum, intptr dwData)');
 const GetMonitorInfoW = user32.func('bool GetMonitorInfoW(intptr hMonitor, void *lpmi)');
@@ -304,7 +305,26 @@ function primaryPixels(){
   if(!dc)throw Error("Display unavailable");
   try{return {width:caps(dc,118),height:caps(dc,117)}}finally{release(0,dc)}
 }
+// UWP may show a system-owned ApplicationFrameHost around a packaged child.
+function windowExecutables(hwnd) {
+  const ids = new Set()
+  const inspect = handle => {
+    const pid = Buffer.alloc(4)
+    GetWindowThreadProcessId(handle, pid)
+    ids.add(pid.readUInt32LE(0))
+    return ids.size < 32
+  }
+  inspect(hwnd)
+  const owner = getProcessExeAndName([...ids][0])
+  if (owner.process.toLowerCase() === 'applicationframehost') {
+    const cb = koffi.register(inspect, koffi.pointer(EnumWindowsProto))
+    try { EnumChildWindows(hwnd, cb, 0) } finally { koffi.unregister(cb) }
+  }
+  return [...ids].map(pid => getProcessExeAndName(pid).exe).filter(Boolean)
+}
+
 module.exports = {
+  windowExecutables,
   primaryPixels,
   getDesktopContextNative,
   focusWindowNative, focusExact,

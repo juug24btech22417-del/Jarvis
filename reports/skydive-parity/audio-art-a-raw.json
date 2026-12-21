@@ -1,0 +1,49 @@
+[
+  {
+    "id": "audio-art-a-1",
+    "prompt": "Open Paint",
+    "expected": "Paint foreground",
+    "started": 1797851492797,
+    "submitted": 1797851492930,
+    "source": "Synthetic speech · local WAV",
+    "accepted": true,
+    "ms": 2370,
+    "requestId": "req_1797851494999_0h7q",
+    "reply": "mspaint in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 179.56519999999728,
+      "synapseMs": 178
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797851495058,
+        "end": 1797851495226
+      }
+    ],
+    "models": [],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 817,
+      "cpu": "11.2"
+    }
+  }
+]

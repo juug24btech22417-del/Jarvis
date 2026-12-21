@@ -14,7 +14,22 @@ import webrtcvad
 from faster_whisper import WhisperModel
 
 ROOT = pathlib.Path(os.environ["LOCALAPPDATA"]) / "Jarvis" / "Voice"
-model = WhisperModel(str(ROOT / "base.en"), device="cpu", compute_type="int8",
+class CommandWhisper(WhisperModel):
+    """Trim only right-padding. Keep the actual audio and 1.6 s of context."""
+    compact = True
+
+    def encode(self, features):
+        if self.compact and features.ndim == 2 and features.shape[1] == 3000:
+            occupied = np.flatnonzero(np.any(features != 0, axis=0))
+            if occupied.size:
+                end = max(1000, (int(occupied[-1]) + 162) // 2 * 2)
+                if end < 3000:
+                    return super().encode(features[:, :end].copy())
+        return super().encode(features)
+
+
+engine = "base.en"
+model = CommandWhisper(str(ROOT / engine), device="cpu", compute_type="int8",
                      cpu_threads=4, num_workers=1, local_files_only=True)
 
 
@@ -26,14 +41,26 @@ def transcribe(frames, hint, partial=False):
     samples = np.frombuffer(b"".join(frames), dtype="<i2").astype(np.float32) / 32768
     peak = np.max(np.abs(samples))
     samples *= min(8.0, 0.85 / max(peak, 0.001))
-    segments, _ = model.transcribe(samples, language="en", beam_size=1 if partial else 3,
-        temperature=0, condition_on_previous_text=False, without_timestamps=True,
-        initial_prompt=hint or None, max_new_tokens=160)
-    segments = list(segments)
-    text = " ".join(s.text.strip() for s in segments).strip()
-    if not segments or not text or min(s.avg_logprob for s in segments) < -1.15:
-        return ""
-    return text
+    def decode(compact):
+        model.compact = compact
+        segments, _ = model.transcribe(samples, language="en", beam_size=1 if partial else 3,
+            temperature=0, condition_on_previous_text=False, without_timestamps=True,
+            hotwords=hint or None, max_new_tokens=160)
+        segments = list(segments)
+        text = " ".join(s.text.strip() for s in segments).strip()
+        score = min((s.avg_logprob for s in segments), default=-10)
+        return text, score
+
+    text, score = decode(True)
+    if not partial and score < -0.72 and len(samples) < 16000 * 12:
+        # A weak short utterance deserves one full-context decode.
+        text, score = decode(False)
+    # Reject copied vocabulary lists even on a high-confidence decode.
+    if text.count(",") >= 3 and text.strip(" .") in hint:
+        return "", False
+    if hint and text.endswith(","):
+        text = text[:-1]
+    return (text if score >= -1.15 else ""), score < -0.85
 
 
 def wav_frames(filename):
@@ -61,6 +88,12 @@ def microphone():
 
     # Prefer the default endpoint's native 16 kHz WASAPI stream. Bluetooth hands-free
     # profiles can present a resampled MME device for the same microphone.
+    # Refresh the default after Bluetooth reconnects. There is only one
+    # capture stream in this worker and the previous turn has closed it.
+    if getattr(microphone, "last", 0) and time.monotonic()-microphone.last > 30:
+        sd._terminate()
+        sd._initialize()
+    microphone.last = time.monotonic()
     default = sd.query_devices(kind="input")
     prefix = default["name"].casefold().replace("\ufffd", "’")
     native = [d for d in sd.query_devices() if d["max_input_channels"] and
@@ -70,9 +103,9 @@ def microphone():
     with sd.RawInputStream(device=device,channels=1, samplerate=16000, dtype="int16", blocksize=480,
                            callback=receive):
         # Wait for actual device callbacks rather than announcing readiness on open.
-        for _ in range(6):
-            chunks.get(timeout=3)
+        first = chunks.get(timeout=3)
         emit("ready")
+        yield first
         while not dropped.is_set():
             yield chunks.get(timeout=3)
     raise RuntimeError("audio overflow")
@@ -80,16 +113,18 @@ def microphone():
 
 def listen(source,hint):
     vad = webrtcvad.Vad(1)
-    recent = collections.deque(maxlen=10)
+    recent = collections.deque(maxlen=13)
     frames = []
     voiced = quiet = 0
     last = ""
+    peak = 0
     for i,chunk in enumerate(source):
         samples = np.frombuffer(chunk,dtype="<i2").astype(np.float32)
         rms = np.sqrt(np.mean(samples*samples))
-        if i%3 == 0:
-            emit("level",level=min(50,int(rms/38)))
-        speech = vad.is_speech(chunk,16000) and rms >= 33
+        peak = max(peak, rms)
+        if i%2 == 0:
+            emit("level",level=min(50,int(rms/22)))
+        speech = vad.is_speech(chunk,16000) and rms >= 22
         if not frames:
             if i >= 435:
                 break
@@ -104,12 +139,14 @@ def listen(source,hint):
             voiced += 1
         else:
             quiet += 1
-        if quiet >= 19:
+        # WebRTC VAD already includes speech hangover. Allow extra pauses
+        # within longer sentences, and keep partial decoding off short turns.
+        if quiet >= (13 if len(frames) < 95 else 19):
             if voiced >= 6:
-                text = transcribe(frames,hint)
+                text, review = transcribe(frames,hint)
                 if text and text.strip(" .!?,").casefold() not in {"thanks for watching","thank you for watching","subscribe","you","bye"}:
                     source.close()
-                    emit("final",text=text)
+                    emit("review" if review else "final",text=text)
                     return
                 emit("partial",text="")
                 last=""
@@ -119,13 +156,14 @@ def listen(source,hint):
         if len(frames) >= 870:
             emit("error",text="That turn was too long. Split the request into shorter steps. Nothing submitted.")
             return
-        if len(frames)>=42 and len(frames)%21 == 0 and quiet < 4 and voiced>=9:
-            part = transcribe(frames,hint,True)
+        if len(frames)>=90 and len(frames)%45 == 0 and quiet < 3 and voiced>=9:
+            part, _ = transcribe(frames,hint,True)
             if part and part!=last:
                 emit("partial",text=part)
                 last=part
     source.close()
-    emit("silence",text="No clear speech detected. Check the headset connection and default input level in Windows Sound, then try again.")
+    emit("silence",text=("No input signal. In Windows Sound, select your headset microphone and check mute."
+                         if peak < 22 else "I heard sound but couldn't make out the words. Check the input level in Windows Sound and try again."))
 
 if __name__=="__main__":
     emit("loaded")
@@ -139,7 +177,7 @@ if __name__=="__main__":
         if fixture:
             emit("ready")
         try:
-            listen(source,str(req.get("hint",""))[:360])
+            listen(source,str(req.get("hint",""))[:440])
         except Exception:
             emit("error",text="Local speech stopped. Check Windows microphone permissions and default input, then tap the mic again.")
         finally:

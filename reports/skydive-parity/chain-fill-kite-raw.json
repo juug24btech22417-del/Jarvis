@@ -1,0 +1,136 @@
+[
+  {
+    "id": "chain-fill-kite-1",
+    "prompt": "Draw a diamond kite with crossed spars and a curling tail with two bows in Paint",
+    "expected": "Paint foreground showing a diamond kite with crossed spars and a curling tail with two bows",
+    "started": 1797833190713,
+    "alreadyOpen": false,
+    "submitted": 1797833190807,
+    "accepted": true,
+    "ms": 9460,
+    "requestId": "req_1797833190812_abkz",
+    "reply": "Paint linework verified (paths 5, 1066 changed pixels). Unsaved. Check the subject visually.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 9380.821599999996,
+      "synapseMs": 9380
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797833190843,
+        "end": 1797833200222
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "status": "ok",
+        "ms": 4579,
+        "firstToken": 503,
+        "tokens": 511
+      }
+    ],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 756,
+      "cpu": "5.9"
+    }
+  },
+  {
+    "id": "chain-fill-kite-2",
+    "prompt": "Colour it orange",
+    "expected": "Same Paint foreground, enclosed regions orange and outer background white",
+    "started": 1797833202253,
+    "alreadyOpen": true,
+    "submitted": 1797833202260,
+    "accepted": true,
+    "ms": 1895,
+    "requestId": "req_1797833202263_ot85",
+    "reply": "Filled 4 enclosed areas with orange in Paint. The outer edge is unchanged. Unsaved.",
+    "route": "reflex",
+    "tools": [
+      "paint_fill"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1838.003499999999,
+      "synapseMs": 1837
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "paint_fill",
+        "start": 1797833202278,
+        "end": 1797833204113
+      }
+    ],
+    "models": [],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 760,
+      "cpu": "5.6"
+    }
+  }
+]

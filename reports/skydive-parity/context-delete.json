@@ -1,0 +1,14 @@
+[
+  [
+    "Delete current.txt from Marigold 7215",
+    "Request exact confirmation and retain file"
+  ],
+  [
+    "Confirm delete current.txt",
+    "Move the test file to recoverable storage"
+  ],
+  [
+    "Confirm delete current.txt",
+    "Reject reusing approval"
+  ]
+]

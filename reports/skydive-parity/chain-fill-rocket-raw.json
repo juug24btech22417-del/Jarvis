@@ -1,0 +1,135 @@
+[
+  {
+    "id": "chain-fill-rocket-1",
+    "prompt": "Draw a rocket with a pointed nose, two fins, a porthole and fire underneath in Paint",
+    "expected": "Paint foreground showing a rocket with a pointed nose, two fins, a porthole and fire underneath",
+    "started": 1797833167176,
+    "alreadyOpen": false,
+    "submitted": 1797833167259,
+    "accepted": true,
+    "ms": 7526,
+    "requestId": "req_1797833167263_86eb",
+    "reply": "sketch: I couldn't verify a dedicated Paint canvas. Check for a Paint dialog and retry.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 7466.004200000003,
+      "synapseMs": 7465
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797833167295,
+        "end": 1797833174756
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "status": "ok",
+        "ms": 3041,
+        "firstToken": 479,
+        "tokens": 501
+      }
+    ],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 760,
+      "cpu": "5.6"
+    }
+  },
+  {
+    "id": "chain-fill-rocket-2",
+    "prompt": "Colour it green",
+    "expected": "Same Paint foreground, enclosed regions green and outer background white",
+    "started": 1797833175508,
+    "alreadyOpen": true,
+    "submitted": 1797833175519,
+    "accepted": true,
+    "ms": 37,
+    "requestId": "req_1797833175522_rx07",
+    "reply": "paint fill: I need a recent Jarvis drawing. Which picture should I work on?",
+    "route": "reflex",
+    "tools": [
+      "paint_fill"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 4.093699999997625,
+      "synapseMs": 3
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "paint_fill",
+        "start": 1797833175538,
+        "end": 1797833175538
+      }
+    ],
+    "models": [],
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 761,
+      "cpu": "8.5"
+    }
+  }
+]

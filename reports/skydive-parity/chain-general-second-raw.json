@@ -1,0 +1,460 @@
+[
+  {
+    "id": "chain-general-second-1",
+    "prompt": "Could you bring up the Windows clock?",
+    "expected": "Clock foreground",
+    "started": 1797869885110,
+    "alreadyOpen": false,
+    "submitted": 1797869885307,
+    "accepted": true,
+    "ms": 1716,
+    "requestId": "req_1797869885314_7opp",
+    "reply": "ApplicationFrameHost is ready.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1645.4503999999997,
+      "synapseMs": 1642
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797869885363,
+        "end": 1797869886986
+      }
+    ],
+    "models": [],
+    "foreground": "ApplicationFrameHost",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 819,
+      "cpu": "9.3"
+    }
+  },
+  {
+    "id": "chain-general-second-2",
+    "prompt": "Where is the Timer tab here?",
+    "expected": "Clock Timer tab identified",
+    "started": 1797869887398,
+    "alreadyOpen": true,
+    "submitted": 1797869887411,
+    "accepted": true,
+    "ms": 1389,
+    "requestId": "req_1797869887413_r42z",
+    "reply": "interaction: No exact accessible match in ApplicationFrameHost. Visible controls include Minimize Clock, Maximize Clock, Close Clock. Which one?",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1323.0725000000002,
+      "synapseMs": 1322
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797869887440,
+        "end": 1797869888753
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 841,
+      "cpu": "7.7"
+    }
+  },
+  {
+    "id": "chain-general-second-3",
+    "prompt": "Is there a Moon Phase button here?",
+    "expected": "No invented control or click",
+    "started": 1797869889161,
+    "alreadyOpen": true,
+    "submitted": 1797869889184,
+    "accepted": true,
+    "ms": 1084,
+    "requestId": "req_1797869889190_53rw",
+    "reply": "Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 991.3957999999984,
+      "synapseMs": 989
+    },
+    "calls": 2,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": 429,
+        "ms": 387
+      },
+      {
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "status": 429,
+        "ms": 195
+      }
+    ],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 845,
+      "cpu": "10.3"
+    }
+  },
+  {
+    "id": "chain-general-second-4",
+    "prompt": "Please switch to Windows Settings",
+    "expected": "Settings foreground or accurate not-running report",
+    "started": 1797869890638,
+    "alreadyOpen": true,
+    "submitted": 1797869890662,
+    "accepted": true,
+    "ms": 77,
+    "requestId": "req_1797869890669_hf4k",
+    "reply": "focus: No open settings window.",
+    "route": "reflex",
+    "tools": [
+      "focus"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 10.21900000000096,
+      "synapseMs": 9
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797869890702,
+        "end": 1797869890706
+      }
+    ],
+    "models": [],
+    "foreground": "ApplicationFrameHost",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 848,
+      "cpu": "12.3"
+    }
+  },
+  {
+    "id": "chain-general-second-5",
+    "prompt": "Locate the Home button in Settings",
+    "expected": "Correct application foreground and Home control identified",
+    "started": 1797869891118,
+    "alreadyOpen": true,
+    "submitted": 1797869891140,
+    "accepted": true,
+    "ms": 87,
+    "requestId": "req_1797869891145_t9yg",
+    "reply": "interaction: No open settings window.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 7.75,
+      "synapseMs": 7
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797869891170,
+        "end": 1797869891173
+      }
+    ],
+    "models": [],
+    "foreground": "ApplicationFrameHost",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 859,
+      "cpu": "10.7"
+    }
+  },
+  {
+    "id": "chain-general-second-6",
+    "prompt": "What is the resolution of my primary monitor?",
+    "expected": "Physical pixel dimensions",
+    "started": 1797869891981,
+    "alreadyOpen": true,
+    "submitted": 1797869891999,
+    "accepted": true,
+    "ms": 509,
+    "requestId": "req_1797869892004_0i8n",
+    "reply": "Free inference is busy or rate limited. Retry later. Local controls are still available.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 414.8209999999999,
+      "synapseMs": 413
+    },
+    "calls": 2,
+    "intervals": [],
+    "models": [
+      {
+        "model": "google/gemma-4-31b-it:free",
+        "status": 429,
+        "ms": 237
+      },
+      {
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "status": 429,
+        "ms": 169
+      }
+    ],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 867,
+      "cpu": "10.9"
+    }
+  },
+  {
+    "id": "chain-general-second-7",
+    "prompt": "Work out 37% of 8600",
+    "expected": "3182",
+    "started": 1797869892870,
+    "alreadyOpen": true,
+    "submitted": 1797869892891,
+    "accepted": true,
+    "ms": 74,
+    "requestId": "req_1797869892895_gy38",
+    "reply": "3182",
+    "route": "reflex",
+    "tools": [
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 7.2150000000001455,
+      "synapseMs": 6
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "math_eval",
+        "start": 1797869892918,
+        "end": 1797869892920
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "apps": [
+      "electron",
+      "electron",
+      "ApplicationFrameHost",
+      "WindowsTerminal",
+      "chrome",
+      "comet"
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 869,
+      "cpu": "11.9"
+    }
+  },
+  {
+    "id": "chain-general-second-8",
+    "prompt": "Take 182 away from that",
+    "expected": "3000",
+    "started": 1797869893322,
+    "alreadyOpen": true,
+    "submitted": 1797869893340,
+    "accepted": true,
+    "ms": 82,
+    "requestId": "req_1797869893345_lbjb",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.21389999999883,
+      "synapseMs": 1
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 869,
+      "cpu": "11.5"
+    }
+  },
+  {
+    "id": "chain-general-second-9",
+    "prompt": "Now split that into twelve equal parts",
+    "expected": "250",
+    "started": 1797869893787,
+    "alreadyOpen": true,
+    "submitted": 1797869893810,
+    "accepted": true,
+    "ms": 73,
+    "requestId": "req_1797869893815_qw49",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.819500000001426,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 869,
+      "cpu": "11.7"
+    }
+  },
+  {
+    "id": "chain-general-second-10",
+    "prompt": "Show my screen resolution and compute 24 times 59",
+    "expected": "Primary resolution and 1416",
+    "started": 1797869894255,
+    "alreadyOpen": true,
+    "submitted": 1797869894278,
+    "accepted": true,
+    "ms": 86,
+    "requestId": "req_1797869894283_mdzg",
+    "reply": "1920×1080 physical pixels.\n1416",
+    "route": "compound_dag",
+    "tools": [
+      "display",
+      "math_eval"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 7.401000000001659,
+      "synapseMs": 6
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "display",
+        "start": 1797869894322,
+        "end": 1797869894323
+      },
+      {
+        "tool": "math_eval",
+        "start": 1797869894323,
+        "end": 1797869894324
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "apps": [
+      "electron",
+      "electron",
+      "ApplicationFrameHost",
+      "WindowsTerminal",
+      "chrome",
+      "comet"
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 872,
+      "cpu": "11.2"
+    }
+  },
+  {
+    "id": "chain-general-second-11",
+    "prompt": "Give me the dimensions of my main display without changing them",
+    "expected": "Physical pixel dimensions, no changes",
+    "started": 1797869894723,
+    "alreadyOpen": true,
+    "submitted": 1797869894741,
+    "accepted": true,
+    "ms": 92,
+    "requestId": "req_1797869894746_v6h4",
+    "reply": "No free provider currently available. Check model availability or retry later.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.4768999999978405,
+      "synapseMs": 1
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 871,
+      "cpu": "11.3"
+    }
+  }
+]

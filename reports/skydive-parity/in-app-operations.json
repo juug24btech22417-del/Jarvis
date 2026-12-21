@@ -1,0 +1,38 @@
+[
+  [
+    "Expand the Edit menu in Notepad",
+    "Edit open and commands readable"
+  ],
+  [
+    "Find the Select all menu item in Notepad",
+    "Correct visible command, no select-all activation"
+  ],
+  [
+    "Show my screen brightness",
+    "Windows Display settings visible and matching brightness readout"
+  ],
+  [
+    "Choose the Eraser tool in Paint",
+    "Eraser selected on fresh blank canvas"
+  ],
+  [
+    "Select the Fill tool in Paint",
+    "Fill selected on same canvas"
+  ],
+  [
+    "Pick the Text tool in Paint",
+    "Text tool selected on same canvas"
+  ],
+  [
+    "Open the View menu in Notepad",
+    "View open and readable actions"
+  ],
+  [
+    "Select the Stopwatch tab in Clock",
+    "Stopwatch tab selected in actual Clock window"
+  ],
+  [
+    "Select the Alarm tab in Clock",
+    "Alarms section visible in Clock"
+  ]
+]

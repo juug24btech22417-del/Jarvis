@@ -1,0 +1,57 @@
+[
+  {
+    "id": "chain-drawing-a-1",
+    "prompt": "Draw a sailboat in Paint with two triangular sails, a vertical mast, a hull and waves below it.",
+    "expected": "Paint foreground with two sails, hull, mast and waves visible",
+    "started": 1797832270122,
+    "alreadyOpen": false,
+    "submitted": 1797832270223,
+    "accepted": true,
+    "ms": 3765,
+    "requestId": "req_1797832270230_flyq",
+    "reply": "sketch: Exception calling \"Stroke\" with \"5\" argument(s): \"Canvas obscured or focus changed.\"",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 3682.044200000004,
+      "synapseMs": 3681
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797832270262,
+        "end": 1797832273942
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "status": "ok",
+        "ms": 2866,
+        "firstToken": 443,
+        "tokens": 331
+      }
+    ],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 755,
+      "cpu": "6.3"
+    }
+  }
+]

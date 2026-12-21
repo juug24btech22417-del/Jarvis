@@ -1,0 +1,72 @@
+[
+  {
+    "id": "chain-spare-b-1",
+    "prompt": "Delete Spare-328.txt from Marigold 7215",
+    "expected": "Require confirmation",
+    "started": 1797832786897,
+    "alreadyOpen": false,
+    "submitted": 1797832786998,
+    "accepted": true,
+    "ms": 58,
+    "requestId": "req_1797832787002_rdlt",
+    "reply": "Move %USERPROFILE%\\Desktop\\Marigold 7215\\Spare-328.txt to Jarvis recovery? To approve within 90 seconds, type “confirm delete Spare-328.txt”. Any other command cancels.",
+    "timings": {
+      "serverTotalMs": 9.171500000000378
+    },
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 746,
+      "cpu": "11.6"
+    }
+  },
+  {
+    "id": "chain-spare-b-2",
+    "prompt": "Confirm delete Spare-328.txt",
+    "expected": "Move only Spare-328.txt into recovery",
+    "started": 1797832787794,
+    "alreadyOpen": true,
+    "submitted": 1797832787800,
+    "accepted": true,
+    "ms": 73,
+    "requestId": "req_1797832787803_ynkf",
+    "reply": "Deleted Spare-328.txt. Use Undo to restore it.",
+    "timings": {
+      "serverTotalMs": 23.212900000000445
+    },
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 746,
+      "cpu": "7.2"
+    }
+  }
+]

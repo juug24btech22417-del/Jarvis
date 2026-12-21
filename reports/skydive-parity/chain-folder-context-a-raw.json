@@ -1,0 +1,250 @@
+[
+  {
+    "id": "chain-folder-context-a-1",
+    "prompt": "Go to Marigold 7215 on Desktop",
+    "expected": "fresh Explorer foreground at Marigold 7215",
+    "started": 1797831642845,
+    "alreadyOpen": false,
+    "submitted": 1797831642974,
+    "accepted": true,
+    "ms": 4857,
+    "requestId": "req_1797831642984_rkd3",
+    "reply": "Opened Marigold 7215 in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 4726.893400000001,
+      "synapseMs": 4726
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797831643045,
+        "end": 1797831647762
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 756,
+      "cpu": "8.7"
+    }
+  },
+  {
+    "id": "chain-folder-context-a-2",
+    "prompt": "Analyse this folder",
+    "expected": "1 folder, 4 PDF, 1 TXT",
+    "started": 1797831649870,
+    "alreadyOpen": true,
+    "submitted": 1797831649890,
+    "accepted": true,
+    "ms": 264,
+    "requestId": "req_1797831649897_boso",
+    "reply": "Marigold 7215 · 1 folders, 5 files (4 pdf, 1 txt). Top-level metadata only. Hidden-name and sensitive-name files excluded.",
+    "route": "reflex",
+    "tools": [
+      "file_query"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 121.53040000000328,
+      "synapseMs": 120
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "file_query",
+        "start": 1797831649929,
+        "end": 1797831650038
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 763,
+      "cpu": "8.7"
+    }
+  },
+  {
+    "id": "chain-folder-context-a-3",
+    "prompt": "Open Orbit",
+    "expected": "empty child folder foreground",
+    "started": 1797831651870,
+    "alreadyOpen": true,
+    "submitted": 1797831651887,
+    "accepted": true,
+    "ms": 498,
+    "requestId": "req_1797831651892_hau2",
+    "reply": "Opened Orbit in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 429.60809999999765,
+      "synapseMs": 428
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797831651917,
+        "end": 1797831652338
+      }
+    ],
+    "models": [],
+    "observedFolder": "Orbit",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 768,
+      "cpu": "8.3"
+    }
+  },
+  {
+    "id": "chain-folder-context-a-4",
+    "prompt": "goback",
+    "expected": "Marigold 7215 foreground",
+    "started": 1797831653966,
+    "alreadyOpen": true,
+    "submitted": 1797831653980,
+    "accepted": true,
+    "ms": 552,
+    "requestId": "req_1797831653985_6525",
+    "reply": "Went back in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "explorer_action"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 452.400999999998,
+      "synapseMs": 451
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "explorer_action",
+        "start": 1797831654012,
+        "end": 1797831654461
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 768,
+      "cpu": "8.1"
+    }
+  },
+  {
+    "id": "chain-folder-context-a-5",
+    "prompt": "Find the oldest pdf last month",
+    "expected": "Leaf-3.pdf",
+    "started": 1797831656073,
+    "alreadyOpen": true,
+    "submitted": 1797831656093,
+    "accepted": true,
+    "ms": 149,
+    "requestId": "req_1797831656098_khoj",
+    "reply": "Leaf-3.pdf · 3/11/2026 · Marigold 7215 · last month · local creation date, not browser history",
+    "route": "reflex",
+    "tools": [
+      "file_query"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 102.38999999999942,
+      "synapseMs": 101
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "file_query",
+        "start": 1797831656121,
+        "end": 1797831656217
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 776,
+      "cpu": "8.1"
+    }
+  },
+  {
+    "id": "chain-folder-context-a-6",
+    "prompt": "Open the pdf that I downloaded in the last at last month from Marigold 7215",
+    "expected": "Edge foreground Leaf-30.pdf",
+    "started": 1797831658312,
+    "alreadyOpen": true,
+    "submitted": 1797831658366,
+    "accepted": true,
+    "ms": 89,
+    "requestId": "req_1797831658381_vtgt",
+    "reply": "No verified free model. Configure OpenRouter locally or use a local action.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 6.961999999999534,
+      "synapseMs": 5
+    },
+    "calls": 0,
+    "intervals": [],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 777,
+      "cpu": "7.4"
+    }
+  }
+]

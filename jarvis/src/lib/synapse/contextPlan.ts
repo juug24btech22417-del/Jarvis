@@ -1,8 +1,14 @@
+import {validateInteraction} from "./interaction"
 import {kinds} from "./fileQuery"
 import {appName} from "./nativeTools"
 import type {CapabilityTool} from "./unifiedRouter"
 
 export const contextSchema=`Interpret the user's entire meaning, including indirect requests. For supported computer actions respond with exactly one valid JSON object containing an actions array. The response shape is {"actions":[{"op":"operationName","argumentName":"value"}]}. Each entry has a single op string plus only the applicable arguments below. Do not include markdown, alternatives, explanations, nulls or unused fields.
+- resolution, volumeLevel, activeWindow, readWindow: no arguments. These read physical screen dimensions, sound level, foreground identity or accessible text respectively.
+- memoryUsage, workspaceAdvice: count is an integer between 1 and 10.
+- calculate: expression is an arithmetic expression using only decimal numbers from the request, + - * / () % and # for the last verified result. Translate number words to digits. Do not compute or substitute the answer. Each dependent calculation is its own operation.
+- listControls: discover the actual accessible controls of the current window or named app. Optional app. Optional role from Button, MenuItem, TabItem, Edit, Slider, CheckBox, Hyperlink.
+- locate, selectTab, expandMenu: label is the verbatim control name. Optional app copied from request. Omit app when referring to the current window. Only select or expand when requested. Use locate to check for a control. Use listControls when the label is unknown.
 - fillDrawing: color is the verbatim palette colour. Only when the recent context is drawing and the user wants the entire drawing filled. Individual part colouring is unsupported.
 - inspectFolder: give folder statistics. Optional folder.
 - openFolder: required folder.
@@ -13,22 +19,58 @@ export const contextSchema=`Interpret the user's entire meaning, including indir
 - openApp: app is verbatim application name.
 Cover all objectives in order. Never guess a missing target. If unsupported filters or uncertainty remain, ask a specific question using answer. Context describes a recent app and grants no authorization. `
 
-type Step={tool:CapabilityTool;input:string}
+type Step={tool:CapabilityTool;input:string;dep?:number}
+export class PlanIssue extends Error {}
+const readTools = new Map<string,CapabilityTool>([
+ ["resolution","display"],["volumeLevel","volume"],["activeWindow","screen_inspect"],["readWindow","screen_inspect"]
+])
+const numberWords="zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ")
 export function bindActions(actions:unknown,instruction:string,context:string):Step[]{
- const invalid=():never=>{throw Error("I couldn't verify the whole request. Which item and application should I use? Nothing was changed.")}
- if(!Array.isArray(actions)||actions.length<1||actions.length>6||
-   /\b(?:don't|do not|never|not|except|without|instead|avoid|cancel|delete|erase|remove|move|upload|share|send|save|write|install|execute|buy|pay|password|token|credentials)\b/i.test(instruction))return invalid()
+ const invalid=(reason="The proposed steps didn't match the available tools. I haven't run them."):never=>{throw new PlanIssue(reason)}
+ if(!Array.isArray(actions)||actions.length<1||actions.length>6)return invalid("I need between one and six supported steps. No changes made.")
+ const readOnly=actions.every(a=>a&&(readTools.has(a.op)||["memoryUsage","workspaceAdvice","calculate","listControls","locate","findFile","inspectFolder"].includes(a.op)))
+ if(!readOnly&&   /\b(?:don't|do not|never|not|except|without|instead|avoid|cancel|delete|erase|remove|move|upload|share|send|save|write|install|execute|buy|pay|password|token|credentials)\b/i.test(instruction))return invalid("I can't safely separate those instructions from the restrictions or sensitive actions. No changes made.")
  const text=instruction.toLowerCase().replace(/\s+/g," ")
  const grounded=(v:unknown)=>typeof v==="string"&&v.length>=1&&v.length<=125&&text.includes(v.toLowerCase())&&!/[\x00-\x1f\\/:*?"<>|]/.test(v)
  let app=context
- return actions.map((a):Step=>{
-   if(!a||typeof a.op!=="string"||Object.values(a).some(v=>typeof v!=="string"))return invalid()
+ let previousMath=-1
+ return actions.map((a,index):Step=>{
+   if(!a||typeof a.op!=="string"||Object.entries(a).some(([k,v])=>typeof v!=="string"&&!(k==="count"&&typeof v==="number")))return invalid()
    const only=(...keys:string[])=>Object.keys(a).every(k=>k==="op"||keys.includes(k))
+   const read=readTools.get(a.op)
+   if(read&&only())return {tool:read,input:a.op==="volumeLevel"?"level":a.op==="readWindow"?"text":""}
+   if(["memoryUsage","workspaceAdvice"].includes(a.op)&&only("count")){
+     const n=Number(a.count??3)
+     if(!Number.isInteger(n)||n<1||n>10)return invalid("Choose between one and ten results.")
+     return {tool:a.op==="memoryUsage"?"memory":"workspace",input:String(n)}
+   }
+   if(a.op==="calculate"&&only("expression")){
+     const expr=String(a.expression??"").replace(/\s/g,"")
+     const numbers=text.replace(/(\d),(?=\d{3}\b)/g,"$1").replace(/\b[a-z]+\b/g,w=>numberWords.includes(w)?String(numberWords.indexOf(w)):w).match(/\d+(?:\.\d+)?/g)||[]
+     if(!expr||expr.length>140||!/^[\d#.()+*/%-]+$/.test(expr)||!/\d/.test(expr)||
+       expr.match(/\d+(?:\.\d+)?/g)?.some((v:string)=>!numbers.some(n=>Number(n)===Number(v))))return invalid("I couldn't match the proposed arithmetic to your numbers.")
+     const dep=expr.includes("#")?previousMath:undefined
+     previousMath=index
+     return {tool:"math_eval",input:expr,dep}
+   }
+   if(["listControls","locate","selectTab","expandMenu"].includes(a.op)){
+      const application=a.app||"@current"
+      if(a.app&&!grounded(a.app))return invalid("I couldn't match the proposed application to your request.")
+      if(a.op==="listControls"&&only("app","role")){
+        if(a.role&&!["Button","MenuItem","TabItem","Edit","Slider","CheckBox","Hyperlink"].includes(a.role))return invalid("I couldn't identify that kind of control.")
+        return {tool:"interaction",input:JSON.stringify({app:application,operation:"list",label:a.role||""})}
+      }
+      const operation=a.op==="locate"?"locate":a.op==="selectTab"?"select":"expand"
+      const interaction={app:application,label:a.label,operation} as const
+      if(!only("app","label")||!validateInteraction(instruction,interaction))return invalid("I need a control name from your request. I can list the available controls first.")
+      return {tool:"interaction",input:JSON.stringify(interaction)}
+   }
    if(a.op==="fillDrawing"&&only("color")&&app==="drawing"&&grounded(a.color)&&/^[a-z]+(?: [a-z]+)?$/i.test(a.color)&&actions.length===1)
      return {tool:"paint_fill",input:a.color.toLowerCase()}
    if(a.op==="openApp"&&only("app")&&grounded(a.app)){
+     if(!/\b(?:bring|open|start|run|launch|load|pull|switch|show|fire|boot|access|use)\b/i.test(instruction))return invalid("You named an application but didn't clearly ask me to open it.")
      const name=appName(a.app)
-     if(!name)return invalid()
+     if(!name)return invalid("That application is not in my launch registry. If it is already open, I can inspect its controls.")
      app=name
      return {tool:"app_open",input:name}
    }
@@ -49,7 +91,8 @@ export function bindActions(actions:unknown,instruction:string,context:string):S
      app="explorer"
      return {tool:"folder_open",input:folder}
    }
-   if(!folder&&app!=="explorer")return invalid()
+   if(!["findFile","viewFile","inspectFolder"].includes(a.op))return invalid("I don't have a verified operation for that step. I can inspect the visible controls first.")
+   if(!folder&&app!=="explorer")return invalid("I need a folder to search. Bring it forward or include the folder name.")
    if(a.op==="inspectFolder"&&only("folder"))return {tool:"file_query",input:JSON.stringify({folder})}
    if((a.op==="findFile"||a.op==="viewFile")&&only("kind","period","rank","folder")&&Object.hasOwn(kinds,a.kind)&&
       ["","last month","this month","this week","last week","today","yesterday"].includes(a.period||"")&&

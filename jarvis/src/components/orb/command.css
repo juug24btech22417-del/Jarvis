@@ -1,18 +1,57 @@
-/* The orb and input share the same smoked graphite surface. */
+/* One compact lens, a single satin rail and a distinct voice key. */
+.orb-surface .jarvis-island {
+  filter:drop-shadow(0 5px 7px #0005);
+  transition:width .39s cubic-bezier(.2,.9,.22,1),height .28s ease,filter .3s;
+}
 .orb-surface .jarvis-island[data-wide=false] {
   width:58px;height:58px;padding:0;grid-template-columns:58px;
 }
-.orb-surface .jarvis-island[data-wide=false] .island-glass {transform:scale(.59)}
-.jarvis-island[data-wide=false] .island-mic {display:none}
+.orb-surface .jarvis-island[data-wide=false] .island-glass {transform:scale(.61)}
+.orb-surface .jarvis-island[data-wide=false] .island-mic {display:none}
+.orb-surface .jarvis-island[data-wide=true] {width:278px;height:60px;padding-inline:4px 9px}
+.orb-surface .jarvis-island[data-controls=true] {width:238px}
+.orb-surface .jarvis-island .island-shell {
+  border:1px solid transparent;
+  background:radial-gradient(ellipse at 18% -25%,#3d3f48,transparent 62%) padding-box,
+    linear-gradient(165deg,#191a1f,#0d0e12 70%,#16171b) padding-box,
+    linear-gradient(155deg,#90939e,#33353a 28%,#23252c 72%,#61656e) border-box;
+  box-shadow:inset 0 1px 2px #ffffff10,inset 0 -1px 3px #0007;
+}
+.orb-surface .jarvis-island .island-shine {opacity:.32}
+.orb-surface .jarvis-island .island-title {animation:none;font-size:13px;font-weight:600;letter-spacing:-.2px}
+.orb-surface .jarvis-island .island-label {font-size:11px;color:#a7abb5;margin-top:2px}
+.orb-surface .jarvis-island .island-actions {gap:5px;align-items:center}
+.orb-surface .jarvis-island .island-actions button {border:0;background:none;color:#c0c2ca}
+.orb-surface .jarvis-island .island-actions button:hover {background:#ffffff13;color:white}
+.orb-surface .jarvis-island .island-actions svg {width:18px;height:18px;stroke-width:1.65}
 .orb-surface .jarvis-island[data-wide=true] .island-mic {
-  border:0;background:transparent;color:#ccd2db;box-shadow:none
+  width:36px;height:36px;background:linear-gradient(155deg,#fff,#cdd1da);
+  box-shadow:inset 0 1px 0 #fff,0 2px 7px #0007;color:#121419;border:0;
 }
-.orb-surface .jarvis-island[data-wide=true] .island-mic:hover {background:#ffffff12;color:white}
-.orb-surface .jarvis-island[data-mic=true] .island-mic {color:#a4e5d4;background:#b9ffef14}
-.orb-surface .jarvis-island[data-wide=true] .island-shell {
-  background:linear-gradient(165deg,#2b2c31,#121317 47%,#19191d);
-  box-shadow:inset 0 0 0 1px #ffffff21,inset 0 1px 0 #ffffff22
-}
+.orb-surface .island-mic svg {width:18px;height:18px;stroke-width:2}
+.orb-surface .jarvis-island[data-mic=true] .island-mic {color:#b7e7db;background:#203b38;box-shadow:inset 0 0 0 1px #a8ffed30}
+.orb-surface .jarvis-island[data-mic=true] .island-mic svg {width:13px}
+.orb-surface .jarvis-island[data-mic=true] .island-wave i {background:#ade1d7}
+.orb-surface .jarvis-island[data-mic=true] .island-wave {transform:scaleY(calc(.26 + var(--gain,0)))}
+.orb-surface .jarvis-island[data-mic=true] .island-shell:after {background:radial-gradient(ellipse at 50% 117%,#95e2d73d,transparent 40%)}
+.orbit-tools {padding:5px 6px 8px;transform-origin:9% 100%;animation:unfurl .36s cubic-bezier(.15,.87,.23,1) both}
+.orbit-tools header {display:flex;gap:12px;align-items:center;margin:1px 4px 10px;color:#bfc5d1;font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+.orbit-tools header i {height:1px;flex:1;background:linear-gradient(90deg,#ffffff23,transparent)}
+.device-tools {display:grid;grid-template-columns:1fr 1.2fr;gap:7px;margin-bottom:10px}
+.device-tools button {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;font-size:12px;font-weight:500;color:#f5f5f6;background:radial-gradient(ellipse at 0 0,#94afd237,transparent 83%),#ffffff05;border:1px solid #bccaf022;border-radius:17px;height:69px;padding-left:14px;transition:transform .24s,background-color .22s}
+.device-tools button+button {background-image:radial-gradient(ellipse at 0 0,#cfb39b29,transparent 83%)}
+.device-tools button:hover {background-color:#ffffff12;transform:translateY(-2px)}
+.device-tools svg {width:20px;height:20px;color:#cfdef2;stroke-width:1.5;transition:transform .4s var(--spring,ease)}
+.device-tools button+button svg {color:#e3ceba}
+.device-tools button:hover svg {transform:translate(3px,-1px) rotate(-8deg)}
+.orb-surface .feature-burst {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 5px}
+.orb-surface .feature-chip {height:31px;justify-content:flex-start;gap:9px;border-radius:10px;padding:0 9px;font-size:11.5px;letter-spacing:-.08px;color:#d7d9e0;border:0;background:none;animation:tool-reveal .29s ease-out backwards;transition:background-color .2s,color .2s}
+.orb-surface .feature-chip:hover {background:#ffffff0e;color:white}
+.orb-surface .feature-chip>span.absolute {position:static;margin-left:auto;background:#ffffff15;color:#f4f5fc;width:16px;height:16px;font-size:9px}
+.orb-surface .feature-chip svg {height:15px;width:15px;stroke-width:1.6;color:#aeb5c3;transition:transform .22s}
+.orb-surface .feature-chip:hover svg {transform:scale(1.15);color:white}
+@keyframes tool-reveal {from{opacity:0;transform:translateY(9px)}}
+@keyframes unfurl {from{opacity:0;transform:translateY(12px) scale(.91);clip-path:inset(42% 35% 0 0 round 36px)}to{clip-path:inset(0 round 0)}}
 .orb-surface .command-surface {
   font:400 13px/1.45 "Segoe UI Variable","Segoe UI",sans-serif;
   padding:7px;border:1px solid transparent;border-radius:25px;
@@ -56,5 +95,33 @@
 .command-undo {padding:0 7px 7px;gap:8px}
 .command-undo>span,.command-undo svg {color:#adafb6}
 .command-undo button {color:#e7e7ea;font-size:10px;border-radius:7px;background:#ffffff0e}
+.command-line button[title=Features] svg {transition:transform .36s cubic-bezier(.17,1.45,.39,1)}
+.command-line button[title=Features][aria-expanded=true] {background:#e0e4ec;color:#17181b}
+.orb-surface .command-surface {background:radial-gradient(ellipse at 9% -35%,#333944,transparent 76%) padding-box,linear-gradient(145deg,#17181c,#101115) padding-box,linear-gradient(155deg,#828995,#393b45 33%,#292a30 75%,#555962) border-box;box-shadow:inset 0 1px 1px #ffffff12,0 12px 26px -16px #000c;animation:panel-flight .38s cubic-bezier(.18,.88,.18,1) both}
+.orb-surface .command-line {min-height:50px;gap:4px;background:#ffffff06;box-shadow:inset 0 0 0 1px #ffffff0d}
+.orb-surface .command-line:focus-within {box-shadow:inset 0 0 0 1px #c3d4ff35}
+.orb-surface .command-line input {font-size:14px}
+.command-line button[type=submit]:disabled {background:#ffffff0d;color:#9fa3af}
+.orb-surface .jarvis-island {transition:width .47s cubic-bezier(.18,1.13,.28,1),height .38s cubic-bezier(.2,.98,.28,1);filter:drop-shadow(0 6px 10px #0006)}
+.orb-surface .jarvis-island .island-shell {background:radial-gradient(ellipse at 5% 0%,#444b59aa,transparent 60%) padding-box,linear-gradient(160deg,#18191e,#090a0d 85%) padding-box,linear-gradient(145deg,#b6becd,#464854 27%,#282932 73%,#737680) border-box}
+.orb-surface .jarvis-island[data-controls=true] {width:256px}
+.island-orbit {position:relative;grid-area:1 / 1;place-self:center;width:50px;height:50px;pointer-events:none;border-radius:50%;animation:sidereal 9s linear infinite}
+.island-orbit i {position:absolute;inset:0;border-radius:inherit;background:conic-gradient(transparent 8%,#c2d4f08c 21%,#e3ecff 23%,transparent 24%,transparent 56%,#9eacc455 74%,transparent 82%);mask:radial-gradient(closest-side,transparent 92%,black 95%,transparent 100%)}
+.island-orbit i+i {inset:2px;transform:rotate(125deg);opacity:.42}
+[data-wide=true] .island-orbit i {animation:orbit-arrive .68s cubic-bezier(.22,.86,.3,1)}
+[data-mic=true] .island-orbit {animation-duration:1.9s;filter:drop-shadow(0 0 3px #b4efe7)}
+.orb-surface .jarvis-island[data-wide=true] .island-glass {transform:scale(.49)}
+.orb-surface .jarvis-island[data-wide=false] .island-glass {transform:scale(.54)}
+.orb-surface .jarvis-island[data-wide=true] .island-mic {animation:pearl .41s cubic-bezier(.21,1.28,.34,1) backwards}
+.orb-surface .island-actions {background:#ffffff08;border-radius:30px;gap:1px;padding:2px 6px;box-shadow:inset 0 0 0 1px #ffffff08}
+.orb-surface .island-actions button {animation:pearl .32s cubic-bezier(.23,1.3,.42,1) backwards}
+.orb-surface .island-actions button:nth-child(2) {animation-delay:.045s}
+.orb-surface .island-actions button:nth-child(3) {animation-delay:.09s}
+.orb-surface .jarvis-island .island-title {animation:tool-reveal .24s ease-out}
+@keyframes sidereal {to{transform:rotate(360deg)}}
+@keyframes orbit-arrive {from{transform:rotate(-175deg) scale(.55)}}
+@keyframes pearl {from{opacity:0;transform:translateX(-12px) scale(.48)}}
+@keyframes panel-flight {from{opacity:0;transform:translateY(-38px) scale(.73,.46);border-radius:55px}68%{transform:translateY(2px) scale(1.012)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.orb-surface .jarvis-island,.orb-surface .jarvis-island *,.orb-surface .orbit-tools,.orb-surface .orbit-tools * {animation:none!important;transition:none!important}}
 @keyframes command-in {from{opacity:0;transform:translateY(-7px) scale(.975)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.orb-surface .command-surface,.voice-options{animation:none}.command-line *{transition:none!important}}

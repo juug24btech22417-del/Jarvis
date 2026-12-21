@@ -2,7 +2,7 @@ import {getDesktopContext} from "@/lib/computer/desktop"
 import {spawn} from "node:child_process"
 import path from "node:path"
 import {stopEpoch} from "./cancellation"
-import {getPrivacyState,isSensitiveWindow} from "./privacy"
+import {getPrivacyState,isSensitiveWindow,redactSecrets} from "./privacy"
 import {getWinHelper} from "./winHelper"
 import {appName,openApp,helperAction,observed,paintWindow} from "./nativeTools"
 import {streamFreeModelTokens,type Meter} from "./modelStream"
@@ -28,12 +28,12 @@ async function pointAt(hwnd:number,item:{x:number;y:number;w:number;h:number;nam
  })
 }
 
-type Interaction={point?:boolean;app:string;label:string;operation:"locate"|"expand"|"select"}
+type Interaction={point?:boolean;hwnd?:number;app:string;label:string;operation:"locate"|"expand"|"select"|"list"}
 const norm=(s:string)=>s.toLowerCase().replace(/\.exe$/,"").replace(/[\s._-]/g,"")
 export function validateInteraction(query:string,data:Interaction) {
  if(!data||!["expand","locate","select"].includes(data.operation))return false
  if(![data.app,data.label].every(s=>typeof s==="string"&&norm(s).length>=2))return false
- if(![data.app,data.label].every(s=>typeof s==="string"&&s.trim().length>=2&&s.length<=64&&norm(query).includes(norm(s))))return false
+ if(!(data.app==="@current"?[data.label]:[data.app,data.label]).every(s=>typeof s==="string"&&s.trim().length>=2&&s.length<=64&&norm(query).includes(norm(s))))return false
  // An app-only request has no separate control to select or expand.
  const appOnly=query.trim().replace(/[.!?]+$/,"").replace(/^(?:(?:hey )?jarvis[, ]+|please |can you |could you )+/i,"").match(/^(?:open|launch|start|focus|switch to|bring up) (?:the )?(.+)$/i)
  if(appOnly&&norm(appOnly[1])===norm(data.app))return false
@@ -44,7 +44,8 @@ export async function interact(data:Interaction,signal:AbortSignal){
  if(getPrivacyState().screenCapturePaused)throw Error("Screen awareness is paused in settings.")
  const {app,label,operation}=data
  // A relative target stays bound to the observed window even if another copy of the app is open.
- const relative=app==="@current"&&operation==="locate"?await observed():undefined
+ const relative=app==="@current"?await observed():undefined
+ if(relative&&data.hwnd&&relative.hwnd!==data.hwnd)throw Error("The active window changed. Bring the intended window back before continuing.")
  const id=appName(app)
  const current=async()=>{
   const ctx=await getDesktopContext()
@@ -58,7 +59,8 @@ export async function interact(data:Interaction,signal:AbortSignal){
   }
   return candidates[0]
  }
- const w=relative??(id?await openApp(id,signal,operation==="locate"):await current())
+ const w=relative??(id?await openApp(id,signal,true):await current())
+ if(data.hwnd&&data.hwnd!==w.hwnd)throw Error("The target window changed. No control was activated.")
  signal.throwIfAborted()
  if(isSensitiveWindow(w.process,w.title))throw Error("This window is excluded from screen awareness.")
  if(!id){
@@ -82,15 +84,28 @@ export async function interact(data:Interaction,signal:AbortSignal){
  const deadline=Date.now()+1300
  for(;;){
  await assertTarget()
- const result=await getWinHelper().request<{elements?:Array<{type:string;name:string;enabled:boolean;x:number;y:number;w:number;h:number}>}>("uia_tree",{hwnd:w.hwnd,maxItems:350,maxDepth:20,readControls:operation==="locate"},5700,signal)
+ const result=await getWinHelper().request<{elements?:Array<{type:string;name:string;enabled:boolean;x:number;y:number;w:number;h:number}>}>("uia_tree",{hwnd:w.hwnd,maxItems:350,maxDepth:20,readControls:operation==="locate"||operation==="list"},5700,signal)
  const requested=label.toLowerCase().split(/[^a-z0-9]+/).filter(s=>s&&!["the","button","control","icon","menu","tab","bar"].includes(s))
  const role=label.trim().toLowerCase().match(/\b(button|menu|tab|checkbox|slider|textbox|link)$/)?.[1]
- const types:Record<string,string[]>={button:["Button","SplitButton"],menu:["Menu","MenuItem","MenuBar"],tab:["TabItem"],checkbox:["CheckBox"],slider:["Slider"],textbox:["Edit"],link:["Hyperlink"]}
+ const types:Record<string,string[]>={button:["Button","SplitButton"],menu:["Menu","MenuItem","MenuBar"],tab:["TabItem","ListItem"],checkbox:["CheckBox"],slider:["Slider"],textbox:["Edit"],link:["Hyperlink"]}
  const visible=result.elements?.filter(e=>e.type!=="Window")||[]
+ if(operation==="list"){
+   await assertTarget()
+   const rows=visible.filter(e=>e.w>0&&e.h>0&&e.name?.trim()&&e.name.length<=64&&
+     /^(Button|SplitButton|MenuItem|TabItem|Edit|Slider|CheckBox|RadioButton|ComboBox|Hyperlink)$/.test(e.type)&&
+     (!label||label===e.type)&&!isSensitiveWindow(w.process,e.name)&&!/password|credential|passcode|secret|token/i.test(e.name))
+   if(!rows.length&&Date.now()<deadline){
+     await new Promise(resolve=>setTimeout(resolve,120))
+     continue
+   }
+   const names=[...new Set(rows.map(e=>redactSecrets(e.name.trim())+(e.enabled?"":" (disabled)")))]
+   if(!names.length)throw Error("No accessible "+(label||"named")+" controls found in "+w.process+". Try bringing the relevant pane into view.")
+   return w.process+" · "+names.length+" visible "+(label||"control")+" labels"+(names.length>24?" (first 24)":"")+": "+names.slice(0,24).join(" · ")
+ }
  const elements=visible.filter(e=>e.enabled&&(!role||types[role].includes(e.type))&&
     (operation==="locate"||e.type===(operation==="select"?"TabItem":"MenuItem")))||[]
  let matches=elements.filter(e=>norm(e.name)===norm(label))
- if(!matches.length&&operation==="locate"&&role){
+ if(!matches.length&&role){
    const bare=norm(label.slice(0,-role.length))
    if(bare)matches=elements.filter(e=>norm(e.name)===bare)
  }
@@ -122,7 +137,9 @@ export async function interact(data:Interaction,signal:AbortSignal){
  }
  if(operation==="locate")return item.name+" · "+item.type+" centered at "+Math.round(item.x+item.w/2)+", "+Math.round(item.y+item.h/2)+" in "+w.process+"."
  const r=await helperAction("control",{hwnd:w.hwnd,kind:item.type,name:item.name},signal)
- return r.status||""
+ await assertTarget()
+ if(!r.status)throw Error("The control changed before I could verify it. No further input sent.")
+ return r.status
  }
 }
 

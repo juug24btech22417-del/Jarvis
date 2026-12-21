@@ -1,0 +1,152 @@
+[
+  {
+    "id": "chain-fill-sailboat-1",
+    "prompt": "Draw a sailboat with two triangular sails, a vertical mast, a hull and waves below it in Paint",
+    "expected": "Paint foreground showing a sailboat with two triangular sails, a vertical mast, a hull and waves below it",
+    "started": 1797833208598,
+    "alreadyOpen": false,
+    "submitted": 1797833208697,
+    "accepted": true,
+    "ms": 8428,
+    "requestId": "req_1797833208703_osmb",
+    "reply": "sketch: I couldn't verify a dedicated Paint canvas. Check for a Paint dialog and retry.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 8356.787299999996,
+      "synapseMs": 8356
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797833208736,
+        "end": 1797833217090
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "status": "ok",
+        "ms": 3970,
+        "firstToken": 515,
+        "tokens": 510
+      }
+    ],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 756,
+      "cpu": "6.6"
+    }
+  },
+  {
+    "id": "chain-fill-sailboat-2",
+    "prompt": "Colour it red",
+    "expected": "Same Paint foreground, enclosed regions red and outer background white",
+    "started": 1797833217872,
+    "alreadyOpen": true,
+    "submitted": 1797833217880,
+    "accepted": true,
+    "ms": 70,
+    "requestId": "req_1797833217884_7zzc",
+    "reply": "paint fill: I need a recent Jarvis drawing. Which picture should I work on?",
+    "route": "reflex",
+    "tools": [
+      "paint_fill"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2.9820999999938067,
+      "synapseMs": 2
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "paint_fill",
+        "start": 1797833217897,
+        "end": 1797833217897
+      }
+    ],
+    "models": [],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 757,
+      "cpu": "7.5"
+    }
+  }
+]

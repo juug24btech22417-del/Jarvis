@@ -1,0 +1,305 @@
+[
+  {
+    "id": "chain-folder-natural-1",
+    "prompt": "Take me to Marigold 7215 on Desktop",
+    "expected": "Marigold 7215 foreground",
+    "started": 1797831819476,
+    "alreadyOpen": false,
+    "submitted": 1797831819610,
+    "accepted": true,
+    "ms": 323,
+    "requestId": "req_1797831819620_l091",
+    "reply": "Opened Marigold 7215 in File Explorer.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 157.51209999999992,
+      "synapseMs": 156
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797831819703,
+        "end": 1797831819853
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "foreground": "explorer",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 730,
+      "cpu": "9.6"
+    }
+  },
+  {
+    "id": "chain-folder-natural-2",
+    "prompt": "Give me a quick breakdown of what's sitting in here",
+    "expected": "1 subfolder, 4 pdf and 1 txt",
+    "started": 1797831821959,
+    "alreadyOpen": true,
+    "submitted": 1797831821981,
+    "accepted": true,
+    "ms": 2246,
+    "requestId": "req_1797831821987_foi3",
+    "reply": "I couldn't verify the whole request. Which item and application should I use? Nothing was changed.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 2167.1802000000025,
+      "synapseMs": 2166
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 1768,
+        "firstToken": 1252,
+        "tokens": 457
+      }
+    ],
+    "observedFolder": "Marigold 7215",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 752,
+      "cpu": "8.2"
+    }
+  },
+  {
+    "id": "chain-folder-natural-3",
+    "prompt": "Which PDF arrived earliest during the previous month?",
+    "expected": "Leaf-3.pdf",
+    "started": 1797831825876,
+    "alreadyOpen": true,
+    "submitted": 1797831825893,
+    "accepted": true,
+    "ms": 887,
+    "requestId": "req_1797831825902_5xpa",
+    "reply": "Incomplete model plan. No action taken.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 778.1095999999961,
+      "synapseMs": 776
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 767,
+        "firstToken": 559,
+        "tokens": 468
+      }
+    ],
+    "observedFolder": "Marigold 7215",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 756,
+      "cpu": "6.3"
+    }
+  },
+  {
+    "id": "chain-folder-natural-4",
+    "prompt": "Can you tell me which document in PDF format landed here most recently this month?",
+    "expected": "December.pdf",
+    "started": 1797831828394,
+    "alreadyOpen": true,
+    "submitted": 1797831828401,
+    "accepted": true,
+    "ms": 1692,
+    "requestId": "req_1797831828405_coit",
+    "reply": "December.pdf · 21/12/2026 · Marigold 7215 · this month · local creation date, not browser history",
+    "route": "reflex",
+    "tools": [
+      "file_query"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1621.4752999999982,
+      "synapseMs": 1620
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "file_query",
+        "start": 1797831829917,
+        "end": 1797831830074
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 1448,
+        "firstToken": 969,
+        "tokens": 473
+      }
+    ],
+    "observedFolder": "Marigold 7215",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 775,
+      "cpu": "4.1"
+    }
+  },
+  {
+    "id": "chain-folder-natural-5",
+    "prompt": "Where is the Back button?",
+    "expected": "Identify control on active Explorer window",
+    "started": 1797831831175,
+    "alreadyOpen": true,
+    "submitted": 1797831831184,
+    "accepted": true,
+    "ms": 1705,
+    "requestId": "req_1797831831187_mi4p",
+    "reply": "interaction: No exact accessible match in explorer. Visible controls include Filter dropdown, Close Tab, Add New Tab, Forward, New. Which one?",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1610.2523,
+      "synapseMs": 1609
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797831831233,
+        "end": 1797831832838
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 779,
+      "cpu": "3.8"
+    }
+  },
+  {
+    "id": "chain-folder-natural-6",
+    "prompt": "Locate the Lunar Fan button here",
+    "expected": "Report missing control with real alternatives",
+    "started": 1797831836363,
+    "alreadyOpen": true,
+    "submitted": 1797831836369,
+    "accepted": true,
+    "ms": 961,
+    "requestId": "req_1797831836378_d7nf",
+    "reply": "interaction: Focus changed. Bring @current forward and retry.",
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 885.7114999999976,
+      "synapseMs": 882
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797831836405,
+        "end": 1797831837283
+      }
+    ],
+    "models": [],
+    "observedFolder": "",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 783,
+      "cpu": "4.3"
+    }
+  },
+  {
+    "id": "chain-folder-natural-7",
+    "prompt": "Close Explorer",
+    "expected": "Test window disappears",
+    "started": 1797831838610,
+    "alreadyOpen": true,
+    "submitted": 1797831838619,
+    "accepted": true,
+    "ms": 663,
+    "requestId": "req_1797831838622_ib2w",
+    "reply": "Closed the Explorer window.",
+    "route": "reflex",
+    "tools": [
+      "explorer_action"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 507.28549999999814,
+      "synapseMs": 506
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "explorer_action",
+        "start": 1797831838746,
+        "end": 1797831839248
+      }
+    ],
+    "models": [],
+    "observedFolder": "",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 782,
+      "cpu": "4.6"
+    }
+  }
+]

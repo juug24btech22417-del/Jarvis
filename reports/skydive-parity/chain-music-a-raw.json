@@ -1,0 +1,126 @@
+[
+  {
+    "id": "chain-music-a-1",
+    "prompt": "Open Spotify",
+    "expected": "Spotify foreground",
+    "started": 1797831593619,
+    "alreadyOpen": false,
+    "submitted": 1797831593801,
+    "accepted": true,
+    "ms": 6942,
+    "requestId": "req_1797831593817_wwpt",
+    "reply": "Spotify in front.",
+    "route": "reflex",
+    "tools": [
+      "app_open"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 6781.3943,
+      "synapseMs": 6777
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "app_open",
+        "start": 1797831593947,
+        "end": 1797831600690
+      }
+    ],
+    "models": [],
+    "foreground": "Spotify",
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 759,
+      "cpu": "8.8"
+    }
+  },
+  {
+    "id": "chain-music-a-2",
+    "prompt": "Search for agar tu hota",
+    "expected": "Spotify search field contains words separated by spaces",
+    "started": 1797831601531,
+    "alreadyOpen": true,
+    "submitted": 1797831601550,
+    "accepted": true,
+    "ms": 19123,
+    "requestId": "req_1797831601555_kxec",
+    "reply": "spotify query: Couldn't verify Spotify search. Check the Windows app and sign in.",
+    "route": "reflex",
+    "tools": [
+      "spotify_query"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 19056.5077,
+      "synapseMs": 19055
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "spotify_query",
+        "start": 1797831601673,
+        "end": 1797831620640
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 764,
+      "cpu": "7.8"
+    }
+  },
+  {
+    "id": "chain-music-a-3",
+    "prompt": "Open Spotify and play agar tu hota",
+    "expected": "Spotify plays matching title",
+    "started": 1797831621043,
+    "alreadyOpen": true,
+    "submitted": 1797831621060,
+    "accepted": true,
+    "ms": 3175,
+    "requestId": "req_1797831621074_qn8k",
+    "reply": "Playing Ankit Tiwari - Agar Tu Hota on Spotify.",
+    "route": "reflex",
+    "tools": [
+      "spotify_query"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3075.941199999994,
+      "synapseMs": 3075
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "spotify_query",
+        "start": 1797831621112,
+        "end": 1797831624169
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 766,
+      "cpu": "8.9"
+    }
+  }
+]

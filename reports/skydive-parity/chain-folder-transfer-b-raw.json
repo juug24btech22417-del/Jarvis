@@ -1,0 +1,381 @@
+[
+  {
+    "id": "chain-folder-transfer-b-1",
+    "prompt": "Go to Marigold 7215 on Desktop",
+    "expected": "Explorer foreground at fixture",
+    "started": 1797832235672,
+    "alreadyOpen": false,
+    "submitted": 1797832235834,
+    "accepted": true,
+    "ms": 8090,
+    "requestId": "req_1797832235838_icfk",
+    "reply": "folder open: marigold 7215 on desktop is open in the background. Select the Explorer window on the taskbar.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 8030.9365,
+      "synapseMs": 8029
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797832235894,
+        "end": 1797832243907
+      }
+    ],
+    "models": [],
+    "observedFolder": "",
+    "foreground": "WindowsTerminal",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 760,
+      "cpu": "5.0"
+    }
+  },
+  {
+    "id": "chain-folder-transfer-b-2",
+    "prompt": "What kinds of files am I keeping in this directory?",
+    "expected": "1 folder, 4 PDFs and 1 TXT",
+    "started": 1797832245304,
+    "alreadyOpen": true,
+    "submitted": 1797832245312,
+    "accepted": true,
+    "ms": 1497,
+    "requestId": "req_1797832245314_nd7z",
+    "reply": "I couldn't verify the whole request. Which item and application should I use? Nothing was changed.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1432.3976000000002,
+      "synapseMs": 1431
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 903,
+        "firstToken": 763,
+        "tokens": 510
+      }
+    ],
+    "observedFolder": "",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 768,
+      "cpu": "5.4"
+    }
+  },
+  {
+    "id": "chain-folder-transfer-b-3",
+    "prompt": "Would you mind figuring out which PDF showed up first here the month before this one?",
+    "expected": "Leaf-3.pdf",
+    "started": 1797832247807,
+    "alreadyOpen": true,
+    "submitted": 1797832247817,
+    "accepted": true,
+    "ms": 913,
+    "requestId": "req_1797832247819_7n7e",
+    "reply": "I couldn't verify the whole request. Which item and application should I use? Nothing was changed.",
+    "route": "reflex",
+    "tools": [],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 846.785899999999,
+      "synapseMs": 845
+    },
+    "calls": 1,
+    "intervals": [],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "ok",
+        "ms": 836,
+        "firstToken": 576,
+        "tokens": 526
+      }
+    ],
+    "observedFolder": "",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 773,
+      "cpu": "5.3"
+    }
+  },
+  {
+    "id": "chain-folder-transfer-b-4",
+    "prompt": "Find the latest PDF this month",
+    "expected": "December.pdf",
+    "started": 1797832249727,
+    "alreadyOpen": true,
+    "submitted": 1797832249738,
+    "accepted": true,
+    "ms": 161,
+    "requestId": "req_1797832249739_4mvg",
+    "reply": "December.pdf · 21/12/2026 · Marigold 7215 · this month · local creation date, not browser history",
+    "route": "reflex",
+    "tools": [
+      "file_query"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 90.03759999999966,
+      "synapseMs": 89
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "file_query",
+        "start": 1797832249760,
+        "end": 1797832249841
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 780,
+      "cpu": "5.5"
+    }
+  },
+  {
+    "id": "chain-folder-transfer-b-5",
+    "prompt": "Find the smallest pdf last month",
+    "expected": "Equal sizes require clarification",
+    "started": 1797832250913,
+    "alreadyOpen": true,
+    "submitted": 1797832250926,
+    "accepted": true,
+    "ms": 96,
+    "requestId": "req_1797832250935_a746",
+    "reply": "file query: Found 3 matches in Marigold 7215 · last month · local creation date, not browser history. Specify a date, size or folder to narrow it down.",
+    "route": "reflex",
+    "tools": [
+      "file_query"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 38.32530000000406,
+      "synapseMs": 37
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "file_query",
+        "start": 1797832250955,
+        "end": 1797832250985
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 786,
+      "cpu": "5.3"
+    }
+  },
+  {
+    "id": "chain-folder-transfer-b-6",
+    "prompt": "Go to Orbit",
+    "expected": "Orbit foreground",
+    "started": 1797832252377,
+    "alreadyOpen": true,
+    "submitted": 1797832252386,
+    "accepted": true,
+    "ms": 54,
+    "requestId": "req_1797832252388_wgtr",
+    "reply": "folder open: I couldn't find that folder in the current or usual Windows folders. Check its spelling, name its parent, or open the parent in Explorer first.",
+    "route": "reflex",
+    "tools": [
+      "folder_open"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 20.19090000000142,
+      "synapseMs": 20
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "folder_open",
+        "start": 1797832252400,
+        "end": 1797832252415
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "foreground": "explorer",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 788,
+      "cpu": "4.5"
+    }
+  },
+  {
+    "id": "chain-folder-transfer-b-7",
+    "prompt": "Inspect this directory",
+    "expected": "0 folders or files",
+    "started": 1797832253470,
+    "alreadyOpen": true,
+    "submitted": 1797832253478,
+    "accepted": true,
+    "ms": 74,
+    "requestId": "req_1797832253479_fy9b",
+    "reply": "Marigold 7215 · 1 folder, 5 files (4 pdf, 1 txt). Top-level metadata only. Hidden-name and sensitive-name files excluded.",
+    "route": "reflex",
+    "tools": [
+      "file_query"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 43.34749999999622,
+      "synapseMs": 42
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "file_query",
+        "start": 1797832253495,
+        "end": 1797832253532
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 789,
+      "cpu": "5.0"
+    }
+  },
+  {
+    "id": "chain-folder-transfer-b-8",
+    "prompt": "Go back",
+    "expected": "Marigold 7215 foreground",
+    "started": 1797832254594,
+    "alreadyOpen": true,
+    "submitted": 1797832254605,
+    "accepted": true,
+    "ms": 160,
+    "requestId": "req_1797832254607_yuow",
+    "reply": "explorer action: Error HRESULT E_FAIL has been returned from a call to a COM component.",
+    "route": "reflex",
+    "tools": [
+      "explorer_action"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 137.83469999999943,
+      "synapseMs": 137
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "explorer_action",
+        "start": 1797832254623,
+        "end": 1797832254755
+      }
+    ],
+    "models": [],
+    "observedFolder": "Marigold 7215",
+    "foreground": "explorer",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 789,
+      "cpu": "5.3"
+    }
+  }
+]

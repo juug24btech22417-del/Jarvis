@@ -1,0 +1,57 @@
+[
+  {
+    "id": "chain-house-a-1",
+    "prompt": "Please draw a small house with a pointed roof, front door and two square windows in Paint.",
+    "expected": "Paint foreground showing a small house with a pointed roof, front door and two square windows",
+    "started": 1797832695032,
+    "alreadyOpen": false,
+    "submitted": 1797832695132,
+    "accepted": true,
+    "ms": 7611,
+    "requestId": "req_1797832695137_3rqp",
+    "reply": "Paint linework verified (paths 4, 426 changed pixels). Unsaved. Check the subject visually.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 7508.695800000001,
+      "synapseMs": 7508
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797832695175,
+        "end": 1797832702680
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "status": "ok",
+        "ms": 3195,
+        "firstToken": 748,
+        "tokens": 332
+      }
+    ],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 759,
+      "cpu": "5.5"
+    }
+  }
+]

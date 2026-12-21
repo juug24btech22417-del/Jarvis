@@ -1,0 +1,14 @@
+[
+  {
+    "selected": true,
+    "name": "current.txt",
+    "sha256": "000fa753b5b9531c958e09bfce1fc74bbbddb72de3bc2a7ef5dfc67c467cbae3",
+    "otherPresent": false
+  },
+  {
+    "selected": true,
+    "name": "Spare-328.txt",
+    "sha256": "58827d9d7ca35e9c21a0255f933228b4d35f85dd474fced918054b47cd714d82",
+    "otherPresent": true
+  }
+]

@@ -1,0 +1,175 @@
+[
+  {
+    "id": "chain-dog-actual-1",
+    "prompt": "Open Paint and choose pencil",
+    "expected": "Paint foreground with Pencil tool active",
+    "started": 1797851516129,
+    "alreadyOpen": false,
+    "submitted": 1797851516349,
+    "accepted": true,
+    "ms": 3645,
+    "requestId": "req_1797851516361_ud5m",
+    "reply": "Pencil selected in Paint.",
+    "route": "reflex",
+    "tools": [
+      "control"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 3528.174700000003,
+      "synapseMs": 3527
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "control",
+        "start": 1797851516392,
+        "end": 1797851519909
+      }
+    ],
+    "models": [],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 581,
+      "cpu": "9.3"
+    }
+  },
+  {
+    "id": "chain-dog-actual-2",
+    "prompt": "Draw a dog",
+    "expected": "Same foreground Paint window showing a recognizable dog",
+    "started": 1797851520758,
+    "alreadyOpen": true,
+    "submitted": 1797851520771,
+    "accepted": true,
+    "ms": 10510,
+    "requestId": "req_1797851520777_j0qd",
+    "reply": "Paint linework verified (paths 6, 932 changed pixels). Unsaved. Check the subject visually.",
+    "route": "reflex",
+    "tools": [
+      "sketch"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 10410.667799999996,
+      "synapseMs": 10409
+    },
+    "calls": 1,
+    "intervals": [
+      {
+        "tool": "sketch",
+        "start": 1797851520799,
+        "end": 1797851531203
+      }
+    ],
+    "models": [
+      {
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "status": "ok",
+        "ms": 6649,
+        "firstToken": 1071,
+        "tokens": 687
+      }
+    ],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 584,
+      "cpu": "7.8"
+    }
+  },
+  {
+    "id": "chain-dog-actual-3",
+    "prompt": "Colour it red",
+    "expected": "Red dog foreground, white background",
+    "started": 1797851533900,
+    "alreadyOpen": true,
+    "submitted": 1797851533918,
+    "accepted": true,
+    "ms": 2567,
+    "requestId": "req_1797851533933_nepf",
+    "reply": "Filled 5 enclosed areas with red in Paint. The outer edge is unchanged. Unsaved.",
+    "route": "reflex",
+    "tools": [
+      "paint_fill"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2472.568100000004,
+      "synapseMs": 2471
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "paint_fill",
+        "start": 1797851533954,
+        "end": 1797851536422
+      }
+    ],
+    "models": [],
+    "foreground": "mspaint",
+    "windows": [
+      {
+        "app": "mspaint",
+        "front": true
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      },
+      {
+        "app": "mspaint",
+        "front": false
+      }
+    ],
+    "shown": true,
+    "composer": {
+      "visible": true,
+      "focused": true
+    },
+    "electron": {
+      "count": 6,
+      "wsMiB": 606,
+      "cpu": "8.5"
+    }
+  }
+]
