@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Heldout Workspace</title>
+  <style>
+    body { font: 20px "Segoe UI", sans-serif; padding: 40px; background: #fff; color: #111; }
+    button, [role="button"] { font-size: 22px; padding: 16px 26px; margin: 10px 0; display: block; }
+    input { font-size: 22px; padding: 12px; margin: 12px 0; width: 420px; }
+    #status { margin-top: 18px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Heldout Workspace</h1>
+  <button id="compact" role="switch" aria-checked="false">Compact layout</button>
+  <input id="filter" aria-label="Search entries" placeholder="Search entries">
+  <div id="ledger" role="button" tabindex="0">Quarterly Ledger</div>
+  <div id="results"></div>
+  <div id="status">Compact layout off</div>
+  <script>
+    const compact = document.getElementById('compact');
+    const filter = document.getElementById('filter');
+    const results = document.getElementById('results');
+    const status = document.getElementById('status');
+    function setTitle(extra) { document.title = 'Heldout Workspace' + (extra ? ' - ' + extra : ''); }
+    compact.addEventListener('click', () => {
+      const on = compact.getAttribute('aria-checked') !== 'true';
+      compact.setAttribute('aria-checked', String(on));
+      status.textContent = on ? 'Compact layout on' : 'Compact layout off';
+      setTitle(on ? 'Compact On' : 'Compact Off');
+    });
+    document.getElementById('ledger').addEventListener('click', () => {
+      status.textContent = 'LEDGER VERIFIED';
+      setTitle('LEDGER VERIFIED');
+    });
+    filter.addEventListener('input', () => {
+      results.innerHTML = filter.value ? '<p id="result">Entry: ' + filter.value + '</p>' : '';
+      setTitle(filter.value ? 'Filter ' + filter.value : '');
+    });
+  </script>
+</body>
+</html>

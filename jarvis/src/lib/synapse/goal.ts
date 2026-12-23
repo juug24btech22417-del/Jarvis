@@ -7,7 +7,7 @@
 // meaning (token/stem/synonym overlap + control role/state), not by a stored
 // per-app control list.
 
-export type GoalMode = "set_state" | "navigate" | "search";
+export type GoalMode = "set_state" | "navigate" | "search" | "input" | "read" | "invoke";
 export interface GoalSpec {
   app: string;
   mode: GoalMode;
@@ -43,6 +43,7 @@ export type GoalAction =
   | { action: "expand"; item: GoalCandidate; key: string }
   | { action: "click"; item: GoalCandidate; key: string }
   | { action: "type"; item: GoalCandidate; text: string; key: string }
+  | { action: "read"; item?: GoalCandidate; key: string }
   | { action: "explore"; key: string }
   | { action: "scroll"; key: string }
   | { action: "ocr"; key: string }
@@ -289,6 +290,57 @@ export function planGoalAction(view: GoalView, goal: GoalSpec, visited: Set<stri
       return { action: "click", item: pick.top!, key: itemKey(pick.top!) };
     }
   }
+  if (goal.mode === "input") {
+    const generic = /^(?:document|page|window|editor|note|field|text|textbox|input|body|content)$/i.test(goal.target || "");
+    const isAddressBar = (c: GoalCandidate) => /\baddress(?:\s+and\s+search)?\s+bar\b|search or enter (?:web )?address/i.test(c.name);
+    let edits = rank(items, goal.target, (c) => c.type === "Edit" && !isAddressBar(c), visited);
+    if (!edits.length && generic) {
+      edits = items.filter((c) => usable(c) && c.type === "Edit" && !isAddressBar(c) && !visited.has(itemKey(c)))
+        .map((item) => ({ item, score: 1 }));
+    }
+    if (edits.length) {
+      const pick = topUnique(edits);
+      if (pick.error) return { action: "fail", message: pick.error };
+      const item = pick.top!;
+      if (typeof item.value === "string" && item.value === goal.text) {
+        return { action: "done", control: item.name, message: `Entered ${goal.text} in ${item.name} in ${proc}.` };
+      }
+      if (typeof item.value === "string" && item.value.length > 0 && item.value !== goal.text) {
+        return { action: "fail", message: `${item.name} already contains text in ${proc}.` };
+      }
+      return { action: "type", item, text: goal.text || "", key: itemKey(item) };
+    }
+  }
+  if (goal.mode === "read") {
+    const matches = rank(items, goal.target, (c) => c.type === "Edit" || c.type === "Document" || c.type === "Text" || c.type === "ListItem", visited);
+    if (matches.length) {
+      const pick = topUnique(matches);
+      if (pick.error) return { action: "fail", message: pick.error };
+      return { action: "read", item: pick.top!, key: itemKey(pick.top!) };
+    }
+    return { action: "read", key: "read:window" };
+  }
+  if (goal.mode === "invoke") {
+    const actions = rank(items, goal.target, (c) => ["Button", "SplitButton", "MenuItem", "Hyperlink", "ListItem", "TabItem", "CheckBox"].includes(c.type), visited);
+    if (actions.length) {
+      const pick = topUnique(actions);
+      if (pick.error) return { action: "fail", message: pick.error };
+      const item = pick.top!;
+      if (item.type === "MenuItem") {
+        if (item.expand === "Expanded" || item.selected === true) return { action: "done", control: item.name, message: `${item.name} is already open in ${proc}.` };
+        return { action: "expand", item, key: itemKey(item) };
+      }
+      if (item.type === "ListItem" || item.type === "TabItem") {
+        if (item.selected === true) return { action: "done", control: item.name, message: `${item.name} is already selected in ${proc}.` };
+        return { action: "select", item, key: itemKey(item) };
+      }
+      if (item.type === "CheckBox") {
+        if (item.toggle === "On") return { action: "done", control: item.name, message: `${item.name} is already on in ${proc}.` };
+        if (typeof item.toggle === "string") return { action: "set", item, desired: true, key: itemKey(item) };
+      }
+      return { action: "click", item, key: itemKey(item) };
+    }
+  }
   if (goal.mode === "search") {
     const fieldTarget = goal.target && !/^\s*$/.test(goal.target) ? goal.target : "search";
     // A browser address bar is navigation, not a page search field.
@@ -345,6 +397,40 @@ export function interpretGoal(clause: string, opts: { appName: (s: string) => st
     }
     return opts.appContext || undefined;
   };
+
+  const unquote = (s: string) => s.trim().replace(/^["'\u201c\u201d]+|[\"'\u201c\u201d]+$/g, "").trim();
+  const splitTrailingApp = (rest: string): { target: string; appRaw?: string } => {
+    const direct = opts.appName(rest.trim());
+    if (direct) return { target: "document", appRaw: rest.trim() };
+    const m = rest.match(/^(.+?)\s+(?:in|on|inside|from|of|for)\s+(?:the\s+)?([\p{L}\p{N} ._-]+)$/iu);
+    if (m && opts.appName(m[2].trim())) return { target: m[1].trim(), appRaw: m[2].trim() };
+    return { target: rest.trim() };
+  };
+  // 0. Generic composable input/read/invoke goals. These are shared primitives,
+  // not per-application handlers; they work against any observed interface.
+  const inputVerb = text.match(/^(?:type|write|enter|put)\s+(.+?)\s+(?:into|in|to)\s+(?:the\s+)?(.+)$/i);
+  if (inputVerb) {
+    const textValue = unquote(inputVerb[1]);
+    const { target, appRaw } = splitTrailingApp(inputVerb[2].trim());
+    const app = resolveApp(appRaw);
+    if (app && textValue && textValue.length <= 300 && targetTokens(target).length && !SENSITIVE.test(textValue) && !GOAL_BLOCK.test(textValue)) {
+      return { app, mode: "input", target, text: textValue };
+    }
+  }
+  const readVerb = text.match(/^(?:read|extract|get|summari[sz]e)\s+(?:the\s+)?([\p{L}\p{N} ._'-]+)$/iu);
+  if (readVerb) {
+    const rest = readVerb[1].trim();
+    const { target, appRaw } = splitTrailingApp(rest);
+    const app = resolveApp(appRaw);
+    if (app && targetTokens(target).length && !SENSITIVE.test(target)) return { app, mode: "read", target };
+  }
+  const invokeVerb = text.match(/^(?:invoke|trigger|activate|run|press)\s+(?:the\s+)?([\p{L}\p{N} ._'-]+?)(?:\s+(?:in|on|inside)\s+(?:the\s+)?([\p{L}\p{N} ._-]+))?$/iu);
+  if (invokeVerb) {
+    const appRaw = invokeVerb[2];
+    const app = appRaw ? opts.appName(appRaw.trim()) : opts.appContext || undefined;
+    const target = invokeVerb[1].trim();
+    if (app && targetTokens(target).length && !GOAL_BLOCK.test(target)) return { app, mode: "invoke", target };
+  }
 
   // 1. State goals: "turn off notifications in Settings", "turn on Fill in
   //    Paint", "disable X in App", "turn notifications off in Settings".
@@ -439,7 +525,7 @@ export function interpretGoal(clause: string, opts: { appName: (s: string) => st
     const cleaned = target.replace(/\b(?:page|tab|section|panel|screen|view|menu)\b/gi, " ").replace(/\s+/g, " ").trim();
     if (app && targetTokens(cleaned).length) {
       // Never turn a folder or website request into a UI goal.
-      if (/^(?:downloads?|documents?|desktop|pictures?|music|videos?)$/i.test(cleaned)) return null;
+      if (/^(?:downloads?|documents?|desktop|pictures?|music|videos?)$/i.test(cleaned) && !/\b(?:page|tab|section|panel|screen|view|menu)\b/i.test(target)) return null;
       return { app, mode: "navigate", target: cleaned };
     }
   }
@@ -448,17 +534,24 @@ export function interpretGoal(clause: string, opts: { appName: (s: string) => st
 
 /** Validate a goal descriptor at the router boundary before it can act. */
 export function validateGoalSpec(query: string, spec: GoalSpec): boolean {
-  if (!spec || !["set_state", "navigate", "search"].includes(spec.mode)) return false;
+  if (!spec || !["set_state", "navigate", "search", "input", "read", "invoke"].includes(spec.mode)) return false;
   if (typeof spec.app !== "string" || spec.app.length < 2) return false;
   if (typeof spec.target !== "string" || !spec.target.trim() || spec.target.length > 70) return false;
   if (/\b(?:password|passcode|secret|token|credential|api[_ -]?key)\b/i.test(spec.target)) return false;
   if (GOAL_BLOCK.test(spec.target)) return false;
-  if (spec.mode === "search") {
-    if (typeof spec.text !== "string" || !spec.text.trim() || spec.text.length > 80) return false;
+  if (spec.mode === "search" || spec.mode === "input") {
+    const limit = spec.mode === "input" ? 300 : 80;
+    if (typeof spec.text !== "string" || !spec.text.trim() || spec.text.length > limit) return false;
     if (SENSITIVE.test(spec.text) || /[\x00-\x1f]/.test(spec.text)) return false;
     if (!normalizeGoalText(query).includes(normalizeGoalText(spec.text).slice(0, 40))) return false;
   }
   if (spec.mode === "set_state" && typeof spec.desired !== "boolean") return false;
-  if (GOAL_BLOCK.test(query)) return false;
+  const parts = query.split(/(?:,\s*(?:then\s+|while\s+)?|;\s*(?:then\s+)?|\s+(?:while|then)\s+)/i).filter((p) => p.trim());
+  const wanted = normalizeGoalText(spec.target + " " + (spec.text || ""));
+  const relevant = parts.find((p) => {
+    const n = normalizeGoalText(p);
+    return wanted && (n.includes(normalizeGoalText(spec.target)) || (spec.text && n.includes(normalizeGoalText(spec.text))));
+  });
+  if (GOAL_BLOCK.test(relevant || query)) return false;
   return true;
 }

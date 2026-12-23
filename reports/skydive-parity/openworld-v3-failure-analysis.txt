@@ -1,0 +1,53 @@
+Open-world acceptance — failure analysis (v3 fresh set)
+
+All runs used the isolated production build and real Electron Orb (/orb -> /api/chat).
+Evaluator only submitted prompts and observed outcomes independently.
+
+Suites:
+- v1 openworld-cases.json (46): first attempt, 12/46 PASS (26.1%).
+- v2 openworld-cases-v2.json (46): fresh set after first fixes, 19/46 PASS (41.3%).
+- v3 openworld-cases-v3.json (42): fresh set after second fixes, 26/42 PASS (61.9%).
+  This is the latest fresh-set result, not a rerun of an earlier suite.
+
+v3 summary:
+- 26 PASS, 12 FAIL, 4 UNVERIFIED; 0 false completion claims excluded? falseCompletionClaims=4 (UNVERIFIED claims).
+- Category: third-party 10/13, real websites 8/14, cross-application 3/5,
+  coding 0/4, multitasking/interruption 5/6.
+- 0 model calls, 0 paid API calls; Electron WS max 897 MiB; 0 user intervention tasks.
+- Duration 401 s; pass latency median 2.8 s, p95 9.6 s, max 19.6 s.
+
+Fixed root causes between v1 and v3 (generic, no app/site selectors):
+- Compound clause parser now keeps path case and strips ", then" correctly.
+- Goal validation checks the relevant clause, not whole compound prompt (allows save chaining).
+- DOM grounding attempted before UIA scroll fallback (was scrolling controls out of viewport).
+- DOM post-action authorization allows authorized navigation while requiring window ownership.
+- DOM attach timeout increased; single-http-page fallback handles cached title.
+- Media search no longer hijacks explicit browser commands ("Open YouTube in Edge...").
+- Antigravity alias matches real process name; its UIA tasks now execute.
+- Larger UIA tree timeout; transient same-app focus changes after actions handled.
+
+Remaining failures in v3:
+- Coding (4): local planner has no coding capability; Windows paths are correctly blocked
+  from cloud fallback by privacy guard. Honest failure, not implemented.
+- Antigravity Search (1 UNVERIFIED): product reports "Code Search" selected; independent
+  probe saw Search view with Edit/Tree not marked selected (label mismatch/verification gap).
+- Word Open (1): independent end state actually selected Open; product could not ground it
+  (startup page/tree timing) and did not claim success.
+- Excel "Switch Excel to the New page" (1): goal target kept "page"; local PUT cleanup bug.
+- Wikipedia search/read (3 including cross-app): DOM search returns null for Wikipedia;
+  independent pages show page at Main_Page, no mutation occurred. Same symptom for YouTube
+  search/read and MDN Learn/Node Download (DOM navigate returned null).
+- YouTube search (1): timed out after 21 s; independent page did reach the query via UIA
+  path but product made no verified claim.
+- GitHub "Sign in" (1): DOM clicked "Sign up" instead (token tie; independent URL signup,
+  so UNVERIFIED, no false pass).
+- MDN Learn and Node Download navigate (2): DOM null then UIA/OCR failed; independent page
+  stayed on homepage.
+- Multitasking interrupt (1 UNVERIFIED): interrupt endpoint accepted but original task
+  completed both research and folder work and claimed success; not treated as pass.
+
+Limitations:
+- Coding/debugging is not implemented (only existing file write/readback).
+- DOM search/navigate remains partial on several live sites.
+- No 60-minute stability run; only per-suite resource monitoring.
+- No model/paid service calls were used in v3. No deploy, commit, or push performed.

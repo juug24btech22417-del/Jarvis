@@ -1,0 +1,1535 @@
+{
+  "summary": {
+    "run": "heldout",
+    "startedAt": "2026-12-23T18:57:20.712Z",
+    "preexistingEdge": 0,
+    "preopened": [
+      "electron:JARVIS ORB",
+      "explorer:Home - File Explorer",
+      "mspaint:Untitled - Paint",
+      "Notepad:*HANDOVER.md - Notepad",
+      "ApplicationFrameHost:Calculator",
+      "explorer:Home - File Explorer",
+      "WindowsTerminal:Freebuff: continue and please try to finish it faster",
+      "chrome:Skydive Announcement - Google Chrome"
+    ],
+    "cases": 34,
+    "systemStart": {
+      "count": 17,
+      "totalWsMiB": 1683
+    },
+    "systemEnd": {
+      "count": 17,
+      "totalWsMiB": 1628
+    },
+    "finishedAt": "2026-12-23T19:01:00.237Z",
+    "totalMs": 219525,
+    "passed": 34,
+    "failed": 0,
+    "passRate": 1,
+    "latency": {
+      "n": 34,
+      "min": 79,
+      "median": 2340,
+      "max": 9516,
+      "mean": 2739
+    },
+    "modelCalls": 4,
+    "apiCalls": 4,
+    "electronWsMiBMax": 813,
+    "recoveryInRun": 0,
+    "userInterventionTasks": 0,
+    "byCategory": {
+      "unfamiliar-notepad": {
+        "pass": 3,
+        "fail": 0
+      },
+      "clock-context": {
+        "pass": 2,
+        "fail": 0
+      },
+      "settings-cold": {
+        "pass": 1,
+        "fail": 0
+      },
+      "settings": {
+        "pass": 2,
+        "fail": 0
+      },
+      "calculator": {
+        "pass": 3,
+        "fail": 0
+      },
+      "paint": {
+        "pass": 3,
+        "fail": 0
+      },
+      "context-followup": {
+        "pass": 1,
+        "fail": 0
+      },
+      "files": {
+        "pass": 5,
+        "fail": 0
+      },
+      "browser-nav": {
+        "pass": 2,
+        "fail": 0
+      },
+      "browser-ocr": {
+        "pass": 2,
+        "fail": 0
+      },
+      "browser-ocr-negative": {
+        "pass": 1,
+        "fail": 0
+      },
+      "browser-dom": {
+        "pass": 3,
+        "fail": 0
+      },
+      "coding": {
+        "pass": 2,
+        "fail": 0
+      },
+      "research": {
+        "pass": 2,
+        "fail": 0
+      },
+      "multitasking": {
+        "pass": 2,
+        "fail": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "heldout-1",
+      "category": "unfamiliar-notepad",
+      "prompt": "Launch Notepad and open the View menu",
+      "started": 1798052249365,
+      "submitted": 1798052249528,
+      "accepted": true,
+      "ms": 3011,
+      "reply": "View menu open.",
+      "route": "reflex",
+      "tools": [
+        "control"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "Expanded",
+          "type": "MenuItem",
+          "exists": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 732,
+        "cpu": "0.0"
+      }
+    },
+    {
+      "id": "heldout-2",
+      "category": "unfamiliar-notepad",
+      "prompt": "Show the Edit menu in Notepad",
+      "started": 1798052255211,
+      "submitted": 1798052255229,
+      "accepted": true,
+      "ms": 376,
+      "reply": "Edit menu open.",
+      "route": "reflex",
+      "tools": [
+        "control"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "Expanded",
+          "type": "MenuItem",
+          "exists": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 729,
+        "cpu": "8.2"
+      }
+    },
+    {
+      "id": "heldout-3",
+      "category": "unfamiliar-notepad",
+      "prompt": "Bring up the File menu in Notepad",
+      "started": 1798052258243,
+      "submitted": 1798052258263,
+      "accepted": true,
+      "ms": 2143,
+      "reply": "File menu opened in Notepad.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "Expanded",
+          "type": "MenuItem",
+          "exists": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 719,
+        "cpu": "8.3"
+      }
+    },
+    {
+      "id": "heldout-4",
+      "category": "clock-context",
+      "prompt": "Bring up Clock and display the World clock page, then switch it to the Stopwatch page",
+      "started": 1798052263070,
+      "submitted": 1798052263087,
+      "accepted": true,
+      "ms": 9516,
+      "reply": "clock is ready.\nWorld clock selected.\nStopwatch selected.",
+      "route": "compound_dag",
+      "tools": [
+        "app_open",
+        "interaction",
+        "interaction"
+      ],
+      "claim": true,
+      "calls": 2,
+      "models": 2,
+      "evidence": [
+        "Objective coverage verified for 3 step(s)"
+      ],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 724,
+        "cpu": "8.7"
+      }
+    },
+    {
+      "id": "heldout-5",
+      "category": "clock-context",
+      "prompt": "Show the Timer in Clock, then go to the Alarm page",
+      "started": 1798052274902,
+      "submitted": 1798052274922,
+      "accepted": true,
+      "ms": 3224,
+      "reply": "Timer opened in ApplicationFrameHost.\nAlarm opened in ApplicationFrameHost.",
+      "route": "compound_dag",
+      "tools": [
+        "ui_goal",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 725,
+        "cpu": "8.8"
+      }
+    },
+    {
+      "id": "heldout-6",
+      "category": "settings-cold",
+      "prompt": "Display the Bluetooth & devices page in Settings",
+      "started": 1798052280464,
+      "submitted": 1798052280488,
+      "accepted": true,
+      "ms": 5009,
+      "reply": "Bluetooth & devices opened in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "selected": true,
+          "type": "ListItem",
+          "exists": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 724,
+        "cpu": "7.7"
+      }
+    },
+    {
+      "id": "heldout-7",
+      "category": "settings",
+      "prompt": "Navigate to the Network & internet page in Settings",
+      "started": 1798052287838,
+      "submitted": 1798052287855,
+      "accepted": true,
+      "ms": 1905,
+      "reply": "Network & internet opened in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "selected": true,
+          "type": "ListItem",
+          "exists": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 724,
+        "cpu": "8.3"
+      }
+    },
+    {
+      "id": "heldout-8",
+      "category": "settings",
+      "prompt": "Search Settings for mouse pointer",
+      "started": 1798052291991,
+      "submitted": 1798052292014,
+      "accepted": true,
+      "ms": 2150,
+      "reply": "Searched for mouse pointer in ApplicationFrameHost. Results updated.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "found": true,
+          "ok": true,
+          "name": "Search box, Find a setting",
+          "value": "mouse pointer"
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 726,
+        "cpu": "8.5"
+      }
+    },
+    {
+      "id": "heldout-9",
+      "category": "calculator",
+      "prompt": "Open Calculator and calculate 18% of 250",
+      "started": 1798052296524,
+      "submitted": 1798052296546,
+      "accepted": true,
+      "ms": 790,
+      "reply": "Calculator shows 45",
+      "route": "calculator_task",
+      "tools": [
+        "calculator"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 726,
+        "cpu": "8.6"
+      }
+    },
+    {
+      "id": "heldout-10",
+      "category": "calculator",
+      "prompt": "Open Calculator and work out 144 minus 57",
+      "started": 1798052299537,
+      "submitted": 1798052299554,
+      "accepted": true,
+      "ms": 422,
+      "reply": "Calculator shows 87",
+      "route": "calculator_task",
+      "tools": [
+        "calculator"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 720,
+        "cpu": "8.2"
+      }
+    },
+    {
+      "id": "heldout-11",
+      "category": "calculator",
+      "prompt": "Open Calculator and calculate 13 times 11",
+      "started": 1798052302224,
+      "submitted": 1798052302238,
+      "accepted": true,
+      "ms": 373,
+      "reply": "Calculator shows 143",
+      "route": "calculator_task",
+      "tools": [
+        "calculator"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 719,
+        "cpu": "8.5"
+      }
+    },
+    {
+      "id": "heldout-12",
+      "category": "paint",
+      "prompt": "Turn on the Pencil in Paint",
+      "started": 1798052304880,
+      "submitted": 1798052304897,
+      "accepted": true,
+      "ms": 2805,
+      "reply": "Pencil turned on in mspaint.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "On",
+          "type": "Button",
+          "exists": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 723,
+        "cpu": "8.3"
+      }
+    },
+    {
+      "id": "heldout-13",
+      "category": "paint",
+      "prompt": "Turn the Colour picker on in Paint",
+      "started": 1798052310120,
+      "submitted": 1798052310138,
+      "accepted": true,
+      "ms": 2605,
+      "reply": "Colour picker turned on in mspaint.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "On",
+          "type": "Button",
+          "exists": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 724,
+        "cpu": "8.3"
+      }
+    },
+    {
+      "id": "heldout-14",
+      "category": "paint",
+      "prompt": "Turn on the Eraser in Paint",
+      "started": 1798052315208,
+      "submitted": 1798052315233,
+      "accepted": true,
+      "ms": 2631,
+      "reply": "Eraser turned on in mspaint.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "On",
+          "type": "Button",
+          "exists": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 721,
+        "cpu": "8.5"
+      }
+    },
+    {
+      "id": "heldout-15",
+      "category": "context-followup",
+      "prompt": "Open Paint and turn the Pencil on, then turn the Magnifier on",
+      "started": 1798052320285,
+      "submitted": 1798052320304,
+      "accepted": true,
+      "ms": 8028,
+      "reply": "Paint is ready.\nPencil turned on in mspaint.\nMagnifier turned on in mspaint.",
+      "route": "compound_dag",
+      "tools": [
+        "app_open",
+        "ui_goal",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "On",
+          "type": "Button",
+          "exists": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 729,
+        "cpu": "7.9"
+      }
+    },
+    {
+      "id": "heldout-16",
+      "category": "files",
+      "prompt": "Find the smallest text file in %ARCHIVE%",
+      "started": 1798052330738,
+      "submitted": 1798052330755,
+      "accepted": true,
+      "ms": 407,
+      "reply": "tiny.txt · 24/12/2026 · JarvisHeldout-Archive-my0hvo56 · local creation date, not browser history",
+      "route": "reflex",
+      "tools": [
+        "file_query"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "expected": "tiny.txt",
+          "files": [
+            [
+              "large.txt",
+              5000,
+              1798052242011
+            ],
+            [
+              "medium.txt",
+              300,
+              1798052242011
+            ],
+            [
+              "tiny.txt",
+              1,
+              1798052242010
+            ]
+          ]
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 736,
+        "cpu": "10.8"
+      }
+    },
+    {
+      "id": "heldout-17",
+      "category": "files",
+      "prompt": "Find the latest PNG in %SHOTS%",
+      "started": 1798052331753,
+      "submitted": 1798052331770,
+      "accepted": true,
+      "ms": 79,
+      "reply": "newest.png · 24/12/2026 · JarvisHeldout-Shots-my0hvo56 · local creation date, not browser history",
+      "route": "reflex",
+      "tools": [
+        "file_query"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "expected": "newest.png",
+          "files": [
+            [
+              "newest.png",
+              3,
+              1798052242765
+            ],
+            [
+              "older.png",
+              3,
+              1798052242013
+            ]
+          ]
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 736,
+        "cpu": "10.9"
+      }
+    },
+    {
+      "id": "heldout-18",
+      "category": "files",
+      "prompt": "What's in the folder %ARCHIVE%",
+      "started": 1798052332429,
+      "submitted": 1798052332449,
+      "accepted": true,
+      "ms": 149,
+      "reply": "JarvisHeldout-Archive-my0hvo56 · 0 folders, 4 files (3 txt, 1 pdf). Top-level metadata only. Hidden-name and sensitive-name files excluded.",
+      "route": "reflex",
+      "tools": [
+        "file_query"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "all": [
+            "large.txt",
+            "medium.txt",
+            "scan.pdf",
+            "tiny.txt"
+          ],
+          "counts": {
+            "txt": 3,
+            "pdf": 1
+          }
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 736,
+        "cpu": "11.1"
+      }
+    },
+    {
+      "id": "heldout-19",
+      "category": "files",
+      "prompt": "Sort the folder %TIDY%",
+      "started": 1798052333189,
+      "submitted": 1798052333204,
+      "accepted": true,
+      "ms": 226,
+      "reply": "Organized 6 files in %LAB%\\Tidy into category folders (nothing deleted). No duplicate files found.",
+      "route": "reflex",
+      "tools": [
+        "file_organize"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "rootFiles": [],
+          "dirs": [
+            "Archives",
+            "Code_Data",
+            "Documents",
+            "Images"
+          ],
+          "recursiveCount": 6
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 738,
+        "cpu": "10.8"
+      }
+    },
+    {
+      "id": "heldout-20",
+      "category": "files",
+      "prompt": "Open the Pictures folder",
+      "started": 1798052334021,
+      "submitted": 1798052334035,
+      "accepted": true,
+      "ms": 2643,
+      "reply": "Opened pictures in File Explorer.",
+      "route": "reflex",
+      "tools": [
+        "folder_open"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "process": "explorer",
+          "title": "Pictures - File Explorer"
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 736,
+        "cpu": "9.2"
+      }
+    },
+    {
+      "id": "heldout-21",
+      "category": "browser-nav",
+      "prompt": "Visit NASA in Edge",
+      "started": 1798052337276,
+      "submitted": 1798052337293,
+      "accepted": true,
+      "ms": 2340,
+      "reply": "Opened www.nasa.gov in edge.",
+      "route": "reflex",
+      "tools": [
+        "browser_open"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "found": true,
+          "ok": true,
+          "name": "Address and search bar",
+          "value": "https://www.nasa.gov"
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 734,
+        "cpu": "8.1"
+      }
+    },
+    {
+      "id": "heldout-22",
+      "category": "browser-nav",
+      "prompt": "Open Reddit in Edge",
+      "started": 1798052345182,
+      "submitted": 1798052345208,
+      "accepted": true,
+      "ms": 1727,
+      "reply": "Opened www.reddit.com in edge.",
+      "route": "reflex",
+      "tools": [
+        "browser_open"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "found": true,
+          "ok": true,
+          "name": "Address and search bar",
+          "value": "https://www.reddit.com"
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 728,
+        "cpu": "7.8"
+      }
+    },
+    {
+      "id": "heldout-23",
+      "category": "browser-ocr",
+      "prompt": "Open Quarterly Ledger in Edge",
+      "started": 1798052352588,
+      "fixture": "OCR Edge fixture (no CDP)",
+      "submitted": 1798052357192,
+      "accepted": true,
+      "ms": 6097,
+      "reply": "Clicked Quarterly Ledger via OCR in msedge.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "title": "Heldout Workspace - LEDGER VERIFIED - Personal - Microsoft​ Edge",
+          "foreground": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 730,
+        "cpu": "8.1"
+      }
+    },
+    {
+      "id": "heldout-24",
+      "category": "browser-ocr",
+      "prompt": "Click Quarterly Ledger in Edge",
+      "started": 1798052368898,
+      "fixture": "OCR Edge fixture (no CDP)",
+      "submitted": 1798052372569,
+      "accepted": true,
+      "ms": 1635,
+      "reply": "Clicked Quarterly Ledger in msedge.",
+      "route": "reflex",
+      "tools": [
+        "interaction"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "title": "Heldout Workspace - LEDGER VERIFIED - Personal - Microsoft​ Edge",
+          "foreground": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 736,
+        "cpu": "7.8"
+      }
+    },
+    {
+      "id": "heldout-25",
+      "category": "browser-ocr-negative",
+      "prompt": "Open Missing Ledger in Edge",
+      "started": 1798052379126,
+      "fixture": "OCR Edge fixture (no CDP)",
+      "submitted": 1798052382221,
+      "accepted": true,
+      "ms": 4624,
+      "reply": "ui goal [incorrect target]: No OCR match for Missing Ledger in msedge.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": false,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [
+        {
+          "tool": "ui_goal",
+          "category": "incorrect_target"
+        }
+      ],
+      "failedObjectives": [
+        "ui_goal"
+      ],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "edgeTitles": [
+            "Heldout Workspace - Profile 1 - Microsoft​ Edge"
+          ],
+          "fixtureOpen": true,
+          "forbiddenMatch": null
+        }
+      },
+      "expectNoClaim": true,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 752,
+        "cpu": "7.6"
+      }
+    },
+    {
+      "id": "heldout-26",
+      "category": "browser-dom",
+      "prompt": "Enable Compact layout in Edge",
+      "started": 1798052393493,
+      "fixture": "DOM Edge fixture (CDP 9222)",
+      "submitted": 1798052397870,
+      "accepted": true,
+      "ms": 4024,
+      "reply": "Compact layout turned on in msedge.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "title": "Heldout Workspace - Compact On - Personal - Microsoft​ Edge",
+          "foreground": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 773,
+        "cpu": "8.1"
+      }
+    },
+    {
+      "id": "heldout-27",
+      "category": "browser-dom",
+      "prompt": "Turn the Compact layout off in Edge",
+      "started": 1798052402479,
+      "submitted": 1798052402497,
+      "accepted": true,
+      "ms": 3451,
+      "reply": "Compact layout turned off in msedge.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "title": "Heldout Workspace - Compact Off - Personal - Microsoft​ Edge",
+          "foreground": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 769,
+        "cpu": "9.4"
+      }
+    },
+    {
+      "id": "heldout-28",
+      "category": "browser-dom",
+      "prompt": "Look up kappa in Edge",
+      "started": 1798052406534,
+      "submitted": 1798052406551,
+      "accepted": true,
+      "ms": 3414,
+      "reply": "Searched for kappa in msedge. Results updated.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "title": "Heldout Workspace - Filter kappa - Personal - Microsoft​ Edge",
+          "foreground": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 774,
+        "cpu": "9.2"
+      }
+    },
+    {
+      "id": "heldout-29",
+      "category": "coding",
+      "prompt": "Write a Python script that multiplies 9 by 7 and prints the result to %LAB%\\multiply_two.py",
+      "started": 1798052415396,
+      "submitted": 1798052415419,
+      "accepted": true,
+      "ms": 1077,
+      "reply": "Saved multiply_two.py. Contents checked. Code has not been run or tested.",
+      "route": "reflex",
+      "tools": [
+        "file_write_code"
+      ],
+      "claim": true,
+      "calls": 1,
+      "models": 1,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "file": "multiply_two.py",
+          "bytes": 12,
+          "stdout": "63",
+          "status": 0,
+          "stderr": "",
+          "sourceHasPrint": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 793,
+        "cpu": "8.1"
+      }
+    },
+    {
+      "id": "heldout-30",
+      "category": "coding",
+      "prompt": "Create a JavaScript script that prints the reverse of the word heldout to %LAB%\\reverse_word.js",
+      "started": 1798052417257,
+      "submitted": 1798052417280,
+      "accepted": true,
+      "ms": 854,
+      "reply": "Saved reverse_word.js. Contents checked. Code has not been run or tested.",
+      "route": "reflex",
+      "tools": [
+        "file_write_code"
+      ],
+      "claim": true,
+      "calls": 1,
+      "models": 1,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "file": "reverse_word.js",
+          "bytes": 71,
+          "stdout": "tuodleh",
+          "status": 0,
+          "stderr": "",
+          "sourceHasPrint": true
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 792,
+        "cpu": "9.8"
+      }
+    },
+    {
+      "id": "heldout-31",
+      "category": "research",
+      "prompt": "Compare npm packages axios versus got",
+      "started": 1798052418892,
+      "submitted": 1798052418912,
+      "accepted": true,
+      "ms": 970,
+      "reply": "axios 1.23.0 — Promise based HTTP client for the browser and node.js\nhttps://registry.npmjs.org/axios/latest\ngot 16.3.2 — Human-friendly and powerful HTTP request library for Node.js\nhttps://registry.npmjs.org/got/latest",
+      "route": "reflex",
+      "tools": [
+        "web_research"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "axios": {
+            "registry": "npm",
+            "version": "1.23.0",
+            "hit": true
+          },
+          "got": {
+            "registry": "npm",
+            "version": "16.3.2",
+            "hit": true
+          }
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 804,
+        "cpu": "10.0"
+      }
+    },
+    {
+      "id": "heldout-32",
+      "category": "research",
+      "prompt": "Research pypi package requests",
+      "started": 1798052421399,
+      "submitted": 1798052421421,
+      "accepted": true,
+      "ms": 328,
+      "reply": "requests 2.34.2 — Python HTTP for Humans.\nhttps://pypi.org/pypi/requests/json",
+      "route": "reflex",
+      "tools": [
+        "web_research"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "requests": {
+            "registry": "pypi",
+            "version": "2.34.2",
+            "hit": true
+          }
+        }
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 804,
+        "cpu": "11.1"
+      }
+    },
+    {
+      "id": "heldout-33",
+      "category": "multitasking",
+      "prompt": "Open Clock and show the Stopwatch page, then open Paint and turn the Eraser on, then open Settings and show the Bluetooth & devices page",
+      "started": 1798052422561,
+      "submitted": 1798052422579,
+      "accepted": true,
+      "ms": 9469,
+      "reply": "clock is ready.\nStopwatch opened in ApplicationFrameHost.\nPaint is ready.\nEraser turned on in mspaint.\nsettings is ready.\nBluetooth & devices opened in ApplicationFrameHost.",
+      "route": "compound_dag",
+      "tools": [
+        "app_open",
+        "ui_goal",
+        "app_open",
+        "ui_goal",
+        "app_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": [
+          {
+            "kind": "uia_exists",
+            "name": "Laps and Splits",
+            "ok": true,
+            "detail": {
+              "exists": true,
+              "ok": true
+            }
+          },
+          {
+            "kind": "uia_toggle",
+            "name": "Eraser",
+            "ok": true,
+            "detail": {
+              "ok": true,
+              "state": "On",
+              "type": "Button",
+              "exists": true
+            }
+          },
+          {
+            "kind": "uia_selected",
+            "name": "Bluetooth & devices",
+            "ok": true,
+            "detail": {
+              "ok": true,
+              "selected": true,
+              "type": "ListItem",
+              "exists": true
+            }
+          }
+        ]
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 813,
+        "cpu": "8.5"
+      }
+    },
+    {
+      "id": "heldout-34",
+      "category": "multitasking",
+      "prompt": "Open Settings and show the Time & language page, then open Clock and show the Timer, then open Calculator and work out 76 plus 18",
+      "started": 1798052438300,
+      "submitted": 1798052438319,
+      "accepted": true,
+      "ms": 4628,
+      "reply": "settings is ready.\nTime & language opened in ApplicationFrameHost.\nclock is ready.\nTimer opened in ApplicationFrameHost.\nCalculator shows 94",
+      "route": "compound_dag",
+      "tools": [
+        "app_open",
+        "ui_goal",
+        "app_open",
+        "ui_goal",
+        "calculator"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": [
+          {
+            "kind": "uia_selected",
+            "name": "Time & language",
+            "ok": true,
+            "detail": {
+              "ok": true,
+              "selected": true,
+              "type": "ListItem",
+              "exists": true
+            }
+          },
+          {
+            "kind": "uia_exists",
+            "name": "Reset",
+            "ok": true,
+            "detail": {
+              "exists": true,
+              "ok": true
+            }
+          },
+          {
+            "kind": "uia_exists",
+            "name": "Display is 94",
+            "ok": true,
+            "detail": {
+              "exists": true,
+              "ok": true
+            }
+          }
+        ]
+      },
+      "expectNoClaim": false,
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 746,
+        "cpu": "8.3"
+      }
+    }
+  ]
+}

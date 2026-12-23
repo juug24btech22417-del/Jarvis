@@ -1,0 +1,5 @@
+TypeError: Cannot convert undefined or null to object
+    at Function.entries (<anonymous>)
+    at mkNodeBug (C:\Users\dhruv\Desktop\Jarvis\jarvis\scripts\orb-openworld.cjs:120:36)
+    at setupFixtures (C:\Users\dhruv\Desktop\Jarvis\jarvis\scripts\orb-openworld.cjs:122:3)
+    at main (C:\Users\dhruv\Desktop\Jarvis\jarvis\scripts\orb-openworld.cjs:368:3)

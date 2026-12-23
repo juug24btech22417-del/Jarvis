@@ -15,11 +15,68 @@ public class JSynapseWin {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int n);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+  [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool attach);
+  [DllImport("user32.dll")] public static extern bool SetFocus(IntPtr h);
+  [DllImport("user32.dll")] public static extern void SwitchToThisWindow(IntPtr h, bool altTab);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
 }
 "@
 
 [JSynapseWin]::SetProcessDPIAware() | Out-Null
+
+function Force-JarvisForeground([IntPtr]$h) {
+  if ($h -eq [IntPtr]::Zero) { return $false }
+  if ([JSynapseWin]::GetForegroundWindow() -eq $h) { return $true }
+  $wasIconic = [JSynapseWin]::IsIconic($h)
+  if ($wasIconic) { [JSynapseWin]::ShowWindowAsync($h, 9) | Out-Null; Start-Sleep -Milliseconds 90 }
+  $attachFocus = {
+    $fg = [JSynapseWin]::GetForegroundWindow()
+    $p1 = 0; $p2 = 0
+    $fgT = [JSynapseWin]::GetWindowThreadProcessId($fg, [ref]$p1)
+    $tgT = [JSynapseWin]::GetWindowThreadProcessId($h, [ref]$p2)
+    $curT = [JSynapseWin]::GetCurrentThreadId()
+    $attached = @()
+    foreach ($pair in @(@($fgT, $tgT), @($fgT, $curT), @($tgT, $curT))) {
+      if ($pair[0] -ne 0 -and $pair[1] -ne 0 -and $pair[0] -ne $pair[1]) {
+        if ([JSynapseWin]::AttachThreadInput([uint32]$pair[0], [uint32]$pair[1], $true)) { $attached += ,$pair }
+      }
+    }
+    try {
+      [JSynapseWin]::BringWindowToTop($h) | Out-Null
+      [JSynapseWin]::ShowWindowAsync($h, 5) | Out-Null
+      [JSynapseWin]::SetForegroundWindow($h) | Out-Null
+      [JSynapseWin]::SetFocus($h) | Out-Null
+    } finally {
+      foreach ($pair in $attached) { [JSynapseWin]::AttachThreadInput([uint32]$pair[0], [uint32]$pair[1], $false) | Out-Null }
+    }
+  }
+  & $attachFocus
+  if ([JSynapseWin]::GetForegroundWindow() -eq $h) { return $true }
+  [JSynapseWin]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)
+  [JSynapseWin]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+  Start-Sleep -Milliseconds 25
+  & $attachFocus
+  if ([JSynapseWin]::GetForegroundWindow() -eq $h) { return $true }
+  [JSynapseWin]::SwitchToThisWindow($h, $true)
+  Start-Sleep -Milliseconds 70
+  if ([JSynapseWin]::GetForegroundWindow() -eq $h) { return $true }
+  if (-not $wasIconic) {
+    [JSynapseWin]::ShowWindowAsync($h, 6) | Out-Null
+    Start-Sleep -Milliseconds 130
+    [JSynapseWin]::ShowWindowAsync($h, 9) | Out-Null
+    Start-Sleep -Milliseconds 130
+    & $attachFocus
+  }
+  return [JSynapseWin]::GetForegroundWindow() -eq $h
+}
 
 # Warm WinRT OCR engine once
 $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
@@ -260,12 +317,26 @@ function Handle-Capture($req) {
   }
 
   $bmp = New-Object System.Drawing.Bitmap $w, $h
-  $g = [System.Drawing.Graphics]::FromImage($bmp)
-  try {
-    $g.CopyFromScreen($x, $y, 0, 0, $bmp.Size)
-  } catch {
-    $bmp.Dispose(); $g.Dispose()
-    return @{ ok = $false; error = 'capture failed' }
+  $captured = $false
+  if ($target -ne [IntPtr]::Zero) {
+    $pg = [System.Drawing.Graphics]::FromImage($bmp)
+    $hdc = $pg.GetHdc()
+    try {
+      # Render the target window itself so overlapping always-on-top windows
+      # (for example the Orb) cannot leak text/pixels into OCR.
+      $captured = [JSynapseWin]::PrintWindow($target, $hdc, 2)
+    } catch { $captured = $false }
+    finally { $pg.ReleaseHdc($hdc); $pg.Dispose() }
+  }
+  if (-not $captured) {
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    try {
+      $g.CopyFromScreen($x, $y, 0, 0, $bmp.Size)
+    } catch {
+      $bmp.Dispose(); $g.Dispose()
+      return @{ ok = $false; error = 'capture failed' }
+    }
+    $g.Dispose()
   }
 
   # Fast 64x36 perceptual diff score (0..255)
@@ -296,7 +367,7 @@ function Handle-Capture($req) {
   $ms = New-Object System.IO.MemoryStream
   $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
   $b64 = [Convert]::ToBase64String($ms.ToArray())
-  $bmp.Dispose(); $g.Dispose(); $ms.Dispose()
+  $bmp.Dispose(); $ms.Dispose()
 
   return @{
     ok = $true
@@ -386,8 +457,14 @@ while ($true) {
         $root=[Windows.Automation.AutomationElement]::FromHandle($h)
         if(!$root -or $root.Current.ProcessId -ne $req.pid){throw 'Window identity changed.'}
         Assert-CurrentTurn $req
-        if([JSynapseWin]::GetForegroundWindow().ToInt64() -eq $req.from){$root.SetFocus()}
-        @{ok=$true}
+        $ok=$true
+        if([JSynapseWin]::GetForegroundWindow() -ne $h){
+          $ok=Force-JarvisForeground $h
+          if($ok){ try{$root.SetFocus()}catch{} }
+        } else { try{$root.SetFocus()}catch{} }
+        Assert-CurrentTurn $req
+        if(-not $ok -or [JSynapseWin]::GetForegroundWindow() -ne $h){throw 'Could not bring the window to the foreground.'}
+        @{ok=$true;foreground=[JSynapseWin]::GetForegroundWindow().ToInt64()}
       }
       'folder_roots' {
         $shell=New-Object -ComObject Shell.Application

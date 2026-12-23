@@ -53,6 +53,15 @@ const GetCurrentThreadId = kernel32.func('uint32 GetCurrentThreadId()');
 const AttachThreadInput = user32.func('bool AttachThreadInput(uint32 idAttach, uint32 idAttachTo, bool fAttach)');
 const GetWindowRect = user32.func('bool GetWindowRect(intptr hWnd, _Out_ WIN32_RECT *lpRect)');
 const SetWindowPos = user32.func('bool SetWindowPos(intptr hWnd, intptr hWndInsertAfter, int X, int Y, int cx, int cy, uint32 uFlags)');
+const SwitchToThisWindow = (() => {
+  try { return user32.func('void SwitchToThisWindow(intptr hWnd, bool fUnknown)'); } catch { return null; }
+})();
+const SetFocus = (() => {
+  try { return user32.func('intptr SetFocus(intptr hWnd)'); } catch { return null; }
+})();
+const keybd_event = (() => {
+  try { return user32.func('void keybd_event(uint8 bVk, uint8 bScan, uint32 dwFlags, intptr dwExtraInfo)'); } catch { return null; }
+})();
 const GetWindowLongW = user32.func('int32 GetWindowLongW(intptr hWnd, int nIndex)');
 const EnumChildWindows = user32.func('bool EnumChildWindows(intptr parent, void *cb, intptr data)');
 const EnumWindows = user32.func('bool EnumWindows(void *lpEnumFunc, intptr lParam)');
@@ -203,25 +212,61 @@ function focusWindowNative(match) {
 function focusExact(h) {
   const target = getDesktopContextNative(80).windows.find(w=>w.hwnd===h);
   if (!target) return null;
-  if (IsIconic(h)) {
-    ShowWindowAsync(h, 9); // SW_RESTORE
-  }
-  BringWindowToTop(h);
-  SetForegroundWindow(h);
+  const isFg = () => Number(GetForegroundWindow() || 0) === h;
+  if (isFg()) return { process: target.process, title: target.title, hwnd: h };
+  const wasIconic = IsIconic(h);
+  if (wasIconic) ShowWindowAsync(h, 9); // SW_RESTORE
 
-  const fg = Number(GetForegroundWindow() || 0);
-  if (fg !== h && fg !== 0) {
+  // Attach the foreground, target and caller input queues so Windows permits
+  // SetForegroundWindow even when this Node process is not foreground.
+  const attachFocus = () => {
+    const fg = Number(GetForegroundWindow() || 0);
     const tmp = Buffer.alloc(4);
-    const fgThread = GetWindowThreadProcessId(fg, tmp);
+    const fgThread = fg ? GetWindowThreadProcessId(fg, tmp) : 0;
+    const tgThread = GetWindowThreadProcessId(h, tmp);
     const caller = GetCurrentThreadId();
-    if (fgThread && caller !== fgThread && AttachThreadInput(caller, fgThread, true)) {
-      try {
-        BringWindowToTop(h);
-        SetForegroundWindow(h);
-      } finally {
-        AttachThreadInput(caller, fgThread, false);
-      }
+    const attached = [];
+    const attach = (a, b) => {
+      if (a && b && a !== b && AttachThreadInput(a, b, true)) attached.push([a, b]);
+    };
+    attach(fgThread, tgThread);
+    attach(fgThread, caller);
+    attach(tgThread, caller);
+    try {
+      BringWindowToTop(h);
+      ShowWindowAsync(h, 5); // SW_SHOW without un-maximizing
+      SetForegroundWindow(h);
+      if (SetFocus) { try { SetFocus(h); } catch {} }
+    } finally {
+      for (const [a, b] of attached) AttachThreadInput(a, b, false);
     }
+  };
+
+  attachFocus();
+  if (!isFg()) {
+    // A synthetic Alt tap makes this process the last-input owner when the
+    // foreground lock rejects a plain SetForegroundWindow call.
+    if (keybd_event) {
+      try {
+        keybd_event(0x12, 0, 0, 0);
+        keybd_event(0x12, 0, 2, 0);
+      } catch {}
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+      attachFocus();
+    }
+  }
+  if (!isFg() && SwitchToThisWindow) {
+    try { SwitchToThisWindow(h, true); } catch {}
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 70);
+  }
+  if (!isFg() && !wasIconic) {
+    // Last resort for immersive/UWP windows: a minimize/restore cycle resets
+    // the foreground owner without closing the app or losing its state.
+    ShowWindowAsync(h, 6); // SW_MINIMIZE
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 130);
+    ShowWindowAsync(h, 9); // SW_RESTORE
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 130);
+    attachFocus();
   }
 
   return { process: target.process, title: target.title, hwnd: h };

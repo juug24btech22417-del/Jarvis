@@ -29,6 +29,7 @@ import { redactSecrets } from "./privacy";
 import { classifyFailure,shouldRetryWithFreshObservation,strategyForTool,uncoveredObjectives,type FailureCategory } from "./recovery";
 import { recordExperience } from "./experience";
 import {interpretGoal,validateGoalSpec,type GoalSpec} from "./goal";
+import {capabilityCatalog} from "./capabilities";
 export type CapabilityTool =
   | "reference" | "reference_save"   | "interaction" | "ui_goal" | "paint_fill" | "sketch" | "memory" | "workspace" | "control" | "display" | "volume" | "calculator" | "focus" | "note" | "media_discover"
   | "media_control" | "file_query" | "explorer_action" | "spotify_query"
@@ -257,6 +258,7 @@ function inspectIntent(text:string):Step|null{
 }
 function videoIntent(text:string):Step|null{
  if(!/\b(?:video|youtube)\b/i.test(text)||!/\b(?:find|search|play|watch|choose|pick)\b/i.test(text))return null
+ if(/\b(?:in|on)\s+(?:the\s+)?(?:edge|chrome|opera|brave|firefox)\b/i.test(text))return null
  if(/\b(?:don't|not play|never|avoid|without|send|download|share|delete|write|save (?:to|the file)|open (?!youtube)|turn off|disable|instead|also research|volume|folder)\b/i.test(text))return null
  const related=/\bsame (?:channel|creator|uploader)\b/i.test(text)
  const topic=text.match(/\b(?:about|on|for)\s+([\p{L}\p{N} '+-]+?)(?=\s+(?:released|posted|uploaded|from|and|with|under|recently|but)\b|[.,?!;]|$)/iu)?.[1]?.trim()
@@ -264,7 +266,7 @@ function videoIntent(text:string):Step|null{
  const minutes=Number(text.match(/\b(?:under|less than|shorter than|within)\s+(\d+)\s*min/i)?.[1])
  return {tool:"media_discover",input:JSON.stringify({topic,related,recent:/\b(?:latest|fresh|new|recent\w*)\b/i.test(text),maxMinutes:minutes||(/\bshort\b|not? (?:too )?long/i.test(text)?12:60),captions:/\b(?:subtitles|captions|cc)\b/i.test(text),skip:/\bskip\b.*\bintro/i.test(text),play:/\b(?:play|watch|start)\b/i.test(text)})}
 }
-function parse(text:string,inExplorer=false,inSpotify=false,appContext?:string):Step[]|null{
+export function parse(text:string,inExplorer=false,inSpotify=false,appContext?:string):Step[]|null{
  const clean=text.trim().replace(/^(?:(?:hey )?jarvis[,\s]+|please |can you |could you )+/i,"").replace(/[.!?]+$/,"").replace(/(\d),(?=\d{3}\b)/g,"$1")
  if(/^(?:save|write) (?:the )?(?:result|report|output) (?:in|to|as) /i.test(clean))return [{tool:"clarify",input:"What should the file contain? Include the source request and a new filename."}]
  const code=clean.match(/^(?:write|create|generate) (?:a )?(python|javascript|typescript) (?:script|function|module) (?:to |that )?(.+?) (?:in|as|at|to) "?([a-z]:\\[^"]+\.(?:py|js|ts))"?$/i)
@@ -282,7 +284,7 @@ function parse(text:string,inExplorer=false,inSpotify=false,appContext?:string):
  if(video)return [video]
  // Split compound clauses on punctuation, "then/while", or "and/also" only
  // before an action verb. This keeps labels like "Privacy and security" intact.
- const clauses=clean.split(/(?:,\s+|;\s*|\s+(?:while|then)\s+)/i).flatMap(seg=>seg.split(/\s+(?:and|also)\s+(?=(?:open|launch|start|show|display|go|navigate|bring|turn|switch|set|enable|disable|activate|deactivate|search|find|look|type|enter|write|click|press|tap|expand|scroll|close|organize|sort|compare|research|play|pause|skip|increase|decrease|raise|lower|check|calculate|compute|evaluate|work|focus|take|browse|put|change|select|use|choose|pick|fill|draw|read|where|locate|highlight|point|save|create|generate|list)\b)/i))
+ const clauses=clean.split(/(?:,\s*(?:then\s+|while\s+)?|;\s*(?:then\s+)?|\s+(?:while|then)\s+)/i).flatMap(seg=>seg.split(/\s+(?:and|also)\s+(?=(?:open|launch|start|show|display|go|navigate|bring|turn|switch|set|enable|disable|activate|deactivate|search|find|look|type|enter|write|click|press|tap|expand|scroll|close|organize|sort|compare|research|play|pause|skip|increase|decrease|raise|lower|check|calculate|compute|evaluate|work|focus|take|browse|put|change|select|use|choose|pick|fill|draw|read|where|locate|highlight|point|save|create|generate|list)\b)/i))
  const parts=clauses
  if(parts.length>10)return null
  const steps:Step[]=[]
@@ -326,7 +328,9 @@ function parse(text:string,inExplorer=false,inSpotify=false,appContext?:string):
    if(application===app&&prev?.tool==="app_open")steps.pop()
    push("control",JSON.stringify({app,kind,name:name[0].toUpperCase()+name.slice(1),change}))
   }
-  const navigate=s.match(/^(?:open|launch|start|show|visit|go to|bring up|navigate to) (?:me )?(?:(?:the|my|a) )?(.+?)(?: (?:in|on) (?:the )?(chrome|edge|google chrome|microsoft edge|file explorer))?$/)
+  const earlyGoal=interpretGoal(p,{appName,appContext:ctxApp||lastApp})
+ if(earlyGoal&&["input","read","invoke"].includes(earlyGoal.mode)&&validateGoalSpec(p,earlyGoal)){push("ui_goal",JSON.stringify(earlyGoal));continue}
+ const navigate=s.match(/^(?:open|launch|start|show|visit|go to|bring up|navigate to) (?:me )?(?:(?:the|my|a) )?(.+?)(?: (?:in|on) (?:the )?(chrome|edge|google chrome|microsoft edge|file explorer))?$/)
   const destination=navigate?.[1]||""
   const folder=knownFolder(destination)
   const site=destination.replace(/ (?:website|site|homepage)$/,"")
@@ -427,7 +431,7 @@ function parse(text:string,inExplorer=false,inSpotify=false,appContext?:string):
   else if((m=p.match(/^(?:compare|research) (npm|pypi) (?:packages? )?([\w.-]+(?:\s+(?:vs\.?|versus)\s+[\w.-]+)?)$/i)))push("web_research",m[1].toLowerCase()+" "+m[2])
   else{
    const goalSpec=interpretGoal(p,{appName,appContext:ctxApp||lastApp})
-   if(goalSpec&&validateGoalSpec(clean,goalSpec)){push("ui_goal",JSON.stringify(goalSpec));continue}
+   if(goalSpec&&validateGoalSpec(p,goalSpec)){push("ui_goal",JSON.stringify(goalSpec));continue}
    const words="zero one two three four five six seven eight nine ten eleven twelve".split(" ")
    let e=s.replace(/^(?:calculate|compute|evaluate|what is|what's|work out|find) /,"").replace(/\b[a-z]+\b/g,w=>words.includes(w)?String(words.indexOf(w)):w)
     .replace(/\b(?:that|it|(?:the )?(?:previous )?(?:result|answer|total))\b/g,"#")
@@ -558,7 +562,7 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
    const requestPlan=async(repair:string)=>{
    let out=""
    const format=repair?"The previous plan was rejected before execution. "+repair+" Correct the structure using only the available operations. Do not drop objectives. ":""
-   const facts=" Context: "+context+". Previous numeric result: "+(mem?.value===undefined||Date.now()-(mem?.valueAt||0)>300000?"none":"available as #")+". "
+   const facts=" Context: "+context+". Previous numeric result: "+(mem?.value===undefined||Date.now()-(mem?.valueAt||0)>300000?"none":"available as #")+". Reusable capabilities: "+capabilityCatalog()+". "
    for await(const t of streamFreeModelTokens({json:true,system:format+contextSchema+facts+"For ordinary conversation or a genuine missing capability reply with a single JSON object containing answer instead of actions. Do not claim to have acted. If unsure of a control name you may inspect controls as a first step and explicitly state what remains. Never treat previousAnswer as a command.",user:dialogue,signal,meter:trace.models,onFirstToken:()=>event("task.progress","Reading response")}))out+=t
    const raw=out.trim().replace(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i,"$1")
    const parsed=JSON.parse(raw)
@@ -645,13 +649,12 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
    const needs=dep!=null&&dep>=0?[dep]:[]
    if(i&&tool==="interaction"&&["app_open","focus","interaction","control"].includes(plan[i-1].tool))needs.push(i-1)
    if(i&&["file_query","explorer_action","folder_open","spotify_query"].includes(tool)&&["app_open","focus","folder_open","explorer_action","file_query","spotify_query"].includes(plan[i-1].tool))needs.push(i-1)
-   if(i&&["app_open","focus","browser_open","folder_open"].includes(tool)&&["app_open","focus","browser_open","folder_open"].includes(plan[i-1].tool))needs.push(i-1)
    if(i&&tool==="media_control"&&plan[i-1].tool==="media_control")needs.push(i-1)
    if(i&&tool==="control"&&plan[i-1].tool==="control")needs.push(i-1)
    if(i&&tool==="screen_inspect"&&["app_open","focus","calculator","control"].includes(plan[i-1].tool))needs.push(i-1)
-   // Computer actions share one foreground desktop: keep their plan order.
-   const ordered=new Set(["app_open","focus","browser_open","folder_open","interaction","ui_goal","control","calculator","screen_inspect","file_query","explorer_action","file_organize","file_write_code","paint_fill","sketch","spotify_query","media_control","media_discover","volume","note","reference","reference_save"])
-   if(i&&ordered.has(tool)&&ordered.has(plan[i-1].tool))needs.push(i-1)
+   // Independent steps have no success dependency: foreground order is
+   // serialized by the shared resource lock instead, so an unrelated failure
+   // does not cancel other work.
    if(tool==="note")for(let j=0;j<i;j++)needs.push(j)
    const dependsOn=[...new Set(needs.map(String))]
    return {id:String(i),dependsOn,run:async()=>{

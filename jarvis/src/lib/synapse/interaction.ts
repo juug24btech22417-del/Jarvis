@@ -241,12 +241,32 @@ export async function interact(data:Interaction,signal:AbortSignal){
  }
  const tree=async(states=false)=>{
   await assertTarget()
-  const result=await getWinHelper().request<{elements?:UiaItem[]}>("uia_tree",
-    {hwnd:w.hwnd,maxItems:350,maxDepth:20,states:states||operation==="goal",readControls:["locate","list","click","type"].includes(operation)||operation==="goal"},5700,signal)
+     const result=await getWinHelper().request<{elements?:UiaItem[]}>("uia_tree",
+    {hwnd:w.hwnd,maxItems:350,maxDepth:20,states:states||operation==="goal",readControls:["locate","list","click","type"].includes(operation)||operation==="goal"},8500,signal)
   await assertTarget()
   return (result.elements||[]).filter(e=>e.type!=="Window")
  }
- const fingerprint=(els:UiaItem[])=>els.map(e=>`${e.type}:${e.name}:${e.focused?"1":"0"}:${e.x},${e.y},${e.w},${e.h}`).join("|")
+ // Semantic UI tree fingerprint: focus and geometry alone are not outcomes.
+ const fingerprint=(els:UiaItem[])=>els.map(e=>`${e.type}:${e.name}:${e.selected===true?"s":""}:${e.toggle||""}:${e.expand||""}:${typeof e.value==="string"?e.value:""}`).join("|")
+ const windowTitleNow=async()=>{const ctx=await getDesktopContext();return ctx?.windows.find(v=>v.hwnd===w.hwnd)?.title||""}
+ const verifyOutcome=async(beforeTree:string,beforeTitle:string,waitFirst=130,rounds=7)=>{
+  let after:UiaItem[]=[]
+  for(let i=0;i<rounds;i++){
+   await sleep(i?90:waitFirst)
+   const ctx=await getDesktopContext()
+   if(!ctx||ctx.foregroundHwnd!==w.hwnd){
+     const fg=ctx?.windows.find(v=>v.hwnd===ctx.foregroundHwnd)
+     if(fg&&fg.process&&w.process&&fg.process.toLowerCase()===w.process.toLowerCase())return {changed:true,after,focusLost:true,appWindowChanged:true,title:fg.title||""}
+     return {changed:false,after,focusLost:true}
+   }
+   const title=ctx.windows.find(v=>v.hwnd===w.hwnd)?.title||""
+   const titleChanged=!!title&&!!beforeTitle&&title!==beforeTitle
+   if(titleChanged)return {changed:true,after,treeChanged:false,titleChanged,title}
+   try{after=await tree(true)}catch{return {changed:false,after,focusLost:true}}
+   if(fingerprint(after)!==beforeTree)return {changed:true,after,treeChanged:true,titleChanged:false,title}
+  }
+  return {changed:false,after}
+ }
  const capture=async()=>{
   const r=await getWinHelper().request<{ok?:boolean;png?:string;x?:number;y?:number;width?:number;height?:number}>("capture",{activeWindow:true},4500,signal)
   return {ok:Boolean(r?.ok),png:r?.png||"",x:Number(r?.x||0),y:Number(r?.y||0),w:Number(r?.width||0),h:Number(r?.height||0)}
@@ -348,7 +368,10 @@ export async function interact(data:Interaction,signal:AbortSignal){
    for(let i=0;i<10;i++){
      await sleep(i?110:170)
      const ctx=await getDesktopContext()
-     if(!ctx||ctx.foregroundHwnd!==w.hwnd){changed=true;break}
+     if(!ctx||ctx.foregroundHwnd!==w.hwnd){
+       await learnUi(w.process,"scroll","uia",false,Math.round(performance.now()-started))
+       throw Error("Focus changed before scrolling was verified.")
+     }
      const after=await capture()
      if(after.ok&&after.png&&wheelBefore&&after.png!==wheelBefore){changed=true;break}
    }
@@ -364,9 +387,9 @@ export async function interact(data:Interaction,signal:AbortSignal){
    // Goal-level UI execution: observe -> ground -> act -> verify -> replan.
    // Bounded, safe and provider-progressive (UIA, browser DOM, OCR/vision).
    const spec:GoalSpec={app, mode:data.mode as GoalSpec["mode"], target:data.target||"", desired:data.desired, text:data.text}
-   if(!data.mode||!spec.target||!["set_state","navigate","search"].includes(spec.mode))throw Error("No goal was provided.")
+   if(!data.mode||!spec.target||!["set_state","navigate","search","input","read","invoke"].includes(spec.mode))throw Error("No goal was provided.")
    const begun=performance.now()
-   const deadline=Date.now()+12000
+   const deadline=Date.now()+16000
    const visited=new Set<string>()
    const expanded=new Set<string>()
    let explored=0,scrolls=0,domTried=false,ocrTried=false,actions=0,lastErr="",coldRetries=0
@@ -381,12 +404,69 @@ export async function interact(data:Interaction,signal:AbortSignal){
      try{return await helperAction("control",params,signal)}
      catch(e){const m=(e as Error)?.message||String(e);if(/focus changed|foreground|bring .*forward/i.test(m))throw e;return {failed:m}}
    }
+   const treeStable=async()=>{
+     for(let i=0;i<4;i++){
+       try{return await tree(true)}
+       catch(e){if(!/Focus changed\. Bring/i.test(String((e as Error)?.message||e)))throw e;await sleep(150);try{(require("@/lib/os/win32.cjs") as {focusExact:(h:number)=>void}).focusExact(Number(w.hwnd))}catch{}}
+     }
+     return tree(true)
+   }
    while(Date.now()<deadline&&actions<8){
      signal.throwIfAborted()
-     const visible=await tree(true)
+     let visible=await treeStable()
+     // Cold-start readiness: newly launched UWP/immersive apps can expose the
+     // window before their controls finish loading. Re-observe before any
+     // navigation fallback or failure claim.
+     let coldWaits=0
+     while(visible.filter(e=>e.type!=="Window").length<2&&coldWaits<6&&Date.now()<deadline-2500){
+       coldWaits++;await sleep(300);signal.throwIfAborted();visible=await tree(true)
+     }
      const decision=planGoalAction({process:w.process,hwnd:Number(w.hwnd),elements:visible},spec,visited)
      if(decision.action==="done")return done(decision.message,"uia","goal-verified")
-     if(decision.action==="fail"){await learnGoal("uia",false);throw Error(decision.message)}
+     if(decision.action==="fail"){
+       // Ambiguous labels can become unambiguous after a disclosure opens
+       // (for example collapsed navigation controls). Explore first.
+       if(/^Several controls match/.test(decision.message)&&explored<3){
+         const disclosures=visible.filter(e=>e.type==="Button"&&e.enabled&&isDisclosureLabel(e.name)&&!expanded.has(norm(e.name)))
+         if(disclosures.length){
+           const requested=(spec.target||"").toLowerCase().split(/[^a-z0-9]+/).filter(t=>t.length>=3)
+           const picked=await exploreDisclosure(visible,requested)
+           if(picked){expanded.add(norm(picked));explored++;actions++;continue}
+         }
+       }
+       await learnGoal("uia",false);throw Error(decision.message)
+     }
+     const browserNow=/^(chrome|msedge|brave|opera|vivaldi|chromium|arc|firefox)(?:\.exe)?$/i.test(w.process)
+     if(decision.action!=="read"&&!["set","select","expand","click","type"].includes(decision.action)&&browserNow&&!domTried){
+       domTried=true
+       try{
+         const {domGoal}=await import("./domGoal")
+         const out=await domGoal({hwnd:Number(w.hwnd),process:w.process,windowTitle:(w as any).title||"",spec,signal})
+         if(out)return done(out,"playwright","dom-grounding")
+       }catch{}
+     }
+     if(decision.action==="read"){
+       const browser=/^(chrome|msedge|brave|opera|vivaldi|chromium|arc|firefox)(?:\.exe)?$/i.test(w.process)
+       if(browser&&!domTried){
+         domTried=true
+         try{
+           const {domGoal}=await import("./domGoal")
+           const out=await domGoal({hwnd:Number(w.hwnd),process:w.process,windowTitle:(w as any).title||"",spec,signal})
+           if(out)return done(out,"playwright","dom-grounding")
+         }catch{}
+       }
+       const fresh=await tree(true)
+       const item=decision.item
+       const target=item?fresh.find(e=>sameItem(e,item)):undefined
+       if(item&&!target){visited.add(decision.key);continue}
+       const content=target
+         ? (typeof target.value==="string"&&target.value.trim()?target.value:target.name||"")
+         : fresh.filter(e=>/^(?:Document|Edit|Text|ListItem|Heading)$/i.test(e.type)&&e.name&&e.name.trim().length>1&&!isSensitiveWindow(w.process,e.name))
+             .map(e=>typeof e.value==="string"&&e.value.trim()?e.value:e.name.trim())
+             .filter((v,i,a)=>a.indexOf(v)===i).join("\n")
+       if(!content.trim()){await learnGoal("uia",false);throw Error("No readable text found in "+w.process+".")}
+       return done("Read in "+w.process+": "+redactSecrets(content.slice(0,700)),"uia","goal-read")
+     }
      if(decision.action==="set"){
        const fresh=await tree(true)
        const target=fresh.find(e=>sameItem(e,decision.item))
@@ -399,7 +479,13 @@ export async function interact(data:Interaction,signal:AbortSignal){
        const after=await tree(true)
        const changed=after.find(e=>sameItem(e,target))
        actions++
-       if(changed&&changed.toggle===(decision.desired?"On":"Off")){
+       let stateNow=changed
+       for(let i=1;i<5&&stateNow?.toggle!==(decision.desired?"On":"Off");i++){
+         await sleep(100)
+         const later=await tree(true)
+         stateNow=later.find(e=>sameItem(e,target))
+       }
+       if(stateNow&&stateNow.toggle===(decision.desired?"On":"Off")){
          return done(target.name+" turned "+(decision.desired?"on":"off")+" in "+w.process+".","uia","goal-state-verified")
        }
        visited.add(decision.key)
@@ -412,19 +498,15 @@ export async function interact(data:Interaction,signal:AbortSignal){
        if(!target){visited.add(decision.key);lastErr="The control changed before I could select it.";continue}
        if(RISKY_CONTROL_RE.test(target.name)){await learnGoal("uia",false);throw Error("Blocked consequential control: "+target.name+".")}
        const before=fingerprint(fresh)
+       const titleBefore=await windowTitleNow()
        await assertTarget()
        const result=await safeControl({hwnd:w.hwnd,kind:target.type,name:target.name})
        if(result.failed){visited.add(decision.key);lastErr=result.failed;actions++;continue}
-       await sleep(140)
-       const after=await tree(true)
-       const now=after.find(e=>sameItem(e,target))
+       const outcome=await verifyOutcome(before,titleBefore,130,7)
+       const now=outcome.after.find(e=>sameItem(e,target))
        actions++
-       if(now?.selected===true||(now?.expand==="Expanded")){
-         if(spec.mode==="navigate")return done(target.name+" opened in "+w.process+".","uia","goal-navigation")
-         continue
-       }
-       if(fingerprint(after)!==before){
-         if(spec.mode==="navigate")return done(target.name+" opened in "+w.process+".","uia","goal-navigation")
+       if(now?.selected===true||now?.expand==="Expanded"||outcome.changed){
+         if(spec.mode==="navigate"||spec.mode==="invoke")return done(target.name+" opened in "+w.process+".","uia",spec.mode==="invoke"?"goal-invoke":"goal-navigation")
          continue
        }
        visited.add(decision.key)
@@ -436,16 +518,17 @@ export async function interact(data:Interaction,signal:AbortSignal){
        const target=fresh.find(e=>sameItem(e,decision.item))
        if(!target){visited.add(decision.key);continue}
        if(RISKY_CONTROL_RE.test(target.name)){await learnGoal("uia",false);throw Error("Blocked consequential control: "+target.name+".")}
+       const before=fingerprint(fresh)
+       const titleBefore=await windowTitleNow()
        await assertTarget()
        const result=await safeControl({hwnd:w.hwnd,kind:target.type,name:target.name})
        if(result.failed){visited.add(decision.key);lastErr=result.failed;actions++;continue}
-       await sleep(130)
-       const after=await tree(true)
-       const now=after.find(e=>sameItem(e,target))
+       const outcome=await verifyOutcome(before,titleBefore,130,6)
+       const now=outcome.after.find(e=>sameItem(e,target))
        actions++
        visited.add(decision.key)
-       if(now?.expand==="Expanded"||fingerprint(after)!==fingerprint(fresh)){
-         if(spec.mode==="navigate")return done(target.name+" menu opened in "+w.process+".","uia","goal-navigation")
+       if(now?.expand==="Expanded"||outcome.changed){
+         if(spec.mode==="navigate"||spec.mode==="invoke")return done(target.name+" menu opened in "+w.process+".","uia",spec.mode==="invoke"?"goal-invoke":"goal-navigation")
          continue
        }
        lastErr="Could not verify "+target.name+" in "+w.process+"."
@@ -457,17 +540,15 @@ export async function interact(data:Interaction,signal:AbortSignal){
        if(!target){visited.add(decision.key);continue}
        if(RISKY_CONTROL_RE.test(target.name)){await learnGoal("uia",false);throw Error("Blocked consequential control: "+target.name+".")}
        const beforeTree=fingerprint(fresh)
-       const beforePng=(await capture()).png
+       const titleBefore=await windowTitleNow()
        await assertTarget()
        const result=await safeControl({hwnd:w.hwnd,kind:target.type,name:target.name})
        if(result.failed){visited.add(decision.key);lastErr=result.failed;actions++;continue}
-       await sleep(170)
-       const after=await tree(true).catch(()=>[])
+       const outcome=await verifyOutcome(beforeTree,titleBefore,170,7)
+       const after=outcome.after
        actions++
-       let changed=fingerprint(after)!==beforeTree
-       if(!changed){const afterPng=(await capture()).png;changed=!!afterPng&&afterPng!==beforePng}
-       if(changed){
-         if(spec.mode==="navigate")return done(target.name+" opened in "+w.process+".","uia","goal-navigation")
+       if(outcome.changed){
+         if(spec.mode==="navigate"||spec.mode==="invoke")return done(target.name+" activated in "+w.process+".","uia",spec.mode==="invoke"?"goal-invoke":"goal-navigation")
          continue
        }
        visited.add(decision.key)
@@ -489,10 +570,18 @@ export async function interact(data:Interaction,signal:AbortSignal){
        const now=after.find(e=>sameItem(e,target))
        const readback=typeof now?.value==="string"?now.value===decision.text:fingerprint(after)!==before
        if(readback){
-         // Let the search results or page react, then verify a visible change
-         // when one is expected. Typing itself was read back through UIA.
-         await sleep(220)
-         return done("Searched for "+decision.text+" in "+w.process+".","uia","goal-input-verified")
+         if(spec.mode==="input"){
+           return done("Entered "+decision.text+" in "+target.name+" in "+w.process+". Verified by readback.","uia","goal-input-verified")
+         }
+         // Typing is not a search result. Let the UI react, then distinguish
+         // an entered query from an observed result change.
+         const titleBefore=await windowTitleNow()
+         const afterTyping=fingerprint(after)
+         await sleep(260)
+         const settled=await tree(true).catch(()=>after)
+         const titleAfter=await windowTitleNow()
+         const resultsChanged=titleAfter!==titleBefore||fingerprint(settled)!==afterTyping
+         return done(resultsChanged?"Searched for "+decision.text+" in "+w.process+". Results updated.":"Entered "+decision.text+" in "+w.process+". No verified result change.","uia",resultsChanged?"goal-search-verified":"goal-input-verified")
        }
        visited.add(decision.key)
        lastErr="Could not verify the text in "+target.name+" in "+w.process+"."
@@ -508,7 +597,7 @@ export async function interact(data:Interaction,signal:AbortSignal){
          if(picked){expanded.add(norm(picked));explored++;actions++;continue}
        }
      }
-     if(decision.action==="explore"&&coldRetries<2){coldRetries++;await sleep(320);continue}
+     if(decision.action==="explore"&&coldRetries<4){coldRetries++;await sleep(300);continue}
      if(scrolls<2){
        const scrolled=await (async()=>{try{await assertTarget();await helperAction("uia_scroll",{hwnd:w.hwnd,direction:"down",amount:1},signal);scrolls++;actions++;await sleep(200);return true}catch{return false}})()
        if(scrolled)continue
@@ -530,20 +619,11 @@ export async function interact(data:Interaction,signal:AbortSignal){
          await assertTarget()
          const x=Math.round(hit.window.x+hit.box.x+hit.box.w/2)
          const y=Math.round(hit.window.y+hit.box.y+hit.box.h/2)
-         const beforePng=(await capture()).png
-         const titleBefore=(await getDesktopContext())?.windows.find(v=>v.hwnd===w.hwnd)?.title||""
+         const beforeTree=fingerprint(await tree(true).catch(()=>[]))
+         const titleBefore=await windowTitleNow()
          clickAt(x,y)
-         let changed=false
-         for(let i=0;i<10;i++){
-           await sleep(i?90:130)
-           const ctx=await getDesktopContext()
-           if(!ctx||ctx.foregroundHwnd!==w.hwnd){changed=true;break}
-           const titleNow=ctx.windows.find(v=>v.hwnd===w.hwnd)?.title||""
-           if(titleNow!==titleBefore){changed=true;break}
-           const afterPng=(await capture()).png
-           if(afterPng&&beforePng&&afterPng!==beforePng){changed=true;break}
-         }
-         if(changed)return done("Clicked "+hit.box.name+" via OCR in "+w.process+".","vision_mouse","ocr-fallback")
+         const outcome=await verifyOutcome(beforeTree,titleBefore,150,8)
+         if(outcome.changed)return done("Clicked "+hit.box.name+" via OCR in "+w.process+".","vision_mouse","ocr-fallback")
          lastErr="Could not verify the OCR click outcome in "+w.process+"."
        }else if(!hit)lastErr="No OCR match for "+spec.target+" in "+w.process+"."
      }
@@ -583,22 +663,13 @@ export async function interact(data:Interaction,signal:AbortSignal){
          await learnUi(w.process,category,"uia",false,Math.round(performance.now()-started))
          break
        }
-       const beforeTree=fingerprint(visible)
-       const beforePng=(await capture()).png
+       const beforeTree=fingerprint(await tree(true))
+       const titleBefore=await windowTitleNow()
        await assertTarget()
        clickAt(item.x+item.w/2,item.y+item.h/2)
-       let changed=false
-       for(let i=0;i<10;i++){
-         await sleep(i?90:130)
-         const ctx=await getDesktopContext()
-         if(!ctx||ctx.foregroundHwnd!==w.hwnd){changed=true;break}
-         const after=await tree().catch(()=>[])
-         if(fingerprint(after)!==beforeTree){changed=true;break}
-         const afterPng=(await capture()).png
-         if(afterPng&&beforePng&&afterPng!==beforePng){changed=true;break}
-       }
+       const outcome=await verifyOutcome(beforeTree,titleBefore,130,7)
        const ms=Math.round(performance.now()-started)
-       if(changed){
+       if(outcome.changed){
          await learnUi(w.process,category,"uia",true,ms)
          return "Clicked "+item.name+" in "+w.process+"."
        }
@@ -623,19 +694,13 @@ export async function interact(data:Interaction,signal:AbortSignal){
          await assertTarget()
          const x=Math.round(hit.window.x+hit.box.x+hit.box.w/2)
          const y=Math.round(hit.window.y+hit.box.y+hit.box.h/2)
-         const beforePng=(await capture()).png
+         const beforeTree=fingerprint(await tree(true).catch(()=>[]))
+         const titleBefore=await windowTitleNow()
          await assertTarget()
          clickAt(x,y)
-         let changed=false
-         for(let i=0;i<10;i++){
-           await sleep(i?90:130)
-           const ctx=await getDesktopContext()
-           if(!ctx||ctx.foregroundHwnd!==w.hwnd){changed=true;break}
-           const afterPng=(await capture()).png
-           if(afterPng&&beforePng&&afterPng!==beforePng){changed=true;break}
-         }
+         const outcome=await verifyOutcome(beforeTree,titleBefore,130,8)
          const ms=Math.round(performance.now()-started)
-         if(changed){
+         if(outcome.changed){
            await learnUi(w.process,category,"vision_mouse",true,ms,"ocr")
            return "Clicked "+hit.box.name+" in "+w.process+"."
          }

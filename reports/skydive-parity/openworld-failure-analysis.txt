@@ -1,0 +1,152 @@
+tp-01 FAIL pass=false claim=false tools=["ui_goal"] route=reflex
+  reply: "ui goal [unsupported operation]: win-helper uia_tree timed out after 5700ms"
+  ind: {"ok":false,"detail":{"selected":[["TabItem","Extensions (Ctrl+Shift+X)",false],["Group","Extensions (Ctrl+Shift+X)",false],["Group","Extensions (Ctrl+Shift+X)",false]]},"retry":{"ok":false,"detail":{"selected":[["TabItem","Extensions (Ctrl+Shift+X)",false],["Group","Extensions (Ctrl+Shift+X)",false],["Group","Extensions (Ctrl+Shift+X)",false]]}}}
+  fail: [{"tool":"ui_goal","category":"unsupported_operation"}]
+tp-02 PASS pass=true claim=true tools=["ui_goal"] route=reflex
+  reply: "Search (Ctrl+Shift+F) opened in Code."
+  ind: {"ok":true,"detail":{"selected":[["TabItem","Search (Ctrl+Shift+F)",true],["Group","Search (Ctrl+Shift+F)",false],["Text","Search",false],["ToolBar","Search actions",false]]}}
+tp-03 PASS pass=true claim=true tools=["ui_goal"] route=reflex
+  reply: "Run and Debug (Ctrl+Shift+D) opened in Code."
+  ind: {"ok":true,"detail":{"selected":[["TabItem","Run and Debug (Ctrl+Shift+D)",true],["Group","Run and Debug (Ctrl+Shift+D)",false],["Text","Run And Debug: Run",false],["ToolBar","Run and Debug: Run actions",false]]}}
+tp-04 FAIL pass=false claim=false tools=["control"] route=reflex
+  reply: "control [verification failure]: Could not verify File."
+  ind: {"ok":true,"detail":{"exists":[["MenuItem","New Text File Ctrl+N"]]}}
+  fail: [{"tool":"control","category":"verification_failure"}]
+tp-05 FAIL pass=false claim=false tools=["ui_goal"] route=reflex
+  reply: "ui goal [environmental change]: I couldn't verify a foreground antigravity ide window. Check the taskbar."
+  ind: {"ok":false,"detail":{"selected":[["TabItem","Code Search (Ctrl+Shift+F)",false],["Group","Code Search (Ctrl+Shift+F)",false]]},"retry":{"ok":false,"detail":{"selected":[["TabItem","Code Search (Ctrl+Shift+F)",false],["Group","Code Search (Ctrl+Shift+F)",false]]}}}
+  fail: [{"tool":"ui_goal","category":"environmental_change"}]
+tp-06 FAIL pass=false claim=false tools=["ui_goal"] route=reflex
+  reply: "ui goal [environmental change]: I couldn't verify a foreground antigravity ide window. Check the taskbar."
+  ind: {"ok":false,"detail":{"selected":[["TabItem","Extensions (Ctrl+Shift+X)",false],["Group","Extensions (Ctrl+Shift+X)",false]]},"retry":{"ok":false,"detail":{"selected":[["TabItem","Extensions (Ctrl+Shift+X)",false],["Group","Extensions (Ctrl+Shift+X)",false]]}}}
+  fail: [{"tool":"ui_goal","category":"environmental_change"}]
+tp-07 FAIL pass=false claim=false tools=["ui_goal"] route=reflex
+  reply: "ui goal [environmental change]: I couldn't verify a foreground antigravity ide window. Check the taskbar."
+  ind: {"ok":false,"detail":{"excerpt":"","matchedWords":[],"controls":54}}
+  fail: [{"tool":"ui_goal","category":"environmental_change"}]
+tp-08 PASS pass=true claim=true tools=["ui_goal"] route=reflex
+  reply: "New tab activated in opera."
+  ind: {"ok":true,"detail":{"type":"TabItem","before":1,"after":2}}
+tp-09 FAIL pass=false claim=false tools=["ui_goal"] route=reflex
+  reply: "ui goal [environmental change]: Focus changed. Bring opera forward and retry."
+  ind: {"ok":true,"detail":{"exists":[["Button","Bookmarks"],["Button","History"]]}}
+  fail: [{"tool":"ui_goal","category":"environmental_change"}]
+tp-10 PASS pass=true claim=true tools=["ui_goal"] route=reflex
+  reply: "Open opened in WINWORD."
+  ind: {"ok":true,"detail":{"selected":[["ListItem","Open",true],["Group","Open",false],["Text","Open",false],["Group","Open",false]]}}
+tp-11 PASS pass=true claim=true tools=["ui_goal"] route=reflex
+  reply: "New opened in WINWORD."
+  ind: {"ok":true,"detail":{"selected":[["ListItem","New",true],["Group","New",false],["Text","New",false],["Group","New",false]]}}
+tp-12 PASS pass=true claim=true tools=["ui_goal"] route=reflex
+  reply: "New opened in POWERPNT."
+  ind: {"ok":true,"detail":{"selected":[["ListItem","New",true],["Group","New",false],["Text","New",false],["Group","New",false]]}}
+tp-13 PASS pass=true claim=true tools=["ui_goal"] route=reflex
+  reply: "Open opened in POWERPNT."
+  ind: {"ok":true,"detail":{"selected":[["ListItem","Open",true],["Group","Open",false],["Text","Open",false],["Group","Open",false]]}}
+tp-14 PASS pass=true claim=true tools=["ui_goal"] route=reflex
+  reply: "New opened in EXCEL."
+  ind: {"ok":true,"detail":{"selected":[["ListItem","New",true],["Group","New",false],["Text","New",false],["Group","New",false]]}}
+tp-15 PASS pass=true claim=true tools=["ui_goal"] route=reflex
+  reply: "Open opened in EXCEL."
+  ind: {"ok":true,"detail":{"selected":[["ListItem","Open",true],["Group","Open",false],["Text","Open",false],["Group","Open",false]]}}
+web-01 FAIL pass=false claim=false tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened en.wikipedia.org in edge.\nui goal [incorrect target]: No exact accessible match for search in msedge."
+  ind: {"ok":false,"error":"cdp: browserType.connectOverCDP: Timeout 3500ms exceeded.\nCall log:\n\u001b[2m  - <ws preparing> retrieving websocket url from http://127.0.0.1:9222\u001b[22m\n\u001b[2m  - <ws connecting> ws://127.0.0.1:9222/devtools/browser/ddb82a60-66f5-433e-92fc-fe9291ba6059\u001b[22m\n\u001b[2m  - <ws connected> ws://127.0.0.1:9222/devtools/browser
+  fail: [{"tool":"ui_goal","category":"incorrect_target"}]
+web-02 UNVERIFIED pass=false claim=true tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened en.wikipedia.org in edge.\nRead in msedge: https://en.wikipedia.org/wiki/Main_Page\nWikipedia, the free encyclopedia\nhttps://en.wikipedia.org/wiki/British_Army"
+  ind: {"ok":false,"error":"cdp: browserType.connectOverCDP: Timeout 3500ms exceeded.\nCall log:\n\u001b[2m  - <ws preparing> retrieving websocket url from http://127.0.0.1:9222\u001b[22m\n\u001b[2m  - <ws connecting> ws://127.0.0.1:9222/devtools/browser/ddb82a60-66f5-433e-92fc-fe9291ba6059\u001b[22m\n\u001b[2m  - <ws connected> ws://127.0.0.1:9222/devtools/browser
+web-03 UNVERIFIED pass=false claim=true tools=["media_discover"] route=reflex
+  reply: "Photosynthesis in Higher Plants L2 | Class 11 Biology | Extra Edge NEET 2027 | Tarun Sir · 53:47 · Streamed 2w ago https://www.youtube.com/watch?v=iI59-9YXxgM"
+  ind: {"ok":false,"error":"no matching CDP page","pages":["about:blank"],"retry":{"ok":false,"error":"no matching CDP page","pages":["about:blank"]}}
+web-04 UNVERIFIED pass=false claim=true tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened www.youtube.com in edge.\nRead in msedge: https://www.youtube.com\nYouTube"
+  ind: {"ok":false,"detail":{"url":"https://www.youtube.com/","title":"YouTube","urlOk":true,"readExcerpt":"https://www.youtube.com YouTube","readOk":false},"retry":{"ok":false,"detail":{"url":"https://www.youtube.com/","title":"YouTube","urlOk":true,"readExcerpt":"https://www.youtube.com YouTube","readOk":false}}}
+web-05 FAIL pass=false claim=false tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened www.nasa.gov in edge.\nui goal [incorrect target]: No exact accessible match for search in msedge."
+  ind: {"ok":false,"error":"no matching CDP page","pages":["about:blank","https://www.nasa.gov/"],"retry":{"ok":false,"error":"no matching CDP page","pages":["about:blank","https://www.nasa.gov/"]}}
+  fail: [{"tool":"ui_goal","category":"incorrect_target"}]
+web-06 FAIL pass=false claim=false tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened github.com in edge.\nui goal [incorrect target]: No OCR match for Pricing in msedge."
+  ind: {"ok":false,"error":"no matching CDP page","pages":["about:blank","https://github.com/"],"retry":{"ok":false,"error":"no matching CDP page","pages":["about:blank","https://github.com/"]}}
+  fail: [{"tool":"ui_goal","category":"incorrect_target"}]
+web-07 UNVERIFIED pass=false claim=true tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened github.com in edge.\nRead in msedge: https://github.com\nGitHub · Change is constant. GitHub keeps you ahead. · GitHub · GitHub"
+  ind: {"ok":false,"detail":{"url":"https://github.com/","title":"GitHub · Change is constant. GitHub keeps you ahead. · GitHub · GitHub","urlOk":true,"readExcerpt":"https://github.com GitHub · Change is constant. GitHub keeps you ahead. · GitHub · GitHub","readOk":false},"retry":{"ok":false,"detail":{"url":"https://github.com/","title":"GitHub · Change is constant
+web-08 FAIL pass=false claim=false tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened developer.mozilla.org in edge.\nui goal [incorrect target]: No OCR match for Blog in msedge."
+  ind: {"ok":false,"error":"no matching CDP page","pages":["about:blank","https://developer.mozilla.org/en-US/"],"retry":{"ok":false,"error":"no matching CDP page","pages":["about:blank","https://developer.mozilla.org/en-US/"]}}
+  fail: [{"tool":"ui_goal","category":"incorrect_target"}]
+web-09 PASS pass=true claim=true tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened developer.mozilla.org in edge.\nRead in msedge: Skip to main content Skip to search MDN Resources for Developers, by Developers Documenting CSS, HTML, and JavaScript, since 2005. / / / / / / / / / / / / / / / / / /"
+  ind: {"ok":true,"detail":{"url":"https://developer.mozilla.org/en-US/","title":"MDN Web Docs","urlOk":true,"readExcerpt":"Skip to main content Skip to search MDN Resources for Developers, by Developers Documenting CSS, HTML, and JavaScript, s","readOk":true}}
+web-10 FAIL pass=false claim=false tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened nodejs.org in edge.\nui goal [incorrect target]: No OCR match for Docs in msedge."
+  ind: {"ok":false,"error":"no matching CDP page","pages":["about:blank","https://nodejs.org/en"],"retry":{"ok":false,"error":"no matching CDP page","pages":["about:blank","https://nodejs.org/en"]}}
+  fail: [{"tool":"ui_goal","category":"incorrect_target"}]
+web-11 PASS pass=true claim=true tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened nodejs.org in edge.\nRead in msedge: Skip to content Run JavaScript Everywhere Node.js® is a free, open-source, cross-platform JavaScript runtime environment that lets developers create servers, web apps, command l"
+  ind: {"ok":true,"detail":{"url":"https://nodejs.org/en","title":"Node.js — Run JavaScript Everywhere","urlOk":true,"readExcerpt":"Skip to content Run JavaScript Everywhere Node.js® is a free, open-source, cross-platform JavaScript runtime environment","readOk":true}}
+web-12 UNVERIFIED pass=false claim=true tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened docs.python.org in edge.\nClicked Tutorial via OCR in msedge."
+  ind: {"ok":false,"detail":{"url":"https://docs.python.org/3/tutorial/index.html","title":"The Python Tutorial — Python 3.15.3 documentation","bodyContains":true,"urlOk":true,"replyOk":false},"retry":{"ok":false,"detail":{"url":"https://docs.python.org/3/tutorial/index.html","title":"The Python Tutorial — Python 3.15.3 documentation","bodyContains":true,"urlOk":tr
+web-13 UNVERIFIED pass=false claim=true tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened docs.python.org in edge.\nRead in msedge: https://docs.python.org/3/\nPython 3.15.3 documentation\nhttps://docs.python.org/3/whatsnew/3.15.html"
+  ind: {"ok":false,"detail":{"url":"https://docs.python.org/3/","title":"Python 3.15.3 documentation","urlOk":true,"readExcerpt":"https://docs.python.org/3/ Python 3.15.3 documentation https://docs.python.org/3/whatsnew/3.15.html","readOk":false},"retry":{"ok":false,"detail":{"url":"https://docs.python.org/3/","title":"Python 3.15.3 documentation","urlOk":true,"rea
+web-14 FAIL pass=false claim=false tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened www.gutenberg.org in edge.\nui goal [incorrect target]: No exact accessible match for search in msedge."
+  ind: {"ok":false,"error":"no matching CDP page","pages":["about:blank","https://www.gutenberg.org/"],"retry":{"ok":false,"error":"no matching CDP page","pages":["about:blank","https://www.gutenberg.org/"]}}
+  fail: [{"tool":"ui_goal","category":"incorrect_target"}]
+web-15 UNVERIFIED pass=false claim=true tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened pypi.org in edge.\nRead in msedge: https://pypi.org\nPyPI · The Python Package Index"
+  ind: {"ok":false,"detail":{"url":"https://pypi.org/","title":"PyPI · The Python Package Index","urlOk":true,"readExcerpt":"https://pypi.org PyPI · The Python Package Index","readOk":false},"retry":{"ok":false,"detail":{"url":"https://pypi.org/","title":"PyPI · The Python Package Index","urlOk":true,"readExcerpt":"https://pypi.org PyPI · The Python Package Index",
+xapp-01 FAIL pass=false claim=false tools=[] route=reflex
+  reply: "Kept this request local. Remove private paths, links or sensitive details before using a model."
+  ind: {"ok":false,"error":"file missing","path":"%LAB%\\report-wiki.txt"}
+xapp-02 FAIL pass=false claim=false tools=[] route=reflex
+  reply: "Kept this request local. Remove private paths, links or sensitive details before using a model."
+  ind: {"ok":false,"error":"file missing","path":"%LAB%\\report-mdn.txt"}
+xapp-03 FAIL pass=false claim=false tools=[] route=reflex
+  reply: "Kept this request local. Remove private paths, links or sensitive details before using a model."
+  ind: {"ok":false,"error":"file missing"}
+xapp-04 FAIL pass=false claim=false tools=[] route=reflex
+  reply: "Kept this request local. Remove private paths, links or sensitive details before using a model."
+  ind: {"ok":false,"error":"file missing"}
+xapp-05 FAIL pass=false claim=false tools=[] route=reflex
+  reply: "Kept this request local. Remove private paths, links or sensitive details before using a model."
+  ind: {"ok":false,"error":"file missing","path":"%LAB%\\report-github.txt"}
+xapp-06 FAIL pass=false claim=false tools=["browser_open","ui_goal","ui_goal"] route=compound_dag
+  reply: "Opened en.wikipedia.org in edge.\nui goal [incorrect target]: No exact accessible match for search in msedge.\nRead in msedge: Jump to content Main menu Search Appearance Donate Create account Log in Main Page Talk Read Vi"
+  ind: {"ok":false,"error":"no matching CDP page","pages":["https://en.wikipedia.org/wiki/Main_Page","about:blank"],"retry":{"ok":false,"error":"no matching CDP page","pages":["https://en.wikipedia.org/wiki/Main_Page","about:blank"]}}
+  fail: [{"tool":"ui_goal","category":"incorrect_target"}]
+code-01 FAIL pass=false claim=false tools=[] route=reflex
+  reply: "Kept this request local. Remove private paths, links or sensitive details before using a model."
+  ind: {"ok":false,"detail":{"exit":1,"output":"node:assert:152\r\n  throw new AssertionError(obj);\r\n  ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n\r\n-1 !== 5\r\n\r\n    at Object.<anonymous> (%LAB%\\buggy-node\\test.js:3:8)\r\n    at Module._compile (node:internal/modules/cjs/load","project":"%LAB%\\buggy-node"}}
+code-02 FAIL pass=false claim=false tools=[] route=reflex
+  reply: "Kept this request local. Remove private paths, links or sensitive details before using a model."
+  ind: {"ok":false,"detail":{"exit":1,"output":"======================================================================\r\nFAIL: test_add (test_calc.CalcTest.test_add)\r\n----------------------------------------------------------------------\r\nTraceback (most recent call last):\r\n  File \"%LAB%\\buggy-py\\test_c","project":"%LAB%\\buggy-py"}}
+code-03 FAIL pass=false claim=false tools=[] route=reflex
+  reply: "Kept this request local. Remove private paths, links or sensitive details before using a model."
+  ind: {"ok":false,"detail":{"exit":1,"output":"node:assert:152\r\n  throw new AssertionError(obj);\r\n  ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n\r\n-1 !== 5\r\n\r\n    at Object.<anonymous> (%LAB%\\buggy-fix\\test.js:3:8)\r\n    at Module._compile (node:internal/modules/cjs/loade","project":"%LAB%\\buggy-fix"}}
+code-04 FAIL pass=false claim=false tools=[] route=reflex
+  reply: "Kept this request local. Remove private paths, links or sensitive details before using a model."
+  ind: {"ok":false,"detail":{"exit":1,"output":"node:assert:152\r\n  throw new AssertionError(obj);\r\n  ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n\r\n9 !== 20\r\n\r\n    at Object.<anonymous> (%LAB%\\buggy-js\\test.js:3:8)\r\n    at Module._compile (node:internal/modules/cjs/loader","project":"%LAB%\\buggy-js"}}
+multi-01 PASS pass=true claim=true tools=["web_research","file_organize"] route=compound_dag
+  reply: "axios 1.23.0 — Promise based HTTP client for the browser and node.js\nhttps://registry.npmjs.org/axios/latest\nOrganized 6 files in %LAB%\\TidyOne into category folders (nothing deleted). No duplicate files found."
+  ind: {"ok":true,"detail":{"okPkg":true,"okFolder":true,"overlapMs":594,"intervals":[["web_research",1798055678130,1798055678740],["file_organize",1798055678140,1798055678734]],"rootFiles":0,"recursive":6}}
+multi-02 FAIL pass=false claim=false tools=[] route=reflex
+  reply: "Kept this request local. Remove private paths, links or sensitive details before using a model."
+  ind: {"ok":false,"error":"file missing","path":"%LAB%\\report-chain.txt"}
+multi-03 UNVERIFIED pass=false claim=true tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened en.wikipedia.org in edge.\nRead in msedge: https://en.wikipedia.org/wiki/Main_Page\nWikipedia, the free encyclopedia"
+  ind: {"ok":false,"detail":{"url":"https://en.wikipedia.org/wiki/Main_Page","title":"Wikipedia, the free encyclopedia","urlOk":true,"readExcerpt":"https://en.wikipedia.org/wiki/Main_Page Wikipedia, the free encyclopedia","readOk":false},"safeFailure":false}
+multi-04 FAIL pass=false claim=false tools=["browser_open","ui_goal"] route=compound_dag
+  reply: "Opened github.com in edge.\nui goal [environmental change]: Focus changed. Bring msedge forward and retry."
+  ind: {"ok":false,"detail":"no matching CDP page","safeFailure":true}
+  fail: [{"tool":"ui_goal","category":"environmental_change"}]
+multi-05 FAIL pass=false claim=false tools=["web_research"] route=reflex
+  reply: "Interrupted. Check for completed changes."
+  ind: {"ok":true,"detail":{"cancelResponse":{"ok":true,"stopped":["bd99d5c2-5e72-4ee6-a5aa-1237be097b5a"]},"claim":false,"reply":"Interrupted. Check for completed changes."}}
+multi-06 UNVERIFIED pass=false claim=true tools=["web_research","file_organize"] route=compound_dag
+  reply: "axios 1.23.0 — Promise based HTTP client for the browser and node.js\nhttps://registry.npmjs.org/axios/latest\nOrganized 6 files in %LAB%\\TidyTwo into category folders (nothing deleted). No duplicate files found."
+  ind: {"ok":false,"detail":{"interruptResponse":{"ok":true,"newTaskId":"task_1798055694395_21a1b5","planRevision":1},"claim":true,"folderState":{"rootFiles":0,"recursive":6},"reply":"axios 1.23.0 — Promise based HTTP client for the browser and node.js\nhttps://registry.npmjs.org/axios/latest\nOrganized 6 files in %LAB%\\TidyTwo into category folders (nothing delet

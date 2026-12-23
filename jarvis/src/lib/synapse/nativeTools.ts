@@ -25,12 +25,21 @@ const aliases:Record<string,[string,string,string[]]>={
  code:['Code.exe','code',['vs code','visual studio code','vscode']],
  word:['WINWORD.EXE','winword',['microsoft word']],
  excel:['EXCEL.EXE','excel',['microsoft excel']],
+ powerpoint:['POWERPNT.EXE','powerpnt',['power point','microsoft powerpoint']],
+ opera:['opera.exe','opera',['opera browser']],
+ blender:['blender.exe','blender',['blender 3d']],
+ 'unity hub':['Unity Hub.exe','unity hub',['unityhub']],
+ 'antigravity ide':['Antigravity IDE.exe','antigravity(?: ide)?',['antigravity']],
+ 'lm studio':['LM Studio.exe','lm studio',['lmstudio']],
+ 'android studio':['studio64.exe','studio64',['androidstudio']],
  spotify:['spotify:','spotify',[]],
  clock:['ms-clock:','time|clock|alarms',['alarms']]
 }
 // Resolve only installed packaged applications, never paths or commands from the model.
 const packaged=new Map<string,string>()
+const discovered=new Map<string,{id:string;proc:string}>()
 let discovery:Promise<void>|undefined,refreshAt=0
+const BLOCKED_DISCOVERY=/defender|security|password|terminal|shell|installer|account|cmd\.exe|powershell|pwsh|regedit|wscript|cscript|mshta|\\.bat\b|\\.cmd\b|\\.ps1\b/i
 export async function discoverApp(label:string){
  const existing=appName(label)
  if(existing||process.platform!=="win32"||!/^[\p{L}\p{N} ._-]{2,65}$/u.test(label))return existing
@@ -41,13 +50,23 @@ export async function discoverApp(label:string){
      execFile(shell,["-NoProfile","-NonInteractive","-Command","[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | Select-Object Name,AppID | ConvertTo-Json -Compress"],{windowsHide:true,timeout:4500},(err,out)=>{
        try{
          if(err)return
-         const names=new Map<string,string>()
+         const names=new Map<string,{id:string;proc?:string}>()
          for(const item of JSON.parse(out)){
            const key=String(item.Name).trim().toLowerCase()
-           if(!/^Microsoft\.[\w.]+_8wekyb3d8bbwe![\w.]+$/i.test(item.AppID)||Object.hasOwn(aliases,key)||/defender|security|password|terminal|shell|installer|account/.test(key))continue
-           names.set(key,names.has(key)?"":item.AppID)
+           const id=String(item.AppID||"")
+           if(Object.hasOwn(aliases,key)||BLOCKED_DISCOVERY.test(key)||BLOCKED_DISCOVERY.test(id))continue
+           if(/^Microsoft\.[\w.]+_8wekyb3d8bbwe![\w.]+$/i.test(id)){
+             names.set(key,names.has(key)?{id:""}:{id})
+           }else if(/\\([^\\]+\.exe)$/i.test(id)){
+             const proc=id.match(/\\([^\\]+\.exe)$/i)![1].replace(/\.exe$/i,"")
+             names.set(key,names.has(key)?{id:""}:{id,proc})
+           }
          }
-         for(const [key,id] of names)if(id)packaged.set(key,id)
+         for(const [key,entry] of names){
+           if(!entry.id)continue
+           if(entry.proc)discovered.set(key,{id:entry.id,proc:entry.proc})
+           else packaged.set(key,entry.id)
+         }
        }catch{/* An unavailable registry cannot authorize a launch. */}
        finally{resolve()}
      })
@@ -58,7 +77,7 @@ export async function discoverApp(label:string){
 }
 export function appName(name:string){
  const requested=name.trim().toLowerCase().replace(/^the\s+/,"").replace(/\s+/g," ")
- if(packaged.has(requested))return requested
+ if(packaged.has(requested)||discovered.has(requested))return requested
  return Object.keys(aliases).find(k=>{
    const [exe,,names]=aliases[k]
    return requested===k||requested.replace(/^(windows|microsoft) /,'')===k||names.includes(requested)||(exe.endsWith(".exe")&&exe.toLowerCase()===requested)
@@ -74,6 +93,8 @@ function match(w:Win,key:string){
      return pkg.startsWith(family+"_")&&pkg.endsWith("_"+publisher)
    })
  }
+ const dyn=discovered.get(key)
+ if(dyn)return new RegExp('^('+dyn.proc.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')(\\.exe)?$','i').test(w.process)
  // Chromium's profile picker has no tab strip.
  if(key==="chrome"&&w.title.trim()==="Google Chrome")return false
  // XAML flies out into transient host windows with the same PID as the document.
@@ -110,28 +131,69 @@ export async function screen(detail:boolean,signal:AbortSignal){
  }
  throw Error("The foreground changed during inspection. Try once the window is stable.")
 }
+let installIndex:{at:number;exes:Map<string,string[]>}|undefined
+function installedExeIndex(){
+ if(installIndex&&Date.now()-installIndex.at<300000)return installIndex.exes
+ const exes=new Map<string,string[]>()
+ const roots=[process.env.ProgramFiles||'',process.env['ProgramFiles(x86)']||'',process.env.LOCALAPPDATA?path.join(process.env.LOCALAPPDATA,'Programs'):''].filter(Boolean)
+ const walk=(dir:string,depth:number)=>{
+   if(depth>4)return
+   let entries:import('node:fs').Dirent[]=[]
+   try{entries=fs.readdirSync(dir,{withFileTypes:true})}catch{return}
+   for(const entry of entries){
+     const full=path.join(dir,entry.name)
+     if(entry.isDirectory()){
+       if(/^WindowsApps$|^Common Files$|^node_modules$|^\$Recycle/i.test(entry.name))continue
+       walk(full,depth+1)
+     }else if(entry.isFile()&&/\.exe$/i.test(entry.name)){
+       const k=entry.name.toLowerCase()
+       const list=exes.get(k)||[]
+       if(list.length<8&&!list.includes(full))list.push(full)
+       exes.set(k,list)
+     }
+   }
+ }
+ for(const root of roots)walk(root,0)
+ installIndex={at:Date.now(),exes}
+ return exes
+}
 function start(key:string,displayPage=false,extra:string[]=[]){
- const id=packaged.get(key)
+ const id=packaged.get(key)||discovered.get(key)?.id
  if(id){
    const child=spawn(path.join(process.env.SystemRoot||"C:\\Windows","explorer.exe"),["shell:AppsFolder\\"+id],{stdio:"ignore"})
    child.once("error",()=>{});child.unref();return
  }
- const exe=displayPage?'ms-settings:display':aliases[key][0],win=process.env.SystemRoot||'C:\\Windows'
+ const exe=displayPage?'ms-settings:display':aliases[key]?.[0],win=process.env.SystemRoot||'C:\\Windows'
+ if(!exe)throw Error("Choose an installed app by its full name.")
  const pf=process.env.ProgramFiles||'',pf86=process.env['ProgramFiles(x86)']||'',local=process.env.LOCALAPPDATA||''
  const candidates=[...(key==="terminal"?[path.join(local,"Microsoft/WindowsApps/wt.exe")]:[]),path.join(win,'System32',exe),path.join(win,exe),
- ...[pf,pf86,local].filter(Boolean).flatMap(root=>['Google/Chrome/Application','Microsoft/Edge/Application','Microsoft VS Code','Programs/Microsoft VS Code','Microsoft Office/root/Office16'].map(p=>path.join(root,p,exe)))]
+ ...[pf,pf86,local].filter(Boolean).flatMap(root=>['Google/Chrome/Application','Microsoft/Edge/Application','Microsoft VS Code','Programs/Microsoft VS Code','Microsoft Office/root/Office16'].map(p=>path.join(root,p,exe))),
+ ...(installedExeIndex().get(exe.toLowerCase())||[])]
  const uri=displayPage||exe.endsWith(':')||key==='paint',file=uri?path.join(win,'explorer.exe'):candidates.find(p=>fs.existsSync(p))
  if(!file)throw Error("Couldn't locate "+key+" in the installed app directories.")
+ // Electron apps hide their accessibility tree unless Chromium accessibility
+ // is enabled at launch. This changes observation only, not app content.
+ const electronAccessibility=new Set(["code","antigravity ide","lm studio"])
+ // An isolated browser profile is opt-in for evaluation environments. Normal
+ // user profiles are never redirected or debug-enabled by this code.
+ const browserProfile=process.env.JARVIS_BROWSER_PROFILE
+ const isolatedBrowser=["edge","chrome"].includes(key)&&browserProfile?[
+   "--user-data-dir="+browserProfile,
+   "--remote-debugging-port="+(process.env.JARVIS_CHROME_DEBUG_PORT||9222),
+   "--no-first-run","--no-default-browser-check","--disable-sync","--disable-background-networking",
+   "--disable-features=msEdgeFirstRunExperience,EdgeSignin,msEdgeSyncPromo",
+ ]:[]
+ const args=uri?[key==='paint'?'shell:AppsFolder\\Microsoft.Paint_8wekyb3d8bbwe!App':exe]:key==='task manager'?['/7']:[...isolatedBrowser,...(electronAccessibility.has(key)?["--force-renderer-accessibility"]:[]),...extra]
  // Use the same activation arguments as the Windows System Tools shortcut.
- const child=spawn(file,uri?[key==='paint'?'shell:AppsFolder\\Microsoft.Paint_8wekyb3d8bbwe!App':exe]:key==='task manager'?['/7']:extra,{stdio:'ignore',windowsHide:false})
+ const child=spawn(file,args,{stdio:'ignore',windowsHide:false})
  child.once('error',()=>{});child.unref()
 }
 async function requestFocus(hwnd:number,signal:AbortSignal){
  signal.throwIfAborted()
  const ctx=await getDesktopContext()
  const target=ctx?.windows.find(w=>w.hwnd===hwnd) as (Win&{pid?:number})|undefined
- if(!target?.pid||!ctx?.foregroundHwnd||ctx.foregroundHwnd===hwnd)return
- await getWinHelper().request("focus_window",{hwnd,pid:target.pid,from:ctx.foregroundHwnd,epoch:stopEpoch(),deadline:Date.now()+850},1300,signal).catch(()=>{})
+ if(!target?.pid||ctx?.foregroundHwnd===hwnd)return
+ await getWinHelper().request("focus_window",{hwnd,pid:target.pid,from:ctx?.foregroundHwnd||0,epoch:stopEpoch(),deadline:Date.now()+1500},2400,signal).catch(()=>{})
  signal.throwIfAborted()
 }
 export async function paintWindow(signal:AbortSignal,existing?:number){
@@ -182,8 +244,10 @@ export async function openApp(input:string,signal:AbortSignal,focusOnly=false,di
    ctx=await getDesktopContext()
    const active=ctx?.windows.find(w=>w.hwnd===ctx?.foregroundHwnd&&match(w,key))
    if(active?.hwnd&&(!displayPage||n>1))return {...active,launched}
-   if(n===2&&target?.hwnd&&key!=="task manager"&&!displayPage)await requestFocus(target.hwnd,signal)
+   if((n===2||n===9||n===24)&&target?.hwnd&&key!=="task manager"&&!displayPage)await requestFocus(target.hwnd,signal)
    if(n===16&&wins.length===1&&!displayPage&&ctx?.windows.some(w=>w.hwnd===wins[0].hwnd&&match(w,key))){
+     const found=ctx?.windows.find(w=>w.hwnd===wins[0].hwnd&&match(w,key))
+     if(found?.hwnd){await requestFocus(found.hwnd,signal);ctx=await getDesktopContext();const active=ctx?.windows.find(w=>w.hwnd===ctx?.foregroundHwnd&&match(w,key));if(active?.hwnd)return {...active,launched}}
      throw Error(key+" is open in the background. Select its taskbar icon to bring it forward.")
    }
    // Task Manager owns a single Windows instance and may reject foreground

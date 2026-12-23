@@ -313,5 +313,2813 @@
     "durationMs": 2716.65,
     "id": "exp_1797870800341_zwx8",
     "at": 1797870800341
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 42,
+    "id": "exp_1798054996513_1gcc",
+    "at": 1798054996513
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2400,
+    "id": "exp_1798054996515_fn5x",
+    "at": 1798054996515
+  },
+  {
+    "intentCategory": "find_element",
+    "app": "WindowsTerminal",
+    "strategy": "native_api",
+    "ok": false,
+    "durationMs": 1244.18,
+    "id": "exp_1798054998560_uh6x",
+    "at": 1798054998560
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 18347.37,
+    "id": "exp_1798055327381_0zrj",
+    "at": 1798055327381
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "Code",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 15320,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798055350018_ustb",
+    "at": 1798055350018
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 15359.59,
+    "id": "exp_1798055350035_m9yv",
+    "at": 1798055350035
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "Code",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 5639,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798055359319_5427",
+    "at": 1798055359319
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 5669.89,
+    "id": "exp_1798055359325_q8er",
+    "at": 1798055359325
+  },
+  {
+    "intentCategory": "control",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 1300.29,
+    "id": "exp_1798055365346_qibj",
+    "at": 1798055365346
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "Code",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 11781.97,
+    "id": "exp_1798055380456_p4pk",
+    "at": 1798055380456
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 10576.55,
+    "id": "exp_1798055398982_2sjj",
+    "at": 1798055398982
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 8778.05,
+    "id": "exp_1798055412936_8qny",
+    "at": 1798055412936
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "opera",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3539,
+    "recoveryUsed": "goal-invoke",
+    "id": "exp_1798055421075_3kha",
+    "at": 1798055421075
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3635.89,
+    "id": "exp_1798055421134_glyp",
+    "at": 1798055421135
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 4193.12,
+    "id": "exp_1798055428041_izco",
+    "at": 1798055428041
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "WINWORD",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 1878,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798055432696_j8zo",
+    "at": 1798055432696
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 1990.47,
+    "id": "exp_1798055432699_zxej",
+    "at": 1798055432699
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "WINWORD",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2011,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798055437247_zjnl",
+    "at": 1798055437247
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2027.62,
+    "id": "exp_1798055437251_i5q3",
+    "at": 1798055437251
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "POWERPNT",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 5915,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798055446033_x4mk",
+    "at": 1798055446033
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 6187.22,
+    "id": "exp_1798055446048_bxh5",
+    "at": 1798055446048
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "POWERPNT",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2938,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798055452013_ba9e",
+    "at": 1798055452013
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2978.16,
+    "id": "exp_1798055452022_maq2",
+    "at": 1798055452022
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "EXCEL",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2610,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798055457541_ue60",
+    "at": 1798055457541
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2860.23,
+    "id": "exp_1798055457547_lu4r",
+    "at": 1798055457547
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "EXCEL",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3240,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798055463376_1ckt",
+    "at": 1798055463376
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3269.32,
+    "id": "exp_1798055463383_ewqt",
+    "at": 1798055463383
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 14562,
+    "id": "exp_1798055482985_aol2",
+    "at": 1798055482985
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 14568,
+    "id": "exp_1798055482992_98lq",
+    "at": 1798055482992
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 2423.91,
+    "id": "exp_1798055483010_t3ws",
+    "at": 1798055483010
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 17037.44,
+    "id": "exp_1798055483019_mar1",
+    "at": 1798055483019
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3581,
+    "recoveryUsed": "goal-read",
+    "id": "exp_1798055516387_lbq3",
+    "at": 1798055516387
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 2058.91,
+    "id": "exp_1798055516399_6y4p",
+    "at": 1798055516399
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 5672.83,
+    "id": "exp_1798055516661_i555",
+    "at": 1798055516661
+  },
+  {
+    "intentCategory": "media_discover",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 5811.84,
+    "id": "exp_1798055537013_hgxg",
+    "at": 1798055537013
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 5730,
+    "recoveryUsed": "goal-read",
+    "id": "exp_1798055545558_00us",
+    "at": 1798055545558
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1275.75,
+    "id": "exp_1798055545562_dyml",
+    "at": 1798055545562
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 7022.1,
+    "id": "exp_1798055545722_m887",
+    "at": 1798055545722
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 8095,
+    "id": "exp_1798055559034_jedw",
+    "at": 1798055559034
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 8099,
+    "id": "exp_1798055559037_zfjg",
+    "at": 1798055559037
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1514.63,
+    "id": "exp_1798055559043_1yl9",
+    "at": 1798055559043
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 9650.98,
+    "id": "exp_1798055559052_s4rh",
+    "at": 1798055559052
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 9930,
+    "id": "exp_1798055575834_g81i",
+    "at": 1798055575834
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 9947,
+    "id": "exp_1798055575851_xgkk",
+    "at": 1798055575851
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1091.25,
+    "id": "exp_1798055575875_sdam",
+    "at": 1798055575875
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 11064.01,
+    "id": "exp_1798055576191_zzf9",
+    "at": 1798055576191
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2871,
+    "recoveryUsed": "goal-read",
+    "id": "exp_1798055584983_46x9",
+    "at": 1798055584983
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1537.83,
+    "id": "exp_1798055584985_yphk",
+    "at": 1798055584985
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 4447.1,
+    "id": "exp_1798055585047_wluc",
+    "at": 1798055585047
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7232,
+    "id": "exp_1798055596014_p9dn",
+    "at": 1798055596014
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7265,
+    "id": "exp_1798055596048_pnds",
+    "at": 1798055596048
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1319,
+    "id": "exp_1798055596062_6iqn",
+    "at": 1798055596062
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 8606.63,
+    "id": "exp_1798055596068_zpdk",
+    "at": 1798055596068
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1431,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798055601317_z8zf",
+    "at": 1798055601317
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1242.77,
+    "id": "exp_1798055601320_9ohl",
+    "at": 1798055601320
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2693.4,
+    "id": "exp_1798055601328_10cv",
+    "at": 1798055601329
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7345,
+    "id": "exp_1798055611605_g672",
+    "at": 1798055611605
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7355,
+    "id": "exp_1798055611616_t9zn",
+    "at": 1798055611616
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 773.28,
+    "id": "exp_1798055611632_y1ql",
+    "at": 1798055611632
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 8159.42,
+    "id": "exp_1798055611639_vgfk",
+    "at": 1798055611639
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 547,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798055618092_smvy",
+    "at": 1798055618092
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 925.71,
+    "id": "exp_1798055618095_0y3x",
+    "at": 1798055618095
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 1492.45,
+    "id": "exp_1798055618104_ungd",
+    "at": 1798055618104
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "vision_mouse",
+    "ok": true,
+    "durationMs": 8265,
+    "recoveryUsed": "ocr-fallback",
+    "id": "exp_1798055631326_dtg4",
+    "at": 1798055631326
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1446.29,
+    "id": "exp_1798055631332_9zao",
+    "at": 1798055631332
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 9727.66,
+    "id": "exp_1798055631351_zrgm",
+    "at": 1798055631351
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 825,
+    "recoveryUsed": "goal-read",
+    "id": "exp_1798055636035_nno3",
+    "at": 1798055636035
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 686.71,
+    "id": "exp_1798055636038_rhgz",
+    "at": 1798055636038
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 1522.49,
+    "id": "exp_1798055636073_ze1k",
+    "at": 1798055636073
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 5590,
+    "id": "exp_1798055644755_9zl6",
+    "at": 1798055644755
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 5595,
+    "id": "exp_1798055644760_miat",
+    "at": 1798055644760
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 857.72,
+    "id": "exp_1798055644766_ijku",
+    "at": 1798055644766
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6467.83,
+    "id": "exp_1798055644770_raku",
+    "at": 1798055644770
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 764,
+    "recoveryUsed": "goal-read",
+    "id": "exp_1798055651494_ivnu",
+    "at": 1798055651494
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1822.98,
+    "id": "exp_1798055651498_guno",
+    "at": 1798055651498
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2608.52,
+    "id": "exp_1798055651535_x7nm",
+    "at": 1798055651535
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 8469,
+    "id": "exp_1798055668170_s0kx",
+    "at": 1798055668170
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 8473,
+    "id": "exp_1798055668173_5u0l",
+    "at": 1798055668173
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 576,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798055668770_6yn4",
+    "at": 1798055668770
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1419.37,
+    "id": "exp_1798055668774_1uil",
+    "at": 1798055668774
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 9944.53,
+    "id": "exp_1798055668784_5vcy",
+    "at": 1798055668784
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 10535.52,
+    "id": "exp_1798055668815_w8d2",
+    "at": 1798055668815
+  },
+  {
+    "intentCategory": "web_research",
+    "app": "msedge",
+    "strategy": "native_api",
+    "ok": true,
+    "durationMs": 617.07,
+    "id": "exp_1798055678746_uglg",
+    "at": 1798055678746
+  },
+  {
+    "intentCategory": "file_organize",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": true,
+    "durationMs": 605.12,
+    "id": "exp_1798055678887_c365",
+    "at": 1798055678887
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 595,
+    "recoveryUsed": "goal-read",
+    "id": "exp_1798055684917_gjbj",
+    "at": 1798055684917
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 2874.49,
+    "id": "exp_1798055684920_hx7z",
+    "at": 1798055684920
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3573.05,
+    "id": "exp_1798055684927_anpd",
+    "at": 1798055684927
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 556.91,
+    "id": "exp_1798055689519_z4eg",
+    "at": 1798055689519
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 1108.53,
+    "id": "exp_1798055689522_2a7k",
+    "at": 1798055689522
+  },
+  {
+    "intentCategory": "web_research",
+    "app": "msedge",
+    "strategy": "native_api",
+    "ok": true,
+    "durationMs": 169.45,
+    "id": "exp_1798055694341_1qwl",
+    "at": 1798055694341
+  },
+  {
+    "intentCategory": "file_organize",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": true,
+    "durationMs": 153.78,
+    "id": "exp_1798055694370_qzhg",
+    "at": 1798055694370
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 42,
+    "id": "exp_1798056232460_6ysm",
+    "at": 1798056232460
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2400,
+    "id": "exp_1798056232463_86fh",
+    "at": 1798056232463
+  },
+  {
+    "intentCategory": "find_element",
+    "app": "WindowsTerminal",
+    "strategy": "native_api",
+    "ok": false,
+    "durationMs": 1033.13,
+    "id": "exp_1798056234058_0uih",
+    "at": 1798056234058
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 11227.48,
+    "id": "exp_1798056561578_l7ue",
+    "at": 1798056561579
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "Code",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 4736,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798056568850_fbat",
+    "at": 1798056568850
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 4792.57,
+    "id": "exp_1798056568853_lnvw",
+    "at": 1798056568853
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "Code",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3706,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798056574754_raoj",
+    "at": 1798056574754
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3749.34,
+    "id": "exp_1798056574756_6qpm",
+    "at": 1798056574756
+  },
+  {
+    "intentCategory": "control",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 3579.95,
+    "id": "exp_1798056580729_dut3",
+    "at": 1798056580729
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 9958.03,
+    "id": "exp_1798056595268_r6ag",
+    "at": 1798056595268
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 17003.2,
+    "id": "exp_1798056622675_t6fr",
+    "at": 1798056622675
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 11803.36,
+    "id": "exp_1798056641790_nmyv",
+    "at": 1798056641790
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "opera",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3431,
+    "recoveryUsed": "goal-invoke",
+    "id": "exp_1798056654167_q8l5",
+    "at": 1798056654167
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3544.54,
+    "id": "exp_1798056654171_5zyp",
+    "at": 1798056654171
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6278.96,
+    "id": "exp_1798056664905_4qjg",
+    "at": 1798056664906
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 1593.94,
+    "id": "exp_1798056670159_sody",
+    "at": 1798056670159
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "WINWORD",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2363,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798056675765_h8uz",
+    "at": 1798056675765
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2399.41,
+    "id": "exp_1798056675775_q6zq",
+    "at": 1798056675775
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 927.05,
+    "id": "exp_1798056679363_mbe9",
+    "at": 1798056679363
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "EXCEL",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 1361,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798056682972_nuzn",
+    "at": 1798056682972
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 1417.87,
+    "id": "exp_1798056682977_dknm",
+    "at": 1798056682977
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "EXCEL",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2519,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798056687237_v2uw",
+    "at": 1798056687237
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2540.1,
+    "id": "exp_1798056687248_h580",
+    "at": 1798056687248
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 8976,
+    "id": "exp_1798056699882_wmt5",
+    "at": 1798056699882
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 8985,
+    "id": "exp_1798056699891_ng6j",
+    "at": 1798056699891
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "EXCEL",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1795.98,
+    "id": "exp_1798056699897_4da4",
+    "at": 1798056699897
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "EXCEL",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 10794.37,
+    "id": "exp_1798056699901_ncgp",
+    "at": 1798056699901
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1352,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798056712427_xqyj",
+    "at": 1798056712427
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1234.17,
+    "id": "exp_1798056712430_o52s",
+    "at": 1798056712430
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2628.29,
+    "id": "exp_1798056712583_gc01",
+    "at": 1798056712584
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6895,
+    "id": "exp_1798056725055_occg",
+    "at": 1798056725055
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6898,
+    "id": "exp_1798056725058_i93a",
+    "at": 1798056725058
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1056.33,
+    "id": "exp_1798056725063_eizx",
+    "at": 1798056725063
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7969.13,
+    "id": "exp_1798056725135_0wvr",
+    "at": 1798056725135
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 3498,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798056735097_shqe",
+    "at": 1798056735097
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1561.76,
+    "id": "exp_1798056735102_pxqg",
+    "at": 1798056735102
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 5076.48,
+    "id": "exp_1798056735418_ospq",
+    "at": 1798056735418
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6677,
+    "id": "exp_1798056746099_9ss2",
+    "at": 1798056746099
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6686,
+    "id": "exp_1798056746108_5mwz",
+    "at": 1798056746108
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1274.48,
+    "id": "exp_1798056746112_762u",
+    "at": 1798056746112
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7972.66,
+    "id": "exp_1798056746137_oi3z",
+    "at": 1798056746137
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 10949,
+    "id": "exp_1798056764374_xdmp",
+    "at": 1798056764374
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 11009,
+    "id": "exp_1798056764433_ey59",
+    "at": 1798056764433
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1087.61,
+    "id": "exp_1798056764501_s7ql",
+    "at": 1798056764507
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 12172.49,
+    "id": "exp_1798056764689_o6dz",
+    "at": 1798056764689
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1630,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798056772419_nl2i",
+    "at": 1798056772419
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1896.84,
+    "id": "exp_1798056772422_6txt",
+    "at": 1798056772422
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3575.63,
+    "id": "exp_1798056772689_srw9",
+    "at": 1798056772689
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6396,
+    "id": "exp_1798056782978_g05r",
+    "at": 1798056782978
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6405,
+    "id": "exp_1798056782987_jnov",
+    "at": 1798056782987
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 900.94,
+    "id": "exp_1798056782992_0yxt",
+    "at": 1798056782992
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7326.52,
+    "id": "exp_1798056782996_81s4",
+    "at": 1798056782996
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 865,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798056788212_y14s",
+    "at": 1798056788212
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1242.96,
+    "id": "exp_1798056788214_ml1h",
+    "at": 1798056788214
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2118.35,
+    "id": "exp_1798056788306_8xmg",
+    "at": 1798056788306
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 8737,
+    "recoveryUsed": "goal-read",
+    "id": "exp_1798056805260_fh72",
+    "at": 1798056805260
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 580.42,
+    "id": "exp_1798056805279_blly",
+    "at": 1798056805279
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 9343.77,
+    "id": "exp_1798056805591_40ez",
+    "at": 1798056805591
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 7915,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798056817007_zpip",
+    "at": 1798056817008
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1220.48,
+    "id": "exp_1798056817010_a3or",
+    "at": 1798056817011
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 9175.66,
+    "id": "exp_1798056817079_lsks",
+    "at": 1798056817079
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2623,
+    "recoveryUsed": "goal-read",
+    "id": "exp_1798056822492_du85",
+    "at": 1798056822492
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 812.17,
+    "id": "exp_1798056822503_d23q",
+    "at": 1798056822503
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3477.53,
+    "id": "exp_1798056822779_5hfh",
+    "at": 1798056822779
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 8320,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798056834527_p2w5",
+    "at": 1798056834527
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 689.14,
+    "id": "exp_1798056834530_a9u3",
+    "at": 1798056834530
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 9019.04,
+    "id": "exp_1798056834966_toea",
+    "at": 1798056834966
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3076,
+    "recoveryUsed": "goal-read",
+    "id": "exp_1798056844157_ysn9",
+    "at": 1798056844157
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 714.62,
+    "id": "exp_1798056844164_sxak",
+    "at": 1798056844164
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3837.84,
+    "id": "exp_1798056844314_qgch",
+    "at": 1798056844314
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 2214,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798056849337_fx6e",
+    "at": 1798056849337
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 627.82,
+    "id": "exp_1798056849339_jx8w",
+    "at": 1798056849339
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2858.91,
+    "id": "exp_1798056849426_w16w",
+    "at": 1798056849426
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 889.54,
+    "id": "exp_1798056851931_s3ji",
+    "at": 1798056851931
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 886.99,
+    "id": "exp_1798056852056_gjia",
+    "at": 1798056852058
+  },
+  {
+    "intentCategory": "note",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": false,
+    "durationMs": 0,
+    "id": "exp_1798056852088_p7z0",
+    "at": 1798056852088
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 810.84,
+    "id": "exp_1798056853650_samj",
+    "at": 1798056853650
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 816.98,
+    "id": "exp_1798056854005_02lx",
+    "at": 1798056854005
+  },
+  {
+    "intentCategory": "note",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": false,
+    "durationMs": 0,
+    "id": "exp_1798056854203_7rkx",
+    "at": 1798056854203
+  },
+  {
+    "intentCategory": "web_research",
+    "app": "msedge",
+    "strategy": "native_api",
+    "ok": true,
+    "durationMs": 687.3,
+    "id": "exp_1798056856148_7tr3",
+    "at": 1798056856148
+  },
+  {
+    "intentCategory": "note",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": true,
+    "durationMs": 126.27,
+    "id": "exp_1798056856249_x5zk",
+    "at": 1798056856249
+  },
+  {
+    "intentCategory": "web_research",
+    "app": "msedge",
+    "strategy": "native_api",
+    "ok": true,
+    "durationMs": 468.25,
+    "id": "exp_1798056857601_bred",
+    "at": 1798056857601
+  },
+  {
+    "intentCategory": "note",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": true,
+    "durationMs": 34.07,
+    "id": "exp_1798056857629_w40z",
+    "at": 1798056857629
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1386.92,
+    "id": "exp_1798056859922_wjfv",
+    "at": 1798056859922
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 1388.3,
+    "id": "exp_1798056860145_nba7",
+    "at": 1798056860145
+  },
+  {
+    "intentCategory": "note",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": false,
+    "durationMs": 0,
+    "id": "exp_1798056860358_enxd",
+    "at": 1798056860358
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 9941,
+    "id": "exp_1798056872507_qja3",
+    "at": 1798056872507
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 9956,
+    "id": "exp_1798056872522_izgk",
+    "at": 1798056872522
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1019,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798056873554_k73v",
+    "at": 1798056873554
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 621.03,
+    "id": "exp_1798056873556_up1h",
+    "at": 1798056873556
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 10591.64,
+    "id": "exp_1798056873668_v51j",
+    "at": 1798056873668
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 11620.33,
+    "id": "exp_1798056873672_liib",
+    "at": 1798056873672
+  },
+  {
+    "intentCategory": "web_research",
+    "app": "msedge",
+    "strategy": "native_api",
+    "ok": true,
+    "durationMs": 708.47,
+    "id": "exp_1798056883893_roto",
+    "at": 1798056883893
+  },
+  {
+    "intentCategory": "file_organize",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": true,
+    "durationMs": 376.91,
+    "id": "exp_1798056883980_tygw",
+    "at": 1798056883980
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 562.54,
+    "id": "exp_1798056885357_qabm",
+    "at": 1798056885357
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 563,
+    "id": "exp_1798056885361_61sh",
+    "at": 1798056885361
+  },
+  {
+    "intentCategory": "note",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": false,
+    "durationMs": 0,
+    "id": "exp_1798056885414_m55n",
+    "at": 1798056885414
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1653,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798056889076_ns5j",
+    "at": 1798056889076
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 980.34,
+    "id": "exp_1798056889079_8rhh",
+    "at": 1798056889079
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2645.23,
+    "id": "exp_1798056889169_uk71",
+    "at": 1798056889169
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6107,
+    "id": "exp_1798056899019_9jtx",
+    "at": 1798056899019
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6111,
+    "id": "exp_1798056899023_kmgl",
+    "at": 1798056899023
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 2204.04,
+    "id": "exp_1798056899029_sfmv",
+    "at": 1798056899029
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 8323.63,
+    "id": "exp_1798056899104_grrj",
+    "at": 1798056899104
+  },
+  {
+    "intentCategory": "web_research",
+    "app": "msedge",
+    "strategy": "native_api",
+    "ok": true,
+    "durationMs": 164.32,
+    "id": "exp_1798056904504_d4xs",
+    "at": 1798056904504
+  },
+  {
+    "intentCategory": "file_organize",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": true,
+    "durationMs": 97.85,
+    "id": "exp_1798056904507_6igj",
+    "at": 1798056904507
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 42,
+    "id": "exp_1798057210096_48n2",
+    "at": 1798057210096
+  },
+  {
+    "intentCategory": "open_menu",
+    "app": "notepad",
+    "strategy": "vision_mouse",
+    "ok": false,
+    "durationMs": 2400,
+    "id": "exp_1798057210099_84lf",
+    "at": 1798057210099
+  },
+  {
+    "intentCategory": "find_element",
+    "app": "WindowsTerminal",
+    "strategy": "native_api",
+    "ok": false,
+    "durationMs": 1060.98,
+    "id": "exp_1798057211848_27yh",
+    "at": 1798057211848
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 17831.32,
+    "id": "exp_1798057594801_48km",
+    "at": 1798057594801
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "Code",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 6336,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798057604721_785b",
+    "at": 1798057604721
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 6372.2,
+    "id": "exp_1798057604726_ir5m",
+    "at": 1798057604726
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "Code",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 8086,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798057616643_uhs8",
+    "at": 1798057616643
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "Code",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 8116.43,
+    "id": "exp_1798057616650_iuv0",
+    "at": 1798057616650
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "Antigravity IDE",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3254,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798057623411_fzf2",
+    "at": 1798057623411
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "Code",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3370.68,
+    "id": "exp_1798057623417_8h10",
+    "at": 1798057623418
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "Antigravity IDE",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2726,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798057632830_d3bp",
+    "at": 1798057632830
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "Code",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2747.74,
+    "id": "exp_1798057632839_6qi4",
+    "at": 1798057632839
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "Antigravity IDE",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 1950,
+    "recoveryUsed": "goal-read",
+    "id": "exp_1798057638698_91z0",
+    "at": 1798057638698
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 1962.75,
+    "id": "exp_1798057638702_pwbx",
+    "at": 1798057638702
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "opera",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2422,
+    "recoveryUsed": "goal-invoke",
+    "id": "exp_1798057647072_vm8u",
+    "at": 1798057647072
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2601.41,
+    "id": "exp_1798057647096_23lr",
+    "at": 1798057647096
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "WINWORD",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7451,
+    "id": "exp_1798057660652_of3u",
+    "at": 1798057660652
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "WINWORD",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7459,
+    "id": "exp_1798057660660_xy9w",
+    "at": 1798057660660
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7622.43,
+    "id": "exp_1798057660673_z8pf",
+    "at": 1798057660673
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "WINWORD",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2704,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798057666279_h7gc",
+    "at": 1798057666279
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2719.33,
+    "id": "exp_1798057666282_5r0v",
+    "at": 1798057666282
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "POWERPNT",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 1713,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798057671282_hyid",
+    "at": 1798057671282
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 1852.44,
+    "id": "exp_1798057671285_diqu",
+    "at": 1798057671285
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "POWERPNT",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2314,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798057675822_y8th",
+    "at": 1798057675822
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2327.84,
+    "id": "exp_1798057675826_mcho",
+    "at": 1798057675826
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "EXCEL",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6712,
+    "id": "exp_1798057685226_hy95",
+    "at": 1798057685226
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "EXCEL",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6722,
+    "id": "exp_1798057685237_jtpq",
+    "at": 1798057685237
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6771.71,
+    "id": "exp_1798057685242_edzz",
+    "at": 1798057685242
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "EXCEL",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 1158,
+    "recoveryUsed": "goal-navigation",
+    "id": "exp_1798057688807_autj",
+    "at": 1798057688807
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 1168.87,
+    "id": "exp_1798057688810_jb1x",
+    "at": 1798057688810
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6366,
+    "id": "exp_1798057700553_ltqj",
+    "at": 1798057700553
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 6368,
+    "id": "exp_1798057700556_8bbg",
+    "at": 1798057700556
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "EXCEL",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 3159.93,
+    "id": "exp_1798057700564_agea",
+    "at": 1798057700564
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "EXCEL",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 9551.57,
+    "id": "exp_1798057700568_1trq",
+    "at": 1798057700568
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1288,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057705523_2kwu",
+    "at": 1798057705523
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "EXCEL",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 702.37,
+    "id": "exp_1798057705529_n0am",
+    "at": 1798057705529
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "EXCEL",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2008.24,
+    "id": "exp_1798057705812_9a7t",
+    "at": 1798057705812
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 18294,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057725977_225e",
+    "at": 1798057725977
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 714.91,
+    "id": "exp_1798057725987_b7q0",
+    "at": 1798057725987
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 19054.62,
+    "id": "exp_1798057726811_0k5l",
+    "at": 1798057726811
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 8637,
+    "recoveryUsed": "goal-read",
+    "id": "exp_1798057741466_kiho",
+    "at": 1798057741466
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1152.05,
+    "id": "exp_1798057741477_th2u",
+    "at": 1798057741477
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 9837.55,
+    "id": "exp_1798057742002_lneu",
+    "at": 1798057742002
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 7790,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057753416_z4ja",
+    "at": 1798057753416
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1637.9,
+    "id": "exp_1798057753419_kr8d",
+    "at": 1798057753419
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 9455.54,
+    "id": "exp_1798057753652_2p8q",
+    "at": 1798057753652
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 6924,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057763088_hlua",
+    "at": 1798057763088
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 865.01,
+    "id": "exp_1798057763097_3mlz",
+    "at": 1798057763097
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 7811.29,
+    "id": "exp_1798057763383_f9u1",
+    "at": 1798057763383
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 4264,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057773732_17vw",
+    "at": 1798057773732
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1918.07,
+    "id": "exp_1798057773738_8bno",
+    "at": 1798057773738
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 6224.52,
+    "id": "exp_1798057774168_dznt",
+    "at": 1798057774168
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 10615,
+    "id": "exp_1798057790333_c6ua",
+    "at": 1798057790333
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 10618,
+    "id": "exp_1798057790336_19x0",
+    "at": 1798057790336
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 2917,
+    "id": "exp_1798057790341_op6d",
+    "at": 1798057790341
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 13709.22,
+    "id": "exp_1798057790486_otvz",
+    "at": 1798057790486
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 4131,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057799638_lfy9",
+    "at": 1798057799638
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1647.14,
+    "id": "exp_1798057799643_8v35",
+    "at": 1798057799643
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 5800.19,
+    "id": "exp_1798057799818_o1w1",
+    "at": 1798057799818
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7960,
+    "id": "exp_1798057813100_pa07",
+    "at": 1798057813100
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7988,
+    "id": "exp_1798057813128_vhy7",
+    "at": 1798057813128
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 2102.72,
+    "id": "exp_1798057813137_nd4n",
+    "at": 1798057813137
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 10165.77,
+    "id": "exp_1798057813227_c2ab",
+    "at": 1798057813227
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 2790,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057821095_h8ul",
+    "at": 1798057821095
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1417.83,
+    "id": "exp_1798057821109_t1co",
+    "at": 1798057821109
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 4224.63,
+    "id": "exp_1798057821325_0omq",
+    "at": 1798057821325
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1052,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057825011_smiy",
+    "at": 1798057825011
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1063.94,
+    "id": "exp_1798057825014_jyor",
+    "at": 1798057825014
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2134.03,
+    "id": "exp_1798057825319_lnqf",
+    "at": 1798057825319
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 4634,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057832453_0ppu",
+    "at": 1798057832453
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1081.68,
+    "id": "exp_1798057832457_8rjk",
+    "at": 1798057832457
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 5747.41,
+    "id": "exp_1798057832801_plln",
+    "at": 1798057832801
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1445,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057837344_bhel",
+    "at": 1798057837344
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1591.18,
+    "id": "exp_1798057837347_7de8",
+    "at": 1798057837347
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 3084.25,
+    "id": "exp_1798057838012_agz3",
+    "at": 1798057838012
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 9072,
+    "id": "exp_1798057849208_cs7o",
+    "at": 1798057849208
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 9082,
+    "id": "exp_1798057849218_cyc0",
+    "at": 1798057849218
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 969.96,
+    "id": "exp_1798057849223_acoz",
+    "at": 1798057849223
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 10080.35,
+    "id": "exp_1798057849339_j1m6",
+    "at": 1798057849339
+  },
+  {
+    "intentCategory": "note",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": false,
+    "durationMs": 0,
+    "id": "exp_1798057849362_zxrw",
+    "at": 1798057849363
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1246,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057852583_dzc0",
+    "at": 1798057852583
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 974.13,
+    "id": "exp_1798057852626_jtvl",
+    "at": 1798057852626
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2234.7,
+    "id": "exp_1798057852885_yhf5",
+    "at": 1798057852885
+  },
+  {
+    "intentCategory": "note",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": true,
+    "durationMs": 40.25,
+    "id": "exp_1798057852899_j1ie",
+    "at": 1798057852899
+  },
+  {
+    "intentCategory": "web_research",
+    "app": "desktop",
+    "strategy": "native_api",
+    "ok": true,
+    "durationMs": 569.01,
+    "id": "exp_1798057854640_wid2",
+    "at": 1798057854640
+  },
+  {
+    "intentCategory": "note",
+    "app": "desktop",
+    "strategy": "filesystem",
+    "ok": true,
+    "durationMs": 35.29,
+    "id": "exp_1798057855043_ttyi",
+    "at": 1798057855043
+  },
+  {
+    "intentCategory": "web_research",
+    "app": "desktop",
+    "strategy": "native_api",
+    "ok": true,
+    "durationMs": 621.37,
+    "id": "exp_1798057856779_ofoa",
+    "at": 1798057856779
+  },
+  {
+    "intentCategory": "note",
+    "app": "desktop",
+    "strategy": "filesystem",
+    "ok": true,
+    "durationMs": 40.22,
+    "id": "exp_1798057856916_ype8",
+    "at": 1798057856916
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7033,
+    "id": "exp_1798057865626_9ssm",
+    "at": 1798057865626
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7041,
+    "id": "exp_1798057865634_yfwl",
+    "at": 1798057865634
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 622,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057866267_w636",
+    "at": 1798057866267
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 724.59,
+    "id": "exp_1798057866270_nrkr",
+    "at": 1798057866270
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": false,
+    "durationMs": 7782.75,
+    "id": "exp_1798057866493_0vm3",
+    "at": 1798057866493
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 8415.05,
+    "id": "exp_1798057866511_w29g",
+    "at": 1798057866511
+  },
+  {
+    "intentCategory": "web_research",
+    "app": "msedge",
+    "strategy": "native_api",
+    "ok": true,
+    "durationMs": 540.91,
+    "id": "exp_1798057873489_qe65",
+    "at": 1798057873489
+  },
+  {
+    "intentCategory": "file_organize",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": true,
+    "durationMs": 174.27,
+    "id": "exp_1798057873492_3oky",
+    "at": 1798057873493
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1332,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057877118_0haq",
+    "at": 1798057877118
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1049.21,
+    "id": "exp_1798057877184_dqxx",
+    "at": 1798057877185
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2429.39,
+    "id": "exp_1798057877614_cxwq",
+    "at": 1798057877614
+  },
+  {
+    "intentCategory": "note",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": true,
+    "durationMs": 63.69,
+    "id": "exp_1798057877632_rdnc",
+    "at": 1798057877632
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1263,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057880643_710c",
+    "at": 1798057880643
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1249.49,
+    "id": "exp_1798057880646_qjdf",
+    "at": 1798057880646
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 2532.02,
+    "id": "exp_1798057881018_fbmy",
+    "at": 1798057881018
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "msedge",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 7482,
+    "recoveryUsed": "dom-grounding",
+    "id": "exp_1798057891952_dm79",
+    "at": 1798057891952
+  },
+  {
+    "intentCategory": "browser_open",
+    "app": "desktop",
+    "strategy": "playwright",
+    "ok": true,
+    "durationMs": 1804.52,
+    "id": "exp_1798057891957_ul76",
+    "at": 1798057891957
+  },
+  {
+    "intentCategory": "ui_goal",
+    "app": "desktop",
+    "strategy": "uia",
+    "ok": true,
+    "durationMs": 9310.77,
+    "id": "exp_1798057892383_fwl0",
+    "at": 1798057892383
+  },
+  {
+    "intentCategory": "web_research",
+    "app": "msedge",
+    "strategy": "native_api",
+    "ok": true,
+    "durationMs": 511.47,
+    "id": "exp_1798057895570_7od0",
+    "at": 1798057895570
+  },
+  {
+    "intentCategory": "file_organize",
+    "app": "msedge",
+    "strategy": "filesystem",
+    "ok": true,
+    "durationMs": 420.59,
+    "id": "exp_1798057895593_gtd2",
+    "at": 1798057895593
   }
 ]

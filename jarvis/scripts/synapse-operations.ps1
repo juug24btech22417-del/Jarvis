@@ -12,8 +12,14 @@ function Invoke-JarvisCalculation($req) {
   $expr=[string]$req.expression
   if($expr -notmatch '^[0-9]+(?:\.[0-9]+)?[+*/-][0-9]+(?:\.[0-9]+)?$'){throw 'Use one two-number calculation in Calculator.'}
   $hwnd=[IntPtr]::new([long]$req.hwnd)
-  $root=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
-  $display=Find-CalcControl $root 'CalculatorResults'
+  $display=$null
+  # A suspended/background UWP Calculator can expose its window before its
+  # accessibility tree is ready. Observe adaptively for a bounded time.
+  for($i=0;$i -lt 18 -and !$display;$i++){
+    $root=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+    $display=Find-CalcControl $root 'CalculatorResults'
+    if(!$display -or !$display.Current.Name){$display=$null; Start-Sleep -Milliseconds 90}
+  }
   if(!$display){throw 'Switch Calculator to Standard mode.'}
   $ids=@{'*'='multiplyButton';'+'='plusButton';'-'='minusButton';'/'='divideButton';'.'='decimalSeparatorButton'}
   $keys=@('clearButton')
@@ -24,7 +30,13 @@ function Invoke-JarvisCalculation($req) {
   $keys+='equalButton'
   $map=@{}
   foreach($id in ($keys|Select-Object -Unique)){
-    $button=Find-CalcControl $root $id
+    $button=$null
+    for($k=0;$k -lt 12 -and !$button;$k++){
+      $root=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+      $button=Find-CalcControl $root $id
+      if(!$button -and $id -eq 'clearButton'){$button=Find-CalcControl $root 'clearEntryButton'}
+      if(!$button){Start-Sleep -Milliseconds 80}
+    }
     if(!$button){throw 'Calculator layout changed. Use Standard mode.'}
     $map[$id]=$button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
   }

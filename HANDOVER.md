@@ -1,17 +1,44 @@
 # JARVIS Handover — Active Continuation Document
 
-Last updated: 23 December 2026
-Base checkpoint: `35c4098` (outer repo), nested `jarvis/` has pre-existing uncommitted changes that were preserved.
+Last updated: 24 December 2026
+Base commit: `65d7884` (outer repo). Checkpoint 6 changes are in the working tree; nested `jarvis/` pre-existing changes were preserved. Do not commit/push/deploy without user approval.
 
 ## Current build status
 
 - TypeScript check: `npx tsc --noEmit` in `jarvis/` passes.
-- Synapse suites: `synapseGoal` new, `synapseInteractionMatch` 34/34, `synapseGeneralization` 22/22, `synapseRecovery` 25/25; earlier suites remain passing.
-- Live recovery: `scripts/checkpoint-live-test.ts` passes 8/8; deterministic focus-pulse recovery succeeded on the first attempt (`Recovered interaction after environment change in 449 ms`).
-- Learned strategy switching: `scripts/strategy-switch-live.ts` passed live (UIA locate baseline `Personalization · ListItem` -> seeded experience -> `Personalization · OCR text centered`; original experience store restored).
-- Production build: isolated `next build` succeeded into `jarvis/.next-orb-goal` (`EXIT:0`); running service on port 3000 was not touched.
-- Production Electron Orb evaluation (`goal30d`): **35/38 passed (92.1%)** across 38 fresh goal-level objectives with independent verification; 2 free-model calls for coding only, 0 paid inference. Evidence: `reports/skydive-parity/goal30d-raw.json`, cases in `reports/skydive-parity/goal30-cases.json`, runner `jarvis/scripts/orb-goal30.cjs`.
+- Synapse component suites: `synapseGoal` (including time/timer semantic check), `synapseInteractionMatch` 34/34, `synapseGeneralization` 22/22, `synapseRecovery` 25/25, `synapseSuite`, `synapseFull`, `synapsePhase1` all pass. `npm run test:synapse` is included in the default `jarvis` `npm test` script.
+- Production build: isolated `next build` succeeded into `jarvis/.next-orb-goal` (`EXIT:0`); port 3000 was not touched.
+- Production Electron Orb held-out evaluation (`heldout`): **34/34 passed**, 0 failures, 0 user intervention, 4 free-model calls (coding only), 0 paid inference. Evidence: `reports/skydive-parity/heldout-raw.json`, `heldout-orb.log`, `heldout-cases.json`, runner `jarvis/scripts/orb-heldout.cjs`.
+- Stability monitor: 55 samples over 280 s, health 200 at every sample; Node/Electron working set 834.6–1,906.5 MiB (avg 1,555.5 MiB), PowerShell helpers max 9. Evidence: `reports/skydive-parity/stability-monitor.log`.
 - Not deployed to port 3000; deployment requires user approval.
+
+## Completed work (checkpoint 6 — root-cause fixes, fresh held-out acceptance; 23–24 December 2026)
+
+Goal: remove false-completion paths, make cold app readiness and foreground switching reliable with several apps already open, remove artificial task dependencies, strengthen browser identity and search-result claims, and validate on a frozen fresh acceptance set through the real Electron Orb.
+
+### Root fixes
+
+- **False completion (`interaction.ts`)**: removed foreground-change, missing-context and arbitrary pixel-change success. UIA click/select/expand and OCR click now require a window title change or a semantic accessibility-tree change that excludes focus, coordinates and transient animation. OCR target capture in `win-helper.ps1` uses `PrintWindow` for the target window so an always-on-top Orb overlay cannot leak its own prompt/reply text into OCR. Negative OCR acceptance case `Open Missing Ledger in Edge` was independently verified as no title/result change and no success claim.
+- **Cold readiness / calculator**: bounded adaptive re-observation in the goal loop (up to 6 observations of an incomplete tree); UWP Calculator calculation now re-observes its accessibility tree/buttons for a bounded time after reactivation, fixing the suspended-window `Calculator layout changed` failure (observed in r2, fixed in final run).
+- **Foreground contention (`win-helper.ps1`, `win32.cjs`, `nativeTools.ts`)**: robust generic window activation (attached input queues, Alt-key unlock, `SwitchToThisWindow`, minimize/restore fallback) and verified foreground; repeated focus retries. Live matrix switched Settings, Clock, Calculator, Paint and Edge with all open in 15–113 ms per switch. No test app was closed between categories in the final held-out run.
+- **Dependency cleanup (`unifiedRouter.ts`)**: removed the `ordered` consecutive-tool success-dependency block and app-launch chains. Independent steps have no success dependency; shared resource locks serialize foreground/device/filesystem work in plan order. If one step fails, unrelated steps continue (the r1 cascading-cancel failure is preserved in `heldout-r1-raw.json`).
+- **Browser DOM binding (`domGoal.ts`)**: rejects multiple matching titled pages instead of choosing the first; requires http/https/file URL, verifies foreground hwnd/process and unchanged page URL before every mutation, checks cancellation; excludes password/hidden and sensitive autocomplete/name fields using DOM attributes. Search returns distinguish value entry (`Entered ... No verified result change.`) from observed result changes (`Searched ... Results updated.`).
+- **Semantic matching**: added regression assertion that `time` does not match `timer`; exact labels outrank longer phrases. No local embedding dependency was added: deterministic matching passed the fresh set without extra RAM/latency or new packages.
+- **Benchmarks**: new frozen set `reports/skydive-parity/heldout-cases.json` (34 objectives) covers unfamiliar app menus (Notepad), Settings/Clock/Calculator/Paint contextual transitions, file queries/organizing, browser navigation, OCR click (goal + operation + negative), DOM toggle/search, free-model coding (independent execution), registry research, and two independent multitasking chains with several apps pre-opened. Prior failures are preserved: `heldout-harnessfail-raw.json` (runner placeholder bug), `heldout-r1-raw.json` (24/34), `heldout-r2-raw.json` (33/34).
+
+### Final evidence (24 December 2026)
+
+- `reports/skydive-parity/heldout-raw.json`: 34/34 strict passes (product verified claim + independent verifier), 0 user intervention, 4 free-model calls, 0 paid. Latency (all 34): min 79 ms, median 2,340 ms, mean 2,739 ms, max 9,516 ms. Electron WS max 813 MiB; sampled Node/Electron total 1,683 → 1,628 MiB (17 processes). Pre-opened conditions included Calculator, Paint, Clock, File Explorer, user Notepad, Terminal and Chrome; no app-close between categories.
+- `reports/skydive-parity/stability-monitor.log`: 55 samples, 00:27:21–00:32:01 local, health 200 at every sample, Node/Electron WS min 834.6 / avg 1,555.5 / max 1,906.5 MiB, PowerShell helpers max 9.
+- `jarvis/.jarvis/synapse-experience.json` restored after tests; isolated `prisma/goal30.db` removed; port 3077 server stopped; port 3000 untouched.
+
+### Limitations / not done in checkpoint 6
+
+- Goal modes remain `set_state`, `navigate`, `search`; broader composable capabilities and generic objective-specific postconditions beyond these were not added.
+- Coding tasks write code and verify file contents; they do not run/build/debug the project inside Jarvis. The independent verifier executes the generated scripts. Complex self-run coding/debugging acceptance is not yet covered.
+- Research tasks are live npm/PyPI registry metadata checks; broader technical research is not covered.
+- Local semantic embeddings were evaluated conceptually and skipped; no measured generalization benefit was established.
+- Local long-duration stability (hours) and earlier unverified areas (YouTube playback, physical microphone, Android/continuity, visual guidance latency) remain unverified. No paid inference added.
 
 ## Completed work (checkpoint 5 — goal-driven autonomy; 23 December 2026)
 
@@ -174,33 +201,28 @@ None observed in the local suites. Live desktop behavior of the single retry has
 
 ```bash
 npx tsc --noEmit
+npm run test:synapse
+npm test                       # default regression now includes test:synapse
+npx tsx tests/synapseGoal.test.ts
 npx tsx tests/synapseRecovery.test.ts
-npx tsx tests/synapseInteractionMatch.test.ts
-npx tsx scripts/expand-nav-live-test.ts
-npx tsx tests/synapseSuite.test.ts
-npx tsx tests/synapseFull.test.ts
-npx tsx tests/synapsePhase1.test.ts
 ```
 
-Production flow (per `reports/skydive-parity/benchmark-reproduction.md`; do not rebuild into an active dev server's `.next`):
+Production flow (do not rebuild into an active dev server's `.next`):
 
 ```bash
-npm run build
-# set JARVIS_DIST_DIR to an isolated output directory if needed
-npm run start
-npm run orb   # separate shell
+JARVIS_DIST_DIR=.next-orb-goal npx next build
+JARVIS_DIST_DIR=.next-orb-goal PORT=3077 JARVIS_REMOTE_PORT=3377 JARVIS_SYNAPSE_WS_PORT=3078 JARVIS_CHROME_DEBUG_PORT=9222 DATABASE_URL="file:./goal30.db" npx next start --hostname 127.0.0.1 -p 3077
+# separate shell, with an isolated SQLite copy:
+PARITY_OUT="../reports/skydive-parity" GOAL_CASES="../reports/skydive-parity/heldout-cases.json" JARVIS_ORB_SERVER=http://127.0.0.1:3077 GOAL_RUN=heldout node scripts/run-electron.mjs scripts/orb-heldout.cjs
 ```
 
-## Pending / recommended next steps
+## Consolidated next steps
 
-1. Run the production Electron Orb with an isolated build and verify in raw traces that a focus-change failure gets one recovery attempt and that `failures` category appears in the reply.
-2. Validate that `recordExperience` entries from the router reflect independently verified outcomes and do not grow unbounded on disk.
-3. Live test result: control matching, switch-to-open, classification, learning record and bounded recovery now pass (see evidence above).
-4. Collapsed navigation expansion is implemented and verified live (see checkpoint 3). After expanding Clock navigation, a tab is located as `ListItem`; `select` still only accepts `TabItem`, so selecting a ListItem tab is a possible next live case if evidence shows it is needed.
-5. Free-model availability still dominates many failures (`No free provider currently available`). Deterministic local coverage or a better offline planner remains the main fallback path; do not add example-specific regex handlers.
-6. Continue wider generalization: general click/type primitives with grounding, objective-coverage verification for model plans, streamed validated action dispatch through the production path.
-7. Isolated production build and Electron Orb path are now verified for checkpoints 1-3 (see evidence above). The live service on port 3000 still runs the older build; deploy the staged `.next-orb-chk1222` only with user approval.
-8. Still unverified from earlier handover: YouTube playback, physical microphone, Android/continuity, visual guidance latency, long-duration stability. Do not treat as passing.
+1. Deploy only after user approval; port 3000 still serves the older build. The latest verified isolated build is `jarvis/.next-orb-goal`.
+2. If broader autonomy is required, add validated composable capabilities in `goal.ts` with generic postconditions; do not add per-app handlers.
+3. If coding autonomy must include running/debugging, add an explicit sandboxed runner with independent verification; current coding only writes and readback-verifies files.
+4. Free-model availability remains the fallback limit for coding/research; deterministic local coverage is preferred, and no paid inference is allowed.
+5. Remaining unverified areas: hours-long stability, YouTube playback, physical microphone, Android/continuity, visual guidance latency.
 
 ## Relevant file locations
 
@@ -210,3 +232,26 @@ npm run orb   # separate shell
 - World model / working memory: `jarvis/src/lib/synapse/worldModel.ts`
 - Experience store: `jarvis/src/lib/synapse/experience.ts`
 - Reports and raw evidence: `reports/skydive-parity/`
+
+## Checkpoint 7 — open-world generalisation attempt (uncommitted, isolated)
+
+- Added generic capability contracts (`jarvis/src/lib/synapse/capabilities.ts`) and composable
+  goal modes `input`, `read`, `invoke` in `goal.ts`, `interaction.ts`, `domGoal.ts`,
+  `unifiedRouter.ts`. No per-app handlers, fixed coordinates, site selectors or stored answers.
+- Added real-site brand URLs, installed-app aliases/StartApps discovery, Electron accessibility
+  flags, and opt-in isolated browser profile (`JARVIS_BROWSER_PROFILE`).
+- Built isolated `.next-orb-openworld`; tests: `npx tsc --noEmit` exit 0,
+  `npx tsx tests/synapseGoal.test.ts` passed, `npm run test:synapse` 15/15 passed.
+- Open-world acceptance through real production Electron Orb (evaluator only submits prompts):
+  - v1 `openworld-cases.json` (46, first attempt): **12/46 PASS (26.1%)**, 0 model calls.
+  - v2 `openworld-cases-v2.json` (46, fresh set after first fixes): **19/46 PASS (41.3%)**.
+  - v3 `openworld-cases-v3.json` (42, fresh set after second fixes): **26/42 PASS (61.9%)**;
+    categories: third-party 10/13, real websites 8/14, cross-app 3/5, coding 0/4,
+    multitasking 5/6; 0 model/paid API calls; Electron WS max 897 MiB; 0 user intervention;
+    duration 401 s; pass latency median 2.8 s, p95 9.6 s.
+- Raw evidence and failure analysis are in `reports/skydive-parity/` (`openworld-*-raw.json`,
+  `openworld-*-orb.log`, `openworld-v3-failure-analysis.txt`). Prior raw files are untouched.
+- Honest gaps: coding/debugging not implemented (privacy guard blocks local paths from cloud
+  fallback); DOM search/navigate partial on Wikipedia/YouTube/MDN Learn/Node Download;
+  interruption request did not steer the running task; no 60-minute stability test was run.
+- No commit, push, deploy, or change to port 3000.

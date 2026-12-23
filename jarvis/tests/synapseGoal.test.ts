@@ -69,4 +69,36 @@ const spec: GoalSpec = { app: "edge", mode: "set_state", target: "Dark preview",
 assert.equal(planGoalAction({ process: "msedge", hwnd: 1, elements: candidates }, spec, new Set()).action, "set");
 assert.notEqual(planGoalAction({ process: "msedge", hwnd: 1, elements: candidates }, spec, new Set(["Button:dark preview"])).action, "set");
 
+// Semantic matching stays conservative: suffixes do not merge unrelated nouns,
+// and an exact label outranks a longer unrelated phrase containing the word.
+assert.equal(labelScore("time", "timer"), 0);
+assert.ok(labelScore("alarm", "Alarm") > labelScore("alarm", "Edit alarms"));
+// Composable primitives: input, read and invoke share the same planner.
+const apps2: Record<string, string> = { ...apps, word: "word", code: "code", "visual studio code": "code" };
+const appName2 = (s: string) => apps2[s.trim().toLowerCase()];
+const inputGoal = interpretGoal('Type "hello world" into the document in Word', { appName: appName2 });
+assert.deepEqual(inputGoal, { app: "word", mode: "input", target: "document", text: "hello world" });
+assert.equal(validateGoalSpec('Type "hello world" into the document in Word', inputGoal!), true);
+assert.equal(validateGoalSpec('Type "other" into the document in Word', inputGoal!), false);
+assert.equal(interpretGoal("Type my password into the document in Word", { appName: appName2 }), null);
+const readGoal = interpretGoal("Read the document in Word", { appName: appName2 });
+assert.deepEqual(readGoal, { app: "word", mode: "read", target: "document" });
+const invokeGoal = interpretGoal("Invoke the Extensions view in Visual Studio Code", { appName: appName2 });
+assert.equal(invokeGoal?.mode, "invoke");
+assert.equal(invokeGoal?.target, "Extensions view");
+const inputField = el("Document", "Edit", { value: "" });
+action = planGoalAction({ process: "winword", hwnd: 1, elements: [inputField] }, inputGoal!, new Set());
+assert.equal(action.action, "type");
+assert.equal((action as any).text, "hello world");
+const doc = el("Document content", "Document");
+action = planGoalAction({ process: "winword", hwnd: 1, elements: [doc] }, readGoal!, new Set());
+assert.equal(action.action, "read");
+action = planGoalAction({ process: "code", hwnd: 1, elements: [el("Extensions", "Button")] }, invokeGoal!, new Set());
+assert.equal(action.action, "click");
+// Capability registry carries contracts without adding a competing planner.
+import { CAPABILITIES, getCapability, capabilityCatalog } from "../src/lib/synapse/capabilities";
+assert.ok(CAPABILITIES.length >= 15);
+for (const c of CAPABILITIES) { assert.ok(c.purpose && c.verification && c.cancellation && c.permissions); }
+assert.equal(getCapability("read")?.permissions, "read-only");
+assert.ok(capabilityCatalog().includes("search:"));
 console.log("synapseGoal tests passed");

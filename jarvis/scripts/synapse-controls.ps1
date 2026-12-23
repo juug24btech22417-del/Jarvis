@@ -172,10 +172,10 @@ function Invoke-JarvisControl($req) {
     $menu=$control.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
     if($menu.Current.ExpandCollapseState.ToString() -ne 'Expanded'){Assert-CurrentTurn $req; $menu.Expand()}
   }
-  for($i=0;$i -lt 14;$i++){
+  for($i=0;$i -lt 30;$i++){
     if($menu -and $menu.Current.ExpandCollapseState.ToString() -eq 'Expanded'){return @{ok=$true;status="$name menu open.";expanded=$true}}
     if($invoke -and (Get-JarvisControlFingerprint $root) -ne $before){return @{ok=$true;status="$name activated."}}
-    Start-Sleep -Milliseconds 70
+    Start-Sleep -Milliseconds 100
   }
   throw "Could not verify $name."
 }

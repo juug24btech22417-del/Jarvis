@@ -1,0 +1,59 @@
+{
+  "summary": {
+    "run": "heldout",
+    "startedAt": "2026-12-23T15:36:14.592Z",
+    "preexistingEdge": 0,
+    "preopened": [
+      "electron:JARVIS ORB",
+      "explorer:Home - File Explorer",
+      "ApplicationFrameHost:Clock",
+      "mspaint:Untitled - Paint",
+      "ApplicationFrameHost:Calculator",
+      "WindowsTerminal:Freebuff: finish the task already whys it taking so much of…",
+      "chrome:juug24btech22417-del/Jarvis: Point at it. Say the word. It's done. Just A Rather Very Intelligent System - Google Chrome"
+    ],
+    "cases": 34,
+    "systemStart": {
+      "count": 18,
+      "totalWsMiB": 1628
+    },
+    "systemEnd": {
+      "count": 18,
+      "totalWsMiB": 1659
+    },
+    "finishedAt": "2026-12-23T15:36:26.254Z",
+    "totalMs": 11662,
+    "passed": 0,
+    "failed": 1,
+    "passRate": 0,
+    "latency": {
+      "n": 0,
+      "min": null,
+      "median": null,
+      "max": null,
+      "mean": null
+    },
+    "modelCalls": 0,
+    "apiCalls": 0,
+    "electronWsMiBMax": 0,
+    "recoveryInRun": 0,
+    "userInterventionTasks": 1,
+    "byCategory": {
+      "unfamiliar-notepad": {
+        "pass": 0,
+        "fail": 1
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "heldout-1",
+      "category": "unfamiliar-notepad",
+      "prompt": "Launch Notepad and open the View menu",
+      "started": 1798040181529,
+      "error": "largestName is not defined",
+      "ms": null,
+      "pass": false
+    }
+  ]
+}

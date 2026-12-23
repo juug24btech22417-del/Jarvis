@@ -1,0 +1,194 @@
+[
+  {
+    "category": "unfamiliar-notepad",
+    "prompt": "Launch Notepad and open the View menu",
+    "verify": { "kind": "uia_expanded", "proc": "Notepad", "title": "Notepad", "name": "View", "state": "Expanded" }
+  },
+  {
+    "category": "unfamiliar-notepad",
+    "prompt": "Show the Edit menu in Notepad",
+    "verify": { "kind": "uia_expanded", "proc": "Notepad", "title": "Notepad", "name": "Edit", "state": "Expanded" }
+  },
+  {
+    "category": "unfamiliar-notepad",
+    "prompt": "Bring up the File menu in Notepad",
+    "verify": { "kind": "uia_expanded", "proc": "Notepad", "title": "Notepad", "name": "File", "state": "Expanded" }
+  },
+  {
+    "category": "clock-context",
+    "prompt": "Bring up Clock and display the World clock page, then switch it to the Stopwatch page",
+    "verify": { "kind": "uia_exists", "proc": "ApplicationFrameHost", "title": "^Clock$", "name": "Laps and Splits" }
+  },
+  {
+    "category": "clock-context",
+    "prompt": "Show the Timer in Clock, then go to the Alarm page",
+    "verify": { "kind": "uia_exists", "proc": "ApplicationFrameHost", "title": "^Clock$", "name": "Add an alarm" }
+  },
+  {
+    "category": "settings-cold",
+    "prompt": "Display the Bluetooth & devices page in Settings",
+    "verify": { "kind": "uia_selected", "proc": "ApplicationFrameHost", "title": "^Settings$", "name": "Bluetooth & devices" }
+  },
+  {
+    "category": "settings",
+    "prompt": "Navigate to the Network & internet page in Settings",
+    "verify": { "kind": "uia_selected", "proc": "ApplicationFrameHost", "title": "^Settings$", "name": "Network & internet" }
+  },
+  {
+    "category": "settings",
+    "prompt": "Search Settings for mouse pointer",
+    "verify": { "kind": "uia_value", "proc": "ApplicationFrameHost", "title": "^Settings$", "edit": "Search box", "contains": "mouse pointer" }
+  },
+  {
+    "category": "calculator",
+    "prompt": "Open Calculator and calculate 18% of 250",
+    "verify": { "kind": "uia_exists", "proc": "ApplicationFrameHost", "title": "^Calculator$", "name": "Display is 45" }
+  },
+  {
+    "category": "calculator",
+    "prompt": "Open Calculator and work out 144 minus 57",
+    "verify": { "kind": "uia_exists", "proc": "ApplicationFrameHost", "title": "^Calculator$", "name": "Display is 87" }
+  },
+  {
+    "category": "calculator",
+    "prompt": "Open Calculator and calculate 13 times 11",
+    "verify": { "kind": "uia_exists", "proc": "ApplicationFrameHost", "title": "^Calculator$", "name": "Display is 143" }
+  },
+  {
+    "category": "paint",
+    "prompt": "Turn on the Pencil in Paint",
+    "verify": { "kind": "uia_toggle", "proc": "mspaint", "title": "Paint", "name": "Pencil", "state": "On" }
+  },
+  {
+    "category": "paint",
+    "prompt": "Turn the Colour picker on in Paint",
+    "verify": { "kind": "uia_toggle", "proc": "mspaint", "title": "Paint", "name": "Colour picker", "state": "On" }
+  },
+  {
+    "category": "paint",
+    "prompt": "Turn on the Eraser in Paint",
+    "verify": { "kind": "uia_toggle", "proc": "mspaint", "title": "Paint", "name": "Eraser", "state": "On" }
+  },
+  {
+    "category": "context-followup",
+    "prompt": "Open Paint and turn the Pencil on, then turn the Magnifier on",
+    "verify": { "kind": "uia_toggle", "proc": "mspaint", "title": "Paint", "name": "Magnifier", "state": "On" }
+  },
+  {
+    "category": "files",
+    "prompt": "Find the smallest text file in %ARCHIVE%",
+    "verify": { "kind": "file_choose", "folder": "Archive", "kindName": "txt", "rank": "smallest", "expect": "tiny.txt" }
+  },
+  {
+    "category": "files",
+    "prompt": "Find the latest PNG in %SHOTS%",
+    "verify": { "kind": "file_choose", "folder": "Shots", "kindName": "png", "rank": "latest", "expect": "newest.png" }
+  },
+  {
+    "category": "files",
+    "prompt": "What's in the folder %ARCHIVE%",
+    "verify": { "kind": "folder_summary", "folder": "Archive", "files": 4, "groups": { "txt": 3, "pdf": 1 } }
+  },
+  {
+    "category": "files",
+    "prompt": "Sort the folder %TIDY%",
+    "verify": { "kind": "organize", "folder": "Tidy", "count": 6 }
+  },
+  {
+    "category": "files",
+    "prompt": "Open the Pictures folder",
+    "verify": { "kind": "foreground", "proc": "explorer", "title": "Pictures" }
+  },
+  {
+    "category": "browser-nav",
+    "prompt": "Visit NASA in Edge",
+    "verify": { "kind": "edge_address", "contains": "nasa.gov" },
+    "cleanup": "edge"
+  },
+  {
+    "category": "browser-nav",
+    "prompt": "Open Reddit in Edge",
+    "verify": { "kind": "edge_address", "contains": "reddit.com" },
+    "cleanup": "edge"
+  },
+  {
+    "category": "browser-ocr",
+    "prompt": "Open Quarterly Ledger in Edge",
+    "verify": { "kind": "edge_title", "regex": "LEDGER VERIFIED" },
+    "fixture": "ocr", "closeFixture": true
+  },
+  {
+    "category": "browser-ocr",
+    "prompt": "Click Quarterly Ledger in Edge",
+    "verify": { "kind": "edge_title", "regex": "LEDGER VERIFIED" },
+    "fixture": "ocr", "closeFixture": true
+  },
+  {
+    "category": "browser-ocr-negative",
+    "prompt": "Open Missing Ledger in Edge",
+    "verify": { "kind": "edge_title_absent", "regex": "LEDGER VERIFIED", "fixtureTitle": "Heldout Workspace" },
+    "fixture": "ocr", "closeFixture": true, "expectNoClaim": true
+  },
+  {
+    "category": "browser-dom",
+    "prompt": "Enable Compact layout in Edge",
+    "verify": { "kind": "edge_title", "regex": "Compact On" },
+    "fixture": "dom"
+  },
+  {
+    "category": "browser-dom",
+    "prompt": "Turn the Compact layout off in Edge",
+    "verify": { "kind": "edge_title", "regex": "Compact Off" },
+    "fixture": "dom"
+  },
+  {
+    "category": "browser-dom",
+    "prompt": "Look up kappa in Edge",
+    "verify": { "kind": "edge_title", "regex": "Filter kappa" },
+    "fixture": "dom", "closeFixture": true
+  },
+  {
+    "category": "coding",
+    "prompt": "Write a Python script that multiplies 9 by 7 and prints the result to %LAB%\\multiply_two.py",
+    "verify": { "kind": "code_run", "runner": "python", "filename": "multiply_two.py", "expect": "63" }
+  },
+  {
+    "category": "coding",
+    "prompt": "Create a JavaScript script that prints the reverse of the word heldout to %LAB%\\reverse_word.js",
+    "verify": { "kind": "code_run", "runner": "node", "filename": "reverse_word.js", "expect": "tuodleh" }
+  },
+  {
+    "category": "research",
+    "prompt": "Compare npm packages axios versus got",
+    "verify": { "kind": "research", "packages": [ { "registry": "npm", "name": "axios" }, { "registry": "npm", "name": "got" } ] }
+  },
+  {
+    "category": "research",
+    "prompt": "Research pypi package requests",
+    "verify": { "kind": "research", "packages": [ { "registry": "pypi", "name": "requests" } ] }
+  },
+  {
+    "category": "multitasking",
+    "prompt": "Open Clock and show the Stopwatch page, then open Paint and turn the Eraser on, then open Settings and show the Bluetooth & devices page",
+    "verify": {
+      "kind": "multi",
+      "checks": [
+        { "kind": "uia_exists", "proc": "ApplicationFrameHost", "title": "^Clock$", "name": "Laps and Splits" },
+        { "kind": "uia_toggle", "proc": "mspaint", "title": "Paint", "name": "Eraser", "state": "On" },
+        { "kind": "uia_selected", "proc": "ApplicationFrameHost", "title": "^Settings$", "name": "Bluetooth & devices" }
+      ]
+    }
+  },
+  {
+    "category": "multitasking",
+    "prompt": "Open Settings and show the Time & language page, then open Clock and show the Timer, then open Calculator and work out 76 plus 18",
+    "verify": {
+      "kind": "multi",
+      "checks": [
+        { "kind": "uia_selected", "proc": "ApplicationFrameHost", "title": "^Settings$", "name": "Time & language" },
+        { "kind": "uia_exists", "proc": "ApplicationFrameHost", "title": "^Clock$", "name": "Reset" },
+        { "kind": "uia_exists", "proc": "ApplicationFrameHost", "title": "^Calculator$", "name": "Display is 94" }
+      ]
+    }
+  }
+]
