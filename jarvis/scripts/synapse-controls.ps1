@@ -13,6 +13,63 @@ function Get-JarvisControl($root,$kind,$name) {
   }
   return $found
 }
+function Get-JarvisControlFingerprint($root) {
+  $out=New-Object System.Collections.ArrayList
+  try{
+    $all=$root.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
+    foreach($el in $all){
+      try{
+        $c=$el.Current
+        if(-not $c.IsOffscreen -and $c.Name){[void]$out.Add($c.ControlType.ProgrammaticName+':'+$c.Name)}
+      }catch{}
+    }
+  }catch{}
+  return ($out -join '|')
+}
+function Invoke-JarvisScroll($req) {
+  $window=[IntPtr]::new([long]$req.hwnd)
+  $root=[Windows.Automation.AutomationElement]::FromHandle($window)
+  if(!$root){throw 'No accessible window.'}
+  if([JSynapseWin]::GetForegroundWindow() -ne $window){throw 'Focus changed before scrolling. Bring the window forward and retry.'}
+  $direction=[string]$req.direction
+  if($direction -notin 'up','down','left','right'){throw 'Unsupported scroll direction.'}
+  $vertical=($direction -eq 'up' -or $direction -eq 'down')
+  $items=$root.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
+  $chosen=$null;$pattern=$null;$best=-1
+  foreach($item in $items){
+    try{
+      $c=$item.Current
+      if($c.IsOffscreen -or $c.IsPassword){continue}
+      $sp=$null
+      if(!$item.TryGetCurrentPattern([Windows.Automation.ScrollPattern]::Pattern,[ref]$sp)){continue}
+      $cur=$sp.Current
+      if($vertical -and !$cur.VerticallyScrollable){continue}
+      if(!$vertical -and !$cur.HorizontallyScrollable){continue}
+      $r=$c.BoundingRectangle
+      $area=[long]([math]::Max(1,$r.Width)*[math]::Max(1,$r.Height))
+      if($area -gt $best){$best=$area;$chosen=$item;$pattern=$sp}
+    }catch{}
+  }
+  if(!$chosen){throw 'No accessible scroll area in this window.'}
+  $beforeV=[double]$pattern.Current.VerticalScrollPercent
+  $beforeH=[double]$pattern.Current.HorizontalScrollPercent
+  $step=if([int]$req.amount -le 1){[Windows.Automation.ScrollAmount]::SmallIncrement}else{[Windows.Automation.ScrollAmount]::LargeIncrement}
+  $amount=if($direction -eq 'down' -or $direction -eq 'right'){$step}else{[Windows.Automation.ScrollAmount]::LargeDecrement}
+  Assert-CurrentTurn $req
+  if($vertical){$pattern.Scroll([Windows.Automation.ScrollAmount]::NoAmount,$amount)}
+  else{$pattern.Scroll($amount,[Windows.Automation.ScrollAmount]::NoAmount)}
+  for($i=0;$i -lt 14;$i++){
+    Start-Sleep -Milliseconds 90
+    try{
+      $afterV=[double]$pattern.Current.VerticalScrollPercent
+      $afterH=[double]$pattern.Current.HorizontalScrollPercent
+      if([math]::Abs($afterV-$beforeV) -gt 0.01 -or [math]::Abs($afterH-$beforeH) -gt 0.01){
+        return @{ok=$true;status="Scrolled $direction."}
+      }
+    }catch{}
+  }
+  throw 'The scroll area did not move. It may already be at the edge.'
+}
 function Invoke-JarvisControl($req) {
   $window=[IntPtr]::new([long]$req.hwnd)
   $root=[Windows.Automation.AutomationElement]::FromHandle($window)
@@ -28,7 +85,9 @@ function Invoke-JarvisControl($req) {
       'read' {$before}
       default {throw 'Use increase or decrease brightness.'}
     }
-  }elseif($kind -notin 'Button','MenuItem','TabItem' -or $name -match '\b(send|purchase|pay|delete|clear|reset|discard|install|submit|publish|share|close|remove|erase all|save|print|sign out)\b'){
+  }elseif($kind -eq 'Edit'){
+    if($null -eq $req.value -or $name -match '\b(password|passcode|secret|token|credential|pin)\b'){throw 'Unsupported control.'}
+  }elseif($kind -notin 'Button','MenuItem','TabItem','ListItem','CheckBox','RadioButton' -or $name -match '\b(send|purchase|pay|delete|clear|reset|discard|install|uninstall|submit|publish|share|close|remove|erase all|save|print|sign out|shutdown|restart|format)\b'){
     throw 'Unsupported control.'
   }
   for($i=0;$i -lt 28;$i++){
@@ -57,20 +116,65 @@ function Invoke-JarvisControl($req) {
     }
     throw 'Brightness did not reach the requested level. Check adaptive brightness.'
   }
-  if($kind -eq 'TabItem'){
+  $selection=$null;$toggle=$null;$menu=$null;$invoke=$null;$before=''
+  $desired=$null
+  if($req.state){$desired=[string]$req.state;if($desired -notin 'On','Off'){throw 'Unsupported desired state.'}}
+  if($kind -eq 'Edit'){
+    $text=[string]$req.value
+    if($text.Length -gt 240 -or $text -match '[\r\n\x00-\x1f]'){throw 'Unsupported text value.'}
+    $value=$null
+    if(-not $control.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern,[ref]$value)){throw "$name does not support accessible typing."}
+    $existing=[string]$value.Current.Value
+    if($existing.Length -gt 0 -and $existing -cne $text){throw "$name already has text. Clear it yourself or choose an empty field."}
+    if($existing -cne $text){Assert-CurrentTurn $req; $value.SetValue($text)}
+    for($j=0;$j -lt 16;$j++){
+      if([string]$value.Current.Value -ceq $text){return @{ok=$true;status="Typed into $name.";value=$text}}
+      Start-Sleep -Milliseconds 80
+    }
+    throw "Could not verify the text in $name."
+  }
+  if($kind -in 'TabItem','ListItem','RadioButton'){
     $selection=$control.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern)
     if(!$selection.Current.IsSelected){Assert-CurrentTurn $req; $selection.Select()}
-  }elseif($kind -eq 'Button'){
-    $toggle=$control.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern)
-    if($toggle.Current.ToggleState.ToString() -ne 'On'){Assert-CurrentTurn $req; $toggle.Toggle()}
+    for($i=0;$i -lt 14;$i++){
+      if($selection.Current.IsSelected){
+        $status=if($kind -eq 'TabItem'){"$name tab selected."}else{"$name selected."}
+        return @{ok=$true;status=$status;selected=$true}
+      }
+      Start-Sleep -Milliseconds 70
+    }
+    throw "Could not verify $name."
+  }
+  if($kind -in 'Button','CheckBox'){
+    if($control.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern,[ref]$toggle)){
+      $want=if($desired){$desired}else{'On'}
+      if($toggle.Current.ToggleState.ToString() -ne $want){Assert-CurrentTurn $req; $toggle.Toggle()}
+      for($i=0;$i -lt 16;$i++){
+        if($toggle.Current.ToggleState.ToString() -eq $want){
+          $status=if($want -eq 'On'){"$name turned on."}else{"$name turned off."}
+          return @{ok=$true;status=$status;state=$want}
+        }
+        Start-Sleep -Milliseconds 70
+      }
+      throw "Could not verify $name."
+    }
+    if($kind -eq 'CheckBox'){throw "$name cannot be toggled by accessibility."}
+    if($control.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern,[ref]$menu)){
+      if($menu.Current.ExpandCollapseState.ToString() -ne 'Expanded'){Assert-CurrentTurn $req; $menu.Expand()}
+    }elseif($control.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)){
+      # Disclosure buttons such as navigation toggles often expose only Invoke.
+      # Verify the outcome by requiring the visible control tree to change.
+      $before=Get-JarvisControlFingerprint $root
+      Assert-CurrentTurn $req
+      $invoke.Invoke()
+    }else{throw "$name cannot be activated by accessibility."}
   }else{
     $menu=$control.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
     if($menu.Current.ExpandCollapseState.ToString() -ne 'Expanded'){Assert-CurrentTurn $req; $menu.Expand()}
   }
-  for($i=0;$i -lt 12;$i++){
-    if($selection -and $selection.Current.IsSelected){return @{ok=$true;status="$name tab selected."}}
-    if($toggle -and $toggle.Current.ToggleState.ToString() -eq 'On'){return @{ok=$true;status="$name selected in Paint."}}
-    if($menu -and $menu.Current.ExpandCollapseState.ToString() -eq 'Expanded'){return @{ok=$true;status="$name menu open."}}
+  for($i=0;$i -lt 14;$i++){
+    if($menu -and $menu.Current.ExpandCollapseState.ToString() -eq 'Expanded'){return @{ok=$true;status="$name menu open.";expanded=$true}}
+    if($invoke -and (Get-JarvisControlFingerprint $root) -ne $before){return @{ok=$true;status="$name activated."}}
     Start-Sleep -Milliseconds 70
   }
   throw "Could not verify $name."

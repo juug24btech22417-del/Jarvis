@@ -1,0 +1,383 @@
+[
+  {
+    "category": "native-settings",
+    "prompt": "Show the Apps page in Settings",
+    "verify": {
+      "kind": "uia_selected",
+      "proc": "ApplicationFrameHost",
+      "title": "^Settings$",
+      "name": "Apps"
+    }
+  },
+  {
+    "category": "native-settings",
+    "prompt": "Go to the Privacy and security page in Settings",
+    "verify": {
+      "kind": "uia_selected",
+      "proc": "ApplicationFrameHost",
+      "title": "^Settings$",
+      "name": "Privacy & security"
+    }
+  },
+  {
+    "category": "native-settings",
+    "prompt": "Show the Accounts page in Settings",
+    "verify": {
+      "kind": "uia_selected",
+      "proc": "ApplicationFrameHost",
+      "title": "^Settings$",
+      "name": "Accounts"
+    }
+  },
+  {
+    "category": "native-settings",
+    "prompt": "Show the Time and language page in Settings",
+    "verify": {
+      "kind": "uia_selected",
+      "proc": "ApplicationFrameHost",
+      "title": "^Settings$",
+      "name": "Time & language"
+    }
+  },
+  {
+    "category": "native-settings",
+    "prompt": "Search Settings for display",
+    "verify": {
+      "kind": "uia_value",
+      "proc": "ApplicationFrameHost",
+      "title": "^Settings$",
+      "edit": "Search box",
+      "equals": "display"
+    }
+  },
+  {
+    "category": "native-settings",
+    "prompt": "Go to the Home page in Settings",
+    "verify": {
+      "kind": "uia_selected",
+      "proc": "ApplicationFrameHost",
+      "title": "^Settings$",
+      "name": "Home"
+    }
+  },
+  {
+    "category": "native-clock",
+    "prompt": "Show the Stopwatch in Clock",
+    "verify": {
+      "kind": "uia_exists",
+      "proc": "ApplicationFrameHost",
+      "title": "^Clock$",
+      "name": "Laps and Splits"
+    }
+  },
+  {
+    "category": "native-clock",
+    "prompt": "Show the Alarm page in Clock",
+    "verify": {
+      "kind": "uia_exists",
+      "proc": "ApplicationFrameHost",
+      "title": "^Clock$",
+      "name": "Add an alarm"
+    }
+  },
+  {
+    "category": "native-clock",
+    "prompt": "Show the World clock in Clock",
+    "verify": {
+      "kind": "uia_exists",
+      "proc": "ApplicationFrameHost",
+      "title": "^Clock$",
+      "name": "Local time"
+    }
+  },
+  {
+    "category": "native-clock",
+    "prompt": "Show the Timer in Clock",
+    "verify": {
+      "kind": "uia_exists",
+      "proc": "ApplicationFrameHost",
+      "title": "^Clock$",
+      "name": "Reset"
+    }
+  },
+  {
+    "category": "native-calculator",
+    "prompt": "Switch Calculator to Standard mode",
+    "verify": {
+      "kind": "uia_exists",
+      "proc": "ApplicationFrameHost",
+      "title": "^Calculator$",
+      "name": "Standard Calculator mode"
+    }
+  },
+  {
+    "category": "native-calculator",
+    "prompt": "Open Calculator and calculate 15% of 200",
+    "verify": {
+      "kind": "uia_exists",
+      "proc": "ApplicationFrameHost",
+      "title": "^Calculator$",
+      "name": "Display is 30"
+    }
+  },
+  {
+    "category": "native-calculator",
+    "prompt": "Open Calculator and work out 23 times 14",
+    "verify": {
+      "kind": "uia_exists",
+      "proc": "ApplicationFrameHost",
+      "title": "^Calculator$",
+      "name": "Display is 322"
+    }
+  },
+  {
+    "category": "native-calculator",
+    "prompt": "Open Calculator and compute 144 divided by 12",
+    "verify": {
+      "kind": "uia_exists",
+      "proc": "ApplicationFrameHost",
+      "title": "^Calculator$",
+      "name": "Display is 12"
+    }
+  },
+  {
+    "category": "native-calculator",
+    "prompt": "Switch Calculator to Scientific mode",
+    "verify": {
+      "kind": "uia_exists",
+      "proc": "ApplicationFrameHost",
+      "title": "^Calculator$",
+      "name": "Scientific Calculator mode"
+    }
+  },
+  {
+    "category": "native-paint",
+    "prompt": "Turn on the Fill tool in Paint",
+    "verify": {
+      "kind": "uia_toggle",
+      "proc": "mspaint",
+      "title": "Paint",
+      "name": "Fill",
+      "state": "On"
+    }
+  },
+  {
+    "category": "native-paint",
+    "prompt": "Enable the Text tool in Paint",
+    "verify": {
+      "kind": "uia_toggle",
+      "proc": "mspaint",
+      "title": "Paint",
+      "name": "Text",
+      "state": "On"
+    }
+  },
+  {
+    "category": "native-paint",
+    "prompt": "Turn on the Magnifier in Paint",
+    "verify": {
+      "kind": "uia_toggle",
+      "proc": "mspaint",
+      "title": "Paint",
+      "name": "Magnifier",
+      "state": "On"
+    }
+  },
+  {
+    "category": "native-paint",
+    "prompt": "Show the View menu in Paint",
+    "verify": {
+      "kind": "uia_expanded",
+      "proc": "mspaint",
+      "title": "Paint",
+      "name": "View",
+      "state": "Expanded"
+    }
+  },
+  {
+    "category": "file-management",
+    "prompt": "Open the Downloads folder",
+    "verify": {
+      "kind": "foreground",
+      "proc": "explorer",
+      "title": "Downloads"
+    }
+  },
+  {
+    "category": "file-management",
+    "prompt": "Open the Documents folder",
+    "verify": {
+      "kind": "foreground",
+      "proc": "explorer",
+      "title": "Documents"
+    }
+  },
+  {
+    "category": "file-management",
+    "prompt": "Find the largest PDF in %LARGEST%",
+    "verify": {
+      "kind": "folder_answer",
+      "query": "largest_pdf",
+      "expect": "big.pdf"
+    }
+  },
+  {
+    "category": "file-management",
+    "prompt": "Find the newest image in %NEWEST%",
+    "verify": {
+      "kind": "folder_answer",
+      "query": "newest_image",
+      "expect": "new.png"
+    }
+  },
+  {
+    "category": "file-management",
+    "prompt": "Analyze the folder %LARGEST%",
+    "verify": {
+      "kind": "folder_answer",
+      "query": "analyze"
+    }
+  },
+  {
+    "category": "file-management",
+    "prompt": "Organize the folder %LAB%\\OrganizeMe",
+    "verify": {
+      "kind": "organize"
+    }
+  },
+  {
+    "category": "research",
+    "prompt": "Compare npm packages react versus vue",
+    "verify": {
+      "kind": "research",
+      "packages": [
+        {
+          "registry": "npm",
+          "name": "react"
+        },
+        {
+          "registry": "npm",
+          "name": "vue"
+        }
+      ]
+    }
+  },
+  {
+    "category": "research",
+    "prompt": "Compare npm packages express versus fastify",
+    "verify": {
+      "kind": "research",
+      "packages": [
+        {
+          "registry": "npm",
+          "name": "express"
+        },
+        {
+          "registry": "npm",
+          "name": "fastify"
+        }
+      ]
+    }
+  },
+  {
+    "category": "research",
+    "prompt": "Research pypi package flask",
+    "verify": {
+      "kind": "research",
+      "packages": [
+        {
+          "registry": "pypi",
+          "name": "flask"
+        }
+      ]
+    }
+  },
+  {
+    "category": "third-party",
+    "prompt": "Open Visual Studio Code",
+    "verify": {
+      "kind": "foreground",
+      "proc": "Code|code",
+      "title": "Visual Studio Code|Code"
+    }
+  },
+  {
+    "category": "coding",
+    "prompt": "Write a Python script that prints the sum of 17 and 25 to %LAB%\\add_two.py",
+    "verify": {
+      "kind": "code_run",
+      "target": "py",
+      "expect": "42"
+    }
+  },
+  {
+    "category": "coding",
+    "prompt": "Create a JavaScript script that prints the sum of 19 and 23 to %LAB%\\add_two.js",
+    "verify": {
+      "kind": "code_run",
+      "target": "js",
+      "expect": "42"
+    }
+  },
+  {
+    "category": "browser",
+    "prompt": "Go to Wikipedia in Edge",
+    "verify": {
+      "kind": "edge_address",
+      "contains": "wikipedia.org"
+    },
+    "cleanup": "edge"
+  },
+  {
+    "category": "browser",
+    "prompt": "Open the GitHub site in Edge",
+    "verify": {
+      "kind": "edge_address",
+      "contains": "github.com"
+    },
+    "cleanup": "edge"
+  },
+  {
+    "category": "browser-ocr",
+    "prompt": "Open Beta Report in Edge",
+    "verify": {
+      "kind": "edge_title",
+      "regex": "CONFIRMED"
+    },
+    "fixture": "ocr",
+    "closeFixture": true
+  },
+  {
+    "category": "browser-dom",
+    "prompt": "Turn on Dark preview in Edge",
+    "verify": {
+      "kind": "edge_title",
+      "regex": "Dark On"
+    },
+    "fixture": "dom"
+  },
+  {
+    "category": "browser-dom",
+    "prompt": "Search Edge for alpha",
+    "verify": {
+      "kind": "edge_title",
+      "regex": "Search alpha"
+    },
+    "fixture": "dom",
+    "closeFixture": true
+  },
+  {
+    "category": "multitasking",
+    "prompt": "Open Settings and show the Accounts page, then open Calculator and compute 16 plus 26",
+    "verify": {
+      "kind": "multitask_settings_calc"
+    }
+  },
+  {
+    "category": "multitasking",
+    "prompt": "Open Paint and turn on the Magnifier, then open Clock and show the World clock",
+    "verify": {
+      "kind": "multitask_paint_clock"
+    }
+  }
+]

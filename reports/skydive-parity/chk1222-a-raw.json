@@ -1,0 +1,151 @@
+[
+  {
+    "id": "chk1222-a-1",
+    "prompt": "Please switch to Windows Clock",
+    "expected": "Clock opens and becomes foreground",
+    "started": 1797881299837,
+    "submitted": 1797881300040,
+    "accepted": true,
+    "ms": 2204,
+    "requestId": "req_1797881300047_1tsi",
+    "reply": "clock is ready.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "focus"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 2093.3367999999973,
+      "synapseMs": 2088
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "focus",
+        "start": 1797881300145,
+        "end": 1797881302202
+      }
+    ],
+    "models": [],
+    "foreground": "ApplicationFrameHost",
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 683,
+      "cpu": "9.1"
+    }
+  },
+  {
+    "id": "chk1222-a-2",
+    "prompt": "Expand the navigation menu in Clock",
+    "expected": "Toggle navigation expands",
+    "started": 1797881302612,
+    "submitted": 1797881302631,
+    "accepted": true,
+    "ms": 1424,
+    "requestId": "req_1797881302633_k5jl",
+    "reply": "Toggle navigation activated.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 1371.2364000000016,
+      "synapseMs": 1370
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797881302656,
+        "end": 1797881304014
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 709,
+      "cpu": "7.1"
+    }
+  },
+  {
+    "id": "chk1222-a-3",
+    "prompt": "Find the Timer tab in Clock",
+    "expected": "Timer tab is located",
+    "started": 1797881304438,
+    "submitted": 1797881304456,
+    "accepted": true,
+    "ms": 226,
+    "requestId": "req_1797881304460_c5ov",
+    "reply": "Timer · ListItem centered at 234, 167 in ApplicationFrameHost.",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": true,
+    "timings": {
+      "serverTotalMs": 170.06429999999818,
+      "synapseMs": 169
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797881304489,
+        "end": 1797881304648
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 718,
+      "cpu": "11.4"
+    }
+  },
+  {
+    "id": "chk1222-a-4",
+    "prompt": "Find the Gooseberry button in Clock",
+    "expected": "Wrong target is classified",
+    "started": 1797881305045,
+    "submitted": 1797881305061,
+    "accepted": true,
+    "ms": 1701,
+    "requestId": "req_1797881305066_4ffb",
+    "reply": "interaction [incorrect target]: No exact accessible match in ApplicationFrameHost. Visible controls include Minimize Clock, Maximize Clock, Close Clock, Start, Reset. Which one?",
+    "localPlan": [],
+    "route": "reflex",
+    "tools": [
+      "interaction"
+    ],
+    "claim": false,
+    "timings": {
+      "serverTotalMs": 1599.8547999999973,
+      "synapseMs": 1598
+    },
+    "calls": 0,
+    "intervals": [
+      {
+        "tool": "interaction",
+        "start": 1797881305094,
+        "end": 1797881306679
+      }
+    ],
+    "models": [],
+    "windows": [],
+    "shown": true,
+    "electron": {
+      "count": 6,
+      "wsMiB": 733,
+      "cpu": "10.2"
+    }
+  }
+]

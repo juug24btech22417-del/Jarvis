@@ -71,6 +71,13 @@ function Handle-UiaTree($req) {
     $prop=$field+'Property'
     $cache.Add([System.Windows.Automation.AutomationElement]::$prop)
   }
+  if($req.states){
+    $cache.Add([Windows.Automation.TogglePattern]::Pattern)
+    $cache.Add([Windows.Automation.SelectionItemPattern]::Pattern)
+    $cache.Add([Windows.Automation.ExpandCollapsePattern]::Pattern)
+    $cache.Add([Windows.Automation.ValuePattern]::Pattern)
+    $cache.Add([Windows.Automation.RangeValuePattern]::Pattern)
+  }
   $out = New-Object System.Collections.ArrayList
 
   $nav=@{tabs=0;addressMatches=$false;newTab=$false;buttons=@()}
@@ -81,6 +88,7 @@ function Handle-UiaTree($req) {
       $name = $cur.Name
       $r = $cur.BoundingRectangle
       $type = $cur.ControlType.ProgrammaticName
+      $shortType = $type.Replace('ControlType.', '')
       if($req.navigation -and $browserFrame -and !$cur.IsPassword){
         if($req.addTab -and $type -eq 'ControlType.Button' -and $name -eq 'New tab' -and $cur.IsEnabled -and !$cur.IsOffscreen){
           $nav.buttons+=$el
@@ -97,7 +105,7 @@ function Handle-UiaTree($req) {
         }
       }
       if ($name -and !$cur.IsPassword -and -not $cur.IsOffscreen -and $r.Width -ge 2 -and $r.Height -ge 2) {
-        [void]$out.Add(@{
+        $row = @{
           name = $name
           type = $type.Replace('ControlType.', '')
           automationId = $cur.AutomationId
@@ -107,7 +115,28 @@ function Handle-UiaTree($req) {
           y = [int][math]::Round($r.Y)
           w = [int][math]::Round($r.Width)
           h = [int][math]::Round($r.Height)
-        })
+        }
+        # State reads let goal-level actions verify the actual outcome instead
+        # of treating any screen change as success. Password fields never
+        # expose values here.
+        if($req.states){
+          if($shortType -in 'Button','CheckBox','RadioButton'){
+            try { $tp=$null; if($el.TryGetCachedPattern([Windows.Automation.TogglePattern]::Pattern,[ref]$tp)){ $row.toggle=$tp.Current.ToggleState.ToString() } } catch {}
+          }
+          if($shortType -in 'ListItem','TabItem','RadioButton','TreeItem','MenuItem','DataItem'){
+            try { $sp=$null; if($el.TryGetCachedPattern([Windows.Automation.SelectionItemPattern]::Pattern,[ref]$sp)){ $row.selected=[bool]$sp.Current.IsSelected } } catch {}
+          }
+          if($shortType -in 'MenuItem','Button','ComboBox','ListItem'){
+            try { $ep=$null; if($el.TryGetCachedPattern([Windows.Automation.ExpandCollapsePattern]::Pattern,[ref]$ep)){ $row.expand=$ep.Current.ExpandCollapseState.ToString() } } catch {}
+          }
+          if($shortType -in 'Edit','ComboBox','Slider'){
+            try { $vp=$null; if($el.TryGetCachedPattern([Windows.Automation.ValuePattern]::Pattern,[ref]$vp)){ $val=[string]$vp.Current.Value; if($val.Length -gt 180){$val=$val.Substring(0,180)}; $row.value=$val } } catch {}
+          }
+          if($shortType -eq 'Slider'){
+            try { $rp=$null; if($el.TryGetCachedPattern([Windows.Automation.RangeValuePattern]::Pattern,[ref]$rp)){ $row.rangeValue=[double]$rp.Current.Value; $row.rangeMin=[double]$rp.Current.Minimum; $row.rangeMax=[double]$rp.Current.Maximum } } catch {}
+          }
+        }
+        [void]$out.Add($row)
       }
     } catch { }
     if($depth -ge $maxDepth -or $out.Count -ge $maxItems){return}
@@ -218,16 +247,14 @@ function Handle-Capture($req) {
   $w = if ($null -ne $req.w) { [int]$req.w } else { $b.Width }
   $h = if ($null -ne $req.h) { [int]$req.h } else { $b.Height }
 
-  if ($req.activeWindow -eq $true) {
-    $fg = [JSynapseWin]::GetForegroundWindow()
-    if ($fg -ne [IntPtr]::Zero) {
-      $r = New-Object JSynapseWin+RECT
-      if ([JSynapseWin]::GetWindowRect($fg, [ref]$r)) {
-        $rw = $r.Right - $r.Left
-        $rh = $r.Bottom - $r.Top
-        if ($rw -gt 20 -and $rh -gt 20) {
-          $x = $r.Left; $y = $r.Top; $w = $rw; $h = $rh
-        }
+  $target = if ($req.hwnd) { [IntPtr]::new([long]$req.hwnd) } elseif ($req.activeWindow -eq $true) { [JSynapseWin]::GetForegroundWindow() } else { [IntPtr]::Zero }
+  if ($target -ne [IntPtr]::Zero) {
+    $r = New-Object JSynapseWin+RECT
+    if ([JSynapseWin]::GetWindowRect($target, [ref]$r)) {
+      $rw = $r.Right - $r.Left
+      $rh = $r.Bottom - $r.Top
+      if ($rw -gt 20 -and $rh -gt 20) {
+        $x = $r.Left; $y = $r.Top; $w = $rw; $h = $rh
       }
     }
   }
@@ -349,6 +376,7 @@ while ($true) {
       'sketch' { Invoke-JarvisSketch $req }
       'paint_fill' { Invoke-JarvisFill $req }
       'control' { Invoke-JarvisControl $req }
+      'uia_scroll' { Invoke-JarvisScroll $req }
       'calculate' { Invoke-JarvisCalculation $req }
       'media' { Invoke-JarvisMedia $req }
       'ping' { @{ ok = $true; pong = $true } }

@@ -1,7 +1,7 @@
 import {referenceIntent,resolveReference,type Collection} from "./references"
 import {memoryReport,workspaceReport} from "./diagnostics"
 import {discoverVideo,controlVideo} from "./videoSession"
-import {interact,sketch,validateInteraction} from "./interaction"
+import {interact,sketch,validateInteraction,isDisclosureLabel} from "./interaction"
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
@@ -26,8 +26,11 @@ import type {ResourceLockKind} from "./contracts"
 import { getWorldModel } from "./worldModel";
 import { runTaskGraph, type DagNode } from "./orchestrator";
 import { redactSecrets } from "./privacy";
+import { classifyFailure,shouldRetryWithFreshObservation,strategyForTool,uncoveredObjectives,type FailureCategory } from "./recovery";
+import { recordExperience } from "./experience";
+import {interpretGoal,validateGoalSpec,type GoalSpec} from "./goal";
 export type CapabilityTool =
-  | "reference" | "reference_save" | "interaction" | "paint_fill" | "sketch" | "memory" | "workspace" | "control" | "display" | "volume" | "calculator" | "focus" | "note" | "media_discover"
+  | "reference" | "reference_save"   | "interaction" | "ui_goal" | "paint_fill" | "sketch" | "memory" | "workspace" | "control" | "display" | "volume" | "calculator" | "focus" | "note" | "media_discover"
   | "media_control" | "file_query" | "explorer_action" | "spotify_query"
   | "browser_open" | "folder_open" | "app_open"
   | "screen_inspect"
@@ -68,6 +71,7 @@ export interface RoutingTrace {
   verified: boolean;
   latencyMs: number;
   status: "ok" | "partial" | "error";
+  failures?:{tool:string;category:FailureCategory}[];
 }
 
 const gTrace = globalThis as unknown as { __jarvisRoutingTraces?: RoutingTrace[] };
@@ -276,16 +280,27 @@ function parse(text:string,inExplorer=false,inSpotify=false,appContext?:string):
  if(diagnostic)return [diagnostic]
  const video=videoIntent(clean)
  if(video)return [video]
- const parts=clean.split(/(?:,\s+|\s+(?:and |while |then |also )|;\s*)+(?:and |then |also )*/i)
+ // Split compound clauses on punctuation, "then/while", or "and/also" only
+ // before an action verb. This keeps labels like "Privacy and security" intact.
+ const clauses=clean.split(/(?:,\s+|;\s*|\s+(?:while|then)\s+)/i).flatMap(seg=>seg.split(/\s+(?:and|also)\s+(?=(?:open|launch|start|show|display|go|navigate|bring|turn|switch|set|enable|disable|activate|deactivate|search|find|look|type|enter|write|click|press|tap|expand|scroll|close|organize|sort|compare|research|play|pause|skip|increase|decrease|raise|lower|check|calculate|compute|evaluate|work|focus|take|browse|put|change|select|use|choose|pick|fill|draw|read|where|locate|highlight|point|save|create|generate|list)\b)/i))
+ const parts=clauses
  if(parts.length>10)return null
  const steps:Step[]=[]
  let last=-1
+ let lastApp:string|null=appContext||null
  for(const p of parts){
-  const s=p.trim().toLowerCase().replace(/^(?:now |please )/,"")
-  const push=(tool:CapabilityTool,input="",dep?:number)=>steps.push({tool,input,dep})
+  const s=p.trim().toLowerCase().replace(/^(?:now |please |then |also |and )+/,"")
+  const push=(tool:CapabilityTool,input="",dep?:number)=>{
+   steps.push({tool,input,dep})
+   if(tool==="app_open"||tool==="focus")lastApp=input
+   else if(tool==="control"){try{const d=JSON.parse(input);if(d?.app&&d.app!=="@current")lastApp=d.app}catch{}}
+   else if(tool==="interaction"){try{const d=JSON.parse(input);if(d?.app&&d.app!=="@current")lastApp=d.app}catch{}}
+   else if(tool==="ui_goal"){try{const d=JSON.parse(input);if(d?.app&&d.app!=="@current")lastApp=d.app}catch{}}
+  }
   let m
   const prev=steps.at(-1)
   const application=prev?.tool==="control"?JSON.parse(prev.input).app:prev?.tool==="app_open"||prev?.tool==="focus"?prev.input:null
+  const ctxApp=application||lastApp
   const relative=s.match(/^(where is|where's|locate|highlight|point to|point out|show me where to click for|find) (?:the )?([\p{L}\d][\p{L}\d -]{1,55}?) (button|menu|tab|slider|checkbox|link|textbox)(?: (?:here|in this (?:window|app)))?$/u)
   if(relative){
     push("interaction",JSON.stringify({app:"@current",operation:"locate",label:relative[2]+" "+relative[3],point:/point|highlight|click/.test(relative[1])}))
@@ -328,7 +343,9 @@ function parse(text:string,inExplorer=false,inSpotify=false,appContext?:string):
   const candidate=destination||(named!==s?named:"")
   if(navigate&&/\b(?:pdfs?|photos?|images?|downloaded|recently|oldest|latest|newest|yesterday|last month)\b/.test(candidate))return null
   const folderCue=/(?:^folder | (?:folder|files|directory)$| (?:on|in|under|inside) (?:my )?(?:desktop|documents|downloads|pictures|music|videos)$)/i.test(candidate)
-  if(candidate&&!/\b(?:could|please|would|recent|downloaded|last|latest|first|biggest|yesterday|today|which|where|that|contains|show|look|with)\b/.test(candidate)&&!appName(candidate)&&(!navigate?.[2]||navigate[2]==="file explorer")&&
+  const appSuffix=candidate.match(/\s+(?:in|on|inside|for)\s+(?:the\s+)?([\p{L}\p{N} ._-]+)$/iu)?.[1]
+  const namedApp=appSuffix?appName(appSuffix):undefined
+  if(candidate&&!namedApp&&!/\b(?:page|section|panel|screen|view|menu)\b/i.test(candidate)&&!/\b(?:could|please|would|recent|downloaded|last|latest|first|biggest|yesterday|today|which|where|that|contains|show|look|with)\b/.test(candidate)&&!appName(candidate)&&(!navigate?.[2]||navigate[2]==="file explorer")&&
     (folderRequest||folderCue||navigate?.[2]==="file explorer"||((inExplorer||application==="explorer")&&/^open /.test(s)))&&
     !/\b(?:tab|button|menu|setting|url|website|webpage|site|video|song|playlist|spotify|youtube)\b/i.test(candidate)){
     push("folder_open",candidate)
@@ -354,18 +371,63 @@ function parse(text:string,inExplorer=false,inSpotify=false,appContext?:string):
    if(prev?.tool==="control"&&JSON.parse(prev.input).change==="read")steps.pop()
    control("settings","Slider","Brightness",/increase|raise|up/.test(m[1])?"up":/lower|decrease|down/.test(m[1])?"down":"read")
   }
+  else if((m=p.match(/^(?:expand|open|show|reveal) (?:the |my )?([\p{L}\d][\p{L}\d -]{1,45}?)(?: (?:menu|pane|panel|drawer|navigation|sidebar|button|options))?(?: (?:in|on) ([^,]+))?$/iu))&&isDisclosureLabel(m[1])){
+   const app=m[2]?appName(m[2]):application||appContext||"@current"
+   if(m[2]&&!appName(m[2]))return null
+   push("interaction",JSON.stringify({app,label:m[1],operation:"expand"}))
+  }
+  else if((m=p.match(/^(?:switch to|go to) (?:the )?([\p{L}\d][\p{L}\d -]{1,45}? tab)(?: (?:in|on) ([\p{L}\d][\p{L}\d .-]{1,55}))?$/iu))&&(!m[2]||appName(m[2]))){
+   const app=m[2]?appName(m[2]):ctxApp||"@current"
+   const data={app,label:m[1],operation:"select" as const}
+   if(!validateInteraction(clean,data))return null
+   push("interaction",JSON.stringify(data))
+  }
   else if((m=s.match(/^(select|use|choose|click|pick|open|show|expand) (?:the )?([\p{L}\d][\p{L}\d -]{0,45}?) (tool|menu|tab)(?: in (.+))?$/u))){
-   const app=m[4]?appName(m[4]):application||appContext
-   if(!app||m[3]==="tool"&&app!=="paint"||m[4]&&!application&&!appName(m[4]))return null
-   control(app,m[3]==="tool"?"Button":m[3]==="tab"?"TabItem":"MenuItem",m[2])
+   const app=m[4]?appName(m[4]):ctxApp
+   if(m[3]==="tab"){
+     const data={app:app||"@current",label:m[2]+" tab",operation:"select" as const}
+     if(!validateInteraction(clean,data))return null
+     push("interaction",JSON.stringify(data))
+   }else{
+     if(!app||m[3]==="tool"&&app!=="paint"||m[4]&&!application&&!appName(m[4]))return null
+     control(app,m[3]==="tool"?"Button":"MenuItem",m[2])
+   }
   }
   else if((m=s.match(/^(?:select|use|choose|pick|switch to|activate) (?:the )?([\p{L}\d][\p{L}\d -]{0,45}?)(?: (?:in|on) (?:microsoft )?paint)?$/u))&&(application||appContext||(/ in paint$| on paint$/.test(s)?"paint":""))==="paint"){
    control("paint","Button",m[1])
+  }
+  else if((m=p.match(/^(?:type|enter|write) (.+?) (?:into|in) (?:the )?([\p{L}\d][\p{L}\d -]{0,45}?) (?:in|on) ([\p{L}\d][\p{L}\d .-]{1,55})$/iu))){
+   const text=m[1].replace(/^["'\u201c\u201d]+|["'\u201c\u201d]+$/g,"").trim()
+   const data={app:m[3],label:m[2],text,operation:"type" as const}
+   if(!validateInteraction(clean,data))return null
+   push("interaction",JSON.stringify(data))
+  }
+  else if((m=p.match(/^(?:type|enter|write) (.+?) (?:into|in) (?:the )?([\p{L}\d][\p{L}\d -]{0,45}?)$/iu))&&!fileIntent(p.trim())){
+   const text=m[1].replace(/^["'\u201c\u201d]+|["'\u201c\u201d]+$/g,"").trim()
+   const data={app:ctxApp||"@current",label:m[2],text,operation:"type" as const}
+   if(!validateInteraction(clean,data))return null
+   push("interaction",JSON.stringify(data))
+  }
+  else if((m=p.match(/^(?:scroll|page) (?:the )?(?:window |page |view )?(up|down|left|right)(?: by (\d{1,2}) (?:notches?|steps?|clicks?))?(?: (?:in|on) ([\p{L}\d][\p{L}\d .-]{1,55}))?$/iu))){
+   const data={app:m[3]||ctxApp||"@current",label:"",direction:m[1].toLowerCase(),amount:m[2]?Number(m[2]):3,operation:"scroll" as const}
+   if(!validateInteraction(clean,data))return null
+   push("interaction",JSON.stringify(data))
+  }
+  else if((m=p.match(/^(?:list|show) (?:the )?(?:available |visible )?controls?(?: (?:in|on|of) ([\p{L}\d][\p{L}\d .-]{1,55}))?$/iu))){
+   const app=m[1]?appName(m[1])||m[1]:ctxApp||"@current"
+   push("interaction",JSON.stringify({app,operation:"list",label:""}))
+  }
+  else if((m=p.match(/^(?:click|press|tap|activate) (?:the )?([\p{L}\d][\p{L}\d -]{1,55}?)(?: (button|link|item|list item))?(?: (?:in|on) ([\p{L}\d][\p{L}\d .-]{1,55}))?$/iu))){
+   const data={app:m[3]?(appName(m[3])||m[3]):ctxApp||"@current",label:m[1]+(m[2]?" "+m[2]:""),operation:"click" as const}
+   if(!validateInteraction(clean,data))return null
+   push("interaction",JSON.stringify(data))
   }
   else if((m=p.match(/^(?:organize|sort) (?:the )?(?:folder )?"?([a-z]:\\[^"]+)"?$/i)))push("file_organize",m[1])
   else if((m=p.match(/^(?:save|write) (?:the )?(?:result|report|output) (?:in|to|as) "?([a-z]:\\[^"]+\.(?:md|txt))"?$/i))&&steps.length)push("note",m[1],steps.length-1)
   else if((m=p.match(/^(?:compare|research) (npm|pypi) (?:packages? )?([\w.-]+(?:\s+(?:vs\.?|versus)\s+[\w.-]+)?)$/i)))push("web_research",m[1].toLowerCase()+" "+m[2])
   else{
+   const goalSpec=interpretGoal(p,{appName,appContext:ctxApp||lastApp})
+   if(goalSpec&&validateGoalSpec(clean,goalSpec)){push("ui_goal",JSON.stringify(goalSpec));continue}
    const words="zero one two three four five six seven eight nine ten eleven twelve".split(" ")
    let e=s.replace(/^(?:calculate|compute|evaluate|what is|what's|work out|find) /,"").replace(/\b[a-z]+\b/g,w=>words.includes(w)?String(words.indexOf(w)):w)
     .replace(/\b(?:that|it|(?:the )?(?:previous )?(?:result|answer|total))\b/g,"#")
@@ -552,15 +614,20 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
    if(data.actions){
      steps=data.bound as Step[]
      if(!steps?.length)throw new PlanIssue("No actions were validated.")
-     if(steps.some((s:Step)=>s.tool!=="math_eval"))
-       trace.unresolvedObjectives.push("Check interpreted objectives")
+     if(steps.some((s:Step)=>s.tool!=="math_eval")){
+       const uncovered=uncoveredObjectives(instruction,steps)
+       if(uncovered.length) trace.unresolvedObjectives.push("Uncovered objective: "+redactSecrets(uncovered.join("; ")).slice(0,160))
+       else trace.evidence.push("Objective coverage verified for "+steps.length+" step(s)")
+     }
    }else if(Array.isArray(data.lookups)&&data.lookups.length>0&&data.lookups.length<=6){
      steps=data.lookups.map((entry:{app:string;label:string})=>{
        const lookup={app:entry?.app,label:entry?.label,operation:"locate" as const}
        if(!validateInteraction(instruction,lookup))throw Error("Which app and control should I look for? If you mean a folder, say “Go to” followed by its name.")
        return {tool:"interaction",input:JSON.stringify(lookup)}
      }) as Step[]
-     trace.unresolvedObjectives.push("Check interpreted targets")
+     const uncovered=uncoveredObjectives(instruction,steps)
+     if(uncovered.length) trace.unresolvedObjectives.push("Uncovered objective: "+redactSecrets(uncovered.join("; ")).slice(0,160))
+     else trace.evidence.push("Objective coverage verified for "+steps.length+" step(s)")
    }else if(data.interaction&&validateInteraction(instruction,data.interaction)){
     steps=[{tool:"interaction",input:JSON.stringify(data.interaction)}]
    }else{
@@ -582,12 +649,15 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
    if(i&&tool==="media_control"&&plan[i-1].tool==="media_control")needs.push(i-1)
    if(i&&tool==="control"&&plan[i-1].tool==="control")needs.push(i-1)
    if(i&&tool==="screen_inspect"&&["app_open","focus","calculator","control"].includes(plan[i-1].tool))needs.push(i-1)
+   // Computer actions share one foreground desktop: keep their plan order.
+   const ordered=new Set(["app_open","focus","browser_open","folder_open","interaction","ui_goal","control","calculator","screen_inspect","file_query","explorer_action","file_organize","file_write_code","paint_fill","sketch","spotify_query","media_control","media_discover","volume","note","reference","reference_save"])
+   if(i&&ordered.has(tool)&&ordered.has(plan[i-1].tool))needs.push(i-1)
    if(tool==="note")for(let j=0;j<i;j++)needs.push(j)
    const dependsOn=[...new Set(needs.map(String))]
    return {id:String(i),dependsOn,run:async()=>{
     guard()
-    const resources:ResourceLockKind[]=({file_query:["filesystem","foreground_window"],explorer_action:["foreground_window"],spotify_query:["device","foreground_window"],browser_open:["foreground_window","browser"],folder_open:["foreground_window"],reference:["browser"],reference_save:["filesystem"],paint_fill:["mouse","foreground_window"],sketch:["mouse","foreground_window"],interaction:["foreground_window"],media_discover:["browser"],control:["foreground_window","device"],calculator:["foreground_window"],focus:["foreground_window"],app_open:["foreground_window"],screen_inspect:["foreground_window"],file_organize:["filesystem"],note:["filesystem"],file_write_code:["filesystem"],volume:["device"],media_control:["browser","device"]} as Partial<Record<CapabilityTool,ResourceLockKind[]>>)[tool]||[]
-    const timeout=tool==="spotify_query"?33000:tool==="media_discover"?32000:tool==="sketch"?31500:14500
+    const resources:ResourceLockKind[]=({file_query:["filesystem","foreground_window"],explorer_action:["foreground_window"],spotify_query:["device","foreground_window"],browser_open:["foreground_window","browser"],folder_open:["foreground_window"],reference:["browser"],reference_save:["filesystem"],paint_fill:["mouse","foreground_window"],sketch:["mouse","foreground_window"],interaction:["foreground_window"],ui_goal:["foreground_window","mouse"],media_discover:["browser"],control:["foreground_window","device"],calculator:["foreground_window"],focus:["foreground_window"],app_open:["foreground_window"],screen_inspect:["foreground_window"],file_organize:["filesystem"],note:["filesystem"],file_write_code:["filesystem"],volume:["device"],media_control:["browser","device"]} as Partial<Record<CapabilityTool,ResourceLockKind[]>>)[tool]||[]
+    const timeout=tool==="spotify_query"?33000:tool==="media_discover"?32000:tool==="sketch"?31500:tool==="ui_goal"?18000:14500
     const local=AbortSignal.any([signal,ctrl.signal,AbortSignal.timeout(timeout)])
     const release=await getResourceLocks().acquire(resources,key,local)
     const timing={tool,start:Date.now(),end:0}
@@ -626,6 +696,12 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
        const action=JSON.parse(input)
        if(action.app==="@current"&&boundWindow)action.hwnd=boundWindow
        text=await interact(action,local)
+       break
+      }
+      case "ui_goal":{
+       const goal=JSON.parse(input) as GoalSpec
+       if(!validateGoalSpec(instruction,goal))throw Error("The proposed goal didn't match your request. No action taken.")
+       text=await interact({app:goal.app,label:goal.target,operation:"goal",mode:goal.mode,target:goal.target,desired:goal.desired,text:goal.text},local)
        break
       }
       case "sketch":{
@@ -708,12 +784,21 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
         text=result.text
         break}
       case "app_open":case "focus":{
-        const win=input==="paint"&&tool==="app_open"?{...await paintWindow(local,paint?.hwnd),launched:!paint}:await openApp(input,local,tool==="focus")
+        let win:Awaited<ReturnType<typeof openApp>>
+        if(input==="paint"&&tool==="app_open")win={...await paintWindow(local,paint?.hwnd),launched:!paint}
+        else if(tool==="focus"){
+          try{win=await openApp(input,local,true)}
+          catch(e){
+            // Switching to an app that is not running means opening it.
+            if(!/^No open .+ window\.$/.test((e as Error).message||""))throw e
+            win=await openApp(input,local,false)
+          }
+        }else win=await openApp(input,local,false)
         boundWindow=Number(win.hwnd)||undefined
         if(input==="paint"&&win.hwnd)paint={hwnd:win.hwnd,at:Date.now()}
         if(input==="explorer"&&win.hwnd)activeExplorer={hwnd:win.hwnd,at:Date.now()}
         if(["chrome","edge"].includes(input))activeBrowser=input
-        if(tool==="app_open"&&win.launched&&win.hwnd){
+        if(win.launched&&win.hwnd){
           const shown=input==="code"?"VS Code":input==="edge"?"Microsoft Edge":input==="chrome"?"Google Chrome":input.charAt(0).toUpperCase()+input.slice(1)
           await appendEntry({kind:"app_open",label:"Opened "+shown,target:input,undo:{executor:"app_close",payload:{app:input,hwnd:win.hwnd,process:win.process}},source:"orb"})
         }
@@ -762,14 +847,95 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
   })
   const results=await runTaskGraph(nodes,signal)
   guard()
+  // Bounded adaptive recovery: only one fresh-observation retry for safe
+  // read/navigation steps that failed because the environment changed.
+  // Completed work is kept and write, media, drawing and clarification steps
+  // are never retried.
+  const recoveryNotes=new Map<number,string>()
+  if(!signal.aborted){
+   for(let i=0;i<plan.length;i++){
+    const r=results.get(String(i))
+    if(!r||r.status!=="failed"||signal.aborted)continue
+    const info=classifyFailure(r.error||"")
+    let interactionOp:string|undefined
+    if(plan[i].tool==="interaction"){try{interactionOp=JSON.parse(plan[i].input)?.operation}catch{}}
+    if(!shouldRetryWithFreshObservation(plan[i].tool,info,interactionOp))continue
+    event("task.progress","Re-observing after environment change")
+    const began=performance.now()
+    try{
+     await observed().catch(()=>{})
+     guard()
+     await nodes[i].run()
+     const ms=Math.round(performance.now()-began)
+     results.set(String(i),{id:String(i),status:"completed",result:outputs.get(i)?.text,durationMs:ms})
+     recoveryNotes.set(i,"fresh_observation")
+     trace.evidence.push("Recovered "+plan[i].tool+" after environment change in "+ms+" ms")
+    }catch(e){
+     if(signal.aborted)break
+     const retryError=(e as Error)?.message||String(e)
+     trace.evidence.push("Recovery failed for "+plan[i].tool+" after environment change in "+Math.round(performance.now()-began)+" ms: "+redactSecrets(retryError).slice(0,160))
+     results.set(String(i),{id:String(i),status:"failed",error:retryError,durationMs:Math.round(performance.now()-began)})
+    }
+   }
+  }
+  // A recovered prerequisite unblocks dependants that were cancelled before
+  // they ran. Completed nodes are never repeated and each node still runs
+  // through the same safety gate, resource lock and cancellation check.
+  if(!signal.aborted){
+   for(let pass=0;pass<plan.length;pass++){
+    let progressed=false
+    for(let i=0;i<plan.length;i++){
+     if(signal.aborted)break
+     const r=results.get(String(i))
+     if(!r||r.status!=="cancelled")continue
+     const deps=nodes[i].dependsOn??[]
+     if(!deps.every(d=>results.get(d)?.status==="completed"))continue
+     event("task.progress","Continuing "+plan[i].tool)
+     const began=performance.now()
+     try{
+      guard()
+      await nodes[i].run()
+      const ms=Math.round(performance.now()-began)
+      results.set(String(i),{id:String(i),status:"completed",result:outputs.get(i)?.text,durationMs:ms})
+      recoveryNotes.set(i,"prerequisite_recovered")
+      trace.evidence.push("Unblocked dependent "+plan[i].tool+" after prerequisite recovery in "+ms+" ms")
+      progressed=true
+     }catch(e){
+      if(signal.aborted)break
+      const err=(e as Error)?.message||String(e)
+      results.set(String(i),{id:String(i),status:"failed",error:err,durationMs:Math.round(performance.now()-began)})
+     }
+    }
+    if(!progressed)break
+   }
+  }
+  guard()
+  trace.failures=[]
   reply=plan.map((s,i)=>{
    const r=results.get(String(i))
    if(r?.status==="completed"){trace.completedObjectives.push(s.tool);return outputs.get(i)!.text}
    trace.failedObjectives.push(s.tool)
-   return s.tool.replaceAll("_"," ")+": "+(r?.error?.includes("EEXIST")?"File already exists. Choose a new name.":redactSecrets(r?.error||"Unverified"))
+   const info=classifyFailure(r?.error||"")
+   trace.failures!.push({tool:s.tool,category:info.category})
+   return s.tool.replaceAll("_"," ")+" ["+info.category.replaceAll("_"," ")+"]: "+(r?.error?.includes("EEXIST")?"File already exists. Choose a new name.":redactSecrets(r?.error||info.reason))
   }).join("\n")
   trace.verified=!trace.failedObjectives.length&&!trace.unresolvedObjectives.length
   trace.status=trace.verified?"ok":outputs.size?"partial":"error"
+  // Feed verified router outcomes into the existing working-memory and
+  // strategy-learning stores. Writes are sequential to avoid lost updates.
+  getWorldModel().recordSemanticTask({
+   requestId,instruction:redactSecrets(instruction).slice(0,300),decision:trace.decision,
+   objectives:trace.objectives,targets:plan.map(s=>redactSecrets(s.input).slice(0,120)),
+   completed:trace.completedObjectives,failed:trace.failedObjectives,unresolved:trace.unresolvedObjectives,
+   evidence:trace.evidence.slice(0,8),verified:trace.verified,at:Date.now(),
+  })
+  const learnedApp=String(getWorldModel().snapshot().activeApp?.value||"desktop").replace(/\.exe$/i,"")
+  void(async()=>{
+   for(let i=0;i<plan.length;i++){
+    const r=results.get(String(i))
+    await recordExperience({intentCategory:plan[i].tool,app:learnedApp,strategy:strategyForTool(plan[i].tool),ok:r?.status==="completed",durationMs:Number(r?.durationMs||0),recoveryUsed:recoveryNotes.get(i)}).catch(()=>{})
+   }
+  })()
   const current=memory.get(session)
   if(current?.turn===id){
    current.answer=undefined

@@ -1,4 +1,5 @@
 import {validateInteraction} from "./interaction"
+import {validateGoalSpec} from "./goal"
 import {kinds} from "./fileQuery"
 import {appName} from "./nativeTools"
 import type {CapabilityTool} from "./unifiedRouter"
@@ -7,8 +8,11 @@ export const contextSchema=`Interpret the user's entire meaning, including indir
 - resolution, volumeLevel, activeWindow, readWindow: no arguments. These read physical screen dimensions, sound level, foreground identity or accessible text respectively.
 - memoryUsage, workspaceAdvice: count is an integer between 1 and 10.
 - calculate: expression is an arithmetic expression using only decimal numbers from the request, + - * / () % and # for the last verified result. Translate number words to digits. Do not compute or substitute the answer. Each dependent calculation is its own operation.
-- listControls: discover the actual accessible controls of the current window or named app. Optional app. Optional role from Button, MenuItem, TabItem, Edit, Slider, CheckBox, Hyperlink.
+- listControls: discover the actual accessible controls of the current window or named app. Optional app. Optional role from Button, MenuItem, TabItem, ListItem, Edit, Slider, CheckBox, Hyperlink.
 - locate, selectTab, expandMenu: label is the verbatim control name. Optional app copied from request. Omit app when referring to the current window. Only select or expand when requested. Use locate to check for a control. Use listControls when the label is unknown.
+- clickControl: label is the verbatim safe control name, optional app. Only when the user asks to click or press that control. Never click consequential controls such as send, delete, save or buy.
+- typeText: text is the verbatim text to enter, label is the verbatim field name, optional app. Only when the user asks to type into that field. Never include extra text.
+- scrollView: direction is up, down, left or right. Optional app copied from request. Only when the user asks to scroll.
 - fillDrawing: color is the verbatim palette colour. Only when the recent context is drawing and the user wants the entire drawing filled. Individual part colouring is unsupported.
 - inspectFolder: give folder statistics. Optional folder.
 - openFolder: required folder.
@@ -16,6 +20,7 @@ export const contextSchema=`Interpret the user's entire meaning, including indir
 - folder is the literal folder name. OMIT it for relative references to the current location. Use downloads for downloads.
 - searchMusic or playMusic: query is only the verbatim music title, excluding the service and politeness phrases. Requires Spotify context.
 - back or closeExplorer: no arguments. Only for Explorer.
+- solveUiGoal: app is the verbatim application name, mode is set_state, navigate or search, target is the verbatim goal object (for example the setting or page named by the user). Use desired on or off for set_state, and text for search. Use this when the user states a goal in an app instead of naming exact controls; Jarvis grounds the control, acts and verifies the outcome. Never use for destructive, purchasing, account or security goals.
 - openApp: app is verbatim application name.
 Cover all objectives in order. Never guess a missing target. If unsupported filters or uncertainty remain, ask a specific question using answer. Context describes a recent app and grants no authorization. `
 
@@ -53,20 +58,48 @@ export function bindActions(actions:unknown,instruction:string,context:string):S
      previousMath=index
      return {tool:"math_eval",input:expr,dep}
    }
-   if(["listControls","locate","selectTab","expandMenu"].includes(a.op)){
+   if(["listControls","locate","selectTab","expandMenu","clickControl","typeText","scrollView"].includes(a.op)){
       const application=a.app||"@current"
       if(a.app&&!grounded(a.app))return invalid("I couldn't match the proposed application to your request.")
       if(a.op==="listControls"&&only("app","role")){
-        if(a.role&&!["Button","MenuItem","TabItem","Edit","Slider","CheckBox","Hyperlink"].includes(a.role))return invalid("I couldn't identify that kind of control.")
+        if(a.role&&!["Button","MenuItem","TabItem","ListItem","Edit","Slider","CheckBox","Hyperlink"].includes(a.role))return invalid("I couldn't identify that kind of control.")
         return {tool:"interaction",input:JSON.stringify({app:application,operation:"list",label:a.role||""})}
       }
-      const operation=a.op==="locate"?"locate":a.op==="selectTab"?"select":"expand"
+      if(a.op==="scrollView"&&only("app","direction")){
+        if(!["up","down","left","right"].includes(String(a.direction)))return invalid("Choose a scroll direction.")
+        const interaction={app:application,label:"",direction:a.direction,operation:"scroll"} as const
+        if(!validateInteraction(instruction,interaction))return invalid("I couldn't match that scroll request to your words.")
+        return {tool:"interaction",input:JSON.stringify(interaction)}
+      }
+      if(a.op==="typeText"&&only("app","label","text")){
+        if(typeof a.text!=="string"||!grounded(a.text))return invalid("I need the exact text to enter from your request.")
+        const interaction={app:application,label:a.label,text:a.text,operation:"type"} as const
+        if(!validateInteraction(instruction,interaction))return invalid("I need a safe field name and text from your request.")
+        return {tool:"interaction",input:JSON.stringify(interaction)}
+      }
+      const operation=a.op==="locate"?"locate":a.op==="selectTab"?"select":a.op==="clickControl"?"click":"expand"
       const interaction={app:application,label:a.label,operation} as const
-      if(!only("app","label")||!validateInteraction(instruction,interaction))return invalid("I need a control name from your request. I can list the available controls first.")
+      if(!only("app","label")||!validateInteraction(instruction,interaction))return invalid("I need a safe control name from your request. I can list the available controls first.")
       return {tool:"interaction",input:JSON.stringify(interaction)}
    }
    if(a.op==="fillDrawing"&&only("color")&&app==="drawing"&&grounded(a.color)&&/^[a-z]+(?: [a-z]+)?$/i.test(a.color)&&actions.length===1)
      return {tool:"paint_fill",input:a.color.toLowerCase()}
+   if(a.op==="solveUiGoal"&&only("app","mode","target","desired","text")){
+     if(!grounded(a.app)||!grounded(a.target))return invalid("I need a grounded app and goal object from your request.")
+     const name=appName(a.app)
+     if(!name)return invalid("That application is not in my launch registry.")
+     if(!["set_state","navigate","search"].includes(String(a.mode)))return invalid("Choose a supported goal mode.")
+     let desired:boolean|undefined
+     if(a.mode==="set_state"){
+       if(!["on","off"].includes(String(a.desired)))return invalid("Say whether to turn the setting on or off.")
+       desired=String(a.desired)==="on"
+     }
+     if(a.mode==="search"&&!grounded(String(a.text||"")))return invalid("I need the exact search text from your request.")
+     const spec={app:name,mode:String(a.mode) as "set_state"|"navigate"|"search",target:String(a.target),...(desired!==undefined?{desired}:{}),...(a.mode==="search"?{text:String(a.text)}:{})}
+     if(!validateGoalSpec(instruction,spec))return invalid("I couldn't safely ground that goal in your words.")
+     app=name
+     return {tool:"ui_goal",input:JSON.stringify(spec)}
+   }
    if(a.op==="openApp"&&only("app")&&grounded(a.app)){
      if(!/\b(?:bring|open|start|run|launch|load|pull|switch|show|fire|boot|access|use)\b/i.test(instruction))return invalid("You named an application but didn't clearly ask me to open it.")
      const name=appName(a.app)

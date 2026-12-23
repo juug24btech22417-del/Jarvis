@@ -1,0 +1,127 @@
+{
+  "attempts": [
+    {
+      "stealDelay": 40,
+      "stealHoldMs": 220,
+      "reply": "Clear · Button centered at 1517, 458 in ApplicationFrameHost.",
+      "evidence": [
+        "Recovered interaction after environment change in 856 ms"
+      ],
+      "failures": [],
+      "ms": 931,
+      "duringSteal": {
+        "hwnd": 12195258,
+        "process": "ApplicationFrameHost",
+        "title": "Settings"
+      },
+      "after": {
+        "hwnd": 5185584,
+        "process": "ApplicationFrameHost",
+        "title": "Calculator"
+      }
+    }
+  ],
+  "open": {
+    "reply": "calculator is ready.",
+    "trace": {
+      "traceId": "da1bcce5-b732-47d8-a230-a2442a5746c7",
+      "requestId": "calc-open-1797942954896",
+      "at": 1797942954906,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "app_open"
+      ],
+      "completedObjectives": [
+        "app_open"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "app_open"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 467,
+      "status": "ok",
+      "intervals": [
+        {
+          "tool": "app_open",
+          "start": 1797942954909,
+          "end": 1797942955364
+        }
+      ],
+      "models": [],
+      "failures": []
+    }
+  },
+  "openForeground": {
+    "hwnd": 5185584,
+    "process": "ApplicationFrameHost",
+    "title": "Calculator"
+  },
+  "baseline": {
+    "reply": "Clear · Button centered at 1517, 458 in ApplicationFrameHost.",
+    "trace": {
+      "traceId": "b8f8af51-d6bd-40d9-93b4-3f9aebf1773a",
+      "requestId": "calc-locate-1797942956083",
+      "at": 1797942956086,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "interaction"
+      ],
+      "completedObjectives": [
+        "interaction"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "interaction"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 573,
+      "status": "ok",
+      "intervals": [
+        {
+          "tool": "interaction",
+          "start": 1797942956087,
+          "end": 1797942956656
+        }
+      ],
+      "models": [],
+      "failures": []
+    }
+  },
+  "settingsHwnd": 12195258,
+  "recoveredAttempt": {
+    "stealDelay": 40,
+    "stealHoldMs": 220,
+    "reply": "Clear · Button centered at 1517, 458 in ApplicationFrameHost.",
+    "evidence": [
+      "Recovered interaction after environment change in 856 ms"
+    ],
+    "failures": [],
+    "ms": 931,
+    "duringSteal": {
+      "hwnd": 12195258,
+      "process": "ApplicationFrameHost",
+      "title": "Settings"
+    },
+    "after": {
+      "hwnd": 5185584,
+      "process": "ApplicationFrameHost",
+      "title": "Calculator"
+    }
+  },
+  "summary": {
+    "pass": 3,
+    "fail": 0,
+    "at": "2026-12-22T12:35:59.217Z"
+  }
+}

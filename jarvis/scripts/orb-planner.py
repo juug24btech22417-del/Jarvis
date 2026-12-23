@@ -22,11 +22,17 @@ operation(["resolution","volumeLevel","activeWindow","unsupported"])
 operation(["memoryUsage","workspaceAdvice"],count={"type":"integer","minimum":1,"maximum":10})
 operation(["calculate"],expression=word)
 operation(["openApp"],app=word)
-operation(["listControls"],role={"type":"string","enum":["","Button","TabItem","MenuItem","CheckBox","Slider","Hyperlink","Edit"]})
+operation(["listControls"],role={"type":"string","enum":["","Button","TabItem","MenuItem","ListItem","CheckBox","Slider","Hyperlink","Edit"]})
 operation(["locate"],label=word)
+operation(["clickControl"],label=word,app=word)
+operation(["typeText"],text=word,label=word,app=word)
+operation(["scrollView"],direction={"type":"string","enum":["up","down","left","right"]},app=word)
 grammar = LlamaGrammar.from_json_schema(json.dumps(schema),verbose=False)
 system = """Plan every user goal. Output JSON actions. Each action has op and only its named fields.
 openApp(app) exact requested name. listControls(role) for available UI controls. locate(label) exact user words.
+clickControl(label,app) click a safe named control; app is the verbatim app name or empty for the current window.
+typeText(text,label,app) type literal user text into the named empty field; copy words verbatim.
+scrollView(direction,app) scroll a window in the requested direction.
 resolution = pixel dimensions. volumeLevel = sound. activeWindow = foreground identity.
 memoryUsage(count) = RAM consumers. workspaceAdvice(count) = tips.
 calculate(expression) use original operands, arithmetic symbols and # for previous result. Never evaluate.

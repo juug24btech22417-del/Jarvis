@@ -1,0 +1,675 @@
+{
+  "at": "2026-12-22T12:59:03.132Z",
+  "total": 32,
+  "pass": 32,
+  "fail": 0,
+  "rows": [
+    {
+      "app": "Settings",
+      "prompt": "Find the Search box in Settings",
+      "reply": "Search box, Find a setting · Edit centered at 960, 31 in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 1995,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Settings",
+      "prompt": "Type keyboard into the Search box in Settings",
+      "reply": "Typed into Search box, Find a setting.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 488,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "found": true,
+          "ok": true,
+          "name": "Search box, Find a setting",
+          "value": "keyboard"
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Settings",
+      "prompt": "Page down in Settings",
+      "reply": "Scrolled down in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 485,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "moved": true,
+          "before": {
+            "ok": true,
+            "values": [
+              {
+                "vertical": 0,
+                "view": 53.89426170619812,
+                "horizontal": -1
+              }
+            ],
+            "count": 1
+          },
+          "after": {
+            "ok": true,
+            "values": [
+              {
+                "vertical": 100,
+                "view": 53.89426170619812,
+                "horizontal": -1
+              }
+            ],
+            "count": 1
+          }
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Settings",
+      "prompt": "Page up in Settings",
+      "reply": "Scrolled up in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 205,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "moved": true,
+          "before": {
+            "ok": true,
+            "values": [
+              {
+                "vertical": 100,
+                "view": 53.89426170619812,
+                "horizontal": -1
+              }
+            ],
+            "count": 1
+          },
+          "after": {
+            "ok": true,
+            "values": [
+              {
+                "vertical": 0,
+                "view": 53.89426170619812,
+                "horizontal": -1
+              }
+            ],
+            "count": 1
+          }
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Settings",
+      "prompt": "Type network into the Search box in Settings",
+      "reply": "Typed into Search box, Find a setting.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 361,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "found": true,
+          "ok": true,
+          "name": "Search box, Find a setting",
+          "value": "network"
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Settings",
+      "prompt": "Click the Personalization list item in Settings",
+      "reply": "Clicked Personalization in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 1107,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "selected": true,
+          "type": "ListItem",
+          "exists": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Settings",
+      "prompt": "Click the Apps list item in Settings",
+      "reply": "Clicked Apps in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 1059,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "selected": true,
+          "type": "ListItem",
+          "exists": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Settings",
+      "prompt": "Click the Gaming list item in Settings",
+      "reply": "Clicked Gaming in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 772,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "selected": true,
+          "type": "ListItem",
+          "exists": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Settings",
+      "prompt": "Show the visible controls in Settings",
+      "reply": "ApplicationFrameHost · 22 visible control labels: Minimize Settings · Restore Settings · Close Settings · Search box, Find a setting · Back · Dhruv bijapur dhruvbijapur@gmail.com · Home · System · Bluetooth & devices · Network & internet · Personalization · Apps · Accounts · Time & language · Gaming · Accessibility · Privacy & security · Windows Update · XBOX mode · Game Bar · Captures · Game Mode",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 121,
+      "independent": {
+        "ok": true,
+        "detail": "ApplicationFrameHost · 22 visible control labels: Minimize Settings · Restore Settings · Close Settings · Search box, Find a setting · Back · Dhruv bijapur dhru"
+      },
+      "pass": true
+    },
+    {
+      "app": "Calculator",
+      "prompt": "Find the Five button in Calculator",
+      "reply": "Five · Button centered at 1418, 657 in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 182,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Calculator",
+      "prompt": "Click the Five button in Calculator",
+      "reply": "Clicked Five in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 301,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Calculator",
+      "prompt": "Click the Plus button in Calculator",
+      "reply": "Clicked Plus in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 392,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Calculator",
+      "prompt": "Click the Clear entry button in Calculator",
+      "reply": "Clicked Clear entry in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 397,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Calculator",
+      "prompt": "Click the Three button in Calculator",
+      "reply": "Clicked Three in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 345,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Calculator",
+      "prompt": "Click the Divide by button in Calculator",
+      "reply": "Clicked Divide by in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 352,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Calculator",
+      "prompt": "List the controls in Calculator",
+      "reply": "ApplicationFrameHost · 36 visible control labels (first 24): Minimize Calculator · Maximize Calculator · Close Calculator · Open Navigation · Open history flyout · Clear all memory (disabled) · Memory recall (disabled) · Memory add · Memory subtract · Memory store · Open memory flyout (disabled) · Percent · Clear entry · Clear · Backspace · Reciprocal · Square · Square root · Divide by · Multiply by · Minus · Plus · Equals · Zero",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 46,
+      "independent": {
+        "ok": true,
+        "detail": "ApplicationFrameHost · 36 visible control labels (first 24): Minimize Calculator · Maximize Calculator · Close Calculator · Open Navigation · Open history flyou"
+      },
+      "pass": true
+    },
+    {
+      "app": "Calculator",
+      "prompt": "Expand the navigation menu in Calculator",
+      "reply": "Open Navigation activated.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 238,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Clock",
+      "prompt": "Find the Minimize Clock button in Clock",
+      "reply": "Minimize Clock · Button centered at 517, 61 in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 47,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Clock",
+      "prompt": "Find the Toggle navigation button in Clock",
+      "reply": "Toggle navigation · Button centered at 89, 64 in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 58,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Clock",
+      "prompt": "Click the Toggle navigation button in Clock",
+      "reply": "Clicked Toggle navigation in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 377,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Clock",
+      "prompt": "Find the Alarm tab in Clock",
+      "reply": "Alarm · ListItem centered at 234, 217 in ApplicationFrameHost.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 71,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Paint",
+      "prompt": "Find the Fill button in Paint",
+      "reply": "Fill · Button centered at 769, 376 in mspaint.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 211,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Paint",
+      "prompt": "Find the Colour picker button in Paint",
+      "reply": "Colour picker · Button centered at 769, 426 in mspaint.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 154,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Paint",
+      "prompt": "Click the Fill button in Paint",
+      "reply": "Clicked Fill in mspaint.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 682,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "On",
+          "type": "Button",
+          "exists": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Paint",
+      "prompt": "Click the Colour picker button in Paint",
+      "reply": "Clicked Colour picker in mspaint.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 648,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "On",
+          "type": "Button",
+          "exists": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Paint",
+      "prompt": "Click the Magnifier button in Paint",
+      "reply": "Clicked Magnifier in mspaint.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 653,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "On",
+          "type": "Button",
+          "exists": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Paint",
+      "prompt": "Click the Text button in Paint",
+      "reply": "Clicked Text in mspaint.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 715,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "name": "Text",
+          "type": "Button",
+          "exists": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Paint",
+      "prompt": "Show the visible controls in Paint",
+      "reply": "mspaint · 87 visible control labels (first 24): Font family · Font size · Bold · Italic · Underline · Strikethrough · Left align · Centre align · Right align · Background fill · Vertical Small Decrease · Vertical Large Increase · Vertical Small Increase · Fit to window · Zoom · Zoom out · Zoom in · File · Edit · View · Save · Share · Undo (disabled) · Redo (disabled)",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 182,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "foreground": true,
+          "ctxTitle": "Untitled - Paint",
+          "zoom": {
+            "exists": false,
+            "ok": true
+          },
+          "reply": "mspaint · 87 visible control labels (first 24): Font family · Font size · Bold · Italic · Underline · Strikethrough · Le"
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Notepad",
+      "prompt": "Find the Writing tools button in Notepad",
+      "reply": "Writing tools · Button centered at 1451, 265 in Notepad.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 200,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Notepad",
+      "prompt": "Find the Add New Tab button in Notepad",
+      "reply": "Add New Tab · Button centered at 1381, 227 in Notepad.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 155,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Notepad",
+      "prompt": "Find the Markdown syntax button in Notepad",
+      "reply": "Markdown syntax · Button centered at 666, 906 in Notepad.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 151,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "app": "Notepad",
+      "prompt": "Find the Settings button in Notepad",
+      "reply": "Settings · Button centered at 1596, 265 in Notepad.",
+      "routerVerified": true,
+      "tools": [
+        "interaction"
+      ],
+      "failures": [],
+      "ms": 144,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true
+    }
+  ]
+}

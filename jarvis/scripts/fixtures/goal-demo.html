@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Goal Fixture</title>
+  <style>
+    body { font: 20px "Segoe UI", sans-serif; padding: 40px; background: #fff; color: #111; }
+    button, [role="button"] { font-size: 22px; padding: 16px 26px; margin: 10px 0; display: block; }
+    input { font-size: 22px; padding: 12px; margin: 12px 0; width: 420px; }
+    #status { margin-top: 18px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Goal Fixture</h1>
+  <button id="dark" role="switch" aria-checked="false">Dark preview</button>
+  <input id="q" aria-label="Search docs" placeholder="Search docs">
+  <div id="report" role="button" tabindex="0">Beta Report</div>
+  <div id="results"></div>
+  <div id="status">Dark preview off</div>
+  <script>
+    const dark = document.getElementById('dark');
+    const q = document.getElementById('q');
+    const results = document.getElementById('results');
+    const status = document.getElementById('status');
+    function setTitle(extra) { document.title = 'Goal Fixture' + (extra ? ' - ' + extra : ''); }
+    dark.addEventListener('click', () => {
+      const on = dark.getAttribute('aria-checked') !== 'true';
+      dark.setAttribute('aria-checked', String(on));
+      status.textContent = on ? 'Dark preview on' : 'Dark preview off';
+      setTitle(on ? 'Dark On' : '');
+    });
+    document.getElementById('report').addEventListener('click', () => {
+      status.textContent = 'CONFIRMED';
+      setTitle('CONFIRMED');
+    });
+    q.addEventListener('input', () => {
+      results.innerHTML = q.value ? '<p id="result">Result: ' + q.value + '</p>' : '';
+      setTitle(q.value ? 'Search ' + q.value : '');
+    });
+  </script>
+</body>
+</html>

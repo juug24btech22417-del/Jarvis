@@ -1,0 +1,1561 @@
+{
+  "summary": {
+    "run": "goal30d",
+    "startedAt": "2026-12-23T15:01:40.255Z",
+    "preexistingEdge": 0,
+    "cases": 38,
+    "systemStart": {
+      "count": 17,
+      "totalWsMiB": 1367
+    },
+    "systemEnd": {
+      "count": 17,
+      "totalWsMiB": 1554
+    },
+    "finishedAt": "2026-12-23T15:04:08.376Z",
+    "totalMs": 148121,
+    "passed": 35,
+    "failed": 3,
+    "passRate": 0.921,
+    "latency": {
+      "n": 35,
+      "min": 66,
+      "median": 1095,
+      "max": 5086,
+      "mean": 1142
+    },
+    "modelCalls": 2,
+    "apiCalls": 2,
+    "electronWsMiBMax": 737,
+    "recoveryInRun": 0,
+    "userInterventionTasks": 0,
+    "byCategory": {
+      "native-settings": {
+        "pass": 6,
+        "fail": 0
+      },
+      "native-clock": {
+        "pass": 4,
+        "fail": 0
+      },
+      "native-calculator": {
+        "pass": 5,
+        "fail": 0
+      },
+      "native-paint": {
+        "pass": 4,
+        "fail": 0
+      },
+      "file-management": {
+        "pass": 6,
+        "fail": 0
+      },
+      "research": {
+        "pass": 3,
+        "fail": 0
+      },
+      "third-party": {
+        "pass": 1,
+        "fail": 0
+      },
+      "coding": {
+        "pass": 2,
+        "fail": 0
+      },
+      "browser": {
+        "pass": 2,
+        "fail": 0
+      },
+      "browser-ocr": {
+        "pass": 0,
+        "fail": 1
+      },
+      "browser-dom": {
+        "pass": 2,
+        "fail": 0
+      },
+      "multitasking": {
+        "pass": 0,
+        "fail": 2
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "goal30d-1",
+      "category": "native-settings",
+      "prompt": "Show the Apps page in Settings",
+      "started": 1798038102257,
+      "submitted": 1798038102355,
+      "accepted": true,
+      "ms": 5086,
+      "reply": "Clicked Apps via OCR in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "selected": true,
+          "type": "ListItem",
+          "exists": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 706,
+        "cpu": "0.0"
+      }
+    },
+    {
+      "id": "goal30d-2",
+      "category": "native-settings",
+      "prompt": "Go to the Privacy and security page in Settings",
+      "started": 1798038108972,
+      "submitted": 1798038108985,
+      "accepted": true,
+      "ms": 1097,
+      "reply": "Privacy & security opened in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "selected": true,
+          "type": "ListItem",
+          "exists": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 710,
+        "cpu": "5.6"
+      }
+    },
+    {
+      "id": "goal30d-3",
+      "category": "native-settings",
+      "prompt": "Show the Accounts page in Settings",
+      "started": 1798038111754,
+      "submitted": 1798038111766,
+      "accepted": true,
+      "ms": 1282,
+      "reply": "Accounts opened in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "selected": true,
+          "type": "ListItem",
+          "exists": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 711,
+        "cpu": "5.3"
+      }
+    },
+    {
+      "id": "goal30d-4",
+      "category": "native-settings",
+      "prompt": "Show the Time and language page in Settings",
+      "started": 1798038114667,
+      "submitted": 1798038114673,
+      "accepted": true,
+      "ms": 1132,
+      "reply": "Time & language opened in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "selected": true,
+          "type": "ListItem",
+          "exists": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 712,
+        "cpu": "5.4"
+      }
+    },
+    {
+      "id": "goal30d-5",
+      "category": "native-settings",
+      "prompt": "Search Settings for display",
+      "started": 1798038117271,
+      "submitted": 1798038117282,
+      "accepted": true,
+      "ms": 1055,
+      "reply": "Searched for display in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "found": true,
+          "ok": true,
+          "name": "Search box, Find a setting",
+          "value": "display"
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 714,
+        "cpu": "5.5"
+      }
+    },
+    {
+      "id": "goal30d-6",
+      "category": "native-settings",
+      "prompt": "Go to the Home page in Settings",
+      "started": 1798038119838,
+      "submitted": 1798038119846,
+      "accepted": true,
+      "ms": 1786,
+      "reply": "Home opened in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "selected": true,
+          "type": "ListItem",
+          "exists": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 714,
+        "cpu": "4.8"
+      }
+    },
+    {
+      "id": "goal30d-7",
+      "category": "native-clock",
+      "prompt": "Show the Stopwatch in Clock",
+      "started": 1798038123140,
+      "submitted": 1798038124834,
+      "accepted": true,
+      "ms": 2446,
+      "reply": "Stopwatch opened in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 719,
+        "cpu": "4.4"
+      }
+    },
+    {
+      "id": "goal30d-8",
+      "category": "native-clock",
+      "prompt": "Show the Alarm page in Clock",
+      "started": 1798038128731,
+      "submitted": 1798038128743,
+      "accepted": true,
+      "ms": 1020,
+      "reply": "Alarm opened in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 721,
+        "cpu": "5.7"
+      }
+    },
+    {
+      "id": "goal30d-9",
+      "category": "native-clock",
+      "prompt": "Show the World clock in Clock",
+      "started": 1798038131369,
+      "submitted": 1798038131384,
+      "accepted": true,
+      "ms": 1236,
+      "reply": "World clock opened in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 720,
+        "cpu": "5.4"
+      }
+    },
+    {
+      "id": "goal30d-10",
+      "category": "native-clock",
+      "prompt": "Show the Timer in Clock",
+      "started": 1798038134058,
+      "submitted": 1798038134071,
+      "accepted": true,
+      "ms": 1157,
+      "reply": "Timer opened in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 721,
+        "cpu": "5.9"
+      }
+    },
+    {
+      "id": "goal30d-11",
+      "category": "native-calculator",
+      "prompt": "Switch Calculator to Standard mode",
+      "started": 1798038136710,
+      "submitted": 1798038138438,
+      "accepted": true,
+      "ms": 1095,
+      "reply": "Standard Calculator is already selected in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 728,
+        "cpu": "4.5"
+      }
+    },
+    {
+      "id": "goal30d-12",
+      "category": "native-calculator",
+      "prompt": "Open Calculator and calculate 15% of 200",
+      "started": 1798038140641,
+      "submitted": 1798038140648,
+      "accepted": true,
+      "ms": 244,
+      "reply": "Calculator shows 30",
+      "route": "calculator_task",
+      "tools": [
+        "calculator"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 730,
+        "cpu": "4.6"
+      }
+    },
+    {
+      "id": "goal30d-13",
+      "category": "native-calculator",
+      "prompt": "Open Calculator and work out 23 times 14",
+      "started": 1798038142381,
+      "submitted": 1798038142390,
+      "accepted": true,
+      "ms": 257,
+      "reply": "Calculator shows 322",
+      "route": "calculator_task",
+      "tools": [
+        "calculator"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 733,
+        "cpu": "5.3"
+      }
+    },
+    {
+      "id": "goal30d-14",
+      "category": "native-calculator",
+      "prompt": "Open Calculator and compute 144 divided by 12",
+      "started": 1798038144176,
+      "submitted": 1798038144186,
+      "accepted": true,
+      "ms": 257,
+      "reply": "Calculator shows 12",
+      "route": "calculator_task",
+      "tools": [
+        "calculator"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 731,
+        "cpu": "5.7"
+      }
+    },
+    {
+      "id": "goal30d-15",
+      "category": "native-calculator",
+      "prompt": "Switch Calculator to Scientific mode",
+      "started": 1798038145875,
+      "submitted": 1798038145882,
+      "accepted": true,
+      "ms": 711,
+      "reply": "Scientific Calculator opened in ApplicationFrameHost.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exists": true,
+          "ok": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 732,
+        "cpu": "5.2"
+      }
+    },
+    {
+      "id": "goal30d-16",
+      "category": "native-paint",
+      "prompt": "Turn on the Fill tool in Paint",
+      "started": 1798038148026,
+      "submitted": 1798038149715,
+      "accepted": true,
+      "ms": 2774,
+      "reply": "Fill turned on in mspaint.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "On",
+          "type": "Button",
+          "exists": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 737,
+        "cpu": "5.0"
+      }
+    },
+    {
+      "id": "goal30d-17",
+      "category": "native-paint",
+      "prompt": "Enable the Text tool in Paint",
+      "started": 1798038154156,
+      "submitted": 1798038154168,
+      "accepted": true,
+      "ms": 1190,
+      "reply": "Text turned on in mspaint.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "On",
+          "type": "Button",
+          "exists": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 737,
+        "cpu": "4.8"
+      }
+    },
+    {
+      "id": "goal30d-18",
+      "category": "native-paint",
+      "prompt": "Turn on the Magnifier in Paint",
+      "started": 1798038156877,
+      "submitted": 1798038156886,
+      "accepted": true,
+      "ms": 1099,
+      "reply": "Magnifier turned on in mspaint.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "On",
+          "type": "Button",
+          "exists": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 718,
+        "cpu": "5.0"
+      }
+    },
+    {
+      "id": "goal30d-19",
+      "category": "native-paint",
+      "prompt": "Show the View menu in Paint",
+      "started": 1798038159512,
+      "submitted": 1798038159519,
+      "accepted": true,
+      "ms": 1912,
+      "reply": "View menu open.",
+      "route": "reflex",
+      "tools": [
+        "control"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "ok": true,
+          "state": "Expanded",
+          "type": "MenuItem",
+          "exists": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 705,
+        "cpu": "5.4"
+      }
+    },
+    {
+      "id": "goal30d-20",
+      "category": "file-management",
+      "prompt": "Open the Downloads folder",
+      "started": 1798038163051,
+      "submitted": 1798038166130,
+      "accepted": true,
+      "ms": 1518,
+      "reply": "Opened downloads in File Explorer.",
+      "route": "reflex",
+      "tools": [
+        "folder_open"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "process": "explorer",
+          "title": "Downloads - File Explorer"
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 706,
+        "cpu": "5.3"
+      }
+    },
+    {
+      "id": "goal30d-21",
+      "category": "file-management",
+      "prompt": "Open the Documents folder",
+      "started": 1798038168239,
+      "submitted": 1798038168252,
+      "accepted": true,
+      "ms": 251,
+      "reply": "Opened documents in File Explorer.",
+      "route": "reflex",
+      "tools": [
+        "folder_open"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "process": "explorer",
+          "title": "Documents - File Explorer"
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 705,
+        "cpu": "6.0"
+      }
+    },
+    {
+      "id": "goal30d-22",
+      "category": "file-management",
+      "prompt": "Find the largest PDF in %LARGEST%",
+      "started": 1798038169084,
+      "submitted": 1798038169100,
+      "accepted": true,
+      "ms": 71,
+      "reply": "big.pdf · 23/12/2026 · JarvisGoal30-Largest-my09glbs · local creation date, not browser history",
+      "route": "reflex",
+      "tools": [
+        "file_query"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "expected": "big.pdf",
+          "sizes": [
+            [
+              "big.pdf",
+              6000
+            ],
+            [
+              "small.pdf",
+              5
+            ]
+          ]
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 714,
+        "cpu": "7.4"
+      }
+    },
+    {
+      "id": "goal30d-23",
+      "category": "file-management",
+      "prompt": "Find the newest image in %NEWEST%",
+      "started": 1798038169756,
+      "submitted": 1798038169766,
+      "accepted": true,
+      "ms": 66,
+      "reply": "new.png · 23/12/2026 · JarvisGoal30-Newest-my09glbs · local creation date, not browser history",
+      "route": "reflex",
+      "tools": [
+        "file_query"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "expected": "new.png",
+          "files": [
+            [
+              "new.png",
+              1798038101786,
+              1798038101786
+            ],
+            [
+              "old.png",
+              1798038101081,
+              1798038101081
+            ]
+          ]
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 716,
+        "cpu": "6.4"
+      }
+    },
+    {
+      "id": "goal30d-24",
+      "category": "file-management",
+      "prompt": "Analyze the folder %LARGEST%",
+      "started": 1798038170424,
+      "submitted": 1798038170436,
+      "accepted": true,
+      "ms": 68,
+      "reply": "JarvisGoal30-Largest-my09glbs · 0 folders, 3 files (2 pdf, 1 txt). Top-level metadata only. Hidden-name and sensitive-name files excluded.",
+      "route": "reflex",
+      "tools": [
+        "file_query"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "all": [
+            "big.pdf",
+            "notes.txt",
+            "small.pdf"
+          ],
+          "counts": {
+            "pdf": 2,
+            "txt": 1
+          }
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 718,
+        "cpu": "6.6"
+      }
+    },
+    {
+      "id": "goal30d-25",
+      "category": "file-management",
+      "prompt": "Organize the folder %LAB%\\OrganizeMe",
+      "started": 1798038171096,
+      "submitted": 1798038171107,
+      "accepted": true,
+      "ms": 115,
+      "reply": "Organized 6 files in %LAB%\\OrganizeMe into category folders (nothing deleted). No duplicate files found.",
+      "route": "reflex",
+      "tools": [
+        "file_organize"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "rootFiles": [],
+          "dirs": [
+            "Archives",
+            "Code_Data",
+            "Documents",
+            "Images",
+            "Spreadsheets"
+          ],
+          "recursiveCount": 6
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 720,
+        "cpu": "7.3"
+      }
+    },
+    {
+      "id": "goal30d-26",
+      "category": "research",
+      "prompt": "Compare npm packages react versus vue",
+      "started": 1798038171813,
+      "submitted": 1798038173455,
+      "accepted": true,
+      "ms": 1091,
+      "reply": "react 19.3.1 — React is a JavaScript library for building user interfaces.\nhttps://registry.npmjs.org/react/latest\nvue 3.5.48 — The progressive JavaScript framework for building modern web UI.\nhttps://registry.npmjs.org/vue/latest",
+      "route": "reflex",
+      "tools": [
+        "web_research"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "react": {
+            "registry": "npm",
+            "version": "19.3.1",
+            "hit": true
+          },
+          "vue": {
+            "registry": "npm",
+            "version": "3.5.48",
+            "hit": true
+          }
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 728,
+        "cpu": "5.9"
+      }
+    },
+    {
+      "id": "goal30d-27",
+      "category": "research",
+      "prompt": "Compare npm packages express versus fastify",
+      "started": 1798038175376,
+      "submitted": 1798038175388,
+      "accepted": true,
+      "ms": 966,
+      "reply": "express 5.3.0 — Fast, unopinionated, minimalist web framework\nhttps://registry.npmjs.org/express/latest\nfastify 5.12.10 — Fast and low overhead web framework, for Node.js\nhttps://registry.npmjs.org/fastify/latest",
+      "route": "reflex",
+      "tools": [
+        "web_research"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "express": {
+            "registry": "npm",
+            "version": "5.3.0",
+            "hit": true
+          },
+          "fastify": {
+            "registry": "npm",
+            "version": "5.12.10",
+            "hit": true
+          }
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 728,
+        "cpu": "6.9"
+      }
+    },
+    {
+      "id": "goal30d-28",
+      "category": "research",
+      "prompt": "Research pypi package flask",
+      "started": 1798038177077,
+      "submitted": 1798038177086,
+      "accepted": true,
+      "ms": 258,
+      "reply": "flask 3.1.3 — A simple framework for building complex web applications.\nhttps://pypi.org/pypi/flask/json",
+      "route": "reflex",
+      "tools": [
+        "web_research"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "flask": {
+            "registry": "pypi",
+            "version": "3.1.3",
+            "hit": true
+          }
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 729,
+        "cpu": "6.6"
+      }
+    },
+    {
+      "id": "goal30d-29",
+      "category": "third-party",
+      "prompt": "Open Visual Studio Code",
+      "started": 1798038178089,
+      "submitted": 1798038179105,
+      "accepted": true,
+      "ms": 572,
+      "reply": "Code is ready.",
+      "route": "reflex",
+      "tools": [
+        "app_open"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "process": "Code",
+          "title": "Visual Studio Code"
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 729,
+        "cpu": "6.2"
+      }
+    },
+    {
+      "id": "goal30d-30",
+      "category": "coding",
+      "prompt": "Write a Python script that prints the sum of 17 and 25 to %LAB%\\add_two.py",
+      "started": 1798038180266,
+      "submitted": 1798038182799,
+      "accepted": true,
+      "ms": 1380,
+      "reply": "Saved add_two.py. Contents checked. Code has not been run or tested.",
+      "route": "reflex",
+      "tools": [
+        "file_write_code"
+      ],
+      "claim": true,
+      "calls": 1,
+      "models": 1,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "file": "add_two.py",
+          "bytes": 14,
+          "stdout": "42",
+          "status": 0,
+          "stderr": "",
+          "sourceHasPrint": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 729,
+        "cpu": "5.4"
+      }
+    },
+    {
+      "id": "goal30d-31",
+      "category": "coding",
+      "prompt": "Create a JavaScript script that prints the sum of 19 and 23 to %LAB%\\add_two.js",
+      "started": 1798038184931,
+      "submitted": 1798038184938,
+      "accepted": true,
+      "ms": 939,
+      "reply": "Saved add_two.js. Contents checked. Code has not been run or tested.",
+      "route": "reflex",
+      "tools": [
+        "file_write_code"
+      ],
+      "claim": true,
+      "calls": 1,
+      "models": 1,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "file": "add_two.js",
+          "bytes": 21,
+          "stdout": "42",
+          "status": 0,
+          "stderr": "",
+          "sourceHasPrint": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 728,
+        "cpu": "6.3"
+      }
+    },
+    {
+      "id": "goal30d-32",
+      "category": "browser",
+      "prompt": "Go to Wikipedia in Edge",
+      "started": 1798038186563,
+      "submitted": 1798038187586,
+      "accepted": true,
+      "ms": 1520,
+      "reply": "Opened en.wikipedia.org in edge.",
+      "route": "reflex",
+      "tools": [
+        "browser_open"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "found": true,
+          "ok": true,
+          "name": "Address and search bar",
+          "value": "https://en.wikipedia.org/wiki/Main_Page"
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 725,
+        "cpu": "5.0"
+      }
+    },
+    {
+      "id": "goal30d-33",
+      "category": "browser",
+      "prompt": "Open the GitHub site in Edge",
+      "started": 1798038192804,
+      "submitted": 1798038192814,
+      "accepted": true,
+      "ms": 772,
+      "reply": "Opened github.com in edge.",
+      "route": "reflex",
+      "tools": [
+        "browser_open"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "found": true,
+          "ok": true,
+          "name": "Address and search bar",
+          "value": "https://github.com"
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 725,
+        "cpu": "4.8"
+      }
+    },
+    {
+      "id": "goal30d-34",
+      "category": "browser-ocr",
+      "prompt": "Open Beta Report in Edge",
+      "started": 1798038197419,
+      "fixture": "OCR Edge fixture (no CDP)",
+      "submitted": 1798038200877,
+      "accepted": true,
+      "ms": 2805,
+      "reply": "Clicked Beta Report via OCR in msedge.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": false,
+        "error": "Edge title did not match CONFIRMED"
+      },
+      "pass": false,
+      "electron": {
+        "count": 6,
+        "wsMiB": 720,
+        "cpu": "4.9"
+      }
+    },
+    {
+      "id": "goal30d-35",
+      "category": "browser-dom",
+      "prompt": "Turn on Dark preview in Edge",
+      "started": 1798038214560,
+      "fixture": "DOM Edge fixture (CDP 9222)",
+      "submitted": 1798038217769,
+      "accepted": true,
+      "ms": 1834,
+      "reply": "Dark preview turned on in msedge.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "title": "Goal Fixture - Dark On - Personal - Microsoft​ Edge",
+          "foreground": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 723,
+        "cpu": "4.4"
+      }
+    },
+    {
+      "id": "goal30d-36",
+      "category": "browser-dom",
+      "prompt": "Search Edge for alpha",
+      "started": 1798038220174,
+      "submitted": 1798038220209,
+      "accepted": true,
+      "ms": 1722,
+      "reply": "Searched for alpha in msedge.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "title": "Goal Fixture - Search alpha - Personal - Microsoft​ Edge",
+          "foreground": true
+        }
+      },
+      "pass": true,
+      "electron": {
+        "count": 6,
+        "wsMiB": 725,
+        "cpu": "5.6"
+      }
+    },
+    {
+      "id": "goal30d-37",
+      "category": "multitasking",
+      "prompt": "Open Settings and show the Accounts page, then open Calculator and compute 16 plus 26",
+      "started": 1798038225656,
+      "submitted": 1798038226706,
+      "accepted": true,
+      "ms": 1865,
+      "reply": "settings is ready.\nui goal [incorrect target]: No OCR match for Accounts in ApplicationFrameHost.\ncalculator [unsupported operation]: Dependency failed or cancelled",
+      "route": "compound_dag",
+      "tools": [
+        "app_open",
+        "ui_goal"
+      ],
+      "claim": false,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [
+        {
+          "tool": "ui_goal",
+          "category": "incorrect_target"
+        },
+        {
+          "tool": "calculator",
+          "category": "unsupported_operation"
+        }
+      ],
+      "failedObjectives": [
+        "ui_goal",
+        "calculator"
+      ],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": false,
+        "error": "missing Settings or Calculator",
+        "sw": true,
+        "cw": false
+      },
+      "pass": false,
+      "electron": {
+        "count": 6,
+        "wsMiB": 728,
+        "cpu": "4.8"
+      }
+    },
+    {
+      "id": "goal30d-38",
+      "category": "multitasking",
+      "prompt": "Open Paint and turn on the Magnifier, then open Clock and show the World clock",
+      "started": 1798038234300,
+      "submitted": 1798038234315,
+      "accepted": true,
+      "ms": 5730,
+      "reply": "Paint is ready.\nMagnifier turned on in mspaint.\nclock is ready.\nWorld clock opened in ApplicationFrameHost.",
+      "route": "compound_dag",
+      "tools": [
+        "app_open",
+        "ui_goal",
+        "app_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": false,
+        "detail": {
+          "clockWorld": {
+            "ok": true,
+            "selected": false,
+            "exists": false
+          },
+          "paintMagnifier": {
+            "ok": true,
+            "state": "On",
+            "type": "Button",
+            "exists": true
+          }
+        }
+      },
+      "pass": false,
+      "electron": {
+        "count": 6,
+        "wsMiB": 729,
+        "cpu": "4.6"
+      }
+    }
+  ]
+}

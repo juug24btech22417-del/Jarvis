@@ -30,6 +30,13 @@ const keybd_event = user32.func('void keybd_event(uint8 bVk, uint8 bScan, uint32
 // issues across Next.js route bundles). Each INPUT is 40 bytes on x64.
 const SendInput = user32.func('uint32 SendInput(uint32 cInputs, void *pInputs, int cbSize)');
 const LockWorkStation = user32.func('int LockWorkStation()');
+// Make this process DPI-aware so SetCursorPos/mouse_event accept the same
+// physical screen pixels that UI Automation reports for control rectangles.
+try {
+  const SetProcessDPIAware = user32.func('int SetProcessDPIAware()');
+  SetProcessDPIAware();
+} catch {}
+
 
 // mouse_event flags
 const MOUSEEVENTF_MOVE = 0x0001;

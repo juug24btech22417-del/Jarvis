@@ -1,0 +1,205 @@
+{
+  "notepadPreopen": {
+    "hwnd": 10097968,
+    "focused": true
+  },
+  "notepadForeground": {
+    "hwnd": 10097968,
+    "process": "Notepad",
+    "title": "HANDOVER.md - Notepad"
+  },
+  "expandEdit": {
+    "reply": "Edit menu open.",
+    "trace": {
+      "traceId": "67fdc660-36f4-4661-9ed5-5fba4d13e250",
+      "requestId": "expand-1798004003857",
+      "at": 1798004003900,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "control"
+      ],
+      "completedObjectives": [
+        "control"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "control"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 2681,
+      "status": "ok",
+      "intervals": [
+        {
+          "tool": "control",
+          "start": 1798004003909,
+          "end": 1798004006541
+        }
+      ],
+      "models": [],
+      "failures": []
+    }
+  },
+  "locateSelectAll": {
+    "reply": "Select all · MenuItem centered at 413, 862 in Notepad.",
+    "trace": {
+      "traceId": "4f56fd9a-fdb3-433f-a081-d0b35994f9b4",
+      "requestId": "locate-1798004006545",
+      "at": 1798004006561,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "interaction"
+      ],
+      "completedObjectives": [
+        "interaction"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "interaction"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 768,
+      "status": "ok",
+      "intervals": [
+        {
+          "tool": "interaction",
+          "start": 1798004006563,
+          "end": 1798004007313
+        }
+      ],
+      "models": [],
+      "failures": []
+    }
+  },
+  "wrongTarget": {
+    "reply": "interaction [incorrect target]: No exact accessible match in Notepad. Visible controls include Undo, Cut, Copy, Paste, Delete. Which one?",
+    "trace": {
+      "traceId": "efe9910b-8eee-473d-8aed-63e76657f763",
+      "requestId": "fail-1798004007821",
+      "at": 1798004007824,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "interaction"
+      ],
+      "completedObjectives": [],
+      "failedObjectives": [
+        "interaction"
+      ],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "interaction"
+      ],
+      "apiCalls": 0,
+      "verified": false,
+      "latencyMs": 2587,
+      "status": "error",
+      "intervals": [
+        {
+          "tool": "interaction",
+          "start": 1798004007826,
+          "end": 1798004010404
+        }
+      ],
+      "models": [],
+      "failures": [
+        {
+          "tool": "interaction",
+          "category": "incorrect_target"
+        }
+      ]
+    }
+  },
+  "recovery": {
+    "recovered": true,
+    "attempt": {
+      "spawnDelay": 40,
+      "showMs": 600,
+      "reply": "View · MenuItem centered at 364, 265 in Notepad.",
+      "evidence": [
+        "Recovered interaction after environment change in 449 ms"
+      ],
+      "failures": [],
+      "ms": 1220,
+      "fgAfter": {
+        "hwnd": 10097968,
+        "process": "Notepad",
+        "title": "HANDOVER.md - Notepad"
+      }
+    },
+    "attempts": [
+      {
+        "spawnDelay": 40,
+        "showMs": 600,
+        "reply": "View · MenuItem centered at 364, 265 in Notepad.",
+        "evidence": [
+          "Recovered interaction after environment change in 449 ms"
+        ],
+        "failures": [],
+        "ms": 1220,
+        "fgAfter": {
+          "hwnd": 10097968,
+          "process": "Notepad",
+          "title": "HANDOVER.md - Notepad"
+        }
+      }
+    ]
+  },
+  "switchToSettings": {
+    "reply": "settings is ready.",
+    "trace": {
+      "traceId": "9ae9b34d-144c-4a1b-bbbd-fab32c4e736f",
+      "requestId": "switch-1798004013354",
+      "at": 1798004013355,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "focus"
+      ],
+      "completedObjectives": [
+        "focus"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "focus"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1097,
+      "status": "ok",
+      "intervals": [
+        {
+          "tool": "focus",
+          "start": 1798004013356,
+          "end": 1798004014450
+        }
+      ],
+      "models": [],
+      "failures": []
+    },
+    "foreground": {
+      "hwnd": 18679556,
+      "process": "ApplicationFrameHost",
+      "title": "Settings"
+    }
+  },
+  "summary": {
+    "pass": 8,
+    "fail": 0,
+    "at": "2026-12-23T05:33:35.349Z"
+  }
+}

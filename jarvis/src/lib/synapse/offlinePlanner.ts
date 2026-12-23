@@ -63,7 +63,7 @@ export async function offlineProposal(text:string,prior:boolean,signal:AbortSign
    lines.once("line",line=>{
      try{
        const actions=JSON.parse(line).actions
-       if(!Array.isArray(actions)||!actions.length||actions.some(a=>!["openApp","locate","listControls","calculate","memoryUsage","workspaceAdvice","resolution","volumeLevel","activeWindow"].includes(a?.op)))return end({actions:[]})
+       if(!Array.isArray(actions)||!actions.length||actions.some(a=>!["openApp","locate","listControls","calculate","memoryUsage","workspaceAdvice","resolution","volumeLevel","activeWindow","clickControl","typeText","scrollView"].includes(a?.op)))return end({actions:[]})
        end({actions})
      }catch{cancel()}
    })

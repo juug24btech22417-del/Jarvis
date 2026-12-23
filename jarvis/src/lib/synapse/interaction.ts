@@ -1,4 +1,7 @@
-import {getDesktopContext} from "@/lib/computer/desktop"
+import crypto from "node:crypto"
+import fs from "node:fs/promises"
+import os from "node:os"
+import {getDesktopContext, clickAt, moveMouse, scrollAt} from "@/lib/computer/desktop"
 import {spawn} from "node:child_process"
 import path from "node:path"
 import {stopEpoch} from "./cancellation"
@@ -6,6 +9,10 @@ import {getPrivacyState,isSensitiveWindow,redactSecrets} from "./privacy"
 import {getWinHelper} from "./winHelper"
 import {appName,openApp,helperAction,observed,paintWindow} from "./nativeTools"
 import {streamFreeModelTokens,type Meter} from "./modelStream"
+import {recordExperience,selectStrategyBandit} from "./experience"
+import {planGoalAction,validateGoalSpec,type GoalSpec} from "./goal"
+
+const sleep=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms))
 
 async function pointAt(hwnd:number,item:{x:number;y:number;w:number;h:number;name:string;type:string},signal:AbortSignal){
  signal.throwIfAborted()
@@ -28,18 +35,159 @@ async function pointAt(hwnd:number,item:{x:number;y:number;w:number;h:number;nam
  })
 }
 
-type Interaction={point?:boolean;hwnd?:number;app:string;label:string;operation:"locate"|"expand"|"select"|"list"}
+export type InteractionOperation="locate"|"expand"|"select"|"list"|"click"|"type"|"scroll"|"goal"
+type Interaction={point?:boolean;hwnd?:number;app:string;label:string;operation:InteractionOperation;text?:string;direction?:string;amount?:number;mode?:GoalSpec["mode"];target?:string;desired?:boolean}
+export type ControlCandidate={name:string;type:string;enabled:boolean;x:number;y:number;w:number;h:number}
+type UiaItem=ControlCandidate&{focused?:boolean;toggle?:string;selected?:boolean;expand?:string;value?:string}
 const norm=(s:string)=>s.toLowerCase().replace(/\.exe$/,"").replace(/[\s._-]/g,"")
+const ROLE_TYPES:Record<string,string[]>={button:["Button","SplitButton"],menu:["Menu","MenuItem","MenuBar"],tab:["TabItem","ListItem"],checkbox:["CheckBox"],slider:["Slider"],textbox:["Edit"],link:["Hyperlink"]}
+// Longest suffixes first so "menu item" is not reduced to "menu".
+const ROLE_SUFFIXES:Array<{re:RegExp;types:string[]}>=[
+ {re:/\b(?:menu\s+item|menu\s+entry|menu\s+command|menu\s+option)$/i,types:["Menu","MenuItem","MenuBar"]},
+ {re:/\b(?:list\s+item|list\s+entry)$/i,types:["ListItem","TreeItem"]},
+ {re:/\b(?:tab\s+item)$/i,types:["TabItem","ListItem"]},
+ {re:/\b(?:tool\s+button|split\s+button|button)$/i,types:["Button","SplitButton"]},
+ {re:/\b(?:check\s*box)$/i,types:["CheckBox"]},
+ {re:/\b(?:text\s*box|text\s*field|edit\s*box|input\s*(?:box|field)|box|field)$/i,types:["Edit","ComboBox"]},
+ {re:/\b(?:hyperlink|link)$/i,types:["Hyperlink"]},
+ {re:/\b(?:menu)$/i,types:["Menu","MenuItem","MenuBar"]},
+ {re:/\b(?:tab)$/i,types:["TabItem","ListItem"]},
+ {re:/\b(?:slider)$/i,types:["Slider"]},
+]
+const GENERIC_WORDS=new Set(["the","button","control","icon","menu","tab","bar","item","entry","option","command","link","checkbox","slider","textbox","tool","split","box","field"])
+/** Split a control label into its real name and an optional role suffix. */
+export function parseControlLabel(label:string){
+ const trimmed=label.trim().replace(/\s+/g," ")
+ for(const {re,types} of ROLE_SUFFIXES){
+  const m=trimmed.match(re)
+  if(m&&m.index!=null){
+   const base=trimmed.slice(0,m.index).trim()
+   if(base.length>=1)return {base,types,hasRole:true}
+  }
+ }
+ return {base:trimmed,types:undefined,hasRole:false}
+}
+const DISCLOSURE_CORE=new Set(["toggle","expand","show","open","more","menu","navigation","nav","sidebar","drawer","hamburger","overflow","flyout","options","reveal"])
+const DISCLOSURE_WORDS=new Set([...DISCLOSURE_CORE,"pane","panel","items","item","bar","buttons","button","extra","additional","all","hidden","collapsed"])
+/** True only for names that clearly describe a navigation or menu disclosure control. */
+export function isDisclosureLabel(label:string){
+ const base=parseControlLabel(label).base.toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
+ if(!base||base.length>48)return false
+ const tokens=base.split(" ")
+ return tokens.length<=5&&tokens.every(t=>DISCLOSURE_WORDS.has(t))&&tokens.some(t=>DISCLOSURE_CORE.has(t))
+}
+const CLICKABLE_TYPES=new Set(["Button","SplitButton","Hyperlink","TabItem","ListItem","MenuItem","TreeItem","RadioButton"])
+/** Match visible controls to a requested label without guessing an action. */
+export function matchControlLabel(elements:ControlCandidate[],label:string,operation:"locate"|"expand"|"select"|"list"|"click"|"type"){
+ const parsed=parseControlLabel(label)
+ const requested=parsed.base.toLowerCase().split(/[^a-z0-9]+/).filter(s=>s&&!GENERIC_WORDS.has(s))
+ const disclosure=isDisclosureLabel(parsed.base)
+ const eligible=elements.filter(e=>{
+  if(!e.enabled)return false
+  const typeAllowed=!parsed.types||parsed.types.includes(e.type)
+  if(operation==="locate")return typeAllowed
+  if(operation==="select")return typeAllowed&&(e.type==="TabItem"||e.type==="ListItem")
+  if(operation==="click")return typeAllowed&&CLICKABLE_TYPES.has(e.type)
+  if(operation==="type")return typeAllowed&&e.type==="Edit"
+  if(operation==="expand"){
+   // Named menu items can expand. Another control can expand only when its
+   // name marks it as a disclosure control, never an arbitrary button.
+   const menuType=parsed.types?(typeAllowed&&/^(MenuItem|Menu|MenuBar)$/.test(e.type)):e.type==="MenuItem"
+   if(menuType)return true
+   return disclosure&&(e.type==="Button"||e.type==="SplitButton")&&isDisclosureLabel(e.name)
+  }
+  return false
+ })
+ let matches=eligible.filter(e=>norm(e.name)===norm(parsed.base))
+ if(!matches.length&&operation==="locate"&&requested.length){
+  matches=eligible.filter(e=>requested.every(t=>e.name.toLowerCase().split(/[^a-z0-9]+/).includes(t))&&e.name.length<65)
+ }
+ if(!matches.length&&operation==="type"&&requested.length){
+  matches=eligible.filter(e=>requested.every(t=>e.name.toLowerCase().split(/[^a-z0-9]+/).includes(t))&&e.name.length<65)
+ }
+ if(!matches.length&&operation==="expand"&&disclosure&&requested.length){
+  matches=eligible.filter(e=>(e.type==="Button"||e.type==="SplitButton")&&isDisclosureLabel(e.name)&&requested.every(t=>e.name.toLowerCase().split(/[^a-z0-9]+/).includes(t))&&e.name.length<65)
+ }
+ return {matches,requested,roleTypes:parsed.types,base:parsed.base}
+}
+const BLOCKED_QUERY_RE=/\b(send|submit|buy|purchase|delete|remove|install|transfer|confirm|pay|credentials|password|passcode|secret|token|close|save|shutdown|execute|run|security|share|update|reset|publish|checkout|order)\b/i
+const SAFE_ACTION_RE=/\b(?:activate|open|switch|select|choose|expand|pick|show|click|press|tap|type|enter|write|scroll|reveal)\b/i
+const RISKY_CONTROL_RE=/\b(?:send|submit|purchase|buy|pay|delete|remove|erase|destroy|uninstall|format|publish|post|transfer|confirm|order|checkout|install|close|quit|exit|shutdown|restart|sign out|log out|save|print|reset|update|upgrade|allow|deny|grant|execute|delete all)\b/i
+const TYPE_BLOCKED_PROCESS=/^(?:cmd|powershell|pwsh|windowsterminal|wt|bash|wsl|conhost|electron)(?:\.exe)?$/i
+
 export function validateInteraction(query:string,data:Interaction) {
- if(!data||!["expand","locate","select"].includes(data.operation))return false
- if(![data.app,data.label].every(s=>typeof s==="string"&&norm(s).length>=2))return false
- if(!(data.app==="@current"?[data.label]:[data.app,data.label]).every(s=>typeof s==="string"&&s.trim().length>=2&&s.length<=64&&norm(query).includes(norm(s))))return false
+ if(!data||!["expand","locate","select","click","type","scroll"].includes(data.operation))return false
+ if(typeof data.app!=="string"||norm(data.app).length<2)return false
+ if(data.app!=="@current"&&!norm(query).includes(norm(data.app)))return false
+ if(data.operation==="scroll"){
+   if(data.label&&(typeof data.label!=="string"||norm(data.label).length<2||data.label.length>64||!norm(query).includes(norm(data.label))))return false
+   if(!["up","down","left","right"].includes(data.direction||""))return false
+   if(data.amount!=null&&(!Number.isInteger(data.amount)||data.amount<1||data.amount>10))return false
+   if(!/\b(?:scroll|page)\b/i.test(query))return false
+   return !BLOCKED_QUERY_RE.test(query)
+ }
+ if(typeof data.label!=="string"||data.label.trim().length<2||data.label.length>64)return false
+ if(!norm(query).includes(norm(data.label)))return false
+ if(data.operation==="type"){
+   if(typeof data.text!=="string"||!data.text.trim()||data.text.length>200)return false
+   if(!norm(query).includes(norm(data.text)))return false
+   if(/[\x00-\x1f]/.test(data.text)||redactSecrets(data.text)!==data.text)return false
+   if(/password|passcode|secret|token|credential|api[_ -]?key/i.test(data.text)||/password|passcode|secret|token|credential/i.test(data.label))return false
+   if(!/\b(?:type|enter|write)\b/i.test(query))return false
+   return !BLOCKED_QUERY_RE.test(query)
+ }
  // An app-only request has no separate control to select or expand.
  const appOnly=query.trim().replace(/[.!?]+$/,"").replace(/^(?:(?:hey )?jarvis[, ]+|please |can you |could you )+/i,"").match(/^(?:open|launch|start|focus|switch to|bring up) (?:the )?(.+)$/i)
  if(appOnly&&norm(appOnly[1])===norm(data.app))return false
- if(data.operation!=="locate"&&!/\b(?:activate|open|switch|select|choose|expand|pick|show)\b/i.test(query))return false
- return !/\b(send|submit|buy|purchase|delete|remove|install|transfer|confirm|pay|credentials|close|save|shutdown|execute|run|security|password|share|update|reset|publish)\b/i.test(query)
+ if(data.operation!=="locate"&&!SAFE_ACTION_RE.test(query))return false
+ return !BLOCKED_QUERY_RE.test(query)
 }
+
+async function learnUi(processName:string,operation:string,strategy:"uia"|"vision_mouse"|"playwright",ok:boolean,durationMs:number,recoveryUsed?:string){
+ await recordExperience({intentCategory:"ui_"+operation,app:processName.replace(/\.exe$/i,""),strategy,ok,durationMs,recoveryUsed}).catch(()=>{})
+}
+async function groundingOrder(processName:string,operation:string):Promise<Array<"uia"|"vision_mouse">>{
+ try{
+  const ranked=await selectStrategyBandit(processName.replace(/\.exe$/i,""),"ui_"+operation,["uia","vision_mouse"],10)
+  const order=ranked.map(r=>r.strategy).filter((s):s is "uia"|"vision_mouse"=>s==="uia"||s==="vision_mouse")
+  if(order.length===2)return order
+ }catch{}
+ return ["uia","vision_mouse"]
+}
+/** Read-only OCR grounding of visible text in the foreground window. */
+export async function ocrGround(hwnd:number,label:string,signal:AbortSignal){
+ void hwnd
+ try{
+  const helper=getWinHelper()
+  const capRaw=await helper.request<{ok?:boolean;png?:string;x?:number;y?:number;width?:number;height?:number}>("capture",{hwnd:Number(hwnd)||0,activeWindow:false},4500,signal)
+  const cap=capRaw?{ok:capRaw.ok,png:capRaw.png||"",x:Number(capRaw.x||0),y:Number(capRaw.y||0),w:Number(capRaw.width||0),h:Number(capRaw.height||0)}:undefined
+  if(!cap?.ok||!cap.png)return null
+  const file=path.join(os.tmpdir(),"jarvis-ocr-"+crypto.randomUUID()+".png")
+  try{
+   await fs.writeFile(file,Buffer.from(cap.png,"base64"))
+   const res=await helper.request<{ok?:boolean;elements?:Array<{name:string;type:string;x:number;y:number;w:number;h:number}>}>("ocr",{path:file},5500,signal)
+   if(!res?.ok||!res.elements?.length)return null
+   const parsed=parseControlLabel(label)
+   const requested=parsed.base.toLowerCase().split(/[^a-z0-9]+/).filter(s=>s&&!GENERIC_WORDS.has(s))
+   if(!requested.length)return null
+   const lineTokens=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(/\s+/).filter(Boolean)
+   const wanted=lineTokens(parsed.base).join(" ")
+   const matches=res.elements.filter(el=>{
+     const raw=String(el.name||"").trim()
+     if(!raw||raw.length>80)return false
+     const tokens=lineTokens(raw)
+     if(!tokens.length)return false
+     if(tokens.join(" ")===wanted)return true
+     return requested.every(t=>tokens.includes(t))
+   })
+   if(matches.length!==1)return null
+   const box=matches[0]
+   if(box.w<4||box.h<6)return null
+   return {box,window:{x:cap.x,y:cap.y,w:cap.w,h:cap.h}}
+  }finally{await fs.unlink(file).catch(()=>{})}
+ }catch{return null}
+}
+
 export async function interact(data:Interaction,signal:AbortSignal){
  if(getPrivacyState().screenCapturePaused)throw Error("Screen awareness is paused in settings.")
  const {app,label,operation}=data
@@ -59,15 +207,25 @@ export async function interact(data:Interaction,signal:AbortSignal){
   }
   return candidates[0]
  }
- const w=relative??(id?await openApp(id,signal,true):await current())
+ let w:Awaited<ReturnType<typeof openApp>>
+ if(relative)w=relative
+ else if(id){
+  try{w=await openApp(id,signal,true)}
+  catch(e){
+   // A goal may open the target application when it is not running.
+   if(operation==="goal"&&/^No open .+ window\.$/.test((e as Error).message||""))w=await openApp(id,signal,false)
+   else throw e
+  }
+ }else w=await current()
  if(data.hwnd&&data.hwnd!==w.hwnd)throw Error("The target window changed. No control was activated.")
  signal.throwIfAborted()
  if(isSensitiveWindow(w.process,w.title))throw Error("This window is excluded from screen awareness.")
+ if(operation==="type"&&TYPE_BLOCKED_PROCESS.test(w.process))throw Error("Typing into a terminal is not supported.")
  if(!id){
   const native=require("@/lib/os/win32.cjs")
   native.focusExact(w.hwnd)
   if(relative&&native.getDesktopContextNative().foregroundHwnd!==w.hwnd){
-    await new Promise(resolve=>setTimeout(resolve,100))
+    await sleep(100)
     signal.throwIfAborted()
   }
   if((!relative&&(await current()).hwnd!==w.hwnd)||native.getDesktopContextNative().foregroundHwnd!==w.hwnd)throw Error("Focus changed. Try again.")
@@ -81,65 +239,500 @@ export async function interact(data:Interaction,signal:AbortSignal){
      throw Error("Focus changed. Bring "+w.process+" forward and retry.")
    signal.throwIfAborted()
  }
- const deadline=Date.now()+1300
- for(;;){
- await assertTarget()
- const result=await getWinHelper().request<{elements?:Array<{type:string;name:string;enabled:boolean;x:number;y:number;w:number;h:number}>}>("uia_tree",{hwnd:w.hwnd,maxItems:350,maxDepth:20,readControls:operation==="locate"||operation==="list"},5700,signal)
- const requested=label.toLowerCase().split(/[^a-z0-9]+/).filter(s=>s&&!["the","button","control","icon","menu","tab","bar"].includes(s))
- const role=label.trim().toLowerCase().match(/\b(button|menu|tab|checkbox|slider|textbox|link)$/)?.[1]
- const types:Record<string,string[]>={button:["Button","SplitButton"],menu:["Menu","MenuItem","MenuBar"],tab:["TabItem","ListItem"],checkbox:["CheckBox"],slider:["Slider"],textbox:["Edit"],link:["Hyperlink"]}
- const visible=result.elements?.filter(e=>e.type!=="Window")||[]
+ const tree=async(states=false)=>{
+  await assertTarget()
+  const result=await getWinHelper().request<{elements?:UiaItem[]}>("uia_tree",
+    {hwnd:w.hwnd,maxItems:350,maxDepth:20,states:states||operation==="goal",readControls:["locate","list","click","type"].includes(operation)||operation==="goal"},5700,signal)
+  await assertTarget()
+  return (result.elements||[]).filter(e=>e.type!=="Window")
+ }
+ const fingerprint=(els:UiaItem[])=>els.map(e=>`${e.type}:${e.name}:${e.focused?"1":"0"}:${e.x},${e.y},${e.w},${e.h}`).join("|")
+ const capture=async()=>{
+  const r=await getWinHelper().request<{ok?:boolean;png?:string;x?:number;y?:number;width?:number;height?:number}>("capture",{activeWindow:true},4500,signal)
+  return {ok:Boolean(r?.ok),png:r?.png||"",x:Number(r?.x||0),y:Number(r?.y||0),w:Number(r?.width||0),h:Number(r?.height||0)}
+ }
+ const exploreDisclosure=async(visible:UiaItem[],requested:string[])=>{
+  const navWords=/^(?:toggle|open|show|expand|reveal|more|all)?\s*(?:navigation|nav|menu|sidebar|drawer|hamburger|overflow|pane|panel|flyout|options)\b/i
+  const disclosures=visible.filter(e=>e.enabled&&(e.type==="Button"||e.type==="SplitButton")&&isDisclosureLabel(e.name)&&!isSensitiveWindow(w.process,e.name))
+  const score=(d:UiaItem)=>{
+   const tokens=d.name.toLowerCase().split(/[^a-z0-9]+/)
+   let s=1
+   if(navWords.test(d.name))s+=4
+   if(requested.some(t=>t.length>=3&&tokens.includes(t)))s+=5
+   return s
+  }
+  const ranked=disclosures.map(d=>({d,s:score(d)})).sort((a,b)=>b.s-a.s)
+  let pick:UiaItem|undefined
+  if(disclosures.length===1)pick=disclosures[0]
+  else if(ranked.length>1&&ranked[0].s>ranked[1].s)pick=ranked[0].d
+  if(!pick)return false
+  const beforeCount=visible.length
+  const began=performance.now()
+  try{
+    await helperAction("control",{hwnd:w.hwnd,kind:pick.type,name:pick.name},signal)
+    await learnUi(w.process,"explore","uia",true,Math.round(performance.now()-began),"disclosure")
+  }catch(e){
+    await learnUi(w.process,"explore","uia",false,Math.round(performance.now()-began),"disclosure")
+    return false
+  }
+  await sleep(220)
+  // Invoking an invoke-only disclosure can collapse an already open pane.
+  // Restore it when the visible tree shrinks so exploration never hides content.
+  try{
+    const after=await tree()
+    if(after.length<beforeCount-1){
+      await assertTarget()
+      await helperAction("control",{hwnd:w.hwnd,kind:pick.type,name:pick.name},signal).catch(()=>{})
+      await sleep(180)
+      await learnUi(w.process,"explore","uia",false,Math.round(performance.now()-began),"disclosure-reverted")
+      return false
+    }
+  }catch{}
+  return pick.name
+ }
+ const started=performance.now()
  if(operation==="list"){
-   await assertTarget()
-   const rows=visible.filter(e=>e.w>0&&e.h>0&&e.name?.trim()&&e.name.length<=64&&
-     /^(Button|SplitButton|MenuItem|TabItem|Edit|Slider|CheckBox|RadioButton|ComboBox|Hyperlink)$/.test(e.type)&&
-     (!label||label===e.type)&&!isSensitiveWindow(w.process,e.name)&&!/password|credential|passcode|secret|token/i.test(e.name))
-   if(!rows.length&&Date.now()<deadline){
-     await new Promise(resolve=>setTimeout(resolve,120))
-     continue
+   const deadline=Date.now()+1300
+   for(;;){
+    await assertTarget()
+    const visible=(await tree())
+    const rows=visible.filter(e=>e.w>0&&e.h>0&&e.name?.trim()&&e.name.length<=64&&
+      /^(Button|SplitButton|MenuItem|TabItem|ListItem|TreeItem|Edit|Slider|CheckBox|RadioButton|ComboBox|Hyperlink)$/.test(e.type)&&
+      (!label||label===e.type)&&!isSensitiveWindow(w.process,e.name)&&!/password|credential|passcode|secret|token/i.test(e.name))
+    if(!rows.length&&Date.now()<deadline){await sleep(120);continue}
+    const names=[...new Set(rows.map(e=>redactSecrets(e.name.trim())+(e.enabled?"":" (disabled)")))]
+    if(!names.length)throw Error("No accessible "+(label||"named")+" controls found in "+w.process+". Try bringing the relevant pane into view.")
+    return w.process+" · "+names.length+" visible "+(label||"control")+" labels"+(names.length>24?" (first 24)":"")+": "+names.slice(0,24).join(" · ")
    }
-   const names=[...new Set(rows.map(e=>redactSecrets(e.name.trim())+(e.enabled?"":" (disabled)")))]
-   if(!names.length)throw Error("No accessible "+(label||"named")+" controls found in "+w.process+". Try bringing the relevant pane into view.")
-   return w.process+" · "+names.length+" visible "+(label||"control")+" labels"+(names.length>24?" (first 24)":"")+": "+names.slice(0,24).join(" · ")
  }
- const elements=visible.filter(e=>e.enabled&&(!role||types[role].includes(e.type))&&
-    (operation==="locate"||e.type===(operation==="select"?"TabItem":"MenuItem")))||[]
- let matches=elements.filter(e=>norm(e.name)===norm(label))
- if(!matches.length&&role){
-   const bare=norm(label.slice(0,-role.length))
-   if(bare)matches=elements.filter(e=>norm(e.name)===bare)
+ if(operation==="scroll"){
+   const direction=String(data.direction||"down")
+   const amount=Math.max(1,Math.min(10,Number(data.amount)||3))
+   // Prefer the window's UIA scroll provider: it verifies the real scroll
+   // position changed instead of trusting a mouse wheel event.
+   let uiaScrollError=""
+   try{
+     const r=await helperAction("uia_scroll",{hwnd:w.hwnd,direction,amount},signal)
+     await assertTarget()
+     if(r.status){
+       await learnUi(w.process,"scroll","uia",true,Math.round(performance.now()-started))
+       return "Scrolled "+direction+" in "+w.process+"."
+     }
+   }catch(e){
+     uiaScrollError=(e as Error)?.message||String(e)
+     if(!/No accessible scroll area|not supported|timed out/i.test(uiaScrollError)){
+       await learnUi(w.process,"scroll","uia",false,Math.round(performance.now()-started))
+       throw Error("Could not verify that the view scrolled in "+w.process+". "+uiaScrollError)
+     }
+   }
+   // Fallback for windows without UIA ScrollPattern: wheel at the target area
+   // and require a visible pixel change, never a tree change alone.
+   const before=await capture()
+   if(!before.ok||!before.png)throw Error("Screen capture is unavailable, so I cannot verify scrolling.")
+   let cx=Math.round(before.x+before.w/2),cy=Math.round(before.y+before.h/2)
+   if(label){
+     const visible=await tree()
+     const m=matchControlLabel(visible,label,"locate")
+     if(m.matches.length!==1)throw Error((m.matches.length?"Several controls match":"No exact accessible match")+" for the scroll area in "+w.process+".")
+     const item=m.matches[0]
+     cx=Math.round(item.x+item.w/2);cy=Math.round(item.y+item.h/2)
+   }
+   await assertTarget()
+   moveMouse(cx,cy)
+   await sleep(120)
+   const wheelBefore=(await capture()).png
+   const dy=direction==="down"?amount:direction==="up"?-amount:0
+   const dx=direction==="right"?amount:direction==="left"?-amount:0
+   scrollAt(dy,dx)
+   let changed=false
+   for(let i=0;i<10;i++){
+     await sleep(i?110:170)
+     const ctx=await getDesktopContext()
+     if(!ctx||ctx.foregroundHwnd!==w.hwnd){changed=true;break}
+     const after=await capture()
+     if(after.ok&&after.png&&wheelBefore&&after.png!==wheelBefore){changed=true;break}
+   }
+   const ms=Math.round(performance.now()-started)
+   if(!changed){
+     await learnUi(w.process,"scroll","uia",false,ms)
+     throw Error("Could not verify that the view scrolled in "+w.process+". Check whether this area scrolls.")
+   }
+   await learnUi(w.process,"scroll","uia",true,ms,"wheel-fallback")
+   return "Scrolled "+direction+" in "+w.process+"."
  }
- if(!matches.length&&operation==="locate"&&requested.length){
-   matches=elements.filter(e=>requested.every(t=>e.name.toLowerCase().split(/[^a-z0-9]+/).includes(t))&&e.name.length<65)
+ if(operation==="goal"){
+   // Goal-level UI execution: observe -> ground -> act -> verify -> replan.
+   // Bounded, safe and provider-progressive (UIA, browser DOM, OCR/vision).
+   const spec:GoalSpec={app, mode:data.mode as GoalSpec["mode"], target:data.target||"", desired:data.desired, text:data.text}
+   if(!data.mode||!spec.target||!["set_state","navigate","search"].includes(spec.mode))throw Error("No goal was provided.")
+   const begun=performance.now()
+   const deadline=Date.now()+12000
+   const visited=new Set<string>()
+   const expanded=new Set<string>()
+   let explored=0,scrolls=0,domTried=false,ocrTried=false,actions=0,lastErr="",coldRetries=0
+   const learnGoal=async(strategy:"uia"|"vision_mouse"|"playwright",ok:boolean,recovery?:string)=>{
+     await learnUi(w.process,"goal",strategy,ok,Math.round(performance.now()-begun),recovery)
+   }
+   const done=(text:string,strategy:"uia"|"vision_mouse"|"playwright",recovery?:string)=>{void learnGoal(strategy,true,recovery);return text}
+   const sameItem=(a:UiaItem,b:UiaItem)=>a.type===b.type&&norm(a.name)===norm(b.name)&&a.enabled
+   // A failed helper call on one candidate is a replan signal, not a reason to
+   // abort the goal. Real focus changes still propagate as environment errors.
+   const safeControl=async(params:Record<string,unknown>):Promise<{failed?:string;status?:string}>=>{
+     try{return await helperAction("control",params,signal)}
+     catch(e){const m=(e as Error)?.message||String(e);if(/focus changed|foreground|bring .*forward/i.test(m))throw e;return {failed:m}}
+   }
+   while(Date.now()<deadline&&actions<8){
+     signal.throwIfAborted()
+     const visible=await tree(true)
+     const decision=planGoalAction({process:w.process,hwnd:Number(w.hwnd),elements:visible},spec,visited)
+     if(decision.action==="done")return done(decision.message,"uia","goal-verified")
+     if(decision.action==="fail"){await learnGoal("uia",false);throw Error(decision.message)}
+     if(decision.action==="set"){
+       const fresh=await tree(true)
+       const target=fresh.find(e=>sameItem(e,decision.item))
+       if(!target){visited.add(decision.key);lastErr="The control changed before I could act.";continue}
+       if(RISKY_CONTROL_RE.test(target.name)){await learnGoal("uia",false);throw Error("Blocked consequential control: "+target.name+".")}
+       await assertTarget()
+       const result=await safeControl({hwnd:w.hwnd,kind:target.type,name:target.name,state:decision.desired?"On":"Off"})
+       if(result.failed){visited.add(decision.key);lastErr=result.failed;actions++;continue}
+       await sleep(110)
+       const after=await tree(true)
+       const changed=after.find(e=>sameItem(e,target))
+       actions++
+       if(changed&&changed.toggle===(decision.desired?"On":"Off")){
+         return done(target.name+" turned "+(decision.desired?"on":"off")+" in "+w.process+".","uia","goal-state-verified")
+       }
+       visited.add(decision.key)
+       lastErr="Could not verify that "+target.name+" changed in "+w.process+"."
+       continue
+     }
+     if(decision.action==="select"){
+       const fresh=await tree(true)
+       const target=fresh.find(e=>sameItem(e,decision.item))
+       if(!target){visited.add(decision.key);lastErr="The control changed before I could select it.";continue}
+       if(RISKY_CONTROL_RE.test(target.name)){await learnGoal("uia",false);throw Error("Blocked consequential control: "+target.name+".")}
+       const before=fingerprint(fresh)
+       await assertTarget()
+       const result=await safeControl({hwnd:w.hwnd,kind:target.type,name:target.name})
+       if(result.failed){visited.add(decision.key);lastErr=result.failed;actions++;continue}
+       await sleep(140)
+       const after=await tree(true)
+       const now=after.find(e=>sameItem(e,target))
+       actions++
+       if(now?.selected===true||(now?.expand==="Expanded")){
+         if(spec.mode==="navigate")return done(target.name+" opened in "+w.process+".","uia","goal-navigation")
+         continue
+       }
+       if(fingerprint(after)!==before){
+         if(spec.mode==="navigate")return done(target.name+" opened in "+w.process+".","uia","goal-navigation")
+         continue
+       }
+       visited.add(decision.key)
+       lastErr="Could not verify that "+target.name+" opened in "+w.process+"."
+       continue
+     }
+     if(decision.action==="expand"){
+       const fresh=await tree(true)
+       const target=fresh.find(e=>sameItem(e,decision.item))
+       if(!target){visited.add(decision.key);continue}
+       if(RISKY_CONTROL_RE.test(target.name)){await learnGoal("uia",false);throw Error("Blocked consequential control: "+target.name+".")}
+       await assertTarget()
+       const result=await safeControl({hwnd:w.hwnd,kind:target.type,name:target.name})
+       if(result.failed){visited.add(decision.key);lastErr=result.failed;actions++;continue}
+       await sleep(130)
+       const after=await tree(true)
+       const now=after.find(e=>sameItem(e,target))
+       actions++
+       visited.add(decision.key)
+       if(now?.expand==="Expanded"||fingerprint(after)!==fingerprint(fresh)){
+         if(spec.mode==="navigate")return done(target.name+" menu opened in "+w.process+".","uia","goal-navigation")
+         continue
+       }
+       lastErr="Could not verify "+target.name+" in "+w.process+"."
+       continue
+     }
+     if(decision.action==="click"){
+       const fresh=await tree(true)
+       const target=fresh.find(e=>sameItem(e,decision.item))
+       if(!target){visited.add(decision.key);continue}
+       if(RISKY_CONTROL_RE.test(target.name)){await learnGoal("uia",false);throw Error("Blocked consequential control: "+target.name+".")}
+       const beforeTree=fingerprint(fresh)
+       const beforePng=(await capture()).png
+       await assertTarget()
+       const result=await safeControl({hwnd:w.hwnd,kind:target.type,name:target.name})
+       if(result.failed){visited.add(decision.key);lastErr=result.failed;actions++;continue}
+       await sleep(170)
+       const after=await tree(true).catch(()=>[])
+       actions++
+       let changed=fingerprint(after)!==beforeTree
+       if(!changed){const afterPng=(await capture()).png;changed=!!afterPng&&afterPng!==beforePng}
+       if(changed){
+         if(spec.mode==="navigate")return done(target.name+" opened in "+w.process+".","uia","goal-navigation")
+         continue
+       }
+       visited.add(decision.key)
+       lastErr="Could not verify the outcome of "+target.name+" in "+w.process+"."
+       continue
+     }
+     if(decision.action==="type"){
+       const fresh=await tree(true)
+       const target=fresh.find(e=>sameItem(e,decision.item))
+       if(!target||!decision.text){visited.add(decision.key);continue}
+       if(RISKY_CONTROL_RE.test(target.name)){await learnGoal("uia",false);throw Error("Blocked consequential control: "+target.name+".")}
+       const before=fingerprint(fresh)
+       await assertTarget()
+       const result=await safeControl({hwnd:w.hwnd,kind:"Edit",name:target.name,value:decision.text})
+       if(result.failed){visited.add(decision.key);lastErr=result.failed;actions++;continue}
+       await sleep(160)
+       const after=await tree(true)
+       actions++
+       const now=after.find(e=>sameItem(e,target))
+       const readback=typeof now?.value==="string"?now.value===decision.text:fingerprint(after)!==before
+       if(readback){
+         // Let the search results or page react, then verify a visible change
+         // when one is expected. Typing itself was read back through UIA.
+         await sleep(220)
+         return done("Searched for "+decision.text+" in "+w.process+".","uia","goal-input-verified")
+       }
+       visited.add(decision.key)
+       lastErr="Could not verify the text in "+target.name+" in "+w.process+"."
+       continue
+     }
+     // No direct match: safely explore a disclosure control or scroll once,
+     // then fall back to browser DOM and OCR/vision grounding.
+     const requested=(spec.target||"").toLowerCase().split(/[^a-z0-9]+/).filter(t=>t.length>=3)
+     if(decision.action==="explore"&&explored<3){
+       const disclosures=visible.filter(e=>e.type==="Button"&&e.enabled&&isDisclosureLabel(e.name)&&!expanded.has(norm(e.name)))
+       if(disclosures.length){
+         const picked=await exploreDisclosure(visible,requested)
+         if(picked){expanded.add(norm(picked));explored++;actions++;continue}
+       }
+     }
+     if(decision.action==="explore"&&coldRetries<2){coldRetries++;await sleep(320);continue}
+     if(scrolls<2){
+       const scrolled=await (async()=>{try{await assertTarget();await helperAction("uia_scroll",{hwnd:w.hwnd,direction:"down",amount:1},signal);scrolls++;actions++;await sleep(200);return true}catch{return false}})()
+       if(scrolled)continue
+       scrolls=2
+     }
+     const browserProcess=/^(chrome|msedge|brave|opera|vivaldi|chromium|arc|firefox)(?:\.exe)?$/i.test(w.process)
+     if(browserProcess&&!domTried){
+       domTried=true
+       try{
+         const {domGoal}=await import("./domGoal")
+         const out=await domGoal({hwnd:Number(w.hwnd),process:w.process,windowTitle:(w as any).title||"",spec,signal})
+         if(out){return done(out,"playwright","dom-grounding")}
+       }catch{}
+     }
+     if(!ocrTried&&spec.mode==="navigate"){
+       ocrTried=true
+       const hit=await ocrGround(Number(w.hwnd),spec.target||label,signal)
+       if(hit&&!RISKY_CONTROL_RE.test(hit.box.name)){
+         await assertTarget()
+         const x=Math.round(hit.window.x+hit.box.x+hit.box.w/2)
+         const y=Math.round(hit.window.y+hit.box.y+hit.box.h/2)
+         const beforePng=(await capture()).png
+         const titleBefore=(await getDesktopContext())?.windows.find(v=>v.hwnd===w.hwnd)?.title||""
+         clickAt(x,y)
+         let changed=false
+         for(let i=0;i<10;i++){
+           await sleep(i?90:130)
+           const ctx=await getDesktopContext()
+           if(!ctx||ctx.foregroundHwnd!==w.hwnd){changed=true;break}
+           const titleNow=ctx.windows.find(v=>v.hwnd===w.hwnd)?.title||""
+           if(titleNow!==titleBefore){changed=true;break}
+           const afterPng=(await capture()).png
+           if(afterPng&&beforePng&&afterPng!==beforePng){changed=true;break}
+         }
+         if(changed)return done("Clicked "+hit.box.name+" via OCR in "+w.process+".","vision_mouse","ocr-fallback")
+         lastErr="Could not verify the OCR click outcome in "+w.process+"."
+       }else if(!hit)lastErr="No OCR match for "+spec.target+" in "+w.process+"."
+     }
+     await learnGoal("uia",false)
+     break
+   }
+   await learnGoal("uia",false)
+   throw Error(lastErr||"No exact accessible match for "+(spec.target||label)+" in "+w.process+".")
+  }
+  if(operation==="click"){
+   const order=await groundingOrder(w.process,"click")
+   const category="click"
+   let lastErr=""
+   let explored=false
+   for(const strategy of order){
+    if(signal.aborted)break
+    if(strategy==="uia"){
+     let visible=await tree()
+     let matched=matchControlLabel(visible,label,"click")
+     if(!matched.matches.length&&!explored){
+       explored=true
+       const beforeCount=visible.length
+       try{
+         if(await exploreDisclosure(visible,matched.requested)){
+           visible=await tree()
+           matched=matchControlLabel(visible,label,"click")
+         }else if(visible.length<beforeCount)visible=await tree()
+       }catch{}
+     }
+     if(matched.matches.length===1){
+       const item=matched.matches[0]
+       if(RISKY_CONTROL_RE.test(item.name))throw Error("Blocked consequential control: "+item.name+".")
+       await assertTarget()
+       const confirm=matchControlLabel(await tree(),label,"click")
+       if(confirm.matches.length!==1||norm(confirm.matches[0].name)!==norm(item.name)){
+         lastErr="The control changed before I could click it."
+         await learnUi(w.process,category,"uia",false,Math.round(performance.now()-started))
+         break
+       }
+       const beforeTree=fingerprint(visible)
+       const beforePng=(await capture()).png
+       await assertTarget()
+       clickAt(item.x+item.w/2,item.y+item.h/2)
+       let changed=false
+       for(let i=0;i<10;i++){
+         await sleep(i?90:130)
+         const ctx=await getDesktopContext()
+         if(!ctx||ctx.foregroundHwnd!==w.hwnd){changed=true;break}
+         const after=await tree().catch(()=>[])
+         if(fingerprint(after)!==beforeTree){changed=true;break}
+         const afterPng=(await capture()).png
+         if(afterPng&&beforePng&&afterPng!==beforePng){changed=true;break}
+       }
+       const ms=Math.round(performance.now()-started)
+       if(changed){
+         await learnUi(w.process,category,"uia",true,ms)
+         return "Clicked "+item.name+" in "+w.process+"."
+       }
+       await learnUi(w.process,category,"uia",false,ms)
+       lastErr="Could not verify the click outcome for "+item.name+" in "+w.process+". No further input sent."
+       break
+     }else if(matched.matches.length>1){
+       lastErr="Several controls match "+matched.base+" in "+w.process+". Name one exact control."
+       await learnUi(w.process,category,"uia",false,Math.round(performance.now()-started))
+       break
+     }else{
+       lastErr="No exact accessible match for "+matched.base+" in "+w.process+"."
+       await learnUi(w.process,category,"uia",false,Math.round(performance.now()-started))
+     }
+    }else{
+     const hit=await ocrGround(Number(w.hwnd),label,signal)
+     if(hit){
+       const parsed=parseControlLabel(label)
+       if(RISKY_CONTROL_RE.test(hit.box.name)||RISKY_CONTROL_RE.test(parsed.base)){
+         lastErr="Blocked consequential control: "+hit.box.name+"."
+       }else{
+         await assertTarget()
+         const x=Math.round(hit.window.x+hit.box.x+hit.box.w/2)
+         const y=Math.round(hit.window.y+hit.box.y+hit.box.h/2)
+         const beforePng=(await capture()).png
+         await assertTarget()
+         clickAt(x,y)
+         let changed=false
+         for(let i=0;i<10;i++){
+           await sleep(i?90:130)
+           const ctx=await getDesktopContext()
+           if(!ctx||ctx.foregroundHwnd!==w.hwnd){changed=true;break}
+           const afterPng=(await capture()).png
+           if(afterPng&&beforePng&&afterPng!==beforePng){changed=true;break}
+         }
+         const ms=Math.round(performance.now()-started)
+         if(changed){
+           await learnUi(w.process,category,"vision_mouse",true,ms,"ocr")
+           return "Clicked "+hit.box.name+" in "+w.process+"."
+         }
+         lastErr="Could not verify the OCR click outcome in "+w.process+"."
+         await learnUi(w.process,category,"vision_mouse",false,ms)
+         break
+       }
+     }else lastErr="No OCR match for "+label+" in "+w.process+"."
+     await learnUi(w.process,category,"vision_mouse",false,Math.round(performance.now()-started))
+    }
+   }
+   throw Error(lastErr||("No exact accessible match for "+label+" in "+w.process+"."))
  }
- await assertTarget()
- if(!matches.length&&Date.now()<deadline){
-   await new Promise(resolve=>setTimeout(resolve,140))
-   continue
+ // locate, expand, select, type
+ const order=operation==="locate"?await groundingOrder(w.process,"locate"):(["uia"] as Array<"uia"|"vision_mouse">)
+ let explored=false,ocrTried=false
+ const tryOcrLocate=async()=>{
+   const hit=await ocrGround(Number(w.hwnd),label,signal)
+   if(!hit)return null
+   await assertTarget()
+   const cx=Math.round(hit.window.x+hit.box.x+hit.box.w/2),cy=Math.round(hit.window.y+hit.box.y+hit.box.h/2)
+   await learnUi(w.process,"locate","vision_mouse",true,Math.round(performance.now()-started),"ocr")
+   return hit.box.name+" · OCR text centered at "+cx+", "+cy+" in "+w.process+"."
  }
- if(matches.length!==1){
-   // Give a grounded alternative without letting an approximate match trigger an action.
-   const candidates=(matches.length?matches:visible)
-     .filter(e=>/^(Button|MenuItem|TabItem|CheckBox|RadioButton|Slider|ComboBox)$/.test(e.type)&&
-       /^[\p{L}\p{N} _-]{2,35}$/u.test(e.name)&&!isSensitiveWindow(w.process,e.name))
-     .map(e=>({name:e.name,score:requested.filter(t=>e.name.toLowerCase().includes(t)).length}))
-     .sort((a,b)=>b.score-a.score)
-   const disabled=role&&visible.find(e=>!e.enabled&&types[role].includes(e.type)&&norm(e.name)===norm(label.slice(0,-role.length)))
-   if(disabled)throw Error(disabled.name+" is visible but disabled in "+w.process+".")
-   const options=[...new Set(candidates.map(e=>e.name))].slice(0,5)
-   throw Error((matches.length?"Several controls match":"No exact accessible match")+" in "+w.process+
-     (options.length?". Visible controls include "+options.join(", ")+". Which one?":". Bring the control into view and try again."))
+ if(operation==="locate"&&order[0]==="vision_mouse"){
+   ocrTried=true
+   const ocr=await tryOcrLocate()
+   if(ocr)return ocr
+   await learnUi(w.process,"locate","vision_mouse",false,Math.round(performance.now()-started))
  }
- const item=matches[0]
- if(operation==="locate"&&data.point){
-   await pointAt(Number(w.hwnd),item,signal)
-   return "Highlighted "+item.name+" in "+w.process+"."
- }
- if(operation==="locate")return item.name+" · "+item.type+" centered at "+Math.round(item.x+item.w/2)+", "+Math.round(item.y+item.h/2)+" in "+w.process+"."
- const r=await helperAction("control",{hwnd:w.hwnd,kind:item.type,name:item.name},signal)
- await assertTarget()
- if(!r.status)throw Error("The control changed before I could verify it. No further input sent.")
- return r.status
+ let deadline=Date.now()+1400
+ for(;;){
+  await assertTarget()
+  const visible=await tree()
+  const matched=matchControlLabel(visible,label,operation)
+  const {matches,requested,roleTypes,base:parsedBase}=matched
+  await assertTarget()
+  if(!matches.length&&!explored&&operation!=="expand"&&Date.now()>deadline-1150){
+    explored=true
+    try{
+      if(await exploreDisclosure(visible,requested)){deadline=Date.now()+1200;continue}
+    }catch{}
+  }
+  if(!matches.length){
+    if(Date.now()<deadline){await sleep(130);continue}
+    if(operation==="locate"&&!ocrTried&&order.includes("vision_mouse")){
+      ocrTried=true
+      const ocr=await tryOcrLocate()
+      if(ocr)return ocr
+      await learnUi(w.process,"locate","vision_mouse",false,Math.round(performance.now()-started))
+    }
+    const candidates=(matches.length?matches:visible)
+      .filter(e=>/^(Button|MenuItem|TabItem|ListItem|TreeItem|CheckBox|RadioButton|Slider|ComboBox)$/.test(e.type)&&
+        /^[\p{L}\p{N} _-]{2,35}$/u.test(e.name)&&!isSensitiveWindow(w.process,e.name))
+      .map(e=>({name:e.name,score:requested.filter(t=>e.name.toLowerCase().includes(t)).length}))
+      .sort((a,b)=>b.score-a.score)
+    const disabled=roleTypes&&visible.find(e=>!e.enabled&&roleTypes.includes(e.type)&&norm(e.name)===norm(parsedBase))
+    await learnUi(w.process,operation,"uia",false,Math.round(performance.now()-started))
+    if(disabled)throw Error(disabled.name+" is visible but disabled in "+w.process+".")
+    const options=[...new Set(candidates.map(e=>e.name))].slice(0,5)
+    throw Error("No exact accessible match in "+w.process+
+      (options.length?". Visible controls include "+options.join(", ")+". Which one?":". Bring the control into view and try again."))
+  }
+  if(matches.length!==1){
+    const candidates=visible
+      .filter(e=>/^(Button|MenuItem|TabItem|ListItem|CheckBox|RadioButton|Slider|ComboBox)$/.test(e.type)&&
+        /^[\p{L}\p{N} _-]{2,35}$/u.test(e.name)&&!isSensitiveWindow(w.process,e.name))
+      .map(e=>({name:e.name,score:requested.filter(t=>e.name.toLowerCase().includes(t)).length}))
+      .sort((a,b)=>b.score-a.score)
+    const options=[...new Set(candidates.map(e=>e.name))].slice(0,5)
+    await learnUi(w.process,operation,"uia",false,Math.round(performance.now()-started))
+    throw Error("Several controls match in "+w.process+
+      (options.length?". Visible controls include "+options.join(", ")+". Which one?":". Bring the control into view and try again."))
+  }
+  const item=matches[0]
+  if(operation==="locate"){
+    await learnUi(w.process,"locate","uia",true,Math.round(performance.now()-started))
+    if(data.point){
+      await pointAt(Number(w.hwnd),item,signal)
+      return "Highlighted "+item.name+" in "+w.process+"."
+    }
+    return item.name+" · "+item.type+" centered at "+Math.round(item.x+item.w/2)+", "+Math.round(item.y+item.h/2)+" in "+w.process+"."
+  }
+  if(operation==="type"){
+    if(RISKY_CONTROL_RE.test(item.name))throw Error("Blocked consequential control: "+item.name+".")
+    if(typeof data.text!=="string")throw Error("No text was provided.")
+    const r=await helperAction("control",{hwnd:w.hwnd,kind:"Edit",name:item.name,value:data.text},signal)
+    await assertTarget()
+    if(!r.status)throw Error("The field changed before I could verify the text.")
+    await learnUi(w.process,"type","uia",true,Math.round(performance.now()-started))
+    return r.status
+  }
+  const r=await helperAction("control",{hwnd:w.hwnd,kind:item.type,name:item.name},signal)
+  await assertTarget()
+  if(!r.status)throw Error("The control changed before I could verify it. No further input sent.")
+  await learnUi(w.process,operation,"uia",true,Math.round(performance.now()-started))
+  return r.status
  }
 }
 

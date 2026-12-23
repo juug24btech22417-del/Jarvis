@@ -605,6 +605,11 @@ export async function focusHwnd(hwnd: number): Promise<string | null> {
   return out ? out.split(/\r?\n/)[0] : null;
 }
 
+export function moveMouse(x: number, y: number) {
+  input().moveMouse(Math.round(x), Math.round(y));
+  return { x: Math.round(x), y: Math.round(y) };
+}
+
 export function clickAt(x: number, y: number) {
   input().moveMouse(Math.round(x), Math.round(y));
   return input().clickMouse("left");

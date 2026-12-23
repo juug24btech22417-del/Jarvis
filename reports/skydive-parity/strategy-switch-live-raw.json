@@ -1,0 +1,50 @@
+{
+  "at": "2026-12-23T15:04:59.508Z",
+  "steps": [
+    {
+      "step": "prepare Settings",
+      "reply": "settings is ready.",
+      "verified": true
+    }
+  ],
+  "foregroundBefore": {
+    "process": "ApplicationFrameHost",
+    "title": "Settings",
+    "hwnd": 9766498
+  },
+  "baseline": {
+    "prompt": "Find the Personalization list item in Settings",
+    "reply": "Personalization · ListItem centered at 195, 403 in ApplicationFrameHost.",
+    "tools": [
+      "interaction"
+    ],
+    "verified": true,
+    "ms": 1565
+  },
+  "seeded": {
+    "app": "ApplicationFrameHost",
+    "intentCategory": "ui_locate",
+    "visionOk": 22,
+    "uiaFailed": 10
+  },
+  "switched": {
+    "prompt": "Find the Personalization list item in Settings",
+    "reply": "Personalization · OCR text centered at 134, 404 in ApplicationFrameHost.",
+    "tools": [
+      "interaction"
+    ],
+    "verified": true,
+    "ms": 902,
+    "ocrFirst": true,
+    "freshVisionEntry": true,
+    "point": [
+      134,
+      404
+    ],
+    "foreground": {
+      "process": "ApplicationFrameHost",
+      "title": "Settings"
+    }
+  },
+  "pass": true
+}

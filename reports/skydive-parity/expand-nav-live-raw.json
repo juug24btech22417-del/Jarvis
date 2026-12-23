@@ -1,0 +1,152 @@
+{
+  "open": {
+    "reply": "clock is ready.",
+    "trace": {
+      "traceId": "d6edc8d1-00ec-4583-854f-c98deb13a1de",
+      "requestId": "nav-open-1797942946429",
+      "at": 1797942946440,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "app_open"
+      ],
+      "completedObjectives": [
+        "app_open"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "app_open"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1027,
+      "status": "ok",
+      "intervals": [
+        {
+          "tool": "app_open",
+          "start": 1797942946443,
+          "end": 1797942947457
+        }
+      ],
+      "models": [],
+      "failures": []
+    }
+  },
+  "clockHwnd": 5120048,
+  "before": {
+    "reply": "Timer · ListItem centered at 234, 167 in ApplicationFrameHost.",
+    "trace": {
+      "traceId": "11391a48-e4e9-4d13-85de-11fa31df7a0e",
+      "requestId": "nav-before-1797942949269",
+      "at": 1797942949277,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "interaction"
+      ],
+      "completedObjectives": [
+        "interaction"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "interaction"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 1731,
+      "status": "ok",
+      "intervals": [
+        {
+          "tool": "interaction",
+          "start": 1797942949278,
+          "end": 1797942950999
+        }
+      ],
+      "models": [],
+      "failures": []
+    }
+  },
+  "expand": {
+    "reply": "Toggle navigation activated.",
+    "trace": {
+      "traceId": "8d02ed09-a46b-4572-b6f5-26c49c24d61b",
+      "requestId": "nav-expand-1797942951000",
+      "at": 1797942951003,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "interaction"
+      ],
+      "completedObjectives": [
+        "interaction"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "interaction"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 262,
+      "status": "ok",
+      "intervals": [
+        {
+          "tool": "interaction",
+          "start": 1797942951004,
+          "end": 1797942951261
+        }
+      ],
+      "models": [],
+      "failures": []
+    }
+  },
+  "after": {
+    "reply": "Timer · ListItem centered at 234, 167 in ApplicationFrameHost.",
+    "trace": {
+      "traceId": "90a72d82-c17d-45bb-930e-8b9f4424fdb5",
+      "requestId": "nav-after-1797942951676",
+      "at": 1797942951679,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "interaction"
+      ],
+      "completedObjectives": [
+        "interaction"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "interaction"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 784,
+      "status": "ok",
+      "intervals": [
+        {
+          "tool": "interaction",
+          "start": 1797942951680,
+          "end": 1797942952460
+        }
+      ],
+      "models": [],
+      "failures": []
+    }
+  },
+  "summary": {
+    "pass": 3,
+    "fail": 0,
+    "at": "2026-12-22T12:35:52.461Z"
+  }
+}

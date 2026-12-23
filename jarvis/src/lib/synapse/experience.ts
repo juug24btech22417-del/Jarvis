@@ -35,6 +35,7 @@ const STORE_PATH = path.join(process.cwd(), ".jarvis", "synapse-experience.json"
 const g = globalThis as unknown as {
   __jarvisExperience?: ExperienceEntry[];
   __jarvisExperienceLoaded?: boolean;
+  __jarvisExperienceWrite?: Promise<void>;
 };
 
 async function ensureLoaded(): Promise<ExperienceEntry[]> {
@@ -58,12 +59,20 @@ export async function recordExperience(entry: Omit<ExperienceEntry, "id" | "at">
     at: Date.now(),
   });
   if (list.length > MAX_ENTRIES) list.splice(0, list.length - MAX_ENTRIES);
-  try {
-    await fs.mkdir(path.dirname(STORE_PATH), { recursive: true });
-    await fs.writeFile(STORE_PATH, JSON.stringify(list, null, 2), "utf8");
-  } catch {
-    // non-fatal if disk is read-only
-  }
+  // Serialize snapshots so parallel UI steps cannot overwrite a newer snapshot
+  // with an older one. Only process names and control categories are stored.
+  const snapshot = JSON.stringify(list, null, 2);
+  const previous = g.__jarvisExperienceWrite ?? Promise.resolve();
+  const next = previous.then(async () => {
+    try {
+      await fs.mkdir(path.dirname(STORE_PATH), { recursive: true });
+      await fs.writeFile(STORE_PATH, snapshot, "utf8");
+    } catch {
+      // non-fatal if disk is read-only
+    }
+  });
+  g.__jarvisExperienceWrite = next;
+  await next;
 }
 
 /**
@@ -104,13 +113,17 @@ export async function rankStrategies(
  * exploration (`alpha * sqrt(ln(N) / n_a)`). Safe strategies only —
  * hard safety constraints in `safety.ts` are never overridden.
  */
-export async function selectStrategyBandit(
+/**
+ * Pure ranking step used by the bandit. Exported so learning behavior can be
+ * tested without touching the on-disk store.
+ */
+export function rankStrategyCandidates(
+  list: ExperienceEntry[],
   app: string,
   intentCategory: string,
   candidates: ExecutionStrategy[],
   alpha = 18
-): Promise<Array<{ strategy: ExecutionStrategy; ucbScore: number; pulls: number; meanReward: number }>> {
-  const list = await ensureLoaded();
+): Array<{ strategy: ExecutionStrategy; ucbScore: number; pulls: number; meanReward: number }> {
   const appNorm = app.toLowerCase().trim();
   const catNorm = intentCategory.toLowerCase().trim();
 
@@ -140,4 +153,14 @@ export async function selectStrategyBandit(
   });
 
   return scored.sort((a, b) => b.ucbScore - a.ucbScore);
+}
+
+export async function selectStrategyBandit(
+  app: string,
+  intentCategory: string,
+  candidates: ExecutionStrategy[],
+  alpha = 18
+): Promise<Array<{ strategy: ExecutionStrategy; ucbScore: number; pulls: number; meanReward: number }>> {
+  const list = await ensureLoaded();
+  return rankStrategyCandidates(list, app, intentCategory, candidates, alpha);
 }

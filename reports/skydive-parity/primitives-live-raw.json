@@ -1,0 +1,95 @@
+{
+  "checks": [],
+  "scrollEvidence": {
+    "scrollDelta": 4.610243055555555,
+    "beforeScroll": {
+      "ok": true,
+      "values": [
+        {
+          "vertical": 0,
+          "view": 53.140098856738604,
+          "horizontal": -1
+        },
+        {
+          "vertical": 0,
+          "view": 53.89426170619812,
+          "horizontal": -1
+        }
+      ],
+      "count": 2
+    },
+    "afterScroll": {
+      "ok": true,
+      "values": [
+        {
+          "vertical": 0,
+          "view": 53.140098856738604,
+          "horizontal": -1
+        },
+        {
+          "vertical": 100,
+          "view": 53.89426170619812,
+          "horizontal": -1
+        }
+      ],
+      "count": 2
+    }
+  },
+  "recovery": {
+    "delay": 95,
+    "hold": 280,
+    "reply": "Clear · Button centered at 1517, 458 in ApplicationFrameHost.\nSeven · Button centered at 1321, 590 in ApplicationFrameHost.",
+    "evidence": [
+      "Recovered interaction after environment change in 171 ms",
+      "Unblocked dependent interaction after prerequisite recovery in 51 ms"
+    ],
+    "failures": [],
+    "ms": 381
+  },
+  "attempts": [
+    {
+      "delay": 35,
+      "hold": 260,
+      "reply": "Clear · Button centered at 1517, 458 in ApplicationFrameHost.\nSeven · Button centered at 1321, 590 in ApplicationFrameHost.",
+      "evidence": [
+        "Recovered interaction after environment change in 149 ms"
+      ],
+      "failures": [],
+      "ms": 266
+    },
+    {
+      "delay": 55,
+      "hold": 260,
+      "reply": "Clear · Button centered at 1517, 458 in ApplicationFrameHost.\nSeven · Button centered at 1321, 590 in ApplicationFrameHost.",
+      "evidence": [],
+      "failures": [],
+      "ms": 249
+    },
+    {
+      "delay": 75,
+      "hold": 280,
+      "reply": "Clear · Button centered at 1517, 458 in ApplicationFrameHost.\nSeven · Button centered at 1321, 590 in ApplicationFrameHost.",
+      "evidence": [
+        "Recovered interaction after environment change in 134 ms"
+      ],
+      "failures": [],
+      "ms": 309
+    },
+    {
+      "delay": 95,
+      "hold": 280,
+      "reply": "Clear · Button centered at 1517, 458 in ApplicationFrameHost.\nSeven · Button centered at 1321, 590 in ApplicationFrameHost.",
+      "evidence": [
+        "Recovered interaction after environment change in 171 ms",
+        "Unblocked dependent interaction after prerequisite recovery in 51 ms"
+      ],
+      "failures": [],
+      "ms": 381
+    }
+  ],
+  "summary": {
+    "pass": 11,
+    "fail": 0,
+    "at": "2026-12-22T12:35:37.130Z"
+  }
+}
