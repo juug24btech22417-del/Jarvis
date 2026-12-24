@@ -63,3 +63,5 @@ jarvis/scratch/
 test-*.*
 setup-google-login.js
 inject-google-session.js
+
+/jarvis/.jarvis/synapse-experience.json
