@@ -7,8 +7,8 @@
     "test": "npm --prefix jarvis test"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Dhruv Bijapur",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "cors": "^2.8.6",
