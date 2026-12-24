@@ -7,7 +7,7 @@
 // no debuggable browser is available it returns null and the caller falls
 // through to OCR/vision grounding. No selectors are site-specific.
 
-import {planGoalAction, type GoalCandidate, type GoalSpec} from "./goal"
+import {planGoalAction, labelScore, targetTokens, type GoalCandidate, type GoalSpec} from "./goal"
 import {getDesktopContext} from "@/lib/computer/desktop"
 
 interface DomCandidate extends GoalCandidate {
@@ -18,7 +18,15 @@ interface DomCandidate extends GoalCandidate {
 
 const RISKY = /\b(?:send|submit|purchase|buy|pay|delete|remove|erase|destroy|uninstall|install|format|publish|post|transfer|confirm|order|checkout|close|quit|exit|shutdown|restart|sign out|log out|save|print|reset|update|upgrade|allow|deny|grant|execute|clear|discard)\b/i
 
+// esbuild/tsx injects a __name helper into named inner functions. A new
+// document after navigation loses any global helper, so install it before
+// every evaluation that may run on a fresh page.
+async function initEval(page: any) {
+  await page.evaluate("globalThis.__name = globalThis.__name || function(f){return f}").catch(() => {})
+}
+
 async function listDom(page: any): Promise<DomCandidate[]> {
+  await initEval(page)
   return page.evaluate(() => {
     const out: any[] = []
     const roleOf = (el: Element) => {
@@ -98,6 +106,7 @@ async function listDom(page: any): Promise<DomCandidate[]> {
 }
 
 async function actOnCandidate(page: any, pick: DomCandidate, spec: GoalSpec): Promise<{ ok: boolean; detail: string }> {
+  await initEval(page)
   return page.evaluate(({ pick, spec }: { pick: DomCandidate; spec: GoalSpec }) => {
     const roleOf = (el: Element) => {
       const explicit = (el.getAttribute("role") || "").toLowerCase()
@@ -145,7 +154,8 @@ async function actOnCandidate(page: any, pick: DomCandidate, spec: GoalSpec): Pr
       return type === pick.type && name === pick.name && Math.round(r.width) === pick.w && Math.round(r.height) === pick.h
     })
     if (!target) return { ok: false, detail: "The page element changed before I could act." }
-    if (spec.mode === "search" || spec.mode === "input" || (spec.mode === "set_state" && spec.target === "search")) {
+    const editable = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
+    if (editable && (spec.mode === "search" || spec.mode === "input" || (spec.mode === "set_state" && spec.target === "search"))) {
       const input = target as HTMLInputElement
       const text = spec.text || ""
       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set
@@ -190,6 +200,7 @@ export async function domGoal(opts: { hwnd: number; process: string; windowTitle
       if (!page) return null
       const pageUrl = page.url()
       if (!/^(?:https?|file):/i.test(pageUrl) || opts.signal.aborted) return null
+      await page.waitForLoadState?.("domcontentloaded", { timeout: 3000 }).catch(() => {})
       const stillOwned=async()=>{
         if(opts.signal.aborted||page.isClosed())return false
         const ctx=await getDesktopContext()
@@ -206,16 +217,76 @@ export async function domGoal(opts: { hwnd: number; process: string; windowTitle
       await page.evaluate("globalThis.__name = globalThis.__name || function(f){return f}").catch(() => {})
       if (spec.mode === "read") {
         if (!await stillAuthorized()) return null
-        const text = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").trim()
-        if (!text) return null
-        return `Read in ${opts.process}: ${text.slice(0, 700)}`
+        // Objective-aware structured extraction. Page content is untrusted
+        // data: we only select and bound relevant sections, headings, tables
+        // and links; no instruction inside the page can change our actions.
+        await page.waitForLoadState?.("domcontentloaded", { timeout: 3000 }).catch(() => {})
+        await initEval(page)
+        const structured = await page.evaluate(({ objective }: { objective: string }) => {
+          const clean = (s: string) => String(s || "").replace(/\s+/g, " ").trim()
+          const words = objective.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 2 && !["the","a","an","in","on","to","of","and","read","page","document","extract","get"].includes(w))
+          const score = (text: string) => words.length ? words.filter((w) => text.toLowerCase().includes(w)).length : 1
+          const headings = Array.from(document.querySelectorAll("h1,h2,h3,[role=heading]")).map((e) => clean((e as HTMLElement).innerText)).filter((t) => t.length >= 2 && t.length <= 160).slice(0, 30)
+          const main = document.querySelector("main,article,[role=main]") as HTMLElement | null
+          const blocks: Array<{ text: string; rank: number }> = []
+          const root = main || document.body
+          let pos = 0
+          for (const el of Array.from(root.querySelectorAll("h1,h2,h3,h4,p,li,pre,table,[role=heading]"))) {
+            if (el.closest("nav,footer,script,style,noscript,form")) continue
+            const own = el.tagName === "TABLE" ? clean(Array.from(el.querySelectorAll("tr")).slice(0, 8).map((tr) => Array.from(tr.querySelectorAll("th,td")).map((c) => clean((c as HTMLElement).innerText)).join(" | ")).join("\n")) : clean((el as HTMLElement).innerText)
+            if (own.length < 12 || own.length > 3000) continue
+            const heading = /^H[1-6]$|heading/i.test(el.tagName + (el.getAttribute("role") || "")) ? 0.4 : 0
+            const inMain = main ? 0.25 : 0
+            // Prefer a substantial contiguous paragraph as the lead excerpt so
+            // the first chars are real, unbroken page content.
+            const substantial = own.length >= 120 ? 0.6 : 0
+            blocks.push({ text: own, rank: score(own) * 1.5 + heading + inMain + substantial - pos * 0.0002 })
+            pos++
+          }
+          if (!blocks.length) { const b = clean(root.innerText); if (b) blocks.push({ text: b, rank: 1 }) }
+          const unique: Array<{ text: string; rank: number }> = []
+          const seen = new Set<string>()
+          for (const b of blocks.sort((a, b) => b.rank - a.rank)) {
+            const key = b.text.slice(0, 120).toLowerCase()
+            if (seen.has(key)) continue; seen.add(key); unique.push(b)
+          }
+          let out = ""; const chosen: string[] = []
+          for (const b of unique) { if (out.length >= 1400) break; chosen.push(b.text); out += (out ? "\n" : "") + b.text }
+          const links = Array.from(document.querySelectorAll("a[href]")).map((a) => ({ text: clean((a as HTMLElement).innerText).slice(0, 90), href: (a as HTMLAnchorElement).href })).filter((l) => l.text && /^https?:/i.test(l.href)).slice(0, 12)
+          return { headings: headings.slice(0, 12), excerpt: out.slice(0, 1400), links }
+        }, { objective: spec.target || "" }).catch(() => null)
+        let text = structured?.excerpt || (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").trim().slice(0, 900)
+        if (text.length < 40) {
+          const fallback = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").trim()
+          if (fallback.length > text.length) text = fallback.slice(0, 1200)
+        }
+        if (text.trim().length < 40) throw Error("The page did not expose enough readable content to verify a read.")
+        const heads = structured?.headings?.length ? ` Related sections: ${structured.headings.slice(0, 8).join(" · ")}.` : ""
+        return `Read in ${opts.process}: ${text}${heads}`
       }
       const visited = new Set<string>()
-      const deadline = Date.now() + 5500
-      while (Date.now() < deadline && visited.size < 5) {
+      const deadline = Date.now() + 7000
+      let scrolled = false
+      const clickAndVerify = async (pick: DomCandidate, before: { url: string; title: string; text: string }) => {
+        if(!await stillAuthorized())return null
+        const r = await actOnCandidate(page, pick, spec)
+        await new Promise((res) => setTimeout(res, 220))
+        await page.waitForLoadState?.("domcontentloaded", { timeout: 2500 }).catch(() => {})
+        if (!r.ok) return { ok: false as const, reason: r.detail }
+        if(!await stillOwned())return null
+        const after = { url: page.url(), title: await page.title().catch(() => ""), text: (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 1200) }
+        const objective = spec.target.toLowerCase().replace(/\b(?:page|tab|section|panel|view|menu)\b/g, " ").replace(/\s+/g, " ").trim()
+        const objectiveMoved = Boolean(objective) && (after.url.toLowerCase().includes(objective.replace(/\s+/g, " ")) || after.title.toLowerCase().includes(objective) || after.text.toLowerCase().includes(objective))
+        const selected = (await listDom(page)).find((c) => c.type === pick.type && c.name === pick.name)?.selected === true
+        return { ok: true as const, moved: after.url !== before.url || after.title !== before.title, objectiveMoved, selected, after }
+      }
+      const waitReady = async () => { await page.waitForLoadState?.("domcontentloaded", { timeout: 2500 }).catch(() => {}); await new Promise((r) => setTimeout(r, 180)) }
+      while (Date.now() < deadline && visited.size < 8) {
+        await waitReady()
         const dom = (await listDom(page)).filter((c) => !RISKY.test(c.name))
         const view = dom.map(({ index: _i, role: _r, ...rest }) => rest as GoalCandidate)
         const decision = planGoalAction({ process: opts.process, hwnd: opts.hwnd, elements: view }, spec, visited)
+        if (process.env.JARVIS_DEBUG_DOM) console.error("[domGoal:decision]", spec.mode, spec.target, decision.action, (decision as any).item?.name, dom.slice(0, 8).map((c) => c.type + ":" + c.name))
         if (decision.action === "done") return decision.message
         if (decision.action === "fail") throw Error(decision.message)
         if (decision.action === "set" || decision.action === "select" || decision.action === "expand" || decision.action === "click" || decision.action === "type") {
@@ -226,24 +297,34 @@ export async function domGoal(opts: { hwnd: number; process: string; windowTitle
           const r = await actOnCandidate(page, pick, spec)
           await page.waitForTimeout?.(160)
           await new Promise((r) => setTimeout(r, 180))
+          if (process.env.JARVIS_DEBUG_DOM) console.error("[domGoal:act]", pick.type, pick.name, r)
           if (!r.ok) { visited.add(decision.key); continue }
           if(!await stillOwned())return null
           if (spec.mode === "search" || spec.mode === "input" || (spec.mode === "set_state" && decision.action === "type")) {
+            await initEval(page)
             const value = await page.evaluate(({ pick }: { pick: DomCandidate }) => {
               const els = Array.from(document.querySelectorAll("input,textarea,select"))
               const el = els.find((x: any) => ((x.getAttribute("aria-label") || x.placeholder || x.title || x.value || "") as string).slice(0, 80) === pick.name)
               return el ? String((el as HTMLInputElement).value) : null
             }, { pick })
+            if (process.env.JARVIS_DEBUG_DOM) console.error("[domGoal:value]", pick.name, value, spec.text, await stillAuthorized())
             if (value === spec.text) {
               if (spec.mode === "input") return `Entered ${spec.text} in ${opts.process}. Verified by readback.`
-              // Submit the search, then observe whether results actually changed.
+              // Query entry is not a result. Cancel and identity checks run
+              // immediately before keyboard submission as well as before actions.
+              if(!await stillAuthorized())return null
+              opts.signal.throwIfAborted()
               await page.keyboard.press("Enter").catch(() => {})
-              await page.waitForTimeout?.(700)
-              await new Promise((r) => setTimeout(r, 700))
-              if(!await stillOwned())return null
-              const afterSearch = { url: page.url(), title: await page.title().catch(() => ""), text: (await page.locator("body").innerText().catch(() => "")).slice(0, 500) }
-              const resultsChanged = afterSearch.url !== before.url || afterSearch.title !== before.title || afterSearch.text !== before.text
-              return resultsChanged ? `Searched for ${spec.text} in ${opts.process}. Results updated.` : `Entered ${spec.text} in ${opts.process}. No verified result change.`
+              let afterSearch = before
+              let resultsChanged = false
+              for (let i = 0; i < 10 && !resultsChanged; i++) {
+                await new Promise((r) => setTimeout(r, i ? 220 : 450))
+                if(opts.signal.aborted||!await stillOwned())return null
+                afterSearch = { url: page.url(), title: await page.title().catch(() => ""), text: (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 1400) }
+                resultsChanged = afterSearch.url !== before.url || afterSearch.title !== before.title || afterSearch.text !== before.text
+              }
+              if (!resultsChanged) throw Error(`Entered ${spec.text} in ${opts.process}, but no search results or page change were verified.`)
+              return `Searched for ${spec.text} in ${opts.process}. Results updated and page changed.`
             }
             visited.add(decision.key)
             continue
@@ -254,27 +335,92 @@ export async function domGoal(opts: { hwnd: number; process: string; windowTitle
             visited.add(decision.key)
             continue
           }
-          if (spec.mode === "navigate") {
-            const after = { url: page.url(), title: await page.title().catch(() => ""), text: (await page.locator("body").innerText().catch(() => "")).slice(0, 500) }
+          if (spec.mode === "navigate" || spec.mode === "invoke") {
+            const after = { url: page.url(), title: await page.title().catch(() => ""), text: (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 1200) }
             const selected = (await listDom(page)).find((c) => c.type === pick.type && c.name === pick.name)?.selected === true
-            // Arbitrary page text changes are not navigation. Require URL/title
-            // movement or a verified selected destination.
-            if (selected || after.url !== before.url || after.title !== before.title) {
+            const objective = spec.target.toLowerCase().replace(/\b(?:page|tab|section|panel|view|menu)\b/g, " ").replace(/\s+/g, " ").trim()
+            const objectiveMoved = Boolean(objective) && (after.url.toLowerCase().includes(objective) || after.title.toLowerCase().includes(objective) || after.text.toLowerCase().includes(objective))
+            // Arbitrary text drift is not proof. Navigation needs destination
+            // evidence tied to the requested objective.
+            if (spec.mode === "navigate" && (selected || objectiveMoved) && (after.url !== before.url || after.title !== before.title || selected || objectiveMoved)) {
               return `${pick.name} opened in ${opts.process}.`
             }
-            visited.add(decision.key)
-            continue
-          }
-          if (spec.mode === "invoke") {
-            const after = { url: page.url(), title: await page.title().catch(() => ""), text: (await page.locator("body").innerText().catch(() => "")).slice(0, 500) }
-            const changed = after.url !== before.url || after.title !== before.title || after.text !== before.text
-            if (changed) return `${pick.name} activated in ${opts.process}.`
+            if (spec.mode === "invoke" && (after.url !== before.url || after.title !== before.title || after.text !== before.text) && objectiveMoved) {
+              return `${pick.name} activated in ${opts.process}.`
+            }
             visited.add(decision.key)
             continue
           }
           return `Clicked ${pick.name} in ${opts.process}.`
         }
-        // No direct DOM match: do not explore arbitrary page controls.
+        // No direct DOM match. Bounded safe exploration of discoverable
+        // page structure: relevant links/buttons, disclosure panes, then one
+        // scroll and re-observe. Never click consequential controls.
+        const before = { url: page.url(), title: await page.title().catch(() => ""), text: (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 1200) }
+        const targets = targetTokens(spec.target || "")
+        const isDisclosure = (c: DomCandidate) => c.expand === "Collapsed" || /^(?:menu|navigation|nav|toggle|expand|open menu|more|options|sidebar|drawer|hamburger)$/i.test(c.name.trim()) || /\b(?:menu|navigation|sidebar|drawer|more)\b/i.test(c.name)
+        const scorePick = (c: DomCandidate) => labelScore(spec.target || "", c.name)
+        const ranked = dom.filter((c) => c.enabled && !visited.has(c.type + ":" + c.name.trim().toLowerCase()))
+          .map((c) => ({ c, s: scorePick(c) })).filter((x) => x.s >= 0.8).sort((a, b) => b.s - a.s || a.c.name.length - b.c.name.length)
+        // Search mode: any visible non-sensitive text/search box is a valid
+        // search field when the accessible name does not say "search".
+        if (spec.mode === "search") {
+          const fields = ranked.filter((x) => x.c.type === "Edit" && !/address|url/i.test(x.c.name))
+          const pool = fields.length ? fields : dom.filter((c) => c.type === "Edit" && c.enabled && !visited.has("Edit:" + c.name.trim().toLowerCase()) && !/address|url/i.test(c.name)).map((c) => ({ c, s: 1 }))
+          if (pool.length) {
+            const pick = pool[0].c
+            if (!await stillAuthorized()) return null
+            const r = await actOnCandidate(page, pick, spec)
+            await waitReady()
+            if (!r.ok) { visited.add("Edit:" + pick.name.trim().toLowerCase()); continue }
+            await initEval(page)
+            const typed = await page.evaluate(({ pick }: { pick: DomCandidate }) => {
+              const els = Array.from(document.querySelectorAll("input,textarea,select"))
+              const el = els.find((x: any) => ((x.getAttribute("aria-label") || x.placeholder || x.title || x.value || "") as string).slice(0, 80) === pick.name)
+              return el ? String((el as HTMLInputElement).value) : null
+            }, { pick })
+            if (typed !== spec.text) { visited.add("Edit:" + pick.name.trim().toLowerCase()); continue }
+            if (!await stillAuthorized()) return null
+            opts.signal.throwIfAborted()
+            await page.keyboard.press("Enter").catch(() => {})
+            let changed = false
+            for (let i = 0; i < 10 && !changed; i++) {
+              await new Promise((r) => setTimeout(r, i ? 220 : 450))
+              if (opts.signal.aborted || !await stillOwned()) return null
+              changed = page.url() !== before.url || (await page.title().catch(() => "")) !== before.title || (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 1200) !== before.text
+            }
+            if (!changed) throw Error(`Entered ${spec.text} in ${opts.process}, but no search results or page change were verified.`)
+            return `Searched for ${spec.text} in ${opts.process}. Results updated and page changed.`
+          }
+        }
+        // Expand a relevant disclosure once, then re-observe.
+        if (!scrolled) {
+          const disclosure = dom.find((c) => c.enabled && isDisclosure(c) && !visited.has(c.type + ":" + c.name.trim().toLowerCase()))
+          if (disclosure && targets.length && ranked.some((x) => x.c === disclosure || labelScore(spec.target || "", disclosure.name) >= 0.8)) {
+            visited.add("Button:" + disclosure.name.trim().toLowerCase())
+            if (!await stillAuthorized()) return null
+            await actOnCandidate(page, disclosure, spec)
+            await waitReady()
+            continue
+          }
+        }
+        // Follow the single best relevant link/control when unambiguous.
+        if (ranked.length && ranked[0].s - (ranked[1]?.s ?? 0) >= 0.25) {
+          const pick = ranked[0].c
+          visited.add(pick.type + ":" + pick.name.trim().toLowerCase())
+          const res = await clickAndVerify(pick, before)
+          if (res === null) return null
+          // Expanding or submitting a search panel is not a completed search;
+          // continue observing until the query is entered and results change.
+          if ((spec.mode === "navigate" || spec.mode === "invoke") && res.ok && (res.selected || res.objectiveMoved)) return `${pick.name} opened in ${opts.process}.`
+          if (res.ok && res.moved) continue
+        }
+        if (!scrolled) {
+          scrolled = true
+          await page.mouse.wheel(0, 700).catch(() => {})
+          await new Promise((r) => setTimeout(r, 350))
+          continue
+        }
         return null
       }
       return null

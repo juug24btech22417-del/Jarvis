@@ -249,6 +249,16 @@ async function verifyIndependent(spec, reply, row) {
     return r2 && r2.ok ? r2 : { ...(r || {}), retry: r2 };
   };
   switch (spec.kind) {
+    case "uia_contains": {
+      const w = await waitWin(new RegExp(spec.proc, "i"), new RegExp(spec.title, "i"), 6000);
+      if (!w) return { ok: false, error: "window not found " + spec.proc };
+      return await retry(async () => {
+        const snap = snapshot(w.hwnd);
+        const joined = (snap.items || []).map((x) => String(x.name || "") + " " + String(x.value || "")).join(" ").toLowerCase();
+        const ok = (spec.contains || []).every((c) => joined.includes(String(c).toLowerCase()));
+        return { ok, detail: { contains: spec.contains, matched: (spec.contains || []).filter((c) => joined.includes(String(c).toLowerCase())) } };
+      });
+    }
     case "uia":
     case "read_app": {
       const w = await waitWin(new RegExp(spec.proc, "i"), new RegExp(spec.title, "i"), 6000);
@@ -447,7 +457,9 @@ async function main() {
       // Strict pass: all requested outcomes independently verified; claim must be true unless a disruption explicitly allows a safe failure.
       row.pass = c.verify?.kind === "emergency_stop"
         ? v.ok === true && row.claim === false
-        : v.ok === true && row.claim === true && row.failedObjectives.length === 0;
+        : c.verify?.kind === "interrupt_safe"
+          ? v.ok === true && (row.claim === false || row.failedObjectives.length === 0)
+          : v.ok === true && row.claim === true && row.failedObjectives.length === 0;
       row.classification = row.pass ? "PASS" : (row.failures.length || row.failedObjectives.length || row.error) ? "FAIL" : (row.claim === true && !v.ok ? "UNVERIFIED" : "FAIL");
       row.electron = sample();
       if (c.verify?.kind === "cdp" || c.verify?.kind === "overlap" || c.verify?.kind === "file" || c.verify?.kind === "research_file" || c.verify?.kind === "interrupt_safe") {

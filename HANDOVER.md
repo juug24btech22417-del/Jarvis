@@ -255,3 +255,47 @@ PARITY_OUT="../reports/skydive-parity" GOAL_CASES="../reports/skydive-parity/hel
   fallback); DOM search/navigate partial on Wikipedia/YouTube/MDN Learn/Node Download;
   interruption request did not steer the running task; no 60-minute stability test was run.
 - No commit, push, deploy, or change to port 3000.
+
+## Checkpoint 8 — executable capability contracts and final fresh acceptance (uncommitted)
+
+- `capabilities.ts` is now the authoritative executable registry: every entry has a
+  real tool/executor binding, typed input schema, preconditions, permissions,
+  resources, postcondition, verification, cancellation and reversibility.
+  `contextPlan.ts` generates its capability list and goal-mode list from it and
+  supports all six modes (`set_state`, `navigate`, `search`, `input`, `read`, `invoke`).
+- `unifiedRouter.ts` no longer adds artificial model-plan success dependencies;
+  independent steps still serialize foreground access through resource locks,
+  while genuine semantic prerequisites (app/browser open -> same-app goal,
+  file chain, multi-result note) remain. `goal.ts` preserves contrastive
+  direction/action/negation tokens, rejects opposing targets, strips generic
+  page nouns from PUT targets and splits the rightmost app suffix correctly.
+- `domGoal.ts` fixes tsx/esbuild `__name` loss after navigation, performs
+  objective-aware structured extraction (headings, main blocks, tables, links),
+  bounded safe exploration of links/disclosures/scroll, waits for readiness,
+  re-checks ownership/authorization before actions and keyboard submission, and
+  distinguishes query entry from verified result changes. `interaction.ts` adds
+  a bounded free-model replan over live safe controls and outcome-specific UIA
+  verification. `session.ts`/router now bind and cancel the real active task.
+- New `codeRepair.ts` implements safe local coding: authorized workspace root,
+  sanitized relative context, no model-supplied shell, inferred allowlisted
+  Node/Python tests, optional free-model patch, test-guided local binary-operator
+  repair fallback, readback, and action-tape undo (`fs_restore_content`).
+- App opening now reuses the user's signed-in running browser/profile by default;
+  an isolated profile requires explicit `JARVIS_EVAL_ISOLATED_BROWSER=1`.
+- Checks: `npx tsc --noEmit` passed; `npx tsx tests/synapseGoal.test.ts` passed;
+  `npx tsx tests/synapseCodeRepair.test.ts` passed; `npm run test:synapse` passed;
+  isolated build `.next-orb-openworld` succeeded (`openworld-build-v6.log`).
+- Fresh acceptance through real production Electron Orb (raw evidence preserved):
+  - v4 (42): 19/42 PASS (45.2%)
+  - v5 (42): 29/42 PASS (69.0%)
+  - v6 (42): **32/42 PASS (76.2%)**: PASS 32, FAIL 9, UNVERIFIED 1; third-party
+    9/14, real websites 9/14, cross-app 5/5, coding 4/4, multitasking/interruption
+    5/5; 0 model/paid calls, max Electron WS 838 MiB, duration 317 s,
+    pass median 2.1 s, p95 13.4 s, max 18.4 s; falseCompletionClaims=1
+    (GitHub /pricing reached but independent page showed GitHub Server Error).
+- Detailed remaining failures and limitations: `reports/skydive-parity/openworld-v6-failure-analysis.txt`.
+  Remaining gaps: Antigravity Explorer duplicate labels, Opera verification,
+  Word focus/read sensitivity, Excel Name Box, Wikipedia dynamic DOM,
+  Node Download, one external GitHub error page; no 60-minute stability run;
+  free-model key absent so observed model calls were 0 and coding used the local
+  test-guided fallback. No commit, push, deploy, or port-3000 change.

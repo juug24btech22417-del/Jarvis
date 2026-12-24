@@ -95,10 +95,36 @@ action = planGoalAction({ process: "winword", hwnd: 1, elements: [doc] }, readGo
 assert.equal(action.action, "read");
 action = planGoalAction({ process: "code", hwnd: 1, elements: [el("Extensions", "Button")] }, invokeGoal!, new Set());
 assert.equal(action.action, "click");
-// Capability registry carries contracts without adding a competing planner.
-import { CAPABILITIES, getCapability, capabilityCatalog } from "../src/lib/synapse/capabilities";
+// Contrastive semantics preserve direction/action distinctions.
+assert.equal(labelScore("Sign in", "Sign up"), 0);
+assert.ok(labelScore("Sign in", "Sign in") > 1.4);
+assert.equal(labelScore("Notifications on", "Notifications off"), 0);
+assert.equal(labelScore("Move up", "Move down"), 0);
+assert.equal(labelScore("Start service", "Stop service"), 0);
+assert.equal(labelScore("Enable sync", "Disable sync"), 0);
+const putGoal = interpretGoal("Switch Excel to the New page", { appName: (s) => s.toLowerCase() === "excel" ? "excel" : undefined });
+assert.equal(putGoal?.mode, "navigate"); assert.equal(putGoal?.target, "New");
+const signInGoal = interpretGoal("Navigate to the Sign in page in Edge", { appName: (s) => apps[s.trim().toLowerCase()] });
+assert.equal(signInGoal?.mode, "navigate"); assert.equal(signInGoal?.target, "Sign in");
+const featuredGoal = interpretGoal("Navigate to the Featured content page in Edge", { appName: (s) => apps[s.trim().toLowerCase()] });
+assert.equal(featuredGoal?.target, "Featured content");
+
+// Capability registry carries executable contracts and one generated schema.
+import { CAPABILITIES, getCapability, capabilityCatalog, capabilityActions, goalModes } from "../src/lib/synapse/capabilities";
+import { contextSchema, bindActions } from "../src/lib/synapse/contextPlan";
 assert.ok(CAPABILITIES.length >= 15);
-for (const c of CAPABILITIES) { assert.ok(c.purpose && c.verification && c.cancellation && c.permissions); }
+for (const c of CAPABILITIES) {
+  assert.ok(c.purpose && c.verification && c.cancellation && c.permissions && c.executor && c.postcondition);
+  assert.ok(c.tool && capabilityActions().includes(c.tool.split("/")[0]), "advertised capability has an implementation: " + c.name);
+  assert.ok(Object.keys(c.inputSchema).length > 0);
+}
 assert.equal(getCapability("read")?.permissions, "read-only");
+assert.equal(getCapability("execute_program")?.tool, "code_repair");
 assert.ok(capabilityCatalog().includes("search:"));
+for (const mode of ["set_state", "navigate", "search", "input", "read", "invoke"]) assert.ok(goalModes().includes(mode));
+assert.ok(contextSchema.includes("input") && contextSchema.includes("read") && contextSchema.includes("invoke"));
+const readStep = bindActions([{ op: "solveUiGoal", app: "Word", mode: "read", target: "document" }], "Read the document in Word", "none");
+assert.equal(readStep[0]?.tool, "ui_goal"); assert.equal(JSON.parse(readStep[0].input).mode, "read");
+const inputStep = bindActions([{ op: "solveUiGoal", app: "Word", mode: "input", target: "document", text: "hello" }], "Type hello into the document in Word", "none");
+assert.equal(inputStep[0]?.tool, "ui_goal"); assert.equal(JSON.parse(inputStep[0].input).text, "hello");
 console.log("synapseGoal tests passed");

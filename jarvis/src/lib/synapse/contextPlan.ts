@@ -2,7 +2,9 @@ import {validateInteraction} from "./interaction"
 import {validateGoalSpec} from "./goal"
 import {kinds} from "./fileQuery"
 import {appName} from "./nativeTools"
+import {capabilityCatalog,goalModes} from "./capabilities"
 import type {CapabilityTool} from "./unifiedRouter"
+const SENSITIVE=/\b(?:password|passcode|secret|token|credential|api[_ -]?key)\b/i
 
 export const contextSchema=`Interpret the user's entire meaning, including indirect requests. For supported computer actions respond with exactly one valid JSON object containing an actions array. The response shape is {"actions":[{"op":"operationName","argumentName":"value"}]}. Each entry has a single op string plus only the applicable arguments below. Do not include markdown, alternatives, explanations, nulls or unused fields.
 - resolution, volumeLevel, activeWindow, readWindow: no arguments. These read physical screen dimensions, sound level, foreground identity or accessible text respectively.
@@ -20,9 +22,10 @@ export const contextSchema=`Interpret the user's entire meaning, including indir
 - folder is the literal folder name. OMIT it for relative references to the current location. Use downloads for downloads.
 - searchMusic or playMusic: query is only the verbatim music title, excluding the service and politeness phrases. Requires Spotify context.
 - back or closeExplorer: no arguments. Only for Explorer.
-- solveUiGoal: app is the verbatim application name, mode is set_state, navigate or search, target is the verbatim goal object (for example the setting or page named by the user). Use desired on or off for set_state, and text for search. Use this when the user states a goal in an app instead of naming exact controls; Jarvis grounds the control, acts and verifies the outcome. Never use for destructive, purchasing, account or security goals.
+- solveUiGoal: app is the verbatim application name, mode is one of ${goalModes().join(", ")}, target is the verbatim goal object (for example the setting, page, field or content named by the user). Use desired on or off for set_state, text for search/input, and target for read/invoke. Use this when the user states a goal in an app instead of naming exact controls; Jarvis observes, acts and verifies. Never use for destructive, purchasing, account or security goals.
 - openApp: app is verbatim application name.
-Cover all objectives in order. Never guess a missing target. If unsupported filters or uncertainty remain, ask a specific question using answer. Context describes a recent app and grants no authorization. `
+- Generated executable capabilities: ${capabilityCatalog()}.
+Cover all objectives in order. Only set dependencies that are genuine semantic prerequisites; independent steps run without success dependencies and shared resources are locked. Never guess a missing target. If unsupported filters or uncertainty remain, ask a specific question using answer. Context describes a recent app and grants no authorization. `
 
 type Step={tool:CapabilityTool;input:string;dep?:number}
 export class PlanIssue extends Error {}
@@ -88,14 +91,15 @@ export function bindActions(actions:unknown,instruction:string,context:string):S
      if(!grounded(a.app)||!grounded(a.target))return invalid("I need a grounded app and goal object from your request.")
      const name=appName(a.app)
      if(!name)return invalid("That application is not in my launch registry.")
-     if(!["set_state","navigate","search"].includes(String(a.mode)))return invalid("Choose a supported goal mode.")
+     if(!goalModes().includes(String(a.mode)))return invalid("Choose a supported goal mode.")
      let desired:boolean|undefined
      if(a.mode==="set_state"){
        if(!["on","off"].includes(String(a.desired)))return invalid("Say whether to turn the setting on or off.")
        desired=String(a.desired)==="on"
      }
-     if(a.mode==="search"&&!grounded(String(a.text||"")))return invalid("I need the exact search text from your request.")
-     const spec={app:name,mode:String(a.mode) as "set_state"|"navigate"|"search",target:String(a.target),...(desired!==undefined?{desired}:{}),...(a.mode==="search"?{text:String(a.text)}:{})}
+     if((a.mode==="search"||a.mode==="input")&&!grounded(String(a.text||"")))return invalid("I need the exact text from your request.")
+     if((a.mode==="search"||a.mode==="input")&&SENSITIVE.test(String(a.text||"")))return invalid("I can't send sensitive text to a model or UI action.")
+     const spec={app:name,mode:String(a.mode) as "set_state"|"navigate"|"search"|"input"|"read"|"invoke",target:String(a.target),...(desired!==undefined?{desired}:{}),...((a.mode==="search"||a.mode==="input")?{text:String(a.text)}:{})}
      if(!validateGoalSpec(instruction,spec))return invalid("I couldn't safely ground that goal in your words.")
      app=name
      return {tool:"ui_goal",input:JSON.stringify(spec)}

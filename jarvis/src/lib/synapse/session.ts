@@ -7,7 +7,7 @@
 
 import crypto from "crypto";
 import type { SynapseEvent, SynapseEventType } from "./contracts";
-import { bumpPlanRevision, cancelTask, createTaskToken, emergencyStopAll } from "./cancellation";
+import { bumpPlanRevision, cancelTask, createTaskToken, emergencyStopAll, listActiveTasks } from "./cancellation";
 
 type EventListener = (event: SynapseEvent) => void;
 
@@ -115,13 +115,22 @@ export function interruptAndSteer(
   const s = sessions.get(sessionId) ?? createLiveSession(sessionId);
   emitSessionEvent(s.sessionId, "user.interrupted", { utterance: newUtterance });
 
-  if (s.activeTaskId) {
+  // Route chat turns and Orb voice turns both default to this session family.
+  // Cancel every matching live task so an interrupt cannot miss the running
+  // graph because the client used "desktop" while Orb used "orb_desktop".
+  const aliases = new Set([sessionId, "desktop", "orb_desktop", "orb"]);
+  const targets = new Map<string, string>();
+  if (s.activeTaskId) targets.set(s.activeTaskId, s.sessionId);
+  for (const t of listActiveTasks()) {
+    if (aliases.has(t.sessionId)) targets.set(t.taskId, t.sessionId);
+  }
+  for (const [taskId, ownerSession] of targets) {
     if (opts?.cancelActive ?? true) {
-      cancelTask(s.activeTaskId, `Interrupted by user: "${newUtterance.slice(0, 60)}"`);
-      emitSessionEvent(s.sessionId, "task.cancelled", { taskId: s.activeTaskId });
+      cancelTask(taskId, `Interrupted by user: "${newUtterance.slice(0, 60)}"`);
+      emitSessionEvent(ownerSession, "task.cancelled", { taskId });
     } else {
-      const rev = bumpPlanRevision(s.activeTaskId);
-      emitSessionEvent(s.sessionId, "plan.revised", { taskId: s.activeTaskId, planRevision: rev });
+      const rev = bumpPlanRevision(taskId);
+      emitSessionEvent(ownerSession, "plan.revised", { taskId, planRevision: rev });
     }
   }
 

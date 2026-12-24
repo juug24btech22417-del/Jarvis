@@ -174,10 +174,12 @@ function start(key:string,displayPage=false,extra:string[]=[]){
  // Electron apps hide their accessibility tree unless Chromium accessibility
  // is enabled at launch. This changes observation only, not app content.
  const electronAccessibility=new Set(["code","antigravity ide","lm studio"])
- // An isolated browser profile is opt-in for evaluation environments. Normal
- // user profiles are never redirected or debug-enabled by this code.
+ // Production always uses the user's normal signed-in browser profile and
+ // reuses its open instance. A separate profile is allowed only for explicit
+ // isolated evaluation runs, never by accidentally inheriting a variable.
  const browserProfile=process.env.JARVIS_BROWSER_PROFILE
- const isolatedBrowser=["edge","chrome"].includes(key)&&browserProfile?[
+ const isolatedEval=process.env.JARVIS_EVAL_ISOLATED_BROWSER==="1"
+ const isolatedBrowser=["edge","chrome"].includes(key)&&browserProfile&&isolatedEval?[
    "--user-data-dir="+browserProfile,
    "--remote-debugging-port="+(process.env.JARVIS_CHROME_DEBUG_PORT||9222),
    "--no-first-run","--no-default-browser-check","--disable-sync","--disable-background-networking",

@@ -50,6 +50,7 @@ export type UndoExecutorId =
   | "fs_move_back"
   | "fs_restore_backup"
   | "fs_remove_created"
+  | "fs_restore_content"
   | "clipboard_restore"
   | "app_close"
   | "noop";

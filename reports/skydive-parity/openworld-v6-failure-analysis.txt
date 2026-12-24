@@ -1,0 +1,67 @@
+Open-world acceptance — failure analysis after executable capability work (v4–v6)
+
+All suites ran through the isolated production build and real Electron Orb
+(/orb -> /api/chat -> Synapse). The independent evaluator only submitted
+instructions and observed outcomes. No prior raw evidence was overwritten.
+
+Fresh suites:
+- v4 openworld-cases-v4.json (42): 19/42 PASS (45.2%). Implemented capabilities,
+  local coding repair, steering, DOM read/exploration first pass. Found read-format
+  verification false claims and token parser bugs.
+- v5 openworld-cases-v5.json (42): 29/42 PASS (69.0%). Added DOM helper re-injection
+  across navigation, objective read formatting, semantic parsing fixes partly.
+- v6 openworld-cases-v6.json (42): 32/42 PASS (76.2%). Latest fresh set.
+  PASS 32, FAIL 9, UNVERIFIED 1; 0 model calls, 0 paid API calls.
+  Categories: third-party 9/14, real websites 9/14, cross-app 5/5,
+  coding-debugging 4/4, multitasking/interruption 5/5.
+  Duration 317 s; pass latency median 2.1 s, p95 13.4 s, max 18.4 s.
+  Electron WS max 838 MiB; 1 user intervention flag.
+  falseCompletionClaims=1 (web6-07: URL correctly reached /pricing, but the
+  independent page snapshot showed GitHub "Server Error", so it was UNVERIFIED).
+
+General fixes that moved the score:
+- One authoritative executable capability registry with tool, schema,
+  preconditions, permissions, resource locks, postcondition, verification,
+  revocation/recovery and implementation executor. Model schema generated from it.
+- All six goal modes synchronized across goal grammar, model actions, validator,
+  local executor and discovery. Removed artificial model-plan step chaining;
+  kept only genuine semantic prerequisites and resource locks.
+- Contrastive semantic matching preserves in/up/down/on/off/start/stop/negation,
+  rejects opposite targets, and splits navigation app suffixes from the right so
+  "Sign in" is not split at "in".
+- Browser DOM: fixed tsx/esbuild __name loss after navigation; objective-aware
+  structured read; bounded link/disclosure/scroll exploration; readiness waits;
+  identity/cancellation checks before actions and Enter; search results require
+  an observed page/result change.
+- Safe local coding: authorized project root, sanitized relative file context,
+  no shell from model, inferred allowlisted node/Python tests, optional free-model
+  patch plus test-guided local binary-operator repair fallback, readback and
+  undo executor for edited files.
+- Live steering: router binds live session activeTaskId; interrupt cancels the
+  actual running task across desktop/orb session aliases. Completed work stays.
+- App launch: production now always reuses the signed-in browser profile and
+  running instance; isolated profile requires explicit
+  JARVIS_EVAL_ISOLATED_BROWSER=1 evaluation flag.
+
+v6 remaining failures:
+- tp6-04 Antigravity Explorer: duplicate Remote Explorer / Explorer labels,
+  ambiguous control rejected safely.
+- tp6-06 Opera New tab: UIA alternative changed UI but objective was not
+  independently verified; no false claim.
+- tp6-08/09 Word typing/reading: focus change during typing and short/blank
+  document read rejected honestly.
+- tp6-11 Excel Name Box: not exposed as a matching accessible edit.
+- web6-01/02/03 Wikipedia: intermittent DOM control/read issues; no pass claimed.
+- web6-07 GitHub Pricing: external "Server Error" page made independent check
+  fail while product claimed navigation (the one false completion claim).
+- web6-11 Node Download: no verified DOM/UIA navigation to download page.
+
+Limitations not covered:
+- No 60-minute stability run.
+- No free OpenRouter key was present in the isolated server env; observed model
+  calls = 0. Local test-guided repair passed 4/4 coding cases. The bounded
+  free-model semantic replan path ran but had no eligible live model call.
+- General repairs beyond binary operators need the free model or future
+  structured repair strategies; no arbitrary shell execution is allowed.
+- Website behaviour can change (GitHub error page, Wikipedia dynamic layout).
+- No commit, push, deploy, or change to port 3000.

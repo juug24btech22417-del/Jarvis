@@ -16,7 +16,7 @@ import {knownFolder} from "./folderNavigation"
 import {browserDestination,openFolder,appName,openApp,display,screen,helperAction,volume} from "./nativeTools"
 import {streamFreeModelTokens,type Meter} from "./modelStream"
 import {createTaskToken,completeTask,clearEmergencyStop,isActionCurrent,emergencyStopAll} from "./cancellation"
-import {emitSessionEvent} from "./session"
+import {emitSessionEvent,createLiveSession,getLiveSession} from "./session"
 import {evaluateActionSafety} from "./safety"
 import {appendEntry} from "../actiontape/store"
 import {executeUndoRequest} from "../actiontape/run"
@@ -29,7 +29,8 @@ import { redactSecrets } from "./privacy";
 import { classifyFailure,shouldRetryWithFreshObservation,strategyForTool,uncoveredObjectives,type FailureCategory } from "./recovery";
 import { recordExperience } from "./experience";
 import {interpretGoal,validateGoalSpec,type GoalSpec} from "./goal";
-import {capabilityCatalog} from "./capabilities";
+import {capabilityCatalog} from "./capabilities"
+import {repairProject,isCodingRepairRequest,projectPathFromPrompt} from "./codeRepair";
 export type CapabilityTool =
   | "reference" | "reference_save"   | "interaction" | "ui_goal" | "paint_fill" | "sketch" | "memory" | "workspace" | "control" | "display" | "volume" | "calculator" | "focus" | "note" | "media_discover"
   | "media_control" | "file_query" | "explorer_action" | "spotify_query"
@@ -37,6 +38,7 @@ export type CapabilityTool =
   | "screen_inspect"
   | "file_organize"
   | "file_write_code"
+  | "code_repair"
   | "math_eval"
   | "web_research"
   | "repeat_last"
@@ -268,6 +270,10 @@ function videoIntent(text:string):Step|null{
 }
 export function parse(text:string,inExplorer=false,inSpotify=false,appContext?:string):Step[]|null{
  const clean=text.trim().replace(/^(?:(?:hey )?jarvis[,\s]+|please |can you |could you )+/i,"").replace(/[.!?]+$/,"").replace(/(\d),(?=\d{3}\b)/g,"$1")
+ if(isCodingRepairRequest(clean)){
+   const project=projectPathFromPrompt(clean)
+   if(project)return [{tool:"code_repair",input:JSON.stringify({project,objective:clean})}]
+ }
  if(/^(?:save|write) (?:the )?(?:result|report|output) (?:in|to|as) /i.test(clean))return [{tool:"clarify",input:"What should the file contain? Include the source request and a new filename."}]
  const code=clean.match(/^(?:write|create|generate) (?:a )?(python|javascript|typescript) (?:script|function|module) (?:to |that )?(.+?) (?:in|as|at|to) "?([a-z]:\\[^"]+\.(?:py|js|ts))"?$/i)
  if(code&&!/\b(?:run|execute|install|deploy|send|launch|overwrite)\b/i.test(code[2])&&code[3].endsWith(({python:".py",javascript:".js",typescript:".ts"} as Record<string,string>)[code[1].toLowerCase()]))return [{tool:"file_write_code",input:JSON.stringify(code.slice(1))}]
@@ -542,6 +548,10 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
  const trace:RoutingTrace={traceId:id,requestId,at:Date.now(),instruction:"[local]",decision:"reflex",reachedSynapse:true,objectives:[],completedObjectives:[],failedObjectives:[],unresolvedObjectives:[],evidence:[],tools:[],apiCalls:0,verified:false,latencyMs:0,status:"error",intervals:[],models:[]}
  clearEmergencyStop()
  const token=createTaskToken(id,session)
+ // Bind the live session to this task so interruptAndSteer cancels the real
+ // execution graph, not just a disconnected placeholder token.
+ const live=getLiveSession(session)??createLiveSession(session)
+ live.activeTaskId=id
  const signal=AbortSignal.any([token.controller.signal,...(opts?.signal?[opts.signal]:[])])
  const guard=()=>{signal.throwIfAborted();if(!isActionCurrent(id,1))throw Error("Interrupted.")}
  const event=(type:"action.started"|"action.completed"|"action.failed"|"task.progress",label:string)=>emitSessionEvent(session,type,{label,requestId,activeTasks:active.size},{taskId:id,correlationId:requestId})
@@ -597,7 +607,10 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
          }
        }
        const bound=bindActions(data.actions,instruction,context)
-       data.bound=bound.map((step,i)=>({...step,dep:step.dep??(i&&step.tool!=="math_eval"?i-1:undefined)}))
+       // Never chain model steps merely because they appear in one batch.
+       // Only an explicit semantic prerequisite (for example # arithmetic or
+       // the planner's own focus/input edges below) creates a success edge.
+       data.bound=bound.map((step)=>({...step}))
      }
      return data
    }
@@ -647,20 +660,34 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
    const key=id+"-"+i,ctrl=new AbortController()
    active.set(key,{session,tool,ctrl})
    const needs=dep!=null&&dep>=0?[dep]:[]
-   if(i&&tool==="interaction"&&["app_open","focus","interaction","control"].includes(plan[i-1].tool))needs.push(i-1)
-   if(i&&["file_query","explorer_action","folder_open","spotify_query"].includes(tool)&&["app_open","focus","folder_open","explorer_action","file_query","spotify_query"].includes(plan[i-1].tool))needs.push(i-1)
-   if(i&&tool==="media_control"&&plan[i-1].tool==="media_control")needs.push(i-1)
-   if(i&&tool==="control"&&plan[i-1].tool==="control")needs.push(i-1)
+   // Genuine semantic prerequisites only. Foreground order between independent
+   // steps is serialized by resource locks, not by success edges.
+   const prev=plan[i-1]
+   const browser=/^(?:chrome|edge|opera|brave|firefox)$/i
+   let targetApp=""
+   try{targetApp=String(JSON.parse(plan[i].input)?.app||"")}catch{}
+   if(i&&tool==="ui_goal"&&prev){
+     if(prev.tool==="app_open"&&prev.input===targetApp)needs.push(i-1)
+     if(prev.tool==="browser_open"&&(browser.test(targetApp)||!targetApp))needs.push(i-1)
+   }
+   if(i&&tool==="interaction"&&prev){
+     if(prev.tool==="app_open"&&prev.input===targetApp)needs.push(i-1)
+     if(prev.tool==="browser_open"&&(browser.test(targetApp)||!targetApp))needs.push(i-1)
+     if(prev.tool==="interaction")needs.push(i-1)
+   }
    if(i&&tool==="screen_inspect"&&["app_open","focus","calculator","control"].includes(plan[i-1].tool))needs.push(i-1)
-   // Independent steps have no success dependency: foreground order is
-   // serialized by the shared resource lock instead, so an unrelated failure
-   // does not cancel other work.
+   if(i&&tool==="media_control"&&prev&&["media_discover","media_control"].includes(prev.tool))needs.push(i-1)
+   if(i&&tool==="control"&&prev?.tool==="control")needs.push(i-1)
+   if(i&&["file_query","explorer_action","folder_open","spotify_query"].includes(tool)&&prev&&
+      ["app_open","focus","folder_open","explorer_action","file_query","spotify_query"].includes(prev.tool))needs.push(i-1)
+   // The note step consumes all earlier results, so it genuinely depends on them.
+   // Independent multitasking steps still have no edge and share resource locks.
    if(tool==="note")for(let j=0;j<i;j++)needs.push(j)
    const dependsOn=[...new Set(needs.map(String))]
    return {id:String(i),dependsOn,run:async()=>{
     guard()
-    const resources:ResourceLockKind[]=({file_query:["filesystem","foreground_window"],explorer_action:["foreground_window"],spotify_query:["device","foreground_window"],browser_open:["foreground_window","browser"],folder_open:["foreground_window"],reference:["browser"],reference_save:["filesystem"],paint_fill:["mouse","foreground_window"],sketch:["mouse","foreground_window"],interaction:["foreground_window"],ui_goal:["foreground_window","mouse"],media_discover:["browser"],control:["foreground_window","device"],calculator:["foreground_window"],focus:["foreground_window"],app_open:["foreground_window"],screen_inspect:["foreground_window"],file_organize:["filesystem"],note:["filesystem"],file_write_code:["filesystem"],volume:["device"],media_control:["browser","device"]} as Partial<Record<CapabilityTool,ResourceLockKind[]>>)[tool]||[]
-    const timeout=tool==="spotify_query"?33000:tool==="media_discover"?32000:tool==="sketch"?31500:tool==="ui_goal"?18000:14500
+    const resources:ResourceLockKind[]=({file_query:["filesystem","foreground_window"],explorer_action:["foreground_window"],spotify_query:["device","foreground_window"],browser_open:["foreground_window","browser"],folder_open:["foreground_window"],reference:["browser"],reference_save:["filesystem"],paint_fill:["mouse","foreground_window"],sketch:["mouse","foreground_window"],interaction:["foreground_window"],ui_goal:["foreground_window","mouse"],media_discover:["browser"],control:["foreground_window","device"],calculator:["foreground_window"],focus:["foreground_window"],app_open:["foreground_window"],screen_inspect:["foreground_window"],file_organize:["filesystem"],note:["filesystem"],file_write_code:["filesystem"],code_repair:["filesystem"],volume:["device"],media_control:["browser","device"]} as Partial<Record<CapabilityTool,ResourceLockKind[]>>)[tool]||[]
+    const timeout=tool==="code_repair"?70000:tool==="spotify_query"?33000:tool==="media_discover"?32000:tool==="sketch"?31500:tool==="ui_goal"?18000:14500
     const local=AbortSignal.any([signal,ctrl.signal,AbortSignal.timeout(timeout)])
     const release=await getResourceLocks().acquire(resources,key,local)
     const timing={tool,start:Date.now(),end:0}
@@ -819,6 +846,11 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
        text=r.reply;break}
       case "web_research":text=await research(input,local);break
       case "clarify":throw Error(input)
+      case "code_repair":{
+       const req=JSON.parse(input)
+       text=await repairProject({project:req.project,objective:req.objective,signal:local,meter:trace.models})
+       break
+      }
       case "file_write_code":{
        const [language,goal,file]=JSON.parse(input)
        await validateFolder(path.dirname(file))

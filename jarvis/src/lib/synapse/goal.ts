@@ -49,16 +49,29 @@ export type GoalAction =
   | { action: "ocr"; key: string }
   | { action: "fail"; message: string };
 
+// Keep direction, negation and action/state particles (in, on, off, up, down,
+// left, right, not, no, never, start, end). Removing them made "Sign in" and
+// "Sign up" look identical. Only filler words and generic UI nouns are dropped.
 const STOP = new Set([
-  "the", "a", "an", "in", "on", "to", "into", "of", "and", "then", "please", "jarvis",
+  "the", "a", "an", "to", "into", "of", "and", "then", "please", "jarvis",
   "my", "this", "that", "it", "for", "with", "me", "can", "you", "could", "would",
-  "from", "at", "by", "all", "up", "down", "what", "which", "is", "make", "sure",
+  "from", "at", "by", "all", "what", "which", "is", "make", "sure",
   "want", "need", "should", "i", "turn", "switch", "set", "enable", "disable",
   "activate", "deactivate", "show", "open", "display", "go", "navigate", "bring",
   "reveal", "search", "look", "find", "type", "enter", "write", "put", "change",
   "mode", "page", "tab", "section", "panel", "screen", "view", "menu", "button",
   "item", "option", "control", "toggle", "setting", "tool", "window", "app",
 ]);
+
+// Contrastive particles must match, not merely add noise. Opposite directions
+// or negation cannot satisfy each other through stemming/synonyms.
+const OPPOSITES: Record<string, string[]> = {
+  in: ["out", "up"], out: ["in"], up: ["down", "in"], down: ["up"],
+  on: ["off"], off: ["on"], left: ["right"], right: ["left"],
+  start: ["stop", "end"], stop: ["start", "continue"], end: ["start"],
+  enable: ["disable"], disable: ["enable"], allow: ["deny", "block"], deny: ["allow"],
+  yes: ["no"], no: ["yes"], not: ["is"], never: ["always"], before: ["after"], after: ["before"],
+};
 
 // General language synonyms across desktop interfaces, not app workflows.
 const SYNONYMS: Record<string, string[]> = {
@@ -164,12 +177,23 @@ export function labelScore(target: string, label: string): number {
   const want = targetTokens(target);
   const have = contentTokens(label);
   if (!want.length || !have.length) return 0;
+  // A directly opposing direction/state token is a different target. Check
+  // raw request words too, because generic action verbs are dropped from
+  // targetTokens but still distinguish "enable sync" from "disable sync".
+  const rawWant = goalTokens(target);
+  const opposed = rawWant.some((w) => (OPPOSITES[w] || []).some((o) => have.includes(o)));
+  if (opposed) return 0;
   let hit = 0;
   for (const w of want) {
     if (have.some((h) => tokensRelated(h, w))) hit++;
   }
   if (!hit) return 0;
   let score = hit / want.length;
+  // Exact content-token sequence is stronger than bag-of-words overlap.
+  if (want.join(" ") === have.join(" ")) score += 0.3;
+  // Extra unmatched contrastive tokens are a different action, not noise.
+  const contrastive = new Set(["in", "out", "up", "down", "on", "off", "left", "right", "not", "no", "never", "start", "stop", "end", "before", "after"]);
+  if (have.some((h) => contrastive.has(h) && !want.some((w) => tokensRelated(h, w)))) score -= 0.4;
   if (hit === want.length) score += 0.25;
   const phraseWanted = normalizeGoalText(target.replace(/\b(?:the|a|an)\b/g, "")).trim();
   const phraseHave = normalizeGoalText(label);
@@ -500,7 +524,8 @@ export function interpretGoal(clause: string, opts: { appName: (s: string) => st
   m = text.match(PUT_VERBS);
   if (m) {
     const app = opts.appName(m[1]);
-    const target = m[2].trim();
+    const rawTarget = m[2].trim();
+    const target = rawTarget.replace(/\b(?:page|tab|section|panel|screen|view|menu)\b\s*$/i, "").trim() || rawTarget;
     if (app && targetTokens(target).length) {
       return { app, mode: "navigate", target };
     }
@@ -508,17 +533,17 @@ export function interpretGoal(clause: string, opts: { appName: (s: string) => st
 
   // 4. Navigation goals: "show the stopwatch in Clock", "go to the Apps page
   //    in Settings", "open Notifications in Settings".
-  if (SHOW_VERBS.test(text)) {
-    const withoutVerb = text.replace(SHOW_VERBS, "").trim().replace(/^me\s+/i, "");
+  if (SHOW_VERBS.test(text)) {    const withoutVerb = text.replace(SHOW_VERBS, "").trim().replace(/^me\s+/i, "");
     let target = withoutVerb.replace(/^(?:the|my)\s+/i, "");
     let appRaw: string | undefined;
-    // Split an explicit app suffix only when it resolves to a known app.
-    const parts = target.split(/\s+(?:in|on|of|inside|for)\s+/i);
-    if (parts.length >= 2) {
-      const candidateApp = parts[parts.length - 1].trim().replace(/^(?:the|my)\s+/i, "");
+    // Split the rightmost explicit app suffix only when it resolves to a
+    // known app. A naive split on every "in" broke targets such as "Sign in".
+    const appMatch = target.match(/^(.+)\s+(?:in|on|of|inside|for)\s+(?:the\s+)?([\p{L}\p{N} ._-]+)$/iu);
+    if (appMatch) {
+      const candidateApp = appMatch[2].trim().replace(/^(?:the|my)\s+/i, "");
       if (opts.appName(candidateApp)) {
         appRaw = candidateApp;
-        target = parts.slice(0, -1).join(" ").trim();
+        target = appMatch[1].trim();
       }
     }
     const app = resolveApp(appRaw);

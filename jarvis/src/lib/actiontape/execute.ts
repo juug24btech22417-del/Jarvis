@@ -126,6 +126,27 @@ async function fsRemoveCreated(payload: Record<string, unknown>): Promise<Execut
   }
 }
 
+/** Restore an edited file from its exact backup copy and remove the backup. */
+async function fsRestoreContent(payload: Record<string, unknown>): Promise<ExecutorResult> {
+  const target = typeof payload.path === "string" ? payload.path : "";
+  const backupPath = typeof payload.backupPath === "string" ? payload.backupPath : "";
+  if (!target || !backupPath) return emptyResult("No verified backup was stored for this edit.");
+  try {
+    const current = await fs.readFile(target, "utf8").catch(() => null);
+    if (current === null) return emptyResult("The edited file is missing; left the backup in place.");
+    if (typeof payload.sha256 === "string" && crypto.createHash("sha256").update(current).digest("hex") !== payload.sha256) {
+      return emptyResult("The edited file changed after JARVIS wrote it. Left it in place.");
+    }
+    const previous = await fs.readFile(backupPath, "utf8");
+    await fs.writeFile(target, previous, "utf8");
+    if (await fs.readFile(target, "utf8") !== previous) return emptyResult("Could not verify the restored contents.");
+    await fs.unlink(backupPath).catch(() => {});
+    return { ok: true, done: 1, failed: 0, errors: [], summary: `Restored ${path.basename(target)}.` };
+  } catch (e) {
+    return emptyResult(`Could not restore ${path.basename(target)}: ${(e as Error).message.slice(0, 120)}`, [(e as Error).message]);
+  }
+}
+
 /** Restore a deleted item from its tape backup. Never overwrites an existing path. */
 async function fsRestoreBackup(payload: Record<string, unknown>): Promise<ExecutorResult> {
   const backupPath = typeof payload.backupPath === "string" ? payload.backupPath : "";
@@ -279,6 +300,8 @@ export async function runExecutor(entry: TapeEntry): Promise<ExecutorResult> {
         return await fsMoveBack(payload);
       case "fs_remove_created":
         return await fsRemoveCreated(payload);
+      case "fs_restore_content":
+        return await fsRestoreContent(payload);
       case "fs_restore_backup":
         return await fsRestoreBackup(payload);
       case "clipboard_restore":

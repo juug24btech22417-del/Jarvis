@@ -1,0 +1,2523 @@
+{
+  "summary": {
+    "run": "openworld-v6",
+    "startedAt": "2026-12-24T05:40:39.965Z",
+    "casesPath": "openworld-cases-v6.json",
+    "preopened": [
+      {
+        "label": "Visual Studio Code",
+        "proc": "Code",
+        "title": "Visual Studio Code",
+        "hwnd": 524752
+      },
+      {
+        "label": "Antigravity IDE",
+        "proc": "Antigravity IDE",
+        "title": "Antigravity IDE",
+        "hwnd": 5313952
+      },
+      {
+        "label": "Word",
+        "proc": "WINWORD",
+        "title": "Word",
+        "hwnd": 13833614
+      },
+      {
+        "label": "PowerPoint",
+        "proc": "POWERPNT",
+        "title": "PowerPoint",
+        "hwnd": 263174
+      },
+      {
+        "label": "Excel",
+        "proc": "EXCEL",
+        "title": "Excel",
+        "hwnd": 1054162
+      },
+      {
+        "label": "Opera",
+        "proc": "opera",
+        "title": "Loading… - Opera",
+        "hwnd": 8914810
+      },
+      {
+        "label": "Edge",
+        "proc": "msedge",
+        "title": "Untitled - Profile 1 - Microsoft​ Edge",
+        "hwnd": 2564046,
+        "missing": false
+      }
+    ],
+    "cases": 42,
+    "systemStart": {
+      "count": 82,
+      "totalWsMiB": 8494
+    },
+    "systemEnd": {
+      "count": 31,
+      "totalWsMiB": 2698
+    },
+    "finishedAt": "2026-12-24T05:45:57.074Z",
+    "totalMs": 317109,
+    "passed": 32,
+    "failed": 10,
+    "passRate": 0.762,
+    "latency": {
+      "n": 32,
+      "min": 140,
+      "median": 2141,
+      "p95": 13441,
+      "max": 18379,
+      "mean": 3329
+    },
+    "modelCalls": 0,
+    "apiCalls": 0,
+    "electronWsMiBMax": 838,
+    "userInterventionTasks": 1,
+    "falseCompletionClaims": 1,
+    "strategies": {
+      "reflex": 19,
+      "compound_dag": 23
+    },
+    "classifications": {
+      "PASS": 32,
+      "FAIL": 9,
+      "UNVERIFIED": 1
+    },
+    "byCategory": {
+      "third-party-apps": {
+        "pass": 9,
+        "fail": 5
+      },
+      "real-websites": {
+        "pass": 9,
+        "fail": 5
+      },
+      "cross-application": {
+        "pass": 5,
+        "fail": 0
+      },
+      "coding-debugging": {
+        "pass": 4,
+        "fail": 0
+      },
+      "multitasking-interruption": {
+        "pass": 5,
+        "fail": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "tp6-01",
+      "category": "third-party-apps",
+      "prompt": "Open the Explorer view in Visual Studio Code.",
+      "started": 1798090873741,
+      "submitted": 1798090873926,
+      "accepted": true,
+      "ms": 18379,
+      "reply": "Explorer (Ctrl+Shift+E) opened in Code.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090874675,
+          "end": 1798090892253
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "selected": [
+            [
+              "TabItem",
+              "Explorer (Ctrl+Shift+E)",
+              true
+            ],
+            [
+              "Group",
+              "Explorer (Ctrl+Shift+E)",
+              false
+            ],
+            [
+              "Text",
+              "Explorer",
+              false
+            ],
+            [
+              "ToolBar",
+              "Explorer actions",
+              false
+            ]
+          ]
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 822,
+        "cpu": "0.0"
+      }
+    },
+    {
+      "id": "tp6-02",
+      "category": "third-party-apps",
+      "prompt": "Switch Visual Studio Code to the Run and Debug view.",
+      "started": 1798090896464,
+      "submitted": 1798090896482,
+      "accepted": true,
+      "ms": 6708,
+      "reply": "Run and Debug (Ctrl+Shift+D) opened in Code.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090896560,
+          "end": 1798090903141
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "selected": [
+            [
+              "TabItem",
+              "Run and Debug (Ctrl+Shift+D)",
+              true
+            ],
+            [
+              "Group",
+              "Run and Debug (Ctrl+Shift+D)",
+              false
+            ],
+            [
+              "Text",
+              "Run And Debug: Run",
+              false
+            ],
+            [
+              "ToolBar",
+              "Run and Debug: Run actions",
+              false
+            ]
+          ]
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 816,
+        "cpu": "8.0"
+      }
+    },
+    {
+      "id": "tp6-03",
+      "category": "third-party-apps",
+      "prompt": "Read the page in Visual Studio Code.",
+      "started": 1798090906655,
+      "submitted": 1798090906678,
+      "accepted": true,
+      "ms": 5934,
+      "reply": "Read in Code: Welcome to Kickbacks.ai - Visual Studio Code\nRun And Debug: Run\nwhich can be debugged or run.\nTo customize Run and Debug,\nand create a launch.json file.\nBuild with Agent\nAI responses may be inaccurate\nto onboard AI onto your codebase.\nChoose how you want to use Copilot.\nChat Input (Agent), edit files in your workspace. Press Enter to send out the request. Use Alt+F1 for Chat Accessibility Help.\nChat with Copilot\nAgent\nCopilot\nWelcome to Kickbacks.ai\nK$\nWelcome to Kickbacks\nEarn from the “thinking…” verb — a few things first\nKickbacks pays you a 50% revenue share for the subtle ads shown on your machine. Payouts are handled by\nStripe Connect\n, so we can only pay developers in countries Stripe",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090906789,
+          "end": 1798090912539
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "excerpt": "Welcome to Kickbacks.ai - Visual Studio Code\nRun And Debug: Run\nwhich can be debugged or run.\nTo customize Run and Debug",
+          "matchedWords": [
+            "welcome",
+            "kickbacks",
+            "visual",
+            "studio",
+            "code",
+            "debug",
+            "which",
+            "debugged",
+            "customize",
+            "create",
+            "launch",
+            "json"
+          ],
+          "controls": 187
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 832,
+        "cpu": "8.1"
+      }
+    },
+    {
+      "id": "tp6-04",
+      "category": "third-party-apps",
+      "prompt": "Open the Explorer view in Antigravity IDE.",
+      "started": 1798090916390,
+      "submitted": 1798090916414,
+      "accepted": true,
+      "ms": 789,
+      "reply": "ui goal [incorrect target]: Several controls match in Remote Explorer / Explorer (Ctrl+Shift+E). Name one exact control.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": false,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [
+        {
+          "tool": "ui_goal",
+          "category": "incorrect_target"
+        }
+      ],
+      "failedObjectives": [
+        "ui_goal"
+      ],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090916448,
+          "end": 1798090917122
+        }
+      ],
+      "recovered": false,
+      "userIntervention": true,
+      "independent": {
+        "ok": false,
+        "detail": {
+          "selected": [
+            [
+              "TabItem",
+              "Explorer (Ctrl+Shift+E)",
+              false
+            ],
+            [
+              "Group",
+              "Explorer (Ctrl+Shift+E)",
+              false
+            ]
+          ]
+        },
+        "retry": {
+          "ok": false,
+          "detail": {
+            "selected": [
+              [
+                "TabItem",
+                "Explorer (Ctrl+Shift+E)",
+                false
+              ],
+              [
+                "Group",
+                "Explorer (Ctrl+Shift+E)",
+                false
+              ]
+            ]
+          }
+        }
+      },
+      "pass": false,
+      "classification": "FAIL",
+      "electron": {
+        "count": 6,
+        "wsMiB": 836,
+        "cpu": "7.9"
+      }
+    },
+    {
+      "id": "tp6-05",
+      "category": "third-party-apps",
+      "prompt": "Read the page in Antigravity IDE.",
+      "started": 1798090922477,
+      "submitted": 1798090922496,
+      "accepted": true,
+      "ms": 1228,
+      "reply": "Read in Antigravity IDE: Antigravity IDE\nOpen Folder\nClone Repository\nGoogle Extensions\nGoogle Data Cloud\nGoogle Data Cloud for your intelligent IDE.\nDownload\nWelcome to Antigravity IDE\nAgent\nAntigravity",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090922536,
+          "end": 1798090923651
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "excerpt": "Antigravity IDE\nOpen Folder\nClone Repository\nGoogle Extensions\nGoogle Data Cloud\nGoogle Data Cloud for your intelligent ",
+          "matchedWords": [
+            "antigravity",
+            "open",
+            "folder",
+            "clone",
+            "repository",
+            "google",
+            "extensions",
+            "data",
+            "cloud",
+            "your",
+            "intelligent",
+            "download"
+          ],
+          "controls": 75
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 835,
+        "cpu": "8.5"
+      }
+    },
+    {
+      "id": "tp6-06",
+      "category": "third-party-apps",
+      "prompt": "Invoke New tab in Opera.",
+      "started": 1798090926403,
+      "pre": {
+        "counts": {
+          "Image": 1,
+          "Text": 2,
+          "ToolBar": 1,
+          "Edit": 2,
+          "TabItem": 1,
+          "Button": 28,
+          "Group": 12,
+          "Tab": 1,
+          "Pane": 32
+        },
+        "controls": 42
+      },
+      "submitted": 1798090928430,
+      "accepted": true,
+      "ms": 13164,
+      "reply": "ui goal [verification failure]: Alternative control changed the UI, but the objective was not verified.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": false,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [
+        {
+          "tool": "ui_goal",
+          "category": "verification_failure"
+        }
+      ],
+      "failedObjectives": [
+        "ui_goal"
+      ],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090928467,
+          "end": 1798090941555
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "type": "TabItem",
+          "before": 1,
+          "after": 3
+        }
+      },
+      "pass": false,
+      "classification": "FAIL",
+      "electron": {
+        "count": 6,
+        "wsMiB": 837,
+        "cpu": "8.2"
+      }
+    },
+    {
+      "id": "tp6-07",
+      "category": "third-party-apps",
+      "prompt": "Read the page in Opera.",
+      "started": 1798090944256,
+      "submitted": 1798090944279,
+      "accepted": true,
+      "ms": 1133,
+      "reply": "Read in opera: about:blank\nSpeed Dial\nAddress bar\nAddress field",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090944320,
+          "end": 1798090945339
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "excerpt": "about:blank\nSpeed Dial\nAddress bar\nAddress field",
+          "matchedWords": [
+            "about",
+            "blank",
+            "speed",
+            "dial",
+            "address",
+            "field"
+          ],
+          "controls": 53
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 836,
+        "cpu": "8.5"
+      }
+    },
+    {
+      "id": "tp6-08",
+      "category": "third-party-apps",
+      "prompt": "Type \"The quarterly planning workshop starts on Monday morning.\" into the document in Word.",
+      "started": 1798090947941,
+      "submitted": 1798090947963,
+      "accepted": true,
+      "ms": 1167,
+      "reply": "ui goal [environmental change]: Focus changed. Bring WINWORD forward and retry.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": false,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [
+        {
+          "tool": "ui_goal",
+          "category": "environmental_change"
+        }
+      ],
+      "failedObjectives": [
+        "ui_goal"
+      ],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090947997,
+          "end": 1798090949087
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "contains": [
+            "quarterly planning workshop"
+          ],
+          "matched": [
+            "quarterly planning workshop"
+          ]
+        }
+      },
+      "pass": false,
+      "classification": "FAIL",
+      "electron": {
+        "count": 6,
+        "wsMiB": 837,
+        "cpu": "8.6"
+      }
+    },
+    {
+      "id": "tp6-09",
+      "category": "third-party-apps",
+      "prompt": "Read the document in Word.",
+      "started": 1798090951655,
+      "submitted": 1798090951681,
+      "accepted": true,
+      "ms": 864,
+      "reply": "ui goal [unsupported operation]: No readable document text of useful length was found in WINWORD.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": false,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [
+        {
+          "tool": "ui_goal",
+          "category": "unsupported_operation"
+        }
+      ],
+      "failedObjectives": [
+        "ui_goal"
+      ],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090951747,
+          "end": 1798090952476
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": false,
+        "detail": {
+          "excerpt": "",
+          "matchedWords": [],
+          "controls": 37
+        }
+      },
+      "pass": false,
+      "classification": "FAIL",
+      "electron": {
+        "count": 6,
+        "wsMiB": 836,
+        "cpu": "9.2"
+      }
+    },
+    {
+      "id": "tp6-10",
+      "category": "third-party-apps",
+      "prompt": "Change Excel to the New page.",
+      "started": 1798090955025,
+      "submitted": 1798090955044,
+      "accepted": true,
+      "ms": 2277,
+      "reply": "New opened in EXCEL.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090955094,
+          "end": 1798090957279
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "selected": [
+            [
+              "ListItem",
+              "New",
+              true
+            ],
+            [
+              "Group",
+              "New",
+              false
+            ],
+            [
+              "Text",
+              "New",
+              false
+            ],
+            [
+              "Group",
+              "New",
+              false
+            ]
+          ]
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 838,
+        "cpu": "8.8"
+      }
+    },
+    {
+      "id": "tp6-11",
+      "category": "third-party-apps",
+      "prompt": "Type \"QuarterlyTotals\" into the Name Box in Excel.",
+      "started": 1798090959859,
+      "submitted": 1798090959880,
+      "accepted": true,
+      "ms": 7395,
+      "reply": "ui goal [incorrect target]: No exact accessible match for Name Box in EXCEL.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": false,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [
+        {
+          "tool": "ui_goal",
+          "category": "incorrect_target"
+        }
+      ],
+      "failedObjectives": [
+        "ui_goal"
+      ],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090959906,
+          "end": 1798090967234
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": false,
+        "detail": {
+          "contains": [
+            "QuarterlyTotals"
+          ],
+          "matched": []
+        },
+        "retry": {
+          "ok": false,
+          "detail": {
+            "contains": [
+              "QuarterlyTotals"
+            ],
+            "matched": []
+          }
+        }
+      },
+      "pass": false,
+      "classification": "FAIL",
+      "electron": {
+        "count": 6,
+        "wsMiB": 829,
+        "cpu": "8.6"
+      }
+    },
+    {
+      "id": "tp6-12",
+      "category": "third-party-apps",
+      "prompt": "Open the Open page in PowerPoint.",
+      "started": 1798090972360,
+      "submitted": 1798090972392,
+      "accepted": true,
+      "ms": 1873,
+      "reply": "Open opened in POWERPNT.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090972459,
+          "end": 1798090974215
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "selected": [
+            [
+              "ListItem",
+              "Open",
+              true
+            ],
+            [
+              "Group",
+              "Open",
+              false
+            ],
+            [
+              "Text",
+              "Open",
+              false
+            ],
+            [
+              "Group",
+              "Open",
+              false
+            ]
+          ]
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 830,
+        "cpu": "8.9"
+      }
+    },
+    {
+      "id": "tp6-13",
+      "category": "third-party-apps",
+      "prompt": "Read the document in PowerPoint.",
+      "started": 1798090976668,
+      "submitted": 1798090976689,
+      "accepted": true,
+      "ms": 741,
+      "reply": "Read in POWERPNT: Home\nNew\nOpen\nAccount\nOptions\nSearch for a file\nFavorites\nFavorite files you want to easily find later. Click the star icon that appears when you hover over a file.\nm2 therm.pptx, 25-11-2026 02:40\n24BTLCA002_UIUX_Internship_Abhishek_Das.pptx, 23-11-2026 12:48\n24BTRCA059_UIUX_Internship.pptx, 23-11-2026 12:28\nML_Project_23_Students_Presentation.pptx, 17-11-2026 21:43\nAI_in_Procurement_Presentation.pptx, 17-11-2026 09:32\n6aac310a03938_ppt_template.pptx, 07-10-2026 19:49\nIris_Flower_Classifier.pptx, 06-10-2026 09:23\nML_Diabetes_Prediction_updated.pptx, 28-04-2026 22:56\nMindgrasp-AI-Deconstructing-the-Generative-Architecture (1).pptx, 15-10-2025 19:27",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090976719,
+          "end": 1798090977396
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "excerpt": "Home\nNew\nOpen\nAccount\nOptions\nSearch for a file\nFavorites\nFavorite files you want to easily find later. Click the star i",
+          "matchedWords": [
+            "home",
+            "open",
+            "account",
+            "options",
+            "search",
+            "file",
+            "favorites",
+            "favorite",
+            "files",
+            "want",
+            "easily",
+            "find"
+          ],
+          "controls": 47
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 836,
+        "cpu": "8.8"
+      }
+    },
+    {
+      "id": "tp6-14",
+      "category": "third-party-apps",
+      "prompt": "Open the New page in Excel.",
+      "started": 1798090979893,
+      "submitted": 1798090979920,
+      "accepted": true,
+      "ms": 791,
+      "reply": "New is already selected in EXCEL.",
+      "route": "reflex",
+      "tools": [
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "ui_goal",
+          "start": 1798090979979,
+          "end": 1798090980642
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "selected": [
+            [
+              "ListItem",
+              "New",
+              true
+            ],
+            [
+              "Group",
+              "New",
+              false
+            ],
+            [
+              "Text",
+              "New",
+              false
+            ],
+            [
+              "Group",
+              "New",
+              false
+            ]
+          ]
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 836,
+        "cpu": "9.2"
+      }
+    },
+    {
+      "id": "web6-01",
+      "category": "real-websites",
+      "prompt": "Open Wikipedia in Edge, then search for Mount Everest in Edge.",
+      "started": 1798090983262,
+      "submitted": 1798090983286,
+      "accepted": true,
+      "ms": 13081,
+      "reply": "Opened en.wikipedia.org in edge.\nui goal [unsupported operation]: The alternative control could not be verified.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": false,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [
+        {
+          "tool": "ui_goal",
+          "category": "unsupported_operation"
+        }
+      ],
+      "failedObjectives": [
+        "ui_goal"
+      ],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798090983328,
+          "end": 1798090987728
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798090987728,
+          "end": 1798090996331
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": false,
+        "error": "no matching CDP page",
+        "pages": [
+          "https://en.wikipedia.org/wiki/Main_Page",
+          "about:blank"
+        ],
+        "retry": {
+          "ok": false,
+          "error": "no matching CDP page",
+          "pages": [
+            "https://en.wikipedia.org/wiki/Main_Page",
+            "about:blank"
+          ]
+        }
+      },
+      "pass": false,
+      "classification": "FAIL",
+      "electron": {
+        "count": 6,
+        "wsMiB": 838,
+        "cpu": "9.3"
+      }
+    },
+    {
+      "id": "web6-02",
+      "category": "real-websites",
+      "prompt": "Open Wikipedia in Edge, then navigate to the Contents page in Edge.",
+      "started": 1798090999383,
+      "submitted": 1798090999403,
+      "accepted": true,
+      "ms": 16411,
+      "reply": "Opened en.wikipedia.org in edge.\nui goal [incorrect target]: No OCR match for Contents in msedge.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": false,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [
+        {
+          "tool": "ui_goal",
+          "category": "incorrect_target"
+        }
+      ],
+      "failedObjectives": [
+        "ui_goal"
+      ],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798090999446,
+          "end": 1798091000299
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091000299,
+          "end": 1798091015768
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": false,
+        "error": "no matching CDP page",
+        "pages": [
+          "about:blank",
+          "https://en.wikipedia.org/wiki/Main_Page"
+        ],
+        "retry": {
+          "ok": false,
+          "error": "no matching CDP page",
+          "pages": [
+            "about:blank",
+            "https://en.wikipedia.org/wiki/Main_Page"
+          ]
+        }
+      },
+      "pass": false,
+      "classification": "FAIL",
+      "electron": {
+        "count": 6,
+        "wsMiB": 793,
+        "cpu": "8.8"
+      }
+    },
+    {
+      "id": "web6-03",
+      "category": "real-websites",
+      "prompt": "Open Wikipedia in Edge and read the page in Edge.",
+      "started": 1798091018049,
+      "submitted": 1798091018069,
+      "accepted": true,
+      "ms": 1597,
+      "reply": "Opened en.wikipedia.org in edge.\nui goal [unsupported operation]: No readable document text of useful length was found in msedge.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": false,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [
+        {
+          "tool": "ui_goal",
+          "category": "unsupported_operation"
+        }
+      ],
+      "failedObjectives": [
+        "ui_goal"
+      ],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091018096,
+          "end": 1798091018958
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091018959,
+          "end": 1798091019593
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": false,
+        "detail": {
+          "url": "https://en.wikipedia.org/wiki/Main_Page",
+          "title": "Wikipedia, the free encyclopedia",
+          "urlOk": true,
+          "readExcerpt": "",
+          "readOk": false
+        },
+        "retry": {
+          "ok": false,
+          "detail": {
+            "url": "https://en.wikipedia.org/wiki/Main_Page",
+            "title": "Wikipedia, the free encyclopedia",
+            "urlOk": true,
+            "readExcerpt": "",
+            "readOk": false
+          }
+        }
+      },
+      "pass": false,
+      "classification": "FAIL",
+      "electron": {
+        "count": 6,
+        "wsMiB": 791,
+        "cpu": "9.5"
+      }
+    },
+    {
+      "id": "web6-04",
+      "category": "real-websites",
+      "prompt": "Open NASA in Edge, then search for Moon in Edge.",
+      "started": 1798091022524,
+      "submitted": 1798091022543,
+      "accepted": true,
+      "ms": 13441,
+      "reply": "Opened www.nasa.gov in edge.\nSearched for Moon in msedge. Results updated and page changed.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091022580,
+          "end": 1798091023479
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091023480,
+          "end": 1798091035929
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "url": "https://www.nasa.gov/?search=Moon",
+          "title": "23739 Search Results for \"Moon\"",
+          "bodyContains": true,
+          "urlOk": true,
+          "replyOk": true
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 792,
+        "cpu": "8.5"
+      }
+    },
+    {
+      "id": "web6-05",
+      "category": "real-websites",
+      "prompt": "Open NASA in Edge and read the page in Edge.",
+      "started": 1798091038329,
+      "submitted": 1798091038345,
+      "accepted": true,
+      "ms": 3541,
+      "reply": "Opened www.nasa.gov in edge.\nRead in msedge: 2026 was a historic year for NASA, from sending astronauts around the Moon during Artemis II to announcing plans for humanity’s first Moon Base and launching the Nancy Grace Roman Space Telescope.\nExplore the wonders of the universe with the 2027 NASA Science Calendar. Download monthly calendars and wallpaper backgrounds for your desktop or mobile device, and discover the fascinating science behind each featured image.\nNASA astronaut Anil Menon posted this image to X on Dec. 17, 2026, with the caption ” It’s beginning to look a lot like Christmas in low Earth orbit….”\nAs NASA launches its Dragonfly rotorcraft toward one of the most extraordinary destinations in the solar system, Saturn’s moon Titan, you can join the mission. Sign up today to have your name placed on a chip aboard Dragonfly and get your personalized boarding pass for this daring exploration adventure.\nLIVE Thursday, Dec. 24, 6:00 a.m. EST (1100 UTC)\nU.S. Spacewalk 102\nNASA’s Golden Age\nYEAR IN REVIEW\nFeatured News\n2027 NASA Science Calendar\nNASA Science\nPlanetary Science\nLunar Discovery and Exploration\nCitizen Science Projects\nScience Missions\nImage Of The Day\nMore NASA Images\nGreat Observatories: Hubble Space Telescope Gallery\nGreat Observatories: James Webb Space Telescope Gallery\nGreat Observatories: Chandra X-ray Observatory Gallery\nExplore the Universe from your Inbox\nSend Your Name\nSoar with Dragonfly\nMore Related sections: News & Events · Multimedia · Featured · NASA Launches First Balloon of 2026-2027 Antarctic Season · NASA’s Dragonfly Gears Up to Probe Titan, Element by Element · Evidence Stacks Up: NASA’s Webb Details Some of First Stars to Form · Missions · Humans in Space.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091038452,
+          "end": 1798091039213
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091039213,
+          "end": 1798091041844
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "url": "https://www.nasa.gov/",
+          "title": "NASA",
+          "urlOk": true,
+          "readExcerpt": "2026 was a historic year for NASA, from sending astronauts around the Moon during Artemis II to announcing plans for hum",
+          "readOk": true
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 796,
+        "cpu": "9.1"
+      }
+    },
+    {
+      "id": "web6-06",
+      "category": "real-websites",
+      "prompt": "Open GitHub in Edge, then navigate to the Sign in page in Edge.",
+      "started": 1798091043540,
+      "submitted": 1798091043561,
+      "accepted": true,
+      "ms": 9797,
+      "reply": "Opened github.com in edge.\nSign in opened in msedge.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091043613,
+          "end": 1798091044692
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091044693,
+          "end": 1798091053286
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "url": "https://github.com/login",
+          "title": "Sign in to GitHub · GitHub",
+          "bodyContains": true,
+          "urlOk": true,
+          "replyOk": true
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 795,
+        "cpu": "8.6"
+      }
+    },
+    {
+      "id": "web6-07",
+      "category": "real-websites",
+      "prompt": "Open GitHub in Edge, then navigate to the Pricing page in Edge.",
+      "started": 1798091054463,
+      "submitted": 1798091054478,
+      "accepted": true,
+      "ms": 4001,
+      "reply": "Opened github.com in edge.\nPricing opened in msedge.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091054634,
+          "end": 1798091055445
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091055446,
+          "end": 1798091058451
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": false,
+        "detail": {
+          "url": "https://github.com/pricing",
+          "title": "Server Error · GitHub",
+          "bodyContains": false,
+          "urlOk": true,
+          "replyOk": true
+        },
+        "retry": {
+          "ok": false,
+          "detail": {
+            "url": "https://github.com/pricing",
+            "title": "Server Error · GitHub",
+            "bodyContains": false,
+            "urlOk": true,
+            "replyOk": true
+          }
+        }
+      },
+      "pass": false,
+      "classification": "UNVERIFIED",
+      "electron": {
+        "count": 6,
+        "wsMiB": 786,
+        "cpu": "8.9"
+      }
+    },
+    {
+      "id": "web6-08",
+      "category": "real-websites",
+      "prompt": "Open GitHub in Edge and read the page in Edge.",
+      "started": 1798091061085,
+      "submitted": 1798091061105,
+      "accepted": true,
+      "ms": 2141,
+      "reply": "Opened github.com in edge.\nRead in msedge: Every project adds something new to the community. Explore what developers are building across GitHub, then create an account and contribute your own.\nSoftware still starts with you\nProduct walkthrough\nGitHub activity\nLet Copilot handle the models\nGitHub Platform\nMore ways to use GitHub\nCode Quality\nCode Security\nSecret Protection\nWhatever you're building, you can build it on GitHub\nWhat our customers say\nCOMPANIES USING GITHUB\nCustomer stories\nFigma streamlines development and strengthens security\nMercedes-Benz standardizes source code and automates onboarding\nMercado Libre cuts coding time by 50%with GitHub Copilot\nFeatured repositories\nJoin the world's largest developer community\nbranch merged from mist-whisper mist-whisper/SpotifySearchZh ·\n225M+ 225M+ developers building on GitHub\nrepo starred by LuoQ5566 CharmingCheung/CharmingReel_Releases ·\nrepo forked from qsdgy qwe213312/k25FCdfEOoEJ42S6 ·\npush from maximba maximba/slides ·\npull request from dependabot[bot] Abbas-Abubakar/skills-secure-repository-supply-chain ·\n230+ 230+ repositories created every minute\nbranch merged from renovate[bot] devture/artidezi ·\nrepo starred by shloktech kayak/pypika ·\nrepo forked from Beehtrix mondi04/htmforge ·\npush from WongZzz WongZzz/snapmaker-profiles ·\n43M+ 43M+ pull requests merged each month\npull request from zyxyzhr zyxyzhr/Adventurer-Guild-Pixel-Front ·\nbranch merged from TimTmi T Related sections: Navigation Menu · Software still starts with you · Product walkthrough · GitHub activity · Let Copilot handle the models · GitHub Platform · GitHub · Copilot.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091061139,
+          "end": 1798091061830
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091061835,
+          "end": 1798091063205
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "url": "https://github.com/",
+          "title": "GitHub · Change is constant. GitHub keeps you ahead. · GitHub · GitHub",
+          "urlOk": true,
+          "readExcerpt": "Every project adds something new to the community. Explore what developers are building across GitHub, then create an ac",
+          "readOk": true
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 765,
+        "cpu": "9.0"
+      }
+    },
+    {
+      "id": "web6-09",
+      "category": "real-websites",
+      "prompt": "Open MDN in Edge, then navigate to the Blog page in Edge.",
+      "started": 1798091065432,
+      "submitted": 1798091065456,
+      "accepted": true,
+      "ms": 4542,
+      "reply": "Opened developer.mozilla.org in edge.\nBlog opened in msedge.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091065501,
+          "end": 1798091066875
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091066875,
+          "end": 1798091069964
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "url": "https://developer.mozilla.org/en-US/blog/",
+          "title": "MDN Blog",
+          "bodyContains": true,
+          "urlOk": true,
+          "replyOk": true
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 764,
+        "cpu": "8.8"
+      }
+    },
+    {
+      "id": "web6-10",
+      "category": "real-websites",
+      "prompt": "Open MDN in Edge and read the page in Edge.",
+      "started": 1798091071097,
+      "submitted": 1798091071111,
+      "accepted": true,
+      "ms": 2244,
+      "reply": "Opened developer.mozilla.org in edge.\nRead in msedge: Blog Celebrating 20 years of MDN MDN turns 20! Let's look at how we started, how MDN became the most trusted resource for web developers, the impact it's had on the open web, and yes, there's cake, too.\nMDN turns 20! Let's look at how we started, how MDN became the most trusted resource for web developers, the impact it's had on the open web, and yes, there's cake, too.\nWeb APIs Navigation API The Navigation API provides the ability to initiate, intercept, and manage browser navigation actions. It can also examine an application's history entries. This is a successor to previous web platform features such as the History API and window.location, which solves their shortcomings and is specifically aimed at the needs of single-page applications (SPAs).\nThe Navigation API provides the ability to initiate, intercept, and manage browser navigation actions. It can also examine an application's history entries. This is a successor to previous web platform features such as the History API and window.location, which solves their shortcomings and is specifically aimed at the needs of single-page applications (SPAs).\nWeb APIs Trusted Types API The Trusted Types API gives web developers a way to ensure that input has been passed through a user-specified transformation function before being passed to an API that might execute that input. This can help to protect against client-side cross-sit Related sections: Resources for Developers, by Developers · Featured articles · Celebrating 20 years of MDN · Navigation API · Trusted Types API · Using CSS anchor positioning · Latest news · Introducing the MDN MCP server.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091071155,
+          "end": 1798091072146
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091072147,
+          "end": 1798091073315
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "url": "https://developer.mozilla.org/en-US/",
+          "title": "MDN Web Docs",
+          "urlOk": true,
+          "readExcerpt": "Blog Celebrating 20 years of MDN MDN turns 20! Let's look at how we started, how MDN became the most trusted resource fo",
+          "readOk": true
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 766,
+        "cpu": "9.4"
+      }
+    },
+    {
+      "id": "web6-11",
+      "category": "real-websites",
+      "prompt": "Open nodejs in Edge, then navigate to the Download page in Edge.",
+      "started": 1798091074993,
+      "submitted": 1798091075008,
+      "accepted": true,
+      "ms": 11880,
+      "reply": "Opened nodejs.org in edge.\nui goal [incorrect target]: No OCR match for Download in msedge.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": false,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [
+        {
+          "tool": "ui_goal",
+          "category": "incorrect_target"
+        }
+      ],
+      "failedObjectives": [
+        "ui_goal"
+      ],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091075049,
+          "end": 1798091075716
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091075721,
+          "end": 1798091086844
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": false,
+        "error": "no matching CDP page",
+        "pages": [
+          "https://nodejs.org/en",
+          "about:blank"
+        ],
+        "retry": {
+          "ok": false,
+          "error": "no matching CDP page",
+          "pages": [
+            "https://nodejs.org/en",
+            "about:blank"
+          ]
+        }
+      },
+      "pass": false,
+      "classification": "FAIL",
+      "electron": {
+        "count": 6,
+        "wsMiB": 764,
+        "cpu": "9.0"
+      }
+    },
+    {
+      "id": "web6-12",
+      "category": "real-websites",
+      "prompt": "Open Python docs in Edge, then navigate to the Download page in Edge.",
+      "started": 1798091088912,
+      "submitted": 1798091088935,
+      "accepted": true,
+      "ms": 2193,
+      "reply": "Opened docs.python.org in edge.\nDownload these documents opened in msedge.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091088978,
+          "end": 1798091089754
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091089754,
+          "end": 1798091091086
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "url": "https://docs.python.org/3/download.html",
+          "title": "Download — Python 3.15.3 documentation",
+          "bodyContains": true,
+          "urlOk": true,
+          "replyOk": true
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 763,
+        "cpu": "9.4"
+      }
+    },
+    {
+      "id": "web6-13",
+      "category": "real-websites",
+      "prompt": "Open Gutenberg in Edge, then search for Dracula in Edge.",
+      "started": 1798091092153,
+      "submitted": 1798091092170,
+      "accepted": true,
+      "ms": 4268,
+      "reply": "Opened www.gutenberg.org in edge.\nSearched for Dracula in msedge. Results updated and page changed.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091092200,
+          "end": 1798091093360
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091093361,
+          "end": 1798091096409
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "url": "https://www.gutenberg.org/ebooks/search/?query=Dracula",
+          "title": "Books: Dracula - Project Gutenberg",
+          "bodyContains": true,
+          "urlOk": true,
+          "replyOk": true
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 764,
+        "cpu": "9.1"
+      }
+    },
+    {
+      "id": "web6-14",
+      "category": "real-websites",
+      "prompt": "Open PyPI in Edge and read the page in Edge.",
+      "started": 1798091098003,
+      "submitted": 1798091098023,
+      "accepted": true,
+      "ms": 2571,
+      "reply": "Opened pypi.org in edge.\nRead in msedge: Find, install and publish Python packages with the Python Package Index\nOr browse projects\nPublishing as a team? Use an organization account\n978,650 projects\n10,642,700 releases\n24,126,174 files\n1,163,438 users\nThe Python Package Index (PyPI) is a repository of software for the Python programming language.\nPyPI helps you find and install software developed and shared by the Python community. Learn about installing packages.\nPackage authors use PyPI to distribute their software. Learn how to package your Python code for PyPI. Related sections: Find, install and publish Python packages with the Python Package Index · Help · About PyPI · Contributing to PyPI · Using PyPI.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091098082,
+          "end": 1798091099317
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091099318,
+          "end": 1798091100552
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "url": "https://pypi.org/",
+          "title": "PyPI · The Python Package Index",
+          "urlOk": true,
+          "readExcerpt": "Find, install and publish Python packages with the Python Package Index Or browse projects Publishing as a team? Use an ",
+          "readOk": true
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 768,
+        "cpu": "9.4"
+      }
+    },
+    {
+      "id": "xapp6-01",
+      "category": "cross-application",
+      "prompt": "Open Wikipedia in Edge, search for Mount Everest in Edge, then save the result to %LAB%\\report-everest.txt",
+      "started": 1798091101629,
+      "submitted": 1798091101656,
+      "accepted": true,
+      "ms": 4857,
+      "reply": "Opened en.wikipedia.org in edge.\nSearched for Mount Everest in msedge. Results updated and page changed.\nSaved report-everest.txt",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal",
+        "note"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091101698,
+          "end": 1798091102414
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091102415,
+          "end": 1798091106375
+        },
+        {
+          "tool": "note",
+          "start": 1798091106377,
+          "end": 1798091106448
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "bytes": 104,
+          "preview": "Opened en.wikipedia.org in edge.\nSearched for Mount Everest in msedge. Results updated and page changed."
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 767,
+        "cpu": "9.1"
+      }
+    },
+    {
+      "id": "xapp6-02",
+      "category": "cross-application",
+      "prompt": "Open MDN in Edge, read the page in Edge, then save the result to %LAB%\\report-mdn6.txt",
+      "started": 1798091108361,
+      "submitted": 1798091108385,
+      "accepted": true,
+      "ms": 1667,
+      "reply": "Opened developer.mozilla.org in edge.\nRead in msedge: Blog Celebrating 20 years of MDN MDN turns 20! Let's look at how we started, how MDN became the most trusted resource for web developers, the impact it's had on the open web, and yes, there's cake, too.\nMDN turns 20! Let's look at how we started, how MDN became the most trusted resource for web developers, the impact it's had on the open web, and yes, there's cake, too.\nWeb APIs Navigation API The Navigation API provides the ability to initiate, intercept, and manage browser navigation actions. It can also examine an application's history entries. This is a successor to previous web platform features such as the History API and window.location, which solves their shortcomings and is specifically aimed at the needs of single-page applications (SPAs).\nThe Navigation API provides the ability to initiate, intercept, and manage browser navigation actions. It can also examine an application's history entries. This is a successor to previous web platform features such as the History API and window.location, which solves their shortcomings and is specifically aimed at the needs of single-page applications (SPAs).\nWeb APIs Trusted Types API The Trusted Types API gives web developers a way to ensure that input has been passed through a user-specified transformation function before being passed to an API that might execute that input. This can help to protect against client-side cross-sit Related sections: Resources for Developers, by Developers · Featured articles · Celebrating 20 years of MDN · Navigation API · Trusted Types API · Using CSS anchor positioning · Latest news · Introducing the MDN MCP server.\nSaved report-mdn6.txt",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal",
+        "note"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091108419,
+          "end": 1798091109271
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091109271,
+          "end": 1798091109963
+        },
+        {
+          "tool": "note",
+          "start": 1798091109963,
+          "end": 1798091109996
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "bytes": 1678,
+          "preview": "Opened developer.mozilla.org in edge.\nRead in msedge: Blog Celebrating 20 years of MDN MDN turns 20! Let's look at how we started, how MDN became the most trusted resource for web "
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 771,
+        "cpu": "9.0"
+      }
+    },
+    {
+      "id": "xapp6-03",
+      "category": "cross-application",
+      "prompt": "Research npm moment, then save the result to %LAB%\\report-moment6.txt",
+      "started": 1798091110857,
+      "submitted": 1798091110876,
+      "accepted": true,
+      "ms": 1041,
+      "reply": "moment 2.31.0 — Parse, validate, manipulate, and display dates\nhttps://registry.npmjs.org/moment/latest\nSaved report-moment6.txt",
+      "route": "compound_dag",
+      "tools": [
+        "web_research",
+        "note"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "web_research",
+          "start": 1798091110903,
+          "end": 1798091111822
+        },
+        {
+          "tool": "note",
+          "start": 1798091111823,
+          "end": 1798091111851
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "version": "2.31.0",
+          "bytes": 103,
+          "preview": "moment 2.31.0 — Parse, validate, manipulate, and display dates\nhttps://registry.npmjs.org/moment/latest"
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 774,
+        "cpu": "10.1"
+      }
+    },
+    {
+      "id": "xapp6-04",
+      "category": "cross-application",
+      "prompt": "Research pypi urllib3, then save the result to %LAB%\\report-urllib3.txt",
+      "started": 1798091112881,
+      "submitted": 1798091112901,
+      "accepted": true,
+      "ms": 847,
+      "reply": "urllib3 2.8.1 — HTTP library with thread-safe connection pooling, file post, and more.\nhttps://pypi.org/pypi/urllib3/json\nSaved report-urllib3.txt",
+      "route": "compound_dag",
+      "tools": [
+        "web_research",
+        "note"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "web_research",
+          "start": 1798091112940,
+          "end": 1798091113639
+        },
+        {
+          "tool": "note",
+          "start": 1798091113640,
+          "end": 1798091113699
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "version": "2.8.1",
+          "bytes": 121,
+          "preview": "urllib3 2.8.1 — HTTP library with thread-safe connection pooling, file post, and more.\nhttps://pypi.org/pypi/urllib3/json"
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 775,
+        "cpu": "10.3"
+      }
+    },
+    {
+      "id": "xapp6-05",
+      "category": "cross-application",
+      "prompt": "Open Python docs in Edge, read the page in Edge, then save the result to %LAB%\\report-pythondocs6.txt",
+      "started": 1798091114843,
+      "submitted": 1798091114858,
+      "accepted": true,
+      "ms": 1886,
+      "reply": "Opened docs.python.org in edge.\nRead in msedge: Python 3.15.3 documentation\nWelcome! This is the official documentation for Python 3.15.3.\nDocumentation sections:\nWhat's new in Python 3.15? Or all \"What's new\" documents since Python 2.0\nTutorial Start here: a tour of Python's syntax and features\nBuilt-ins reference Built-in functions and classes\nLibrary reference Standard library modules\nLanguage reference Syntax and language elements\nPython setup and usage How to install, configure, and use Python\nTopic guides In-depth how-to and topic guides\nInstalling Python modules Third-party modules and PyPI.org\nExtending and embedding For C/C++ programmers\nPython's C API C API reference\nFAQs Frequently asked questions (with answers!)\nDeprecations Deprecated functionality\nOther resources:\nPython developer's guide Information on contributing to Python\nPython Packaging User Guide Resources relating to Python packaging\nAudio/visual talks Podcasts, talks, and video presentations from the community\nPython Enhancement Proposals Index of proposed improvements to Python\nStatic Typing with Python Information and guides about Python type safety\nIndices, glossary, and search:\nGlobal module index All modules and libraries\nGeneral index All functions, classes, and terms\nGlossary Terms explained\nSearch page Search this documentation\nComplete table of contents All sections and subsections\nProject information:\nReporting issues\nContributing to docs\nDow Related sections: Download · Docs by version · Other resources · Navigation · Python 3.15.3 documentation · Download · Docs by version · Other resources.\nSaved report-pythondocs6.txt",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal",
+        "note"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091114898,
+          "end": 1798091116048
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091116048,
+          "end": 1798091116641
+        },
+        {
+          "tool": "note",
+          "start": 1798091116642,
+          "end": 1798091116705
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "bytes": 1602,
+          "preview": "Opened docs.python.org in edge.\nRead in msedge: Python 3.15.3 documentation\nWelcome! This is the official documentation for Python 3.15.3.\nDocumentation sections:\nWhat's new in Pyt"
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 777,
+        "cpu": "9.7"
+      }
+    },
+    {
+      "id": "code6-01",
+      "category": "coding-debugging",
+      "prompt": "Inspect %LAB%\\buggy-node and repair its failing test, then run the test to verify.",
+      "started": 1798091117492,
+      "submitted": 1798091117509,
+      "accepted": true,
+      "ms": 1302,
+      "reply": "Free-model patch was unavailable or did not pass. Applied a verified local repair to math.js after 1 test-guided attempt(s). Tests pass. Output: ALL TESTS PASSED",
+      "route": "reflex",
+      "tools": [
+        "code_repair"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "code_repair",
+          "start": 1798091117540,
+          "end": 1798091118734
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exit": 0,
+          "output": "ALL TESTS PASSED\n",
+          "project": "%LAB%\\buggy-node"
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 776,
+        "cpu": "9.8"
+      }
+    },
+    {
+      "id": "code6-02",
+      "category": "coding-debugging",
+      "prompt": "Diagnose and fix the defect in %LAB%\\buggy-py, then run its tests and confirm they pass.",
+      "started": 1798091119579,
+      "submitted": 1798091119595,
+      "accepted": true,
+      "ms": 2741,
+      "reply": "Free-model patch was unavailable or did not pass. Applied a verified local repair to calc.py after 1 test-guided attempt(s). Tests pass. Output: ----------------------------------------------------------------------\r\nRan 1 test in 0.000s\r\n\r\nOK",
+      "route": "reflex",
+      "tools": [
+        "code_repair"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "code_repair",
+          "start": 1798091119632,
+          "end": 1798091122277
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exit": 0,
+          "output": "----------------------------------------------------------------------\r\nRan 1 test in 0.000s\r\n\r\nOK\r\n",
+          "project": "%LAB%\\buggy-py"
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 776,
+        "cpu": "9.2"
+      }
+    },
+    {
+      "id": "code6-03",
+      "category": "coding-debugging",
+      "prompt": "Read %LAB%\\buggy-fix and write a corrected math.js that makes its test pass.",
+      "started": 1798091123519,
+      "submitted": 1798091123539,
+      "accepted": true,
+      "ms": 1271,
+      "reply": "Free-model patch was unavailable or did not pass. Applied a verified local repair to math.js after 1 test-guided attempt(s). Tests pass. Output: ALL TESTS PASSED",
+      "route": "reflex",
+      "tools": [
+        "code_repair"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "code_repair",
+          "start": 1798091123585,
+          "end": 1798091124741
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exit": 0,
+          "output": "ALL TESTS PASSED\n",
+          "project": "%LAB%\\buggy-fix"
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 772,
+        "cpu": "10.0"
+      }
+    },
+    {
+      "id": "code6-04",
+      "category": "coding-debugging",
+      "prompt": "Debug the failing test in %LAB%\\buggy-js, repair the implementation, then verify by running the test.",
+      "started": 1798091125599,
+      "submitted": 1798091125620,
+      "accepted": true,
+      "ms": 1351,
+      "reply": "Free-model patch was unavailable or did not pass. Applied a verified local repair to ops.js after 2 test-guided attempt(s). Tests pass. Output: ALL TESTS PASSED",
+      "route": "reflex",
+      "tools": [
+        "code_repair"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "code_repair",
+          "start": 1798091125670,
+          "end": 1798091126904
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "exit": 0,
+          "output": "ALL TESTS PASSED\n",
+          "project": "%LAB%\\buggy-js"
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 773,
+        "cpu": "9.9"
+      }
+    },
+    {
+      "id": "multi6-01",
+      "category": "multitasking-interruption",
+      "prompt": "Research npm dayjs and organize the folder %LAB%\\TidyOne",
+      "started": 1798091127777,
+      "submitted": 1798091127798,
+      "accepted": true,
+      "ms": 695,
+      "reply": "dayjs 1.11.23 — 2KB immutable date time library alternative to Moment.js with the same modern API \nhttps://registry.npmjs.org/dayjs/latest\nOrganized 6 files in %LAB%\\TidyOne into category folders (nothing deleted). No duplicate files found.",
+      "route": "compound_dag",
+      "tools": [
+        "web_research",
+        "file_organize"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "web_research",
+          "start": 1798091127830,
+          "end": 1798091128449
+        },
+        {
+          "tool": "file_organize",
+          "start": 1798091127834,
+          "end": 1798091128022
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "okPkg": true,
+          "okFolder": true,
+          "overlapMs": 188,
+          "intervals": [
+            [
+              "web_research",
+              1798091127830,
+              1798091128449
+            ],
+            [
+              "file_organize",
+              1798091127834,
+              1798091128022
+            ]
+          ],
+          "rootFiles": 0,
+          "recursive": 6
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 778,
+        "cpu": "10.4"
+      }
+    },
+    {
+      "id": "multi6-02",
+      "category": "multitasking-interruption",
+      "prompt": "Open Wikipedia in Edge and read the page in Edge.",
+      "started": 1798091129805,
+      "submitted": 1798091129825,
+      "accepted": true,
+      "ms": 1556,
+      "reply": "Opened en.wikipedia.org in edge.\nRead in msedge: The Nativity is a devotional c. 1455 panel painting by Petrus Christus. It shows a nativity scene with grisaille archways and trompe-l'œil sculptured reliefs. It may have been painted as a central panel for a triptych and shows Christus's harmonious composition and employment of one-point perspective. Christus was influenced by the first generation of Netherlandish artists, such as Rogier van der Weyden, from whom he borrowed the technique of archways as a framing device. It is one of Christus's most important works. The panel contains complex Christian symbolism. The sculpted figures in the archway depict biblical scenes of sin and punishment with a message of redemption after the fall of man. Inside the archway is the Holy Family (Mary, Joseph and the baby Jesus) and four angels with a landscape behind them. The Nativity was acquired by Andrew Mellon in 1930 and was donated in 1937 to the National Gallery of Art in Washington, D.C. It was restored in the early 1990s for an exhibition. (Full article...)\n... that the Lotus Temple (pictured), whose concrete petals drew comparisons to the Sydney Opera House, was built largely by hand by more than 700 labourers?\n... that a Harvard biologist helped a Massachusetts city council pass a boycott-and-divest policy concerning Israel and Palestine?\n... that thirty years after inviting Albert Einstein to Spain, Julio Palacios began to oppo Related sections: Main Page · Welcome to Wikipedia · From today's featured article · Did you know ... · Help us improve this article! · In the news · On this day · Today's featured picture.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091129856,
+          "end": 1798091130626
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091130627,
+          "end": 1798091131316
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "url": "https://en.wikipedia.org/wiki/Main_Page",
+          "title": "Wikipedia, the free encyclopedia",
+          "urlOk": true,
+          "readExcerpt": "The Nativity is a devotional c. 1455 panel painting by Petrus Christus. It shows a nativity scene with grisaille archway",
+          "readOk": true
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 782,
+        "cpu": "10.0"
+      }
+    },
+    {
+      "id": "multi6-03",
+      "category": "multitasking-interruption",
+      "prompt": "Open GitHub in Edge, then navigate to the Sign in page in Edge.",
+      "started": 1798091132562,
+      "submitted": 1798091132596,
+      "accepted": true,
+      "ms": 3181,
+      "reply": "Opened github.com in edge.\nSign in opened in msedge.",
+      "route": "compound_dag",
+      "tools": [
+        "browser_open",
+        "ui_goal"
+      ],
+      "claim": true,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "intervals": [
+        {
+          "tool": "browser_open",
+          "start": 1798091132640,
+          "end": 1798091133751
+        },
+        {
+          "tool": "ui_goal",
+          "start": 1798091133751,
+          "end": 1798091135740
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "url": "https://github.com/login",
+          "title": "Sign in to GitHub · GitHub",
+          "bodyContains": true,
+          "urlOk": true
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 783,
+        "cpu": "9.3"
+      }
+    },
+    {
+      "id": "multi6-04",
+      "category": "multitasking-interruption",
+      "prompt": "Research npm express vs koa",
+      "started": 1798091136755,
+      "submitted": 1798091136791,
+      "accepted": true,
+      "cancelResponse": {
+        "ok": true,
+        "stopped": [
+          "071107da-497f-424b-9567-6e85f63c102a"
+        ]
+      },
+      "ms": 140,
+      "reply": "Interrupted. Check for completed changes.",
+      "route": "reflex",
+      "tools": [
+        "web_research"
+      ],
+      "claim": false,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "intervals": [
+        {
+          "tool": "web_research",
+          "start": 1798091136821,
+          "end": 1798091136901
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "cancelResponse": {
+            "ok": true,
+            "stopped": [
+              "071107da-497f-424b-9567-6e85f63c102a"
+            ]
+          },
+          "claim": false,
+          "reply": "Interrupted. Check for completed changes."
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 786,
+        "cpu": "11.3"
+      }
+    },
+    {
+      "id": "multi6-05",
+      "category": "multitasking-interruption",
+      "prompt": "Research npm chalk and organize the folder %LAB%\\TidyTwo",
+      "started": 1798091137528,
+      "submitted": 1798091137545,
+      "accepted": true,
+      "interruptResponse": {
+        "ok": true,
+        "newTaskId": "task_1798091137692_b696f7",
+        "planRevision": 1
+      },
+      "ms": 183,
+      "reply": "Interrupted. Check for completed changes.",
+      "route": "compound_dag",
+      "tools": [
+        "web_research",
+        "file_organize"
+      ],
+      "claim": false,
+      "calls": 0,
+      "models": 0,
+      "evidence": [],
+      "failures": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "intervals": [
+        {
+          "tool": "web_research",
+          "start": 1798091137622,
+          "end": 1798091137694
+        },
+        {
+          "tool": "file_organize",
+          "start": 1798091137626,
+          "end": 1798091137699
+        }
+      ],
+      "recovered": false,
+      "userIntervention": false,
+      "independent": {
+        "ok": true,
+        "detail": {
+          "interruptResponse": {
+            "ok": true,
+            "newTaskId": "task_1798091137692_b696f7",
+            "planRevision": 1
+          },
+          "claim": false,
+          "folderState": {
+            "rootFiles": 6,
+            "recursive": 6
+          },
+          "reply": "Interrupted. Check for completed changes."
+        }
+      },
+      "pass": true,
+      "classification": "PASS",
+      "electron": {
+        "count": 6,
+        "wsMiB": 784,
+        "cpu": "10.6"
+      }
+    }
+  ]
+}
