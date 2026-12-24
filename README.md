@@ -518,3 +518,10 @@ Integrations are opt-in: an unconfigured provider disables its features cleanly 
   <strong>It answers. It acts. It remembers. It can take it back.</strong><br/>
   <em>Built to be used, not demoed.</em>
 </p>
+
+
+## License
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+Original Jarvis contributions are licensed under the [MIT License](LICENSE), Copyright (c) 2026 Dhruv Bijapur. Third-party materials retain their own terms; see [Third-party notices](THIRD_PARTY_NOTICES.md). Jarvis is independent and not affiliated with or endorsed by Marvel or Disney.
