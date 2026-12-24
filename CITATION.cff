@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this software in research, please cite it."
+title: "Jarvis"
+authors:
+  - family-names: Bijapur
+    given-names: Dhruv
+repository-code: "https://github.com/juug24btech22417-del/Jarvis"
+license: MIT
