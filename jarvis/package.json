@@ -96,7 +96,7 @@
   },
   "devDependencies": {
     "@types/form-data": "^2.2.1",
-    "@types/node": "^20",
+    "@types/node": "^26",
     "@types/nodemailer": "^8.0.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
