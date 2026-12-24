@@ -10,12 +10,13 @@
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white">
   <img alt="Prisma" src="https://img.shields.io/badge/Prisma-SQLite-2D3748?logo=prisma&logoColor=white">
   <img alt="Tests" src="https://img.shields.io/badge/verified-21%20suites%20%2B%204%20live%20checks-3fb950">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows--first-0078D4?logo=windows&logoColor=white">
 </p>
 
 ---
 
-**[The idea](#the-whole-idea)** · **[See it](#see-it)** · **[Three promises](#three-promises)** · **[Architecture](#architecture)** · **[What it can do](#what-it-can-do)** · **[Directory structure](#directory-structure)** · **[Quick start](#quick-start)** · **[Using JARVIS](#using-jarvis)** · **[Verification](#verification)** · **[Environment variables](#environment-variables)** · **[Scripts](#scripts)** · **[Troubleshooting](#troubleshooting)** · **[Tech stack](#tech-stack)**
+**[The idea](#the-whole-idea)** · **[See it](#see-it)** · **[Three promises](#three-promises)** · **[Architecture](#architecture)** · **[What it can do](#what-it-can-do)** · **[Directory structure](#directory-structure)** · **[Quick start](#quick-start)** · **[Using JARVIS](#using-jarvis)** · **[Verification](#verification)** · **[Environment variables](#environment-variables)** · **[Scripts](#scripts)** · **[Troubleshooting](#troubleshooting)** · **[Tech stack](#tech-stack)** · **[License](#license)**
 
 ---
 
