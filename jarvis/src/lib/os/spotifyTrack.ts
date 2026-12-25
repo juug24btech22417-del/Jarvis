@@ -29,7 +29,7 @@ export async function playSpotifyTrack(query: string,signal?:AbortSignal,searchO
       path.join(process.cwd(), "scripts", "spotify-track.ps1"),
     ], {
       signal, windowsHide: true, timeout: 31000, encoding: "utf8",
-      env: { ...process.env, JARVIS_TRACK_QUERY: query, JARVIS_SEARCH_ONLY: searchOnly?"1":"0" },
+      env: { ...process.env, JARVIS_TRACK_QUERY: query, JARVIS_SEARCH_ONLY: searchOnly?"1":"0", JARVIS_ALLOW_TOP: /\b(?:music|songs?|tracks?|playlist|relaxing|jazz|classical|ambient|lo-?fi|instrumental)\b/i.test(query)?"1":"0" },
     });
     const result = JSON.parse(stdout);
     if (searchOnly) return result.searched ? "Spotify search shows "+query+"." : "Couldn't verify Spotify search. Check the Windows app and sign in.";

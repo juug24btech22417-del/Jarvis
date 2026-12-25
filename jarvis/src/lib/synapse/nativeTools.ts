@@ -327,10 +327,17 @@ export async function openFolder(folder:string,signal:AbortSignal,focusOnly=fals
  throw Error("I couldn't confirm "+(folder||"File Explorer")+" in front. Check the Explorer window or select its active tab.")
 }
 
-export async function browserDestination(site:string,preferred:string,signal:AbortSignal){
+export async function browserDestination(site:string,preferred:string,signal:AbortSignal,explicitUrl?:string){
  if(getPrivacyState().screenCapturePaused)throw Error("Browser verification needs screen awareness. Resume it in privacy settings.")
- const url=site&&Object.hasOwn(BRAND_URLS,site)?new URL(BRAND_URLS[site]):undefined
- if(site&&url?.protocol!=="https:")throw Error("I couldn't verify that website.")
+ let url:URL|undefined
+ if(explicitUrl){
+   try{url=new URL(explicitUrl)}catch{throw Error("I couldn't verify that website URL.")}
+   const host=url.hostname.toLowerCase()
+   if(url.protocol!=="https:"||!host||host==="localhost"||/^127\.|^10\.|^192\.168\.|^0\.|^169\.254\.|\.local$|^\[?::1\]?$/.test(host))throw Error("I can only open public HTTPS pages.")
+ }else{
+   url=site&&Object.hasOwn(BRAND_URLS,site)?new URL(BRAND_URLS[site]):undefined
+   if(site&&url?.protocol!=="https:")throw Error("I couldn't verify that website.")
+ }
  const ctx=await getDesktopContext()
  const available=["chrome","edge"].filter(key=>ctx?.windows.some(w=>match(w,key)))
  const app=["chrome","edge"].includes(preferred)?preferred:available.length===1?available[0]:"chrome"

@@ -4497,7 +4497,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     // actively delivering is never cut off mid-answer, while a genuinely wedged
     // socket is still caught. One automatic retry on top, because a fresh
     // connection almost always succeeds immediately.
-    const STALL_MS = 30000;
+    const STALL_MS = 165000;
     let activeCtrl: AbortController | null = null;
     let watchdog: ReturnType<typeof setTimeout> | null = null;
     let feedWatchdog: () => void = () => {};

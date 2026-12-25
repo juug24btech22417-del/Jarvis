@@ -234,10 +234,12 @@ const FILESYSTEM_TOOLS = new Set([
   "note",
   "file_organize",
   "file_write_code",
+  "document_create",
+  "project_create",
   "reference_save",
 ]);
-const UIA_TOOLS = new Set(["interaction", "ui_goal", "control", "calculator", "media_control", "sketch", "paint_fill"]);
-const PLAYWRIGHT_TOOLS = new Set(["media_discover", "reference", "browser_open"]);
+const UIA_TOOLS = new Set(["interaction", "ui_goal", "control", "calculator", "media_control", "sketch", "paint_fill", "screen_inspect"]);
+const PLAYWRIGHT_TOOLS = new Set(["media_discover", "reference", "browser_open", "web_research"]);
 
 /** Map a router capability to the existing experience strategy names. */
 export function strategyForTool(tool: string): ExecutionStrategy {

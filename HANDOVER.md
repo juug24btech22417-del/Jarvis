@@ -1,7 +1,18 @@
 # JARVIS Handover — Active Continuation Document
 
-Last updated: 24 December 2026
-Base commit: `65d7884` (outer repo). Checkpoint 6 changes are in the working tree; nested `jarvis/` pre-existing changes were preserved. Do not commit/push/deploy without user approval.
+Last updated: 25 December 2026
+Outer repo HEAD: `4085bb9`; nested `jarvis/` HEAD: `89b67fe` (both working trees are dirty with pre-existing and current changes). Checkpoint 6 changes are in the working tree. Do not commit/push/deploy without user approval.
+
+## CURRENT STATUS (25 December 2026) — read this first
+
+This block supersedes older status summaries below.
+
+- **Running personal service:** port 3000 is still the old `next dev` process (PID 15052, started 24 Dec, ~3.4–5.2 GB working set). It was not replaced. On inspection it did not answer HTTP health checks within 5 s.
+- **Isolated verified production build:** `jarvis/.next-orb-ff-first` (Next 15.5.29, `BUILD_ID=DFsMPjQKzkCYm0j5NU37f`, exit 0). Logs: `reports/skydive-parity/ff-first-build.log`, `ff-first-build2.log`. Not deployed.
+- **Latest real Electron Orb manual-12 result:** **7/12 strict PASS** after fixes present on 25 Dec. Passed: m02, m03, m04, m05, m06, m11, m12. Evidence: `reports/skydive-parity/manual12-after-3-raw.json`, `manual12-after-3-orb.log`, screenshots. Earlier runs preserved: 5/12 (`after-1`), 6/12 (`after-2`). These are regression reruns, not held-out generalization evidence.
+- **Checks on 25 Dec:** `npx tsc --noEmit` passed (`ff-first-tsc.log`); `npm run test:synapse` passed all 8 files, including new stream-guard suite 15/15.
+- **Paid inference:** none used. No rate-limit circumvention. The free model returned plans in this run for some tasks (m09/m10 took 33–44 s), so free capacity was partly available again; exact per-call meters are in the raw JSON.
+- **No commit, push, deploy, or port-3000 change was made.**
 
 ## Current build status
 
@@ -299,3 +310,156 @@ PARITY_OUT="../reports/skydive-parity" GOAL_CASES="../reports/skydive-parity/hel
   Node Download, one external GitHub error page; no 60-minute stability run;
   free-model key absent so observed model calls were 0 and coding used the local
   test-guided fallback. No commit, push, deploy, or port-3000 change.
+
+## Real Manual-12 Investigation and Fix Pass (2026-12-24/25)
+
+### Environment and common root cause
+- The actual production Orb is Electron `overlay/orb.js`, served by the live
+  `next dev` process on `127.0.0.1:3000` (PID 15052), not the earlier isolated
+  `.next-orb-openworld` build. `.next` has no `BUILD_ID`, confirming dev mode.
+- Exact old failure message comes from the final unsupported-operation branch in
+  `jarvis/src/lib/synapse/contextPlan.ts`'s `bindActions`. The free model received
+  a broad capability catalog, but the validator/runtime switch only accepted a
+  narrow legacy operation set. Valid model proposals were therefore rejected as
+  `PlanIssue`, and the outer catch produced `unresolvedObjectives: ["Incomplete"]`.
+- Live traces before changes (`reports/skydive-parity/manual-prod-traces-before.json`)
+  show two free OpenRouter calls succeeding while the router still returned an
+  error with zero executed tools.
+- Free-model probe failures were real upstream throttling, not missing keys:
+  `.env.local` has non-placeholder OpenRouter/Groq/Gemini/Serper keys, and the
+  free catalog returned 14 free models at investigation time. Later probes hit
+  HTTP 429 on all 11 eligible free OpenRouter models; paid inference was never
+  used and rate limits were not bypassed.
+
+### Implemented changes
+- Added `jarvis/src/lib/synapse/objectiveTools.ts` with general composable
+  primitives: filesystem count/filter/group/rank/open/read with PDF text
+  extraction; `.docx` creation with byte readback and undo; new local Python/JS/TS
+  project creation with syntax verification and undo; public web research with
+  private-network blocking and source excerpts; structured foreground-app and
+  visible-text observation; bounded safe window inspection for replanning.
+- Extended `contextPlan.ts` schema/validator and alias mapping for
+  `filesystemQuery`, `observeScreen`, `drawSketch`, `findVideo`, `playMusic`,
+  `webResearch`, `createDocument`, `createProject`; arrays/booleans are validated
+  per operation, with safety-sensitivity guards preserved.
+- Extended `unifiedRouter.ts` switch, resource locks, timeouts, state updates,
+  and bounded replanning: malformed/rejected plans now perform a fresh safe
+  observation and one bounded model replan; a text-only model answer to an
+  action request is re-observed and replanned before any refusal.
+- Extended `capabilities.ts` with descriptors matching the new executable
+  operations and updated `recovery.ts` strategy mapping.
+- Fixed `modelStream.ts`: free-only selection still fails closed, now skips the
+  invalid `reasoning.enabled=false` parameter that caused HTTP 400 on reasoning-
+  mandatory models, prioritizes JSON-capable flagship free models, and tries all
+  eligible free models (up to 14) instead of two.
+- Added `fileIntent` in `fileQuery.ts` as a general local reflex for folder, kind,
+  period, rank, ordinal, count/group/read/open queries; extended local parser for
+  screen observation, web research, mood/genre music, and corrected YouTube topic
+  and duration extraction.
+- `nativeTools.browserDestination` now accepts an explicit public HTTPS URL while
+  retaining private-network blocking and foreground verification.
+- Added offline zero-cost generation fallback via the already installed local
+  Llama model (`offlinePlanner.offlineGenerate` + `orb-planner.py` generate mode)
+  for document/project content and drawing geometry only when free remote models
+  are throttled; request text is sanitized, no paths/secrets are sent, and the
+  fallback is bounded. Local generation was verified directly (`LOCAL: "OK"`;
+  standalone Python prime generator produced correct code; short AI explanation
+  generated; geometry output produced, though quality is basic).
+- Fixed Spotify mood/genre lookup: the helper can select the Songs tab and use the
+  first matching/available Song row for generic mood queries while preserving
+  exact-title matching for named tracks. Direct helper test verified playback of
+  `Subhash Jena - Lord Krishna Flute Music - Relaxing Music`.
+- Fixed truthful no-match filesystem answers to complete rather than throw an
+  `incorrect target` error.
+- Raised the Orb client stall watchdog from 30 s to 165 s (`CommandBar.tsx`) because
+  the previous 30 s abort cut off valid local generation before the server replied;
+  router tool timeouts are bounded at 145–155 s for local fallback paths.
+
+### Actual production Orb reproduction and independent results
+- Added `jarvis/scripts/orb-manual12.cjs` and `orb-capture.ps1`; evaluator only
+  submits the exact 12 prompts through the real Electron Orb and independently
+  checks files, foreground windows, generated documents/projects, and metadata.
+- Run 1 (`manual12-after-1-raw.json`, log `manual12-after-1-orb.log`):
+  **5/12 strict PASS** after fixes present at that time.
+  Passed: m01 counts, m02 second-newest PDF open, m03 largest video size,
+  m06 YouTube AI video under 10 min, m08 GitHub project research.
+  Failures then: m04 no-match treated as error (fixed afterward), m05 evaluator
+  used non-redirected Documents path (production actually opened/read `111.pdf`
+  correctly from `OneDrive/ドキュメント`; evaluator fixed afterward), m07/m09/m10
+  hit 30 s client stall abort before local fallback could finish (watchdog fixed),
+  m11 evaluator wording check was too narrow (production correctly reported
+  Chrome/GitHub; evaluator fixed), m12 Spotify mood query had no exact song
+  match (fixed and direct helper verified).
+- Run 2 (`manual12-after-2-raw.json`, log `manual12-after-2-orb.log`):
+  **6/12 strict PASS** (m01, m02, m03, m06, m08, m11).
+  m04 and m05 were evaluator false-negatives relative to production; evaluator
+  was corrected afterward but not rerun before this report. m07/m09/m10 server
+  traces ended at ~29 s with `Incomplete` because the Orb client aborted at its
+  30 s watchdog while the local fallback was still loading/generating. The
+  watchdog and local-fallback timeouts were raised afterward. m12 was re-tested
+  through the Spotify helper and now verifies real playback, but the full Orb
+  run was not repeated after that fix.
+- Independent evaluator artifacts preserved under `reports/skydive-parity/`:
+  raw JSON, Orb logs, screenshots, free-catalog snapshot, traces, Spotify direct
+  tests, local-model checks. No prior evidence was overwritten.
+- Checks after main implementation: `npx tsc --noEmit` passed; `npm run test:synapse`
+  passed (all 7 Synapse test files, including goal, interaction, recovery, suite,
+  full and phase1); `synapseCodeRepair.test.ts` passed. The final small constant
+  changes (watchdog/timeouts) were not followed by another full production Orb
+  rerun before stopping.
+
+### Remaining limitations / honest status
+- The 12 manual requests are not yet a clean 12/12 real-Orb result. Latest
+  complete strict run was 6/12; post-run fixes for m04/m05/m12 and the 30 s
+  watchdog/local-generation paths are implemented and partially unit/direct-
+  verified, but require a fresh isolated production build and full Orb rerun.
+- Offline Llama fallback is zero-cost and local but slow (about 20–90 s on this
+  16 GB laptop) and drawing geometry quality is basic; it is a resilience
+  fallback, not a replacement for free remote semantic reasoning. Free OpenRouter
+  is currently account-level 429 throttled.
+- Open YouTube finding a video returns verified title/duration/link from live
+  YouTube search but does not leave a visible YouTube page open in `play:false`
+  mode; should be reviewed against user expectation.
+- Filesystem “downloaded” uses local creation time, not browser download history;
+  no files matched yesterday in the current Downloads folder, which is reported
+  truthfully. Windows redirected Documents (`OneDrive/ドキュメント`) affected some
+  evaluator assumptions; document creation currently uses the local
+  `%USERPROFILE%/Documents/Jarvis` path.
+- No commit, push, deployment, or production build swap was performed. Isolated
+  production build and full fresh Orb rerun remain pending user approval.
+
+## Freefall-first pass 1 (25 December 2026)
+
+### Upstream inspected
+- Repository: https://github.com/walidboulanouar/freefall
+- Commit: `98c9b94ebe03bff926fb18f60092273ea39835f6` (2026-12-25, MIT, Copyright (c) 2026 Freefall contributors).
+- Local inspection copy: `work/freefall-upstream` (excluded from git with `.git/info/exclude`; not vendored into Jarvis).
+- Read for this pass: `brain/loop.py` (turn loop, streamed dispatch, stop-on-refused, dedupe, cancellation checks), `brain/prompt.py`, `brain/stream_guard.py`, `commands.py` (`LineParser`), `act/executor.py`, `elements.py` (structure), `decide/base.py`, `decide/local.py`, `decide/structured.py`, `capture/gate.py`, `capture/ring.py`, related tests (`test_stream_repeats.py`, `test_change_gate.py`).
+- Located but not yet integrated: Windows client files (`clients/windows/src/*.rs`, `win/uia.rs`, `win/capture.rs`, `background.rs`, `hooks.rs`), `safety/gate.py`, `live/*`, `server/session.py`, `brain/settle.py`. These remain for later phases; Freefall's Windows client is a preview and was not assumed feature-complete.
+
+### Adapted into existing Synapse (no new planner)
+- New `jarvis/src/lib/synapse/streamGuard.ts`: TypeScript port of Freefall's `StreamGuard`. It drops repeated positional chunks, buffers out-of-order chunks, allows a restarted reply to pass only new text after verifying the shared prefix, and marks `diverged` when a retry disagrees with text that already ran. Plain string chunks pass through unchanged (intentional repeated lines stay possible), matching Freefall.
+- `jarvis/src/lib/synapse/streamActions.ts`: incremental action dispatch now feeds chunks through `StreamGuard`; a failed or denied action stops the rest of the reply; an identical mutating action delivered twice in one reply runs once (`actionSignature`); cancellation is checked before every dispatch so queued actions do not run after a stop. Optional test executor seam added.
+- New `jarvis/tests/synapseStreamGuard.test.ts` (15 checks, adapted from Freefall's stream-repeat cases plus dispatch dedupe/stop/cancel/divergence cases), added to `test:synapse` in `jarvis/package.json`.
+- `THIRD_PARTY_NOTICES.md`: corrected the Freefall entry to record the adaptation, commit and MIT notice (earlier text said no code was imported).
+- Orb build diagnostic (directive section 27): new `jarvis/src/app/api/orb/build/route.ts` returns runtime mode, dist dir, Next build id, git commit and dirty flag; `jarvis/src/app/orb/page.tsx` shows a tiny bottom-left tag. Verified in `manual12-after-3-m11.png`, which shows `prod · 89b67fe* · .next-orb-ff-first`.
+
+### Isolated build and real Orb rerun
+- Build command: `cd jarvis && JARVIS_DIST_DIR=.next-orb-ff-first npx next build` (exit 0 both times; second build added the new API route). `jarvis/tsconfig.json` was restored after Next rewrote it.
+- Isolated server: port 3078, `JARVIS_DIST_DIR=.next-orb-ff-first`, separate SQLite copy `prisma/ffcheck.db`, `JARVIS_SYNAPSE_WS_PORT=3199`, `JARVIS_REMOTE_PORT=3391`. It reported build identity via `/api/orb/build` and served `/orb` with HTTP 200. Server log: `ff-first-server.log` (mostly Spotify token-refresh noise). Server and temporary DB were removed afterward; port 3000 untouched.
+- Real Electron Orb command: `GOAL_RUN=manual12-after-3 JARVIS_ORB_SERVER=http://127.0.0.1:3078 node scripts/run-electron.mjs scripts/orb-manual12.cjs`.
+- Result: **7/12 strict PASS** (m02, m03, m04, m05, m06, m11, m12). Post-run-2 fixes now pass: m04 truthful no-match answer, m05 redirected Documents PDF, m12 Spotify mood playback. m01 regressed transiently: `win-helper folder_roots timed out after 4500ms` while the machine was heavily loaded.
+
+### Remaining failures observed (honest)
+- **m07 (drawing):** client wait expired at 125 s while the server was still working (no `__jarvisResponses` entry). The local/free generation path is still too slow under load, and the still-running request interfered with the next prompt.
+- **m08 (GitHub research):** routed to `openApp + drawSketch` (Paint) instead of GitHub; reply: `I couldn't verify a dedicated Paint canvas`. This is wrong-plan/stale-context behaviour after m07 timed out, not a GitHub result. Needs investigation of concurrent same-session requests and plan isolation.
+- **m09 (Word document):** `.docx` was created with real content (screenshot shows Word open with “How Artificial Intelligence Works”), but product reported `verification failure: ... could not verify Word in the foreground`. A Word first-run privacy dialog was visible (`m11` reply).
+- **m10 (VS Code project):** `main.py` was created and Python syntax verified with `py_compile`; screenshot shows VS Code open on the file. Product still marked `verification failure: ... could not verify the file in a foreground VS Code window` — foreground check is too strict under focus contention.
+- **m01:** transient helper timeout above; same logic passed in runs 1–2.
+
+### Not done in this pass / next steps
+- Freefall's general iterative observe→reason→act→verify→replan loop, line-based composable primitives, typed bounded decider and Windows background/UIA architecture were studied at source level only; not yet ported.
+- Change-gated capture: current `win-helper.ps1` still uses a 64×36 mean diff; Freefall's cell-level/ caret-filtered `ChangeGate` was not yet ported or integrated.
+- No new 40+ held-out acceptance suite, no Freefall-equivalent live comparison, no 60-minute stability run, no performance benchmark measurements for the new stream guard.
+- Focus verification for created documents/projects needs to tolerate transient dialogs/foreground contention while still proving the actual outcome; concurrent same-session requests need cancellation/plan isolation.
+- Deployment/rollback: the staged build is `.next-orb-ff-first`; with approval, stop the old server on port 3000, start with `JARVIS_DIST_DIR=.next-orb-ff-first npm run start`. Rollback: unset `JARVIS_DIST_DIR` and restart the previous service. Not performed.

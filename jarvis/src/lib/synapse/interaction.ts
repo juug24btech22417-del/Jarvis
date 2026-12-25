@@ -9,6 +9,7 @@ import {getPrivacyState,isSensitiveWindow,redactSecrets} from "./privacy"
 import {getWinHelper} from "./winHelper"
 import {appName,openApp,helperAction,observed,paintWindow} from "./nativeTools"
 import {streamFreeModelTokens,type Meter} from "./modelStream"
+import {offlineGenerate} from "./offlinePlanner"
 import {recordExperience,selectStrategyBandit} from "./experience"
 import {planGoalAction,validateGoalSpec,type GoalSpec} from "./goal"
 
@@ -868,7 +869,14 @@ export async function interact(data:Interaction,signal:AbortSignal){
 }
 
 function pathsFrom(source:string):number[][]{
- const parsed=JSON.parse(source.trim().replace(/^\x60{3}(?:json)?\s*|\x60{3}$/g,""))
+ let raw=source.trim()
+ const fence=raw.match(/\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}/i)
+ if(fence)raw=fence[1].trim()
+ else if(!raw.startsWith("{")){
+   const start=raw.indexOf("{"),end=raw.lastIndexOf("}")
+   if(start>=0&&end>start)raw=raw.slice(start,end+1)
+ }
+ const parsed=JSON.parse(raw)
  const values=parsed.parts??parsed.paths??parsed.lines??parsed
  if(!Array.isArray(values)||!values.length||values.length>40)throw Error("Invalid stroke count. The canvas is unchanged.")
  const paths=values.map(v=>{
@@ -898,10 +906,19 @@ function pathsFrom(source:string):number[][]{
 }
 export async function sketch(query:string,signal:AbortSignal,meter:Meter[],paintHwnd?:number){
  let source=""
- for await(const part of streamFreeModelTokens({
-   user:query,signal,meter,purpose:'geometry',maxTokens:1300,timeoutMs:11500,json:true,
-   system:'Design a clear black outline drawing on white. Return valid JSON only. Use a 100 by 100 grid, origin top left, x right and y down. Structure {"parts":[{"name":"outline","points":[[x,y],[x,y],[x,y]]}]}. Replace all coordinates with numbers. Each part is one named continuous stroke. Name and include EVERY requested component separately. For rectangles and ellipses instead use {"name":"detail","shape":"rect","box":[left,top,right,bottom]} or shape "ellipse". Bounds are absolute edges NOT widths. Keep all points in 0..100. For living subjects, prefer a large front-view portrait with a round head, mirrored ears or characteristic features, expressive eyes, muzzle or mouth and species-specific details. Use ellipses for rounded forms. Every feature must overlap or touch its parent. Keep every facial feature inside the head. Use a centered view. Put details inside the outline. Connect adjacent parts with matching coordinates. Close every fillable region by repeating the first point. Separate left and right elements. Use up to 12 parts, 75 points. No code or prose.'
- }))source+=part
+ const system='Design a clear black outline drawing on white. Return valid JSON only. Use a 100 by 100 grid, origin top left, x right and y down. Structure {"parts":[{"name":"outline","points":[[x,y],[x,y],[x,y]]}]}. Replace all coordinates with numbers. Each part is one named continuous stroke. Name and include EVERY requested component separately. For rectangles and ellipses instead use {"name":"detail","shape":"rect","box":[left,top,right,bottom]} or shape "ellipse". Bounds are absolute edges NOT widths. Keep all points in 0..100. For living subjects, prefer a large front-view portrait with a round head, mirrored ears or characteristic features, expressive eyes, muzzle or mouth and species-specific details. Use ellipses for rounded forms. Every feature must overlap or touch its parent. Keep every facial feature inside the head. Use a centered view. Put details inside the outline. Connect adjacent parts with matching coordinates. Close every fillable region by repeating the first point. Separate left and right elements. Use up to 12 parts, 75 points. No code or prose.'
+ try{
+   for await(const part of streamFreeModelTokens({
+     user:query,signal,meter,purpose:'geometry',maxTokens:1300,timeoutMs:11500,json:true,system
+   }))source+=part
+ }catch(error){
+   if(signal.aborted)throw error
+   const began=performance.now()
+   const local=await offlineGenerate({system,user:query,maxTokens:500,signal})
+   if(!local)throw error
+   meter.push({model:"local/llama",status:"ok",ms:Math.round(performance.now()-began)})
+   source=local
+ }
  const paths=pathsFrom(source)
  signal.throwIfAborted()
  const w=await paintWindow(signal,paintHwnd)

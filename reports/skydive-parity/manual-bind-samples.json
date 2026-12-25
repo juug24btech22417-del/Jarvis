@@ -1,0 +1,4 @@
+OK [{"tool":"sketch","input":"{\"objective\":\"Open Paint, draw a house and colour it yellow.\",\"color\":\"yellow\"}"}]
+OK [{"tool":"document_create","input":"{\"app\":\"word\",\"title\":\"How Artificial Intelligence Works\",\"objective\":\"Explain how artificial intelligence works\",\"content\":\"Artificial intelligence is...\"}"}]
+OK [{"tool":"project_create","input":"{\"app\":\"code\",\"language\":\"python\",\"objective\":\"Create a Python program that checks whether a number is prime\"}"}]
+ERR The proposed steps didn't match the available tools. I haven't run them.

@@ -40,6 +40,16 @@ unsupported for all else, including chat."""
 for line in sys.stdin:
     try:
         request = json.loads(line)
+        if request.get("mode") == "generate":
+            system = str(request.get("system", "")).replace("<|", "").replace("|>", "")
+            user = str(request.get("user", "")).replace("<|", "").replace("|>", "")
+            prompt = ("<|start_header_id|>system<|end_header_id|>\n\n"+system+
+                      "<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n"+user+
+                      "<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n")
+            result = llm(prompt,max_tokens=int(request.get("maxTokens", 340)),temperature=0,stop=["<|eot_id|>"])
+            choice = result["choices"][0]
+            print(json.dumps({"text":choice["text"]}), flush=True)
+            continue
         text = request["text"].replace("<|", "").replace("|>", "")
         prior = "available as #" if request["prior"] else "none"
         prompt = ("<|start_header_id|>system<|end_header_id|>\n\n"+system+

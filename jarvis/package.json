@@ -35,7 +35,7 @@
     "e2e:windows": "node scripts/e2e-panel-windows.mjs",
     "e2e:meeting": "node scripts/e2e-meeting-bot.mjs",
     "test:computer": "tsx tests/computerOffline.test.ts && tsx tests/computerPipeline.test.ts && tsx tests/computer.test.ts && tsx tests/computerLongCode.test.ts && tsx tests/computerLive.test.ts",
-    "test:synapse": "tsx tests/synapseGoal.test.ts && tsx tests/synapseInteractionMatch.test.ts && tsx tests/synapseGeneralization.test.ts && tsx tests/synapseRecovery.test.ts && tsx tests/synapseSuite.test.ts && tsx tests/synapseFull.test.ts && tsx tests/synapsePhase1.test.ts"
+    "test:synapse": "tsx tests/synapseGoal.test.ts && tsx tests/synapseInteractionMatch.test.ts && tsx tests/synapseGeneralization.test.ts && tsx tests/synapseRecovery.test.ts && tsx tests/synapseStreamGuard.test.ts && tsx tests/synapseSuite.test.ts && tsx tests/synapseFull.test.ts && tsx tests/synapsePhase1.test.ts"
   },
   "dependencies": {
     "@composio/core": "^0.17.0",

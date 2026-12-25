@@ -26,13 +26,18 @@ export async function* streamFreeModelTokens(opts:StreamOptions):AsyncGenerator<
    catalog={at:Date.now(),ids:free.map((m:{id:string})=>m.id),
      json:new Set(free.filter((m:{supported_parameters?:string[]})=>m.supported_parameters?.includes("response_format")).map((m:{id:string})=>m.id))}
  }
- const fast=['nvidia/nemotron-3.5-lightning:free','google/gemma-4-26b-a4b-it:free','google/gemma-4-31b-it:free','nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free']
+ const fast=['nvidia/nemotron-3.5-super-vl:free','z-ai/glm-5.3:free','nvidia/nemotron-3.5-lightning:free','nvidia/nemotron-3-ultra-550b-a55b:free','google/gemma-4-26b-a4b-it:free','google/gemma-4-31b-it:free','nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free']
  // For structured creative work, prefer larger instruction models over low-latency routing.
- const preferred=opts.purpose?['nvidia/nemotron-3.5-super-vl:free','z-ai/glm-5.3:free',...fast]:fast
- const picks=[...new Set([...preferred,...catalog.json])]
+ const preferred=opts.purpose?[...fast,'z-ai/glm-5.3:free']:fast
+ // For JSON planning, put models that actually support response_format first.
+ const jsonCapable=[...catalog.json]
+ const picks=opts.json
+   ?[...new Set([...preferred.filter(id=>catalog.json.has(id)),...jsonCapable,...preferred])]
+   :[...new Set([...preferred,...jsonCapable])]
 
  let reason='No free provider currently available. Check model availability or retry later.'
- for(const model of picks.filter(id=>catalog.ids.includes(id)&&(cooldown.get(id)||0)<Date.now()).slice(0,2)){
+ const eligible=picks.filter(id=>catalog.ids.includes(id)&&(cooldown.get(id)||0)<Date.now())
+ for(const model of eligible.slice(0,14)){
    signal.throwIfAborted()
    const start=performance.now()
    const m:Meter={model,status:'network',ms:0}
@@ -40,7 +45,7 @@ export async function* streamFreeModelTokens(opts:StreamOptions):AsyncGenerator<
    try{
      const res=await client.transport(base+'chat/completions',{method:'POST',redirect:'error',signal,
        headers:{Authorization:'Bearer '+client.key,'Content-Type':'application/json'},
-       body:JSON.stringify({model,...(opts.json&&catalog.json.has(model)?{response_format:{type:"json_object"}}:{}),reasoning:model.startsWith('z-ai/')?{enabled:true,exclude:true}:{enabled:false},stream:true,stream_options:{include_usage:true},temperature:opts.temperature??0,
+       body:JSON.stringify({model,...(opts.json&&catalog.json.has(model)?{response_format:{type:"json_object"}}:{}),...(model.startsWith('z-ai/')?{reasoning:{enabled:true,exclude:true}}:{}),stream:true,stream_options:{include_usage:true},temperature:opts.temperature??0,
          provider:{max_price:{prompt:0,completion:0}},max_tokens:opts.maxTokens??740,
          messages:[{role:'system',content:opts.system},{role:'user',content:user}]})})
      m.status=res.status

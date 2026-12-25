@@ -10,7 +10,8 @@ export type CapabilityName =
   | "observe" | "discover" | "invoke" | "set_state" | "select" | "expand"
   | "navigate" | "search" | "input" | "read" | "scroll" | "key"
   | "file_query" | "file_organize" | "file_write" | "research"
-  | "open_app" | "focus" | "execute_program";
+  | "open_app" | "focus" | "execute_program"
+  | "filesystem_query" | "document_create" | "project_create" | "web_research" | "draw_sketch" | "media_discover" | "play_music";
 
 export type CapabilityResource =
   | "foreground_window" | "mouse" | "filesystem" | "browser" | "device";
@@ -186,6 +187,83 @@ export const CAPABILITIES: CapabilityDescriptor[] = [
     outcome: "project tests pass after a verified bounded change", postcondition: "allowlisted test command exits 0 after the repair",
     verification: "exit status plus actual test output; edits are read back", permissions: "filesystem-write",
     cancellation: "abort-and-reobserve", resources: ["filesystem"], reversible: "usually", exposedInPlan: true,
+  },
+  {
+    name: "filesystem_query", tool: "file_query", executor: "objectiveTools.runFileObjective",
+    purpose: "Filter, count, group, rank, open or read local files by type, time range, size and rank.",
+    inputs: ["action", "folder", "kinds", "period/periods", "rankBy", "order", "ordinal", "groupBy"],
+    inputSchema: { action: "count|list|group|rank|find|open|read", folder: "known local folder", kinds: "array of pdf|image|video|audio|document|text|spreadsheet|archive|all", period: "time range", periods: "array of time ranges", rankBy: "time|size|name", order: "asc|desc", ordinal: "1..50", groupBy: "type|kind", open: "boolean" },
+    preconditions: ["local user folder readable", "no sensitive files or private paths sent to a model"],
+    outcome: "computed counts, groups, ranked metadata or verified opened/read file",
+    postcondition: "every returned value comes from live filesystem metadata or document text",
+    verification: "filesystem stat/readback plus foreground window check for opened files",
+    permissions: "read-only", cancellation: "abort-before-action", resources: ["filesystem", "foreground_window"], reversible: "always",
+    exposedInPlan: true,
+  },
+  {
+    name: "web_research", tool: "web_research", executor: "objectiveTools.runWebResearch",
+    purpose: "Search public web sources, read the top public page, cite results and optionally open a verified browser result.",
+    inputs: ["query", "site", "open"], inputSchema: { query: "public question", site: "optional host", open: "boolean" },
+    preconditions: ["public HTTPS network access", "no sensitive query text"],
+    outcome: "source-grounded excerpt or search result list with citations",
+    postcondition: "answer cites live public results; opened page is verified in foreground",
+    verification: "search response plus fetched page text and browser navigation evidence",
+    permissions: "read-only", cancellation: "abort-before-action", resources: ["browser"], reversible: "always",
+    exposedInPlan: true,
+  },
+  {
+    name: "document_create", tool: "document_create", executor: "objectiveTools.createDocumentObjective",
+    purpose: "Create a generated document in Word or the configured editor, verify the file and foreground window.",
+    inputs: ["app", "title", "objective", "content?", "filename?"],
+    inputSchema: { app: "word", title: "string", objective: "string", content: "optional generated text", filename: "optional safe filename" },
+    preconditions: ["authorized local document request", "local Documents folder", "editor available"],
+    outcome: "new verified .docx file opened in the foreground editor",
+    postcondition: "document bytes read back and Word window verified",
+    verification: "file byte readback plus foreground window title identity",
+    permissions: "filesystem-write", cancellation: "abort-before-action", resources: ["filesystem", "foreground_window"], reversible: "usually",
+    exposedInPlan: true,
+  },
+  {
+    name: "project_create", tool: "project_create", executor: "objectiveTools.createProjectObjective",
+    purpose: "Create a new local temporary project, generate source for the objective, verify syntax and open it in the editor.",
+    inputs: ["language", "objective", "app?", "filename?"],
+    inputSchema: { language: "python|javascript|typescript", objective: "string", app: "code", filename: "optional safe filename" },
+    preconditions: ["authorized local code creation", "local JarvisWorkspace folder", "runtime available for syntax check"],
+    outcome: "new source file with verified syntax and editor window",
+    postcondition: "file read back, syntax check exits 0, requested editor foreground verified",
+    verification: "file readback, py_compile/node --check exit status and foreground editor window",
+    permissions: "filesystem-write", cancellation: "abort-before-action", resources: ["filesystem", "foreground_window"], reversible: "usually",
+    exposedInPlan: true,
+  },
+  {
+    name: "draw_sketch", tool: "sketch", executor: "interaction.sketch + helperAction paint_fill",
+    purpose: "Draw an objective in Paint and fill enclosed regions when a colour is requested.",
+    inputs: ["objective", "color?"], inputSchema: { objective: "string", color: "optional palette colour" },
+    preconditions: ["authorized drawing request", "verified Paint canvas"],
+    outcome: "verified linework and optional filled regions",
+    postcondition: "Paint canvas changed and fill readback verified",
+    verification: "helper canvas line and pixel checks",
+    permissions: "ui-mutation", cancellation: "abort-before-action", resources: ["mouse", "foreground_window"], reversible: "not-guaranteed",
+    exposedInPlan: true,
+  },
+  {
+    name: "media_discover", tool: "media_discover", executor: "videoSession.discoverVideo",
+    purpose: "Find or play a video matching a topic and duration constraint.",
+    inputs: ["topic", "maxMinutes", "play", "recent"],
+    inputSchema: { topic: "string", maxMinutes: "1..180", play: "boolean", recent: "boolean" },
+    preconditions: ["browser and network available"], outcome: "matching video selected or played",
+    postcondition: "video title, duration and page verified", verification: "live video page inspection",
+    permissions: "ui-mutation", cancellation: "abort-and-reobserve", resources: ["browser"], reversible: "usually",
+    exposedInPlan: true,
+  },
+  {
+    name: "play_music", tool: "spotify_query", executor: "spotifyTrack.playSpotifyTrack",
+    purpose: "Search and play music by track, artist or genre.",
+    inputs: ["query"], inputSchema: { query: "string" },
+    preconditions: ["Spotify desktop signed in", "non-consequential media request"],
+    outcome: "verified playback", postcondition: "playback state confirmed by Spotify helper",
+    verification: "Spotify helper reports playing", permissions: "ui-mutation", cancellation: "abort-and-reobserve",
+    resources: ["device", "foreground_window"], reversible: "always", exposedInPlan: true,
   },
 ];
 

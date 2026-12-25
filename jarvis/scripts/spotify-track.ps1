@@ -44,15 +44,13 @@ function Find-Track([string]$words) {
     if (!$results) { return }
     $rows = $results.FindAll([System.Windows.Automation.TreeScope]::Children, $all)
     $best = $null
+    $generic = $null
     for ($i = 0; $i -lt $rows.Count; $i++) {
         $row = $rows[$i]
         $title = $row.Current.Name
         if (!$title) { continue }
         $key = Get-TrackWords $title
         if (!$key) { continue }
-        $exact = $key -eq $words
-        if (!$exact -and !(" $key ".Contains(" $words ") -or " $words ".Contains(" $key ")) -and
-            !($i -eq 0 -and (Test-CloseTitle $key $words))) { continue }
         $song = $false
         $button = $null
         foreach ($child in $row.FindAll($scope, $all)) {
@@ -63,11 +61,55 @@ function Find-Track([string]$words) {
             }
         }
         if (!$song -or !$button) { continue }
+        if ($env:JARVIS_ALLOW_TOP -eq '1' -and !$generic) { $generic = @{ title=$title; button=$button } }
+        $exact = $key -eq $words
+        if (!$exact -and !(" $key ".Contains(" $words ") -or " $words ".Contains(" $key ")) -and
+            !($i -eq 0 -and (Test-CloseTitle $key $words))) { continue }
         $candidate = @{ title=$title; button=$button }
         if ($exact) { return $candidate }
         if (!$best) { $best = $candidate }
     }
-    return $best
+    if ($best) { return $best }
+    return $generic
+}
+function Find-GridTrack([string]$words) {
+    $win = Get-SpotifyWindow
+    if (!$win) { return }
+    $root = [System.Windows.Automation.AutomationElement]::FromHandle($win.MainWindowHandle)
+    $gridCond = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::DataGrid)
+    $grids = $root.FindAll($scope, $gridCond)
+    $best = $null
+    $generic = $null
+    $btnCond = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+    foreach ($grid in $grids) {
+        foreach ($button in $grid.FindAll($scope, $btnCond)) {
+            $label = $button.Current.Name
+            if (!$label -or $label -notmatch '^(Play|Pause) (.+)$') { continue }
+            $title = $matches[2] -replace '\s+by\s+.*$', ''
+            if (!$title) { continue }
+            $candidate = @{ title=$title; button=$button }
+            if ($env:JARVIS_ALLOW_TOP -eq '1' -and !$generic) { $generic = $candidate }
+            $key = Get-TrackWords $title
+            if ($key -eq $words) { return $candidate }
+            if (!$best -and ((" $key ".Contains(" $words ") -or " $words ".Contains(" $key ")) -or (Test-CloseTitle $key $words))) { $best = $candidate }
+        }
+    }
+    if ($best) { return $best }
+    if ($generic) { return $generic }
+}
+function Select-SongsTab {
+    $win = Get-SpotifyWindow
+    if (!$win) { return $false }
+    $root = [System.Windows.Automation.AutomationElement]::FromHandle($win.MainWindowHandle)
+    $condition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Songs')
+    foreach ($el in $root.FindAll($scope, $condition)) {
+        try {
+            $pattern = $null
+            if ($el.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) { $pattern.Invoke(); return $true }
+            if ($el.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$pattern)) { $pattern.Select(); return $true }
+        } catch { continue }
+    }
+    return $false
 }
 function Get-VerifiedPlayback([string]$title) {
     $window = Get-SpotifyWindow
@@ -110,7 +152,12 @@ if ($env:JARVIS_SEARCH_ONLY -eq '1') {
 $words = Get-TrackWords $query
 $chosen = $null
 $attempts = 0
+$songsSelected = $false
 while ([DateTime]::UtcNow -lt $limit) {
+    if ($env:JARVIS_ALLOW_TOP -eq '1' -and !$songsSelected -and !$chosen) {
+        $songsSelected = Select-SongsTab
+        if ($songsSelected) { Start-Sleep -Milliseconds 500 }
+    }
     Start-Sleep -Milliseconds 350
     try {
         if ($chosen) {
@@ -122,6 +169,7 @@ while ([DateTime]::UtcNow -lt $limit) {
             if ($attempts -ge 2 -or [DateTime]::UtcNow -lt $retryAt) { continue }
         }
         $result = Find-Track $words
+        if (!$result) { $result = Find-GridTrack $words }
         if (!$result -or ($chosen -and $chosen -ne $result.title)) { continue }
         $button = $result.button
         # Search may replace the row during playback. Reacquire it once,

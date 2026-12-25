@@ -285,6 +285,7 @@ export default function OrbPage() {
   const [showCircle, setShowCircle] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [statusNotification, setStatusNotification] = useState<string | null>(null);
+  const [buildInfo, setBuildInfo] = useState<{ mode: string; distDir: string; buildId: string; commit: string; dirty: boolean } | null>(null);
 
   // New feature trays
   const [showLeech, setShowLeech] = useState(false);
@@ -556,6 +557,16 @@ export default function OrbPage() {
     }, 1400);
     return () => window.clearTimeout(id);
   }, [state]);
+
+  // ── Build identity (which implementation this Orb is running) ────────────
+  useEffect(() => {
+    let live = true;
+    fetch("/api/orb/build", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (live && d) setBuildInfo(d); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
 
   // ── Synapse Live WebSocket Session ──────────────────────────────────────
   useEffect(() => {
@@ -2612,6 +2623,14 @@ export default function OrbPage() {
           </div>
         )}
       </div>
+      {buildInfo && (
+        <div
+          className="pointer-events-none absolute bottom-1 left-2 z-10 font-mono text-[7px] tracking-wide text-white/25"
+          title={`mode=${buildInfo.mode} build=${buildInfo.buildId} commit=${buildInfo.commit} dirty=${buildInfo.dirty}`}
+        >
+          {buildInfo.mode === "production" ? "prod" : "dev"} · {buildInfo.commit}{buildInfo.dirty ? "*" : ""} · {buildInfo.distDir}
+        </div>
+      )}
     </main>
   );
 }

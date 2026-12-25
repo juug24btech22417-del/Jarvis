@@ -9,11 +9,73 @@ import {getWinHelper} from "./winHelper"
 
 export const kinds:Record<string,string[]>={pdf:["pdf"],image:["png","jpg","jpeg","webp"],photo:["jpg","jpeg","png"],text:["txt"],png:["png"],jpg:["jpg"],txt:["txt"]}
 type Query={folder:string;kind?:string;period?:string;rank?:string;open?:boolean}
-export function fileIntent(s:string):Query|undefined{
+export interface FileObjectiveInput {
+ action:"count"|"list"|"group"|"rank"|"find"|"read"|"open"
+ folder:string
+ kinds:string[]
+ periods:string[]
+ period?:string
+ rankBy?:"time"|"size"|"name"
+ order?:"asc"|"desc"
+ ordinal?:number
+ groupBy?:"type"|"kind"
+ open?:boolean
+}
+const ORD:Record<string,number>={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10}
+export function fileIntent(s:string):Query|FileObjectiveInput|undefined{
  const summary=s.match(/^(?:analy[sz]e|inspect|summari[sz]e|describe|what(?:'s| is) in|show (?:me )?the contents of) (?:the |my )?(.+)$/)
  if(summary&&!/\b(screen|workspace|memory|ram|error|video|code|website|page|system|processes|performance|document|app|settings)\b/.test(summary[1])&&
    /\b(folder|directory|files|desktop|downloads|documents|pictures|videos|music)\b/.test(summary[1]))
    return {folder:/^(?:(?:this|current|these|visible) )?(?:folder|directory|files)$/.test(summary[1])?"":summary[1].replace(/^files in (?:the |my )?/,"")}
+ const low=s.toLowerCase().replace(/\s+/g," ")
+ // Creation, editing, playback, diagnosis and research are not filesystem queries.
+ if(/\b(?:create|write|draft|make|generate|draw|sketch|illustrate|play|pause|research\w*|install|delete|remove|move|organize|upload|share|send|run|execute|debug|fix)\b/.test(low))return
+ const folder=/\bdownloads?\b|\bdownloaded\b/.test(low)?"downloads"
+   :/\bmy documents\b|\bdocuments folder\b|\bin documents\b/.test(low)?"documents"
+   :/\bdesktop\b/.test(low)?"desktop"
+   :/\bpictures folder\b|\bin my pictures\b|\bphotos folder\b/.test(low)?"pictures"
+   :/\bvideos folder\b|\bin my videos\b/.test(low)?"videos"
+   :/\bmusic folder\b|\bin my music\b/.test(low)?"music"
+   :/\b(?:this|current) folder\b|\bin (?:this|the current) (?:folder|directory)\b/.test(low)?""
+   :""
+ const fileContext=/\b(?:pdfs?|images?|photos?|pictures?|files?|documents?|folders?|director(?:y|ies)|spreadsheets?|archives?|downloads?|downloaded)\b/.test(low)
+   ||/\b(?:videos?|movies?)\b/.test(low)&&/\b(?:largest|biggest|smallest|size|files?|folders?|downloads?|downloaded)\b/.test(low)
+ if(!fileContext)return
+ const hasQueryVerb=/\b(?:how many|count|number of|group|sort|rank|largest|biggest|smallest|newest|oldest|latest|most recently|recently|files?|show|list|open|find|tell|what)\b/.test(low)
+ if(!hasQueryVerb)return
+ const kindList:string[]=[]
+ const addKind=(re:RegExp,k:string)=>{if(re.test(low))kindList.push(k)}
+ addKind(/\bpdfs?\b/,"pdf");addKind(/\b(?:images?|photos?|pictures?)\b/,"image");addKind(/\b(?:videos?|movies?)\b/,"video")
+ addKind(/\b(?:audio|songs?|music files?)\b/,"audio");addKind(/\bspreadsheets?\b/,"spreadsheet");addKind(/\b(?:archives?|zip files?)\b/,"archive")
+ if(/\b(?:documents?|docs?)\b/.test(low)&&!/\b(?:documents?|docs?) folder\b|\bmy documents\b/.test(low))addKind(/\b(?:documents?|docs?)\b/,"document")
+ const kindsOut:string[]=[...new Set(kindList.length?kindList:["all"])]
+ const periods=[...new Set((low.match(/\b(?:today|yesterday|this week|last week|this month|last month|this year|last year)\b/g)||[]))]
+ const groupBy=/\bgroup\b.*\b(?:by\s+)?(?:file\s+)?type\b|\bgroup\b.*\bby\s+kind\b|\bgroup\b/.test(low)?"type" as const:undefined
+ const count=/\b(?:how many|count|number of)\b/.test(low)
+ const largest=/\b(?:largest|biggest|smallest)\b/.test(low)
+ const newest=/\b(?:newest|oldest|latest|most recent(?:ly)?|recently|last modified)\b/.test(low)
+ const wantsOpen=/\bopen\b/.test(low)
+ const wantsRead=/\b(?:tell me what (?:it|the file|this|that) is about|what (?:it|the file|this|that) is about|summari[sz]e|read (?:it|the file)|explain what (?:it|the file) is about)\b/.test(low)
+ let ordinal=1
+ const ordWord=low.match(/\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\b/)?.[1]
+ if(ordWord)ordinal=ORD[ordWord]
+ const ordNum=low.match(/\b(\d{1,2})(?:st|nd|rd|th)\b/)?.[1]
+ if(ordNum)ordinal=Number(ordNum)
+ else if(/\bsecond most\b/.test(low))ordinal=2
+ let action:FileObjectiveInput["action"]="list"
+ if(count)action="count"
+ else if(groupBy)action="group"
+ else if(wantsRead)action="read"
+ else if(wantsOpen&&/^(?:open|view)\b/.test(low))action="open"
+ else if(largest)action="rank"
+ else if(newest)action="find"
+ else if(/\b(?:show|list|find|tell)\b/.test(low))action="list"
+ const rankBy:FileObjectiveInput["rankBy"]|undefined=largest?"size":newest?"time":undefined
+ const order:FileObjectiveInput["order"]|undefined=rankBy?(/\b(?:smallest|oldest)\b/.test(low)?"asc":"desc"):undefined
+ if(!folder&&!fileContext)return
+ return {action,folder,kinds:kindsOut,periods,period:periods[0],rankBy,order,ordinal,groupBy,open:wantsOpen}
+}
+export function legacyFileIntent(s:string):Query|undefined{
  const action=s.match(/^(open|find|show|locate|view) (.+)$/)
  if(!action)return
  const terms=action[2].split(" ")

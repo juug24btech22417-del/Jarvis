@@ -3,10 +3,21 @@
 // Consumes streamed LLM text chunks, extracts complete top-level JSON action
 // objects as soon as each object closes (never executing partial JSON),
 // validates schema + revision currency + safety, and dispatches immediately.
+//
+// Execution semantics adapted from Freefall's streamed command loop
+// (MIT License, Copyright (c) 2026 Freefall contributors; upstream
+// walidboulanouar/freefall commit 98c9b94ebe03bff926fb18f60092273ea39835f6):
+// - `StreamGuard` drops repeated/reordered chunks and stops on a diverging retry.
+// - A failed or denied action stops the rest of the reply: later actions were
+//   planned on it having run.
+// - An identical mutating action delivered again in the same reply runs once.
+// - Cancellation is checked before every dispatch, so queued actions never run
+//   after the user stops the task.
 
 import type { SynapseAction } from "./contracts";
 import { executeActionClosedLoop, type ActionExecutionResult } from "./orchestrator";
 import { isActionCurrent } from "./cancellation";
+import { StreamGuard, type StreamChunk } from "./streamGuard";
 
 export class IncrementalActionParser {
   private buf = "";
@@ -60,6 +71,44 @@ export class IncrementalActionParser {
   }
 }
 
+const MUTATING_ACTIONS: ReadonlySet<string> = new Set([
+  "open_app",
+  "focus_window",
+  "click_element",
+  "double_click",
+  "drag",
+  "type_text",
+  "press_shortcut",
+  "scroll",
+  "navigate_browser",
+  "invoke_tool",
+  "transfer_file",
+  "file_write",
+  "file_delete",
+  "run_command",
+]);
+
+export function isMutatingActionType(actionType: string): boolean {
+  return MUTATING_ACTIONS.has(actionType);
+}
+
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`);
+    return `{${entries.join(",")}}`;
+  }
+  return JSON.stringify(value ?? null);
+}
+
+/** Stable identity of a concrete action, used to drop repeated deliveries. */
+export function actionSignature(action: Pick<SynapseAction, "action_type" | "target" | "arguments">): string {
+  return `${action.action_type}|${action.target}|${canonical(action.arguments ?? {})}`;
+}
+
 export function validateStreamedAction(
   raw: Record<string, unknown>,
   defaults: { taskId: string; sessionId: string; planRevision: number }
@@ -85,23 +134,63 @@ export function validateStreamedAction(
   };
 }
 
+export interface StreamDispatchOptions {
+  /** Stop the rest of the reply after a failed or denied action. Default true. */
+  stopOnFailure?: boolean;
+  /** Run an identical mutating action once per reply. Default true. */
+  dedupeMutations?: boolean;
+  /** Test seam and custom executor. Default `executeActionClosedLoop`. */
+  execute?: (action: SynapseAction) => Promise<ActionExecutionResult>;
+  approvedBinding?: string;
+  dryRun?: boolean;
+}
+
 export async function dispatchStreamedActions(
-  stream: AsyncIterable<string>,
-  defaults: { taskId: string; sessionId: string; planRevision: number }
+  stream: AsyncIterable<StreamChunk>,
+  defaults: { taskId: string; sessionId: string; planRevision: number },
+  opts: StreamDispatchOptions = {}
 ): Promise<ActionExecutionResult[]> {
   const parser = new IncrementalActionParser();
+  const guard = new StreamGuard();
   const results: ActionExecutionResult[] = [];
+  const executed = new Set<string>();
+  const stopOnFailure = opts.stopOnFailure ?? true;
+  const dedupeMutations = opts.dedupeMutations ?? true;
+  const execute = opts.execute ?? ((action: SynapseAction) => executeActionClosedLoop(action, {
+    approvedBinding: opts.approvedBinding,
+    dryRun: opts.dryRun,
+  }));
 
-  for await (const chunk of stream) {
+  let stopped = false;
+  for await (const rawChunk of stream) {
     if (!isActionCurrent(defaults.taskId, defaults.planRevision)) break;
+    // Each part of the reply once, in order: a repeated or reordered chunk, or a
+    // retried reply, never runs an action twice.
+    const chunk = guard.feed(rawChunk);
+    if (guard.diverged !== null) break;
+    if (!chunk) continue;
+
     const objs = parser.push(chunk);
     for (const obj of objs) {
-      if (!isActionCurrent(defaults.taskId, defaults.planRevision)) break;
+      if (!isActionCurrent(defaults.taskId, defaults.planRevision)) {
+        stopped = true;
+        break;
+      }
       const action = validateStreamedAction(obj, defaults);
       if (!action) continue;
-      const res = await executeActionClosedLoop(action);
+      if (dedupeMutations && isMutatingActionType(action.action_type)) {
+        const signature = actionSignature(action);
+        if (executed.has(signature)) continue;
+        executed.add(signature);
+      }
+      const res = await execute(action);
       results.push(res);
+      if (stopOnFailure && !res.ok) {
+        stopped = true;
+        break;
+      }
     }
+    if (stopped) break;
   }
   return results;
 }

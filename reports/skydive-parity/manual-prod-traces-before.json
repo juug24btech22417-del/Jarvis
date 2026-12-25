@@ -1,0 +1,579 @@
+{
+  "ok": true,
+  "traces": [
+    {
+      "traceId": "726c8a01-f7aa-4e19-acd4-f771e7de7592",
+      "requestId": "req_1798115612436_i1n9",
+      "at": 1798115612899,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "app_open"
+      ],
+      "completedObjectives": [
+        "app_open"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "app_open"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 2803,
+      "status": "ok",
+      "intervals": [
+        {
+          "tool": "app_open",
+          "start": 1798115612911,
+          "end": 1798115615684
+        }
+      ],
+      "models": [],
+      "failures": []
+    },
+    {
+      "traceId": "7828bcec-4d5f-4ca4-a803-c47014c49ebf",
+      "requestId": "req_1798115642139_49jw",
+      "at": 1798115642472,
+      "instruction": "[local]",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "file_query",
+        "folder_open"
+      ],
+      "completedObjectives": [
+        "file_query"
+      ],
+      "failedObjectives": [
+        "folder_open"
+      ],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "file_query",
+        "folder_open"
+      ],
+      "apiCalls": 0,
+      "verified": false,
+      "latencyMs": 292,
+      "status": "partial",
+      "intervals": [
+        {
+          "tool": "file_query",
+          "start": 1798115642479,
+          "end": 1798115642697
+        },
+        {
+          "tool": "folder_open",
+          "start": 1798115642698,
+          "end": 1798115642738
+        }
+      ],
+      "models": [],
+      "failures": [
+        {
+          "tool": "folder_open",
+          "category": "missing_application"
+        }
+      ]
+    },
+    {
+      "traceId": "8901e242-857b-4fe0-a45e-ce27b73297eb",
+      "requestId": "req_1798115708662_ohmu",
+      "at": 1798115709003,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [],
+      "completedObjectives": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "evidence": [],
+      "tools": [],
+      "apiCalls": 2,
+      "verified": false,
+      "latencyMs": 3305,
+      "status": "error",
+      "intervals": [],
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 1157,
+          "firstToken": 823,
+          "tokens": 1474
+        },
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 1668,
+          "firstToken": 1200,
+          "tokens": 1518
+        }
+      ]
+    },
+    {
+      "traceId": "35809153-6ff2-4953-acaa-0cf4ce22b711",
+      "requestId": "req_1798115735530_4ql4",
+      "at": 1798115735869,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [],
+      "completedObjectives": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "evidence": [],
+      "tools": [],
+      "apiCalls": 2,
+      "verified": false,
+      "latencyMs": 3968,
+      "status": "error",
+      "intervals": [],
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 1784,
+          "firstToken": 691,
+          "tokens": 1513
+        },
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 2160,
+          "firstToken": 674,
+          "tokens": 1557
+        }
+      ]
+    },
+    {
+      "traceId": "40450b8c-5508-4861-a643-665ebb4f4758",
+      "requestId": "req_1798115752840_jr5n",
+      "at": 1798115753197,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [],
+      "completedObjectives": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "evidence": [],
+      "tools": [],
+      "apiCalls": 2,
+      "verified": false,
+      "latencyMs": 2465,
+      "status": "error",
+      "intervals": [],
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 898,
+          "firstToken": 714,
+          "tokens": 1464
+        },
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 1551,
+          "firstToken": 872,
+          "tokens": 1557
+        }
+      ]
+    },
+    {
+      "traceId": "fa3e9158-f109-4b12-a761-338db01caf21",
+      "requestId": "req_1798115783122_ujgt",
+      "at": 1798115783447,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "media_discover"
+      ],
+      "completedObjectives": [],
+      "failedObjectives": [
+        "media_discover"
+      ],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "media_discover"
+      ],
+      "apiCalls": 0,
+      "verified": false,
+      "latencyMs": 5678,
+      "status": "error",
+      "intervals": [
+        {
+          "tool": "media_discover",
+          "start": 1798115783452,
+          "end": 1798115789118
+        }
+      ],
+      "models": [],
+      "failures": [
+        {
+          "tool": "media_discover",
+          "category": "unsupported_operation"
+        }
+      ]
+    },
+    {
+      "traceId": "cf50c336-4fb2-4bb1-830f-2e392bd6544e",
+      "requestId": "req_1798115917426_d93a",
+      "at": 1798115917795,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [],
+      "completedObjectives": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "evidence": [],
+      "tools": [],
+      "apiCalls": 2,
+      "verified": false,
+      "latencyMs": 2943,
+      "status": "error",
+      "intervals": [],
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 1376,
+          "firstToken": 809,
+          "tokens": 1486
+        },
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 1134,
+          "firstToken": 675,
+          "tokens": 1519
+        }
+      ]
+    },
+    {
+      "traceId": "96c73dee-4fc4-4102-804b-314b8bca4474",
+      "requestId": "req_1798115958369_fxa1",
+      "at": 1798115958698,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [],
+      "completedObjectives": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "evidence": [],
+      "tools": [],
+      "apiCalls": 2,
+      "verified": false,
+      "latencyMs": 2777,
+      "status": "error",
+      "intervals": [],
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 1629,
+          "firstToken": 1237,
+          "tokens": 1470
+        },
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 1142,
+          "firstToken": 639,
+          "tokens": 1503
+        }
+      ]
+    },
+    {
+      "traceId": "5bc0838b-d389-405d-b73d-ca5db0b4e003",
+      "requestId": "req_1798116064976_c20v",
+      "at": 1798116065281,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [],
+      "completedObjectives": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "evidence": [],
+      "tools": [],
+      "apiCalls": 2,
+      "verified": false,
+      "latencyMs": 2959,
+      "status": "error",
+      "intervals": [],
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 1325,
+          "firstToken": 1055,
+          "tokens": 1467
+        },
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 1604,
+          "firstToken": 610,
+          "tokens": 1530
+        }
+      ]
+    },
+    {
+      "traceId": "a36485aa-f1c2-47b5-b7ce-fcf4f0a67319",
+      "requestId": "req_1798116090654_9bc6",
+      "at": 1798116091046,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [],
+      "completedObjectives": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "evidence": [],
+      "tools": [],
+      "apiCalls": 2,
+      "verified": false,
+      "latencyMs": 2111,
+      "status": "error",
+      "intervals": [],
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 1170,
+          "firstToken": 926,
+          "tokens": 1465
+        },
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 922,
+          "firstToken": 737,
+          "tokens": 1502
+        }
+      ]
+    },
+    {
+      "traceId": "1259399d-1781-4723-ab14-72a55b426d9b",
+      "requestId": "req_1798116149215_t8mi",
+      "at": 1798116149496,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [],
+      "completedObjectives": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "evidence": [],
+      "tools": [],
+      "apiCalls": 2,
+      "verified": false,
+      "latencyMs": 6757,
+      "status": "error",
+      "intervals": [],
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 5338,
+          "firstToken": 1307,
+          "tokens": 1464
+        },
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 946,
+          "firstToken": 650,
+          "tokens": 1505
+        }
+      ]
+    },
+    {
+      "traceId": "4b1d7da2-e81c-45f9-8fed-e6d380fb6e6b",
+      "requestId": "req_1798116175068_nodz",
+      "at": 1798116175354,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [],
+      "completedObjectives": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "evidence": [],
+      "tools": [],
+      "apiCalls": 2,
+      "verified": false,
+      "latencyMs": 3792,
+      "status": "error",
+      "intervals": [],
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 2823,
+          "firstToken": 664,
+          "tokens": 1585
+        },
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "status": "ok",
+          "ms": 950,
+          "firstToken": 829,
+          "tokens": 1505
+        }
+      ]
+    },
+    {
+      "traceId": "d6aa9a50-adcf-493b-b53c-b50b504f2cf9",
+      "requestId": "req_1798136482882_nve5",
+      "at": 1798136483516,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "app_open"
+      ],
+      "completedObjectives": [
+        "app_open"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Recovered app_open after environment change in 2455 ms"
+      ],
+      "tools": [
+        "app_open",
+        "app_open"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 12957,
+      "status": "ok",
+      "intervals": [
+        {
+          "tool": "app_open",
+          "start": 1798136483528,
+          "end": 1798136493969
+        },
+        {
+          "tool": "app_open",
+          "start": 1798136493981,
+          "end": 1798136496427
+        }
+      ],
+      "models": [],
+      "failures": []
+    },
+    {
+      "traceId": "4aedd6a9-395c-4b2e-957d-0ab277770a03",
+      "requestId": "req_1798137059104_ywia",
+      "at": 1798137070467,
+      "instruction": "[local]",
+      "decision": "reflex",
+      "reachedSynapse": true,
+      "objectives": [
+        "app_open"
+      ],
+      "completedObjectives": [
+        "app_open"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [
+        "Recovered app_open after environment change in 96 ms"
+      ],
+      "tools": [
+        "app_open",
+        "app_open"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 12143,
+      "status": "ok",
+      "intervals": [
+        {
+          "tool": "app_open",
+          "start": 1798137070501,
+          "end": 1798137082477
+        },
+        {
+          "tool": "app_open",
+          "start": 1798137082484,
+          "end": 1798137082575
+        }
+      ],
+      "models": [],
+      "failures": []
+    },
+    {
+      "traceId": "022dd484-b909-47ef-927f-5860091466ba",
+      "requestId": "req_1798137100504_aac1",
+      "at": 1798137107268,
+      "instruction": "[local]",
+      "decision": "compound_dag",
+      "reachedSynapse": true,
+      "objectives": [
+        "spotify_query",
+        "media_control"
+      ],
+      "completedObjectives": [
+        "spotify_query",
+        "media_control"
+      ],
+      "failedObjectives": [],
+      "unresolvedObjectives": [],
+      "evidence": [],
+      "tools": [
+        "spotify_query",
+        "media_control"
+      ],
+      "apiCalls": 0,
+      "verified": true,
+      "latencyMs": 5591,
+      "status": "ok",
+      "intervals": [
+        {
+          "tool": "spotify_query",
+          "start": 1798137107286,
+          "end": 1798137111677
+        },
+        {
+          "tool": "media_control",
+          "start": 1798137111677,
+          "end": 1798137112824
+        }
+      ],
+      "models": [],
+      "failures": []
+    }
+  ]
+}

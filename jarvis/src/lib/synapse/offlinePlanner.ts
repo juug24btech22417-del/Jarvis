@@ -31,14 +31,12 @@ function worker(){
  return w
 }
 
-// No ports, no remote models, no tool access. Only the main router can bind and run a proposal.
-export async function offlineProposal(text:string,prior:boolean,signal:AbortSignal){
- if(process.platform!=="win32"||text.length>600||redactSecrets(text)!==text||
-    ![script,python,weights].every(p=>fs.existsSync(p)))return null
+function ask(payload:unknown,timeoutMs:number,signal:AbortSignal){
+ if(process.platform!=="win32"||![script,python,weights].every(p=>fs.existsSync(p)))return Promise.resolve(null)
  signal.throwIfAborted()
- if(!runtime.jarvisOfflinePlanner && os.freemem()<6.25*1024**3)return null
+ if(!runtime.jarvisOfflinePlanner && os.freemem()<0.75*1024**3)return Promise.resolve(null)
  const w=worker()
- if(w.busy)return null
+ if(w.busy)return Promise.resolve(null)
  w.busy=true
  clearTimeout(w.timer)
  return new Promise<unknown>(resolve=>{
@@ -57,17 +55,31 @@ export async function offlineProposal(text:string,prior:boolean,signal:AbortSign
      resolve(value)
    }
    const cancel=()=>end()
-   const timeout=setTimeout(cancel,27000)
+   const timeout=setTimeout(cancel,timeoutMs)
    w.child.once("close",cancel)
    signal.addEventListener("abort",cancel,{once:true})
    lines.once("line",line=>{
-     try{
-       const actions=JSON.parse(line).actions
-       if(!Array.isArray(actions)||!actions.length||actions.some(a=>!["openApp","locate","listControls","calculate","memoryUsage","workspaceAdvice","resolution","volumeLevel","activeWindow","clickControl","typeText","scrollView"].includes(a?.op)))return end({actions:[]})
-       end({actions})
-     }catch{cancel()}
+     try{end(JSON.parse(line))}catch{cancel()}
    })
    if(signal.aborted)return cancel()
-   w.child.stdin.write(JSON.stringify({text,prior})+"\n")
+   w.child.stdin.write(JSON.stringify(payload)+"\n")
  })
+}
+
+// No ports, no remote models, no tool access. Only the main router can bind and run a proposal.
+export async function offlineProposal(text:string,prior:boolean,signal:AbortSignal){
+ if(text.length>600||redactSecrets(text)!==text)return null
+ const response=await ask({text,prior},27000,signal) as {actions?:unknown[]}|null
+ if(!response||!Array.isArray(response.actions)||!response.actions.length||response.actions.some(a=>!["openApp","locate","listControls","calculate","memoryUsage","workspaceAdvice","resolution","volumeLevel","activeWindow","clickControl","typeText","scrollView"].includes((a as {op?:string})?.op||"")))return null
+ return {actions:response.actions}
+}
+
+// Offline bounded generation fallback used only when eligible free remote models are
+// rate limited. Same local model, no network, no tools and sanitized objective text.
+export async function offlineGenerate(opts:{system:string;user:string;maxTokens?:number;signal:AbortSignal}):Promise<string>{
+ const safe=redactSecrets(opts.user)
+ if(safe!==opts.user||/([a-z]:\\|\\\\|https?:|password|passcode|api[_ -]?key|secret|@)/i.test(safe)||safe.length>1200)return ""
+ const response=await ask({mode:"generate",system:opts.system,user:safe,maxTokens:Math.max(120,Math.min(520,opts.maxTokens??340))},115000,opts.signal) as {text?:string}|null
+ const text=typeof response?.text==="string"?response.text.trim():""
+ return text.length>1?text:""
 }
