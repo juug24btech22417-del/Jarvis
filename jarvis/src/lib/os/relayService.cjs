@@ -149,6 +149,23 @@ function tryLocalReflex(text, callState) {
     const reason = callState?.reason ? `Current call context: ${callState.reason}. ` : "";
     return { kind: "status", reply: `${reason}Connection is active and ready for instructions.` };
   }
+  if (/^(?:thanks|thank you|cheers|appreciate it)$/.test(t)) {
+    return { kind: "ack", reply: "Always a pleasure, Dhruv." };
+  }
+  if (/^(?:ok|okay|got it|cool|great|alright|sounds good|fine|perfect)$/.test(t)) {
+    return { kind: "ack", reply: "Noted. Anything else?" };
+  }
+  if (/^(?:never ?mind|forget it|cancel that)$/.test(t)) {
+    return { kind: "cancel", reply: "Cancelled." };
+  }
+  return null;
+}
+
+// Resolve a pending approval instantly by voice ("approve" / "denied" / "yes" / "no").
+function matchApprovalVoice(text) {
+  const t = String(text || "").trim().toLowerCase().replace(/[.,!?]+$/g, "");
+  if (/^(?:approve|approved|allow|yes|yeah|yep|go ahead|confirm|proceed|do it|sure)$/.test(t)) return "approved";
+  if (/^(?:deny|denied|decline|declined|reject|rejected|no|nope|don'?t|do not|cancel|stop it|abort)$/.test(t)) return "denied";
   return null;
 }
 
@@ -178,7 +195,7 @@ async function generateJarvisGreeting(contextNote) {
         channel: "phone",
         stream: false,
       }),
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(1200),
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const raw = await r.text();
@@ -340,7 +357,7 @@ function isLoopbackReq(req) {
   return addr === "127.0.0.1" || addr === "::1" || addr === "::ffff:127.0.0.1";
 }
 
-function mount(app, { devices, origins }) {
+function mount(app, { devices, origins, continuity }) {
   let prefs = { ...DEFAULT_PREFS, ...readJson(PREFS_FILE, {}) };
   let history = readJson(HISTORY_FILE, []);
   if (!Array.isArray(history)) history = [];
@@ -936,6 +953,201 @@ function mount(app, { devices, origins }) {
     res.json({ success: true, interrupted: true });
   });
 
+  // ── Natural-Language, Context-Aware Bidirectional Continuity Transfer ─────
+  function detectSpecialItem(text) {
+    const t = String(text || "").toLowerCase();
+    // Priority matters: check clipboard and tab BEFORE pdf/download/file so
+    // "I meant clipboard" or "not the pdf, the clipboard" always picks clipboard.
+    const correctionClip = /\b(?:meant|instead|actually|not (?:the )?pdf|no[,\s]+(?:the )?)\b.*\b(?:clipboard|copied text|clip)\b/.test(t);
+    if (correctionClip || /\b(?:clipboard|copied text|copy buffer)\b/.test(t)) return "desktopClip";
+    if (/\b(?:tab|browser tab|website|web page|webpage|current page|active page|latest page)\b/.test(t)) return "tab";
+    if (/\b(?:latest|last|newest|recent)\s+(?:download|downloaded file)\b/.test(t)) return "download";
+    if (/\bpdf\b/.test(t)) return "pdf";
+    return null;
+  }
+
+  function readLaptopClipboard() {
+    return new Promise((resolve) => {
+      const p = spawn("powershell", ["-NoProfile", "-Command", "Get-Clipboard -Raw"], { windowsHide: true, timeout: 4000 });
+      let out = "";
+      p.stdout.on("data", (d) => { out += d.toString("utf8"); });
+      p.on("close", () => resolve(out.trim()));
+      p.on("error", () => resolve(""));
+    });
+  }
+
+  async function tryContinuityTransfer(text, req, call) {
+    const clean = String(text || "").trim().replace(/^(?:hey\s+)?jarvis[,\s]+/i, "").replace(/[.!?]+$/g, "");
+    const lower = clean.toLowerCase();
+
+    // Detect context-aware correction right after a previous transfer or mention:
+    // e.g. "I meant clipboard", "no, the clipboard", "actually send the tab", "not the pdf, clipboard"
+    const isCorrection =
+      /\b(?:i meant|meant|no[,\s]+|actually|sorry[,\s]+|instead|not (?:the )?(?:pdf|tab|file|clipboard|download))\b/i.test(clean);
+    const hasTransferVerb = /\b(?:send|transfer|share|move|hand ?off|push|open|put|copy|grab|give)\b/.test(lower);
+    const hasTargetWord = /\b(?:phone|mobile|android|laptop|computer|pc|here|pdf|download|clipboard|copied text|tab|link|note|file)\b/.test(lower);
+
+    if (!hasTransferVerb && !(isCorrection && (call?.lastTransfer || hasTargetWord))) return null;
+    if (!hasTargetWord && !isCorrection) return null;
+
+    const phoneTarget = req.remoteId || [...devices.values()].find((d) => d.scope === "remote")?.id || "";
+    const port = Number(process.env.JARVIS_REMOTE_PORT) || 3311;
+
+    // Determine direction carefully:
+    // "from the phone to laptop" / "of the phone to laptop" / "to my laptop" => phone -> laptop
+    const isPhoneToLaptop =
+      /\b(?:from|of|on)\s+(?:my\s+|the\s+)?(?:phone|mobile|android)\s+(?:to|onto|on)\s+(?:my\s+|the\s+)?(?:laptop|computer|pc)\b/i.test(clean) ||
+      /\b(?:to|on|onto)\s+(?:my\s+|the\s+)?(?:laptop|computer|pc)\b/i.test(clean);
+
+    // Strip negative clauses when detecting the corrected target ("not the pdf, the clipboard" -> "the clipboard")
+    const positiveClause = clean.replace(/\bnot\s+(?:the\s+|my\s+)?(?:pdf|tab|file|clipboard|download|note)\b/gi, " ");
+    let special = detectSpecialItem(positiveClause);
+    if (!special && isCorrection && call?.lastTransfer) {
+      // e.g. "I meant the other one" — keep context explicit below
+      special = null;
+    }
+
+    // 0. Honest Tier 0 handling for Phone -> Laptop files/PDF/clipboard/tab
+    if (isPhoneToLaptop && special && ["pdf", "download", "desktopClip", "tab"].includes(special)) {
+      const label = special === "desktopClip" ? "clipboard" : special === "tab" ? "browser tab" : special.toUpperCase();
+      call.lastTransfer = { direction: "phone_to_laptop", kind: special, at: Date.now() };
+      return {
+        kind: "continuity_phone_guidance",
+        reply: `I can't silently grab the ${label} from your phone because of Android privacy rules. On your phone, open Handoff or tap Share to Jarvis to send it to your laptop.`,
+        view: "continuity",
+      };
+    }
+
+    // 1. Direct Laptop -> Phone special Continuity items: clipboard, tab, pdf, download
+    if (!isPhoneToLaptop && special) {
+      call.lastTransfer = { direction: "laptop_to_phone", kind: special, at: Date.now() };
+      const sendBody = {
+        kind: special,
+        ...(special === "tab" ? { open: true } : {}),
+        target: phoneTarget,
+        peer: phoneTarget,
+      };
+      try {
+        const r = await fetch(`http://127.0.0.1:${port}/api/continuity/send`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(sendBody),
+          signal: AbortSignal.timeout(7000),
+        });
+        if (r.ok) {
+          const d = await r.json().catch(() => ({}));
+          const title = d?.title ? ` (${d.title})` : "";
+          const label = special === "desktopClip" ? "your laptop clipboard" : special === "tab" ? "the active browser tab" : special === "pdf" ? "the latest PDF" : "the latest download";
+          return {
+            kind: `continuity_${special}`,
+            reply: `Sent ${label}${title} to your phone.`,
+            handoff: d?.id || { direction: "laptop_to_phone", kind: special },
+          };
+        }
+        const errData = await r.json().catch(() => ({}));
+        // Fallback for clipboard: read directly via PowerShell Get-Clipboard if windows helper failed
+        if (special === "desktopClip") {
+          const clipText = await readLaptopClipboard();
+          if (clipText) {
+            const cr = await fetch(`http://127.0.0.1:${port}/api/continuity/send`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ kind: "clip", text: clipText, target: phoneTarget, peer: phoneTarget }),
+              signal: AbortSignal.timeout(5000),
+            });
+            if (cr.ok) {
+              const cd = await cr.json().catch(() => ({}));
+              return {
+                kind: "continuity_desktopClip",
+                reply: `Sent your laptop clipboard to your phone.`,
+                handoff: cd?.id || { direction: "laptop_to_phone", kind: "clip" },
+              };
+            }
+          }
+          return {
+            kind: "continuity_empty_clip",
+            reply: "Your laptop clipboard is currently empty. Copy something on your laptop first, then ask me again.",
+          };
+        }
+        if (errData?.error) {
+          return { kind: "continuity_error", reply: String(errData.error) };
+        }
+      } catch (err) {
+        if (special === "desktopClip") {
+          return { kind: "continuity_error", reply: "I couldn't reach your laptop clipboard right now." };
+        }
+      }
+      // Fallback to continuity.command() below if send didn't return a clear error
+      if (special === "tab") {
+        return {
+          kind: "continuity_tab_error",
+          reply: "I couldn't find an active browser tab with a visible address bar on your laptop. Bring your browser to the front and ask again.",
+        };
+      }
+    }
+
+    // 2. Direct arbitrary text/link handoff ("send <text/url> to my laptop/phone")
+    const directMatch = clean.match(
+      /^(?:please\s+)?(?:send|transfer|share|move|push|put|open)\s+(.+?)\s+(?:over\s+)?(?:to|on|with)\s+(?:my\s+|the\s+)?(laptop|computer|pc|phone|mobile|android)$/i
+    );
+    if (directMatch && !special) {
+      const payload = directMatch[1].trim().replace(/^["']|["']$/g, "");
+      const dest = /^(?:laptop|computer|pc)$/i.test(directMatch[2]) ? "desktop" : "phone";
+      const isUrl = /^https?:\/\//i.test(payload);
+      const kind = isUrl ? "link" : "note";
+      const body = {
+        kind,
+        text: payload,
+        title: isUrl ? payload.slice(0, 60) : `Note from ${dest === "desktop" ? "phone" : "laptop"}`,
+        open: isUrl,
+        target: dest === "phone" ? phoneTarget : "",
+        ...(dest === "phone" ? { peer: phoneTarget } : {}),
+      };
+      try {
+        const headers = { "Content-Type": "application/json" };
+        if (req.headers?.authorization) headers.Authorization = req.headers.authorization;
+        const r = await fetch(`http://127.0.0.1:${port}/api/continuity/send`, {
+          method: "POST",
+          headers: dest === "desktop" ? headers : { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(6000),
+        });
+        if (r.ok) {
+          call.lastTransfer = { direction: dest === "desktop" ? "phone_to_laptop" : "laptop_to_phone", kind, at: Date.now() };
+          return {
+            kind: `continuity_${dest}`,
+            reply: dest === "desktop"
+              ? `Sent "${payload.slice(0, 60)}" to your laptop.`
+              : `Sent "${payload.slice(0, 60)}" to your phone.`,
+            handoff: { direction: dest === "desktop" ? "phone_to_laptop" : "laptop_to_phone", kind, text: payload },
+          };
+        }
+      } catch {}
+    }
+
+    // 3. Fallback to existing continuity.command() for any remaining phrases
+    if (continuity?.command && !isCorrection) {
+      try {
+        const deviceId = phoneTarget || null;
+        const result = await continuity.command(clean, deviceId);
+        if (result?.reply) {
+          return {
+            kind: "continuity_cmd",
+            reply: result.reply,
+            handoff: result.handoff || null,
+            view: result.view || null,
+          };
+        }
+      } catch (err) {
+        return {
+          kind: "continuity_error",
+          reply: String(err?.message || "Couldn't complete the Continuity transfer right now."),
+        };
+      }
+    }
+    return null;
+  }
+
   // Streaming conversational turn: Tier 0 local reflex → existing /api/remote/command
   app.post("/api/relay/turn", async (req, res) => {
     if (!requireRelayAuth(req, res)) return;
@@ -978,7 +1190,33 @@ function mount(app, { devices, origins }) {
     appendTranscript("user", text);
     broadcast("call.transcript", { role: "user", text });
 
-    // Tier 0: deterministic local reflex
+    // Tier 0a: instant voice resolution for any pending approval (<1 ms, never hits LLM).
+    const voiceDecision = matchApprovalVoice(text);
+    if (voiceDecision) {
+      const latestPending = [...pendingApprovals.values()]
+        .filter((a) => a.status === "pending" && a.expiresAt > Date.now())
+        .sort((a, b) => b.createdAt - a.createdAt)[0];
+      if (latestPending) {
+        latestPending.status = voiceDecision;
+        latestPending.respondedAt = Date.now();
+        audit("approval.responded", { approvalId: latestPending.id, decision: voiceDecision, via: "voice" });
+        broadcast("approval.resolved", { approval: latestPending });
+        const reply = voiceDecision === "approved"
+          ? `Approved. I will proceed with ${latestPending.title}.`
+          : `Understood, denied. I will not proceed with ${latestPending.title}.`;
+        appendTranscript("jarvis", reply);
+        const latencyMs = Date.now() - t0;
+        sendLine({ type: "meta", tier: 0, kind: "approval_" + voiceDecision, latencyMs, approval: latestPending });
+        sendLine({ type: "chunk", text: reply, speakText: normalizeForSpeech(reply) });
+        sendLine({ type: "done", fullText: reply, tier: 0, action: "approval_" + voiceDecision, latencyMs });
+        broadcast("call.state", { state: "speaking" });
+        broadcast("call.transcript", { role: "jarvis", text: reply });
+        activeControllers.delete(call.id);
+        return res.end();
+      }
+    }
+
+    // Tier 0b: deterministic local reflex
     const reflex = tryLocalReflex(text, call);
     if (reflex) {
       const normalized = normalizeForSpeech(reflex.reply);
@@ -996,6 +1234,21 @@ function mount(app, { devices, origins }) {
       return res.end();
     }
 
+    // Tier 0c: bidirectional, context-aware natural-language Continuity transfer (Laptop ↔ Phone)
+    const transfer = await tryContinuityTransfer(text, req, call);
+    if (transfer) {
+      appendTranscript("jarvis", transfer.reply);
+      const latencyMs = Date.now() - t0;
+      sendLine({ type: "meta", tier: 0, kind: transfer.kind, latencyMs, handoff: transfer.handoff || null, view: transfer.view || null });
+      sendLine({ type: "chunk", text: transfer.reply, speakText: normalizeForSpeech(transfer.reply) });
+      sendLine({ type: "done", fullText: transfer.reply, tier: 0, action: transfer.kind, handoff: transfer.handoff || null, latencyMs });
+      broadcast("call.state", { state: "speaking" });
+      broadcast("call.transcript", { role: "jarvis", text: transfer.reply });
+      audit("call.continuity", { callId: call.id, kind: transfer.kind, latencyMs });
+      activeControllers.delete(call.id);
+      return res.end();
+    }
+
     // Route through the existing Jarvis command & Synapse infrastructure
     call.state = "thinking";
     broadcast("call.state", { state: "thinking" });
@@ -1009,7 +1262,7 @@ function mount(app, { devices, origins }) {
           text,
           target: req.body?.target === "orb" ? "orb" : "command",
         }),
-        signal: ctrl.signal,
+        signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(8000)]),
       });
       const data = await r.json().catch(() => null);
       if (ctrl.signal.aborted) {

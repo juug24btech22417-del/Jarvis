@@ -282,10 +282,30 @@ async function run() {
       body: JSON.stringify({ priority: "critical", reason: "Critical failure", dedupKey: "pres-2" }),
     });
     assert.equal((await allowCrit.json()).initiated, true);
+
+    // 17. Voice "denied" resolves a pending approval instantly at Tier 0
+    const apprVRes = await fetch(`${base}/api/relay/approval`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ title: "Delete cache", detail: "10 MB", actionKind: "file_delete" }),
+    });
+    const apprV = (await apprVRes.json()).approval;
+    const tDeny0 = Date.now();
+    const denyTurn = await fetch(`${base}/api/relay/turn`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ text: "denied" }),
+    });
+    const denyLines = (await denyTurn.text()).trim().split("\n").map((l) => JSON.parse(l));
+    const denyMs = Date.now() - tDeny0;
+    assert.equal(denyLines[0].tier, 0, "Voice approval denial must hit Tier 0");
+    assert.equal(denyLines[0].kind, "approval_denied");
+    assert.equal(denyLines[0].approval.id, apprV.id);
+    assert.ok(denyMs < 100, `Expected instant <100ms approval denial, got ${denyMs}ms`);
     await fetch(`${base}/api/relay/call/end`, { method: "POST", headers: authHeaders, body: "{}" });
 
     ws.close();
-    console.log("PASS: relayService.test.ts (16/16 assertions passed)");
+    console.log("PASS: relayService.test.ts (17/17 assertions passed)");
   } finally {
     relay.closeAll();
     server.close();

@@ -444,7 +444,7 @@ const pointerChannel=require("./pointerChannel.cjs").mount(app,{
   input, devices, origins:NATIVE_ORIGINS, bounds:require("./liveRtc.cjs").bounds
 });
 const relayService=require("./relayService.cjs").mount(app,{
-  devices, origins:NATIVE_ORIGINS
+  devices, origins:NATIVE_ORIGINS, continuity
 });
 
 let startup;

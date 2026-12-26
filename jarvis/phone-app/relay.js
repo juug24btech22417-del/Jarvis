@@ -288,6 +288,7 @@
   }
 
   function closeOverlay() {
+    clearTimeout(autoListenTimer);
     stopTimer();
     stopSpeechNow();
     overlay.hidden = true;
@@ -363,12 +364,20 @@
       .catch(() => null);
   }
 
-  function enqueueSpeak(speakText) {
+  function enqueueSpeak(speakText, opts = {}) {
     if (!speakText || !speakText.trim()) return;
     const clean = speakText.trim();
-    // Immediately kick off synthesis in parallel so audio is already ready
-    // before the previous sentence finishes playing (zero dead gap!).
-    const entry = { text: clean, gen: ttsGen, audioPromise: prefetchAudio(clean, ttsGen) };
+    const isFirst = !state.ttsPlaying && state.ttsQueue.length === 0;
+    const instant = opts.instant || (state.prefs.ttsMode === "auto" && isFirst && clean.length <= 140);
+    // In Auto mode, start short/first utterances instantaneously on-device (~120ms)
+    // instead of blocking 1.5–3s on remote synthesis. Longer follow-up chunks
+    // still prefetch edge-tts-warm in parallel while chunk 1 is playing.
+    const entry = {
+      text: clean,
+      gen: ttsGen,
+      instant,
+      audioPromise: instant ? null : prefetchAudio(clean, ttsGen),
+    };
     state.ttsQueue.push(entry);
     if (!state.ttsPlaying) pumpTts();
   }
@@ -384,7 +393,7 @@
             if (state.call && !state.speaking && !state.ttsPlaying && !state.listenActive && !state.muted) {
               startListening(true);
             }
-          }, 220);
+          }, 180);
         } else {
           setPhase("idle", state.muted ? "Microphone muted." : "Tap the waveform to speak.");
         }
@@ -397,7 +406,18 @@
     state.level = 0.72;
 
     try {
-      const prefetched = entry.audioPromise ? await entry.audioPromise : null;
+      let prefetched = null;
+      if (entry.audioPromise) {
+        if (state.prefs.ttsMode === "edge") {
+          prefetched = await entry.audioPromise;
+        } else {
+          // Never stall > 650ms waiting for remote audio in Auto mode.
+          prefetched = await Promise.race([
+            entry.audioPromise,
+            new Promise((resolve) => setTimeout(() => resolve(null), 650)),
+          ]);
+        }
+      }
       if (!state.ttsPlaying || entry.gen !== ttsGen) return; // cancelled by barge-in
       if (prefetched && prefetched.blob) {
         if (state.activeMetrics && state.activeMetrics.firstAudioMs == null) {
@@ -542,15 +562,22 @@
     }
   }
 
-  // ── Voice Input with Barge-In & Honest Auto-Listen ──────────────────────
+  // ── Voice Input: Hands-Free Natural Conversation (Tap Waveform Optional) ───
+  let autoListenTimer = null;
+  function scheduleAutoListen(delayMs = 350) {
+    clearTimeout(autoListenTimer);
+    if (!state.autoListen || !state.call || state.muted || state.listenActive || state.speaking || state.ttsPlaying || overlay.hidden) return;
+    autoListenTimer = setTimeout(() => {
+      if (state.autoListen && state.call && !state.muted && !state.listenActive && !state.speaking && !state.ttsPlaying && !overlay.hidden) {
+        startListening(true);
+      }
+    }, delayMs);
+  }
+
   async function startListening(auto = false) {
     if (!state.call || state.muted || state.listenActive || state.speaking || state.ttsPlaying) return;
-    if (auto && state.silentRetries >= 2) {
-      setPhase("idle", "Tap the waveform to speak.");
-      return;
-    }
     state.listenActive = true;
-    setPhase("listening", "Listening… go ahead.");
+    setPhase("listening", "Listening…");
     try {
       let text = "";
       if (VoicePlugin) {
@@ -571,9 +598,12 @@
       if (text.trim()) {
         state.silentRetries = 0;
         await sendTurn(text.trim());
-      } else {
+      } else if (state.autoListen && state.call) {
         state.silentRetries += 1;
-        if (state.call) setPhase("idle", "I didn't catch that. Tap the waveform to speak.");
+        setPhase("idle", "I'm listening — go ahead.");
+        scheduleAutoListen(Math.min(1200, 350 + state.silentRetries * 200));
+      } else {
+        if (state.call) setPhase("idle", "Tap the waveform to speak.");
       }
     } catch (err) {
       state.listenActive = false;
@@ -586,12 +616,20 @@
       }
       if (code.includes("silent") || code.includes("timeout")) {
         state.silentRetries += 1;
-        if (state.call) setPhase("idle", "Tap the waveform to speak.");
+        if (state.autoListen && state.call && !state.muted) {
+          setPhase("idle", "I'm here whenever you're ready.");
+          scheduleAutoListen(Math.min(1500, 400 + state.silentRetries * 250));
+        } else if (state.call) {
+          setPhase("idle", "Tap the waveform to speak.");
+        }
         return;
       }
       if (code.includes("busy") || code.includes("audio")) {
-        state.silentRetries += 1;
-        if (state.call) setPhase("idle", "Mic busy. Tap the waveform to speak.");
+        if (state.autoListen && state.call) {
+          scheduleAutoListen(900);
+        } else if (state.call) {
+          setPhase("idle", "Mic busy. Tap the waveform to speak.");
+        }
         return;
       }
       if (state.call) setPhase("idle", "Speech service unavailable. Type below or tap to retry.");
@@ -810,6 +848,13 @@
       const m = state.lastMetrics;
       body.innerHTML = `
         <div class="relay-field">
+          <label>Hands-Free Conversation</label>
+          <select id="rv-handsfree">
+            <option value="on" ${state.autoListen ? "selected" : ""}>On — Speak naturally (tap optional)</option>
+            <option value="off" ${!state.autoListen ? "selected" : ""}>Off — Tap waveform to speak</option>
+          </select>
+        </div>
+        <div class="relay-field">
           <label>TTS Engine Mode</label>
           <select id="rv-mode">
             <option value="auto" ${state.prefs.ttsMode === "auto" ? "selected" : ""}>Auto (Neural + Offline Fallback)</option>
@@ -850,6 +895,11 @@
             : `No turn metrics yet. Tap Preview Voice or say something in a call.`}
         </div>
       `;
+      body.querySelector("#rv-handsfree").onchange = (e) => {
+        state.autoListen = e.target.value === "on";
+        if (state.autoListen && state.call) scheduleAutoListen(200);
+        else clearTimeout(autoListenTimer);
+      };
       body.querySelector("#rv-mode").onchange = (e) => savePrefs({ ttsMode: e.target.value });
       body.querySelector("#rv-neural").onchange = (e) => savePrefs({ voice: e.target.value });
       body.querySelector("#rv-native").onchange = (e) => savePrefs({ nativeVoice: e.target.value });
