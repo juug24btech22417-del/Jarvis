@@ -953,17 +953,54 @@ function mount(app, { devices, origins, continuity }) {
     res.json({ success: true, interrupted: true });
   });
 
-  // ── Natural-Language, Context-Aware Bidirectional Continuity Transfer ─────
+  // ── Generalized Multi-Turn Context & Anaphora Resolver ───────────────────
+  // Maintains structured dialogue state (`call.context.lastAction`) so ANY
+  // follow-up using pronouns, repeats, corrections, or direction flips works
+  // uniformly without hardcoding phrase-to-phrase pairs.
   function detectSpecialItem(text) {
     const t = String(text || "").toLowerCase();
-    // Priority matters: check clipboard and tab BEFORE pdf/download/file so
-    // "I meant clipboard" or "not the pdf, the clipboard" always picks clipboard.
-    const correctionClip = /\b(?:meant|instead|actually|not (?:the )?pdf|no[,\s]+(?:the )?)\b.*\b(?:clipboard|copied text|clip)\b/.test(t);
-    if (correctionClip || /\b(?:clipboard|copied text|copy buffer)\b/.test(t)) return "desktopClip";
-    if (/\b(?:tab|browser tab|website|web page|webpage|current page|active page|latest page)\b/.test(t)) return "tab";
-    if (/\b(?:latest|last|newest|recent)\s+(?:download|downloaded file)\b/.test(t)) return "download";
-    if (/\bpdf\b/.test(t)) return "pdf";
+    // Strip negative clauses ("not the pdf, clipboard" -> "clipboard")
+    const positive = t.replace(/\bnot\s+(?:the\s+|my\s+|that\s+)?(?:pdf|tab|file|clipboard|download|note|link)\b/gi, " ");
+    if (/\b(?:clipboard|copied text|copy buffer|clip)\b/.test(positive)) return "desktopClip";
+    if (/\b(?:tab|browser tab|website|web page|webpage|current page|active page|latest page)\b/.test(positive)) return "tab";
+    if (/\b(?:download|downloaded file)\b/.test(positive)) return "download";
+    if (/\bpdf\b/.test(positive)) return "pdf";
     return null;
+  }
+
+  function detectDirection(text) {
+    const t = String(text || "").toLowerCase();
+    if (
+      /\b(?:from|of|on)\s+(?:my\s+|the\s+)?(?:phone|mobile|android)\s+(?:to|onto|on)\s+(?:my\s+|the\s+)?(?:laptop|computer|pc)\b/.test(t) ||
+      /\b(?:to|onto|on)\s+(?:my\s+|the\s+)?(?:laptop|computer|pc)\b/.test(t)
+    ) {
+      return "phone_to_laptop";
+    }
+    if (/\b(?:to|onto|on)\s+(?:my\s+|the\s+)?(?:phone|mobile|android)\b/.test(t)) {
+      return "laptop_to_phone";
+    }
+    return null;
+  }
+
+  function isRepeatOrAnaphora(text) {
+    const t = String(text || "").trim().toLowerCase().replace(/[.!?]+$/g, "");
+    if (/^(?:please\s+)?(?:send|share|transfer|move|push|open|do|try|run|repeat)\s+(?:it|that|this|this one|that one|the new one|the same(?: one)?)(?:\s+again|\s+one more time|\s+now)?$/.test(t)) return true;
+    if (/^(?:please\s+)?(?:again|one more time|do it again|try again|same again|send it over|send again|share again|resend(?: it| that)?)$/.test(t)) return true;
+    if (/^(?:now\s+)?(?:send|share|transfer|move)\s+(?:it|that|this)\s+(?:to|onto|on)\s+(?:my\s+|the\s+)?(?:phone|mobile|android|laptop|computer|pc)(?:\s+again)?$/.test(t)) return true;
+    return false;
+  }
+
+  function isCorrectionTurn(text) {
+    return /\b(?:i meant|meant|no[,\s]+|actually|sorry[,\s]+|instead|rather|not (?:the\s+|my\s+|that\s+)?(?:pdf|tab|file|clipboard|download|note|link))\b/i.test(text);
+  }
+
+  function describeAction(action) {
+    if (!action) return "";
+    if (action.type === "transfer") {
+      const dir = action.direction === "phone_to_laptop" ? "from phone to laptop" : "from laptop to phone";
+      return `last transfer was ${action.kind} (${dir})`;
+    }
+    return `last action was ${action.type}`;
   }
 
   function readLaptopClipboard() {
@@ -976,41 +1013,19 @@ function mount(app, { devices, origins, continuity }) {
     });
   }
 
-  async function tryContinuityTransfer(text, req, call) {
-    const clean = String(text || "").trim().replace(/^(?:hey\s+)?jarvis[,\s]+/i, "").replace(/[.!?]+$/g, "");
-    const lower = clean.toLowerCase();
-
-    // Detect context-aware correction right after a previous transfer or mention:
-    // e.g. "I meant clipboard", "no, the clipboard", "actually send the tab", "not the pdf, clipboard"
-    const isCorrection =
-      /\b(?:i meant|meant|no[,\s]+|actually|sorry[,\s]+|instead|not (?:the )?(?:pdf|tab|file|clipboard|download))\b/i.test(clean);
-    const hasTransferVerb = /\b(?:send|transfer|share|move|hand ?off|push|open|put|copy|grab|give)\b/.test(lower);
-    const hasTargetWord = /\b(?:phone|mobile|android|laptop|computer|pc|here|pdf|download|clipboard|copied text|tab|link|note|file)\b/.test(lower);
-
-    if (!hasTransferVerb && !(isCorrection && (call?.lastTransfer || hasTargetWord))) return null;
-    if (!hasTargetWord && !isCorrection) return null;
-
-    const phoneTarget = req.remoteId || [...devices.values()].find((d) => d.scope === "remote")?.id || "";
+  async function executeTransferAction(action, req, call) {
     const port = Number(process.env.JARVIS_REMOTE_PORT) || 3311;
+    const phoneTarget = req.remoteId || [...devices.values()].find((d) => d.scope === "remote")?.id || "";
+    const { direction, kind, payload } = action;
 
-    // Determine direction carefully:
-    // "from the phone to laptop" / "of the phone to laptop" / "to my laptop" => phone -> laptop
-    const isPhoneToLaptop =
-      /\b(?:from|of|on)\s+(?:my\s+|the\s+)?(?:phone|mobile|android)\s+(?:to|onto|on)\s+(?:my\s+|the\s+)?(?:laptop|computer|pc)\b/i.test(clean) ||
-      /\b(?:to|on|onto)\s+(?:my\s+|the\s+)?(?:laptop|computer|pc)\b/i.test(clean);
+    // Persist structured context BEFORE dispatch so even failures can be retried with "try again".
+    call.context = call.context || {};
+    call.context.lastAction = { type: "transfer", direction, kind, payload: payload || null, at: Date.now() };
+    call.lastTransfer = call.context.lastAction;
 
-    // Strip negative clauses when detecting the corrected target ("not the pdf, the clipboard" -> "the clipboard")
-    const positiveClause = clean.replace(/\bnot\s+(?:the\s+|my\s+)?(?:pdf|tab|file|clipboard|download|note)\b/gi, " ");
-    let special = detectSpecialItem(positiveClause);
-    if (!special && isCorrection && call?.lastTransfer) {
-      // e.g. "I meant the other one" — keep context explicit below
-      special = null;
-    }
-
-    // 0. Honest Tier 0 handling for Phone -> Laptop files/PDF/clipboard/tab
-    if (isPhoneToLaptop && special && ["pdf", "download", "desktopClip", "tab"].includes(special)) {
-      const label = special === "desktopClip" ? "clipboard" : special === "tab" ? "browser tab" : special.toUpperCase();
-      call.lastTransfer = { direction: "phone_to_laptop", kind: special, at: Date.now() };
+    // Phone -> Laptop protected OS resources
+    if (direction === "phone_to_laptop" && ["pdf", "download", "desktopClip", "tab"].includes(kind)) {
+      const label = kind === "desktopClip" ? "clipboard" : kind === "tab" ? "browser tab" : kind.toUpperCase();
       return {
         kind: "continuity_phone_guidance",
         reply: `I can't silently grab the ${label} from your phone because of Android privacy rules. On your phone, open Handoff or tap Share to Jarvis to send it to your laptop.`,
@@ -1018,12 +1033,11 @@ function mount(app, { devices, origins, continuity }) {
       };
     }
 
-    // 1. Direct Laptop -> Phone special Continuity items: clipboard, tab, pdf, download
-    if (!isPhoneToLaptop && special) {
-      call.lastTransfer = { direction: "laptop_to_phone", kind: special, at: Date.now() };
+    // Laptop -> Phone special Continuity items (always freshly observed!)
+    if (direction === "laptop_to_phone" && ["tab", "desktopClip", "pdf", "download"].includes(kind)) {
       const sendBody = {
-        kind: special,
-        ...(special === "tab" ? { open: true } : {}),
+        kind,
+        ...(kind === "tab" ? { open: true } : {}),
         target: phoneTarget,
         peer: phoneTarget,
       };
@@ -1037,16 +1051,15 @@ function mount(app, { devices, origins, continuity }) {
         if (r.ok) {
           const d = await r.json().catch(() => ({}));
           const title = d?.title ? ` (${d.title})` : "";
-          const label = special === "desktopClip" ? "your laptop clipboard" : special === "tab" ? "the active browser tab" : special === "pdf" ? "the latest PDF" : "the latest download";
+          const label = kind === "desktopClip" ? "your laptop clipboard" : kind === "tab" ? "the active browser tab" : kind === "pdf" ? "the latest PDF" : "the latest download";
           return {
-            kind: `continuity_${special}`,
+            kind: `continuity_${kind}`,
             reply: `Sent ${label}${title} to your phone.`,
-            handoff: d?.id || { direction: "laptop_to_phone", kind: special },
+            handoff: d?.id || { direction, kind },
           };
         }
         const errData = await r.json().catch(() => ({}));
-        // Fallback for clipboard: read directly via PowerShell Get-Clipboard if windows helper failed
-        if (special === "desktopClip") {
+        if (kind === "desktopClip") {
           const clipText = await readLaptopClipboard();
           if (clipText) {
             const cr = await fetch(`http://127.0.0.1:${port}/api/continuity/send`, {
@@ -1059,8 +1072,8 @@ function mount(app, { devices, origins, continuity }) {
               const cd = await cr.json().catch(() => ({}));
               return {
                 kind: "continuity_desktopClip",
-                reply: `Sent your laptop clipboard to your phone.`,
-                handoff: cd?.id || { direction: "laptop_to_phone", kind: "clip" },
+                reply: "Sent your laptop clipboard to your phone.",
+                handoff: cd?.id || { direction, kind: "clip" },
               };
             }
           }
@@ -1069,37 +1082,27 @@ function mount(app, { devices, origins, continuity }) {
             reply: "Your laptop clipboard is currently empty. Copy something on your laptop first, then ask me again.",
           };
         }
-        if (errData?.error) {
-          return { kind: "continuity_error", reply: String(errData.error) };
-        }
-      } catch (err) {
-        if (special === "desktopClip") {
-          return { kind: "continuity_error", reply: "I couldn't reach your laptop clipboard right now." };
-        }
+        if (errData?.error) return { kind: "continuity_error", reply: String(errData.error) };
+      } catch {
+        if (kind === "desktopClip") return { kind: "continuity_error", reply: "I couldn't reach your laptop clipboard right now." };
       }
-      // Fallback to continuity.command() below if send didn't return a clear error
-      if (special === "tab") {
+      if (kind === "tab") {
         return {
           kind: "continuity_tab_error",
           reply: "I couldn't find an active browser tab with a visible address bar on your laptop. Bring your browser to the front and ask again.",
         };
       }
+      return { kind: "continuity_error", reply: "Couldn't complete the Continuity transfer right now." };
     }
 
-    // 2. Direct arbitrary text/link handoff ("send <text/url> to my laptop/phone")
-    const directMatch = clean.match(
-      /^(?:please\s+)?(?:send|transfer|share|move|push|put|open)\s+(.+?)\s+(?:over\s+)?(?:to|on|with)\s+(?:my\s+|the\s+)?(laptop|computer|pc|phone|mobile|android)$/i
-    );
-    if (directMatch && !special) {
-      const payload = directMatch[1].trim().replace(/^["']|["']$/g, "");
-      const dest = /^(?:laptop|computer|pc)$/i.test(directMatch[2]) ? "desktop" : "phone";
-      const isUrl = /^https?:\/\//i.test(payload);
-      const kind = isUrl ? "link" : "note";
+    // Direct text / link handoff in either direction
+    if ((kind === "note" || kind === "link") && payload) {
+      const dest = direction === "phone_to_laptop" ? "desktop" : "phone";
       const body = {
         kind,
         text: payload,
-        title: isUrl ? payload.slice(0, 60) : `Note from ${dest === "desktop" ? "phone" : "laptop"}`,
-        open: isUrl,
+        title: kind === "link" ? payload.slice(0, 60) : `Note from ${dest === "desktop" ? "phone" : "laptop"}`,
+        open: kind === "link",
         target: dest === "phone" ? phoneTarget : "",
         ...(dest === "phone" ? { peer: phoneTarget } : {}),
       };
@@ -1113,23 +1116,73 @@ function mount(app, { devices, origins, continuity }) {
           signal: AbortSignal.timeout(6000),
         });
         if (r.ok) {
-          call.lastTransfer = { direction: dest === "desktop" ? "phone_to_laptop" : "laptop_to_phone", kind, at: Date.now() };
           return {
             kind: `continuity_${dest}`,
             reply: dest === "desktop"
               ? `Sent "${payload.slice(0, 60)}" to your laptop.`
               : `Sent "${payload.slice(0, 60)}" to your phone.`,
-            handoff: { direction: dest === "desktop" ? "phone_to_laptop" : "laptop_to_phone", kind, text: payload },
+            handoff: { direction, kind, text: payload },
           };
         }
       } catch {}
     }
 
-    // 3. Fallback to existing continuity.command() for any remaining phrases
-    if (continuity?.command && !isCorrection) {
+    return null;
+  }
+
+  async function tryContinuityTransfer(text, req, call) {
+    const clean = String(text || "").trim().replace(/^(?:hey\s+)?jarvis[,\s]+/i, "").replace(/[.!?]+$/g, "");
+    const lower = clean.toLowerCase();
+    const prev = call?.context?.lastAction?.type === "transfer" ? call.context.lastAction : null;
+
+    const repeat = isRepeatOrAnaphora(clean);
+    const correction = isCorrectionTurn(clean);
+    const explicitItem = detectSpecialItem(clean);
+    const explicitDir = detectDirection(clean);
+    const hasTransferVerb = /\b(?:send|transfer|share|move|hand ?off|push|open|put|copy|grab|give|resend)\b/.test(lower);
+
+    // 1. Generalized follow-up resolution using `call.context.lastAction`
+    if (prev && (repeat || (correction && (explicitItem || explicitDir)))) {
+      const resolved = {
+        type: "transfer",
+        kind: explicitItem || prev.kind,
+        direction: explicitDir || prev.direction || "laptop_to_phone",
+        payload: explicitItem ? null : prev.payload,
+      };
+      return executeTransferAction(resolved, req, call);
+    }
+
+    // 2. Fresh explicit special transfer (clipboard, tab, pdf, download)
+    // Always default fresh commands without an explicit direction to laptop_to_phone
+    // so an earlier direction flip never leaks into a brand-new request.
+    if (explicitItem && (hasTransferVerb || correction)) {
+      return executeTransferAction(
+        {
+          type: "transfer",
+          kind: explicitItem,
+          direction: explicitDir || (correction && prev?.direction) || "laptop_to_phone",
+        },
+        req,
+        call
+      );
+    }
+
+    // 3. Direct arbitrary text/link handoff ("send <text/url> to my laptop/phone")
+    const directMatch = clean.match(
+      /^(?:please\s+)?(?:send|transfer|share|move|push|put|open)\s+(.+?)\s+(?:over\s+)?(?:to|on|with)\s+(?:my\s+|the\s+)?(laptop|computer|pc|phone|mobile|android)$/i
+    );
+    if (directMatch && !explicitItem) {
+      const payload = directMatch[1].trim().replace(/^["']|["']$/g, "");
+      const direction = /^(?:laptop|computer|pc)$/i.test(directMatch[2]) ? "phone_to_laptop" : "laptop_to_phone";
+      const kind = /^https?:\/\//i.test(payload) ? "link" : "note";
+      return executeTransferAction({ type: "transfer", kind, direction, payload }, req, call);
+    }
+
+    // 4. Fallback to existing continuity.command() for any remaining phrases
+    if (continuity?.command && hasTransferVerb && /\b(?:phone|mobile|android|laptop|computer|pc|here|file|spotify|music|song|note|task)\b/.test(lower)) {
       try {
-        const deviceId = phoneTarget || null;
-        const result = await continuity.command(clean, deviceId);
+        const phoneTarget = req.remoteId || [...devices.values()].find((d) => d.scope === "remote")?.id || null;
+        const result = await continuity.command(clean, phoneTarget);
         if (result?.reply) {
           return {
             kind: "continuity_cmd",
@@ -1275,16 +1328,22 @@ function mount(app, { devices, origins, continuity }) {
       let streamedChunks = 0;
 
       if (!replyText && data?.chat) {
+        const ctxNote = call?.context?.lastAction ? ` [Call state: ${describeAction(call.context.lastAction)}]` : "";
+        const recent = (call.transcript || []).slice(-10).map((t) => ({
+          role: t.role === "jarvis" ? "assistant" : "user",
+          content: t.text,
+        }));
+        if (ctxNote && recent.length > 0) {
+          recent[recent.length - 1] = {
+            ...recent[recent.length - 1],
+            content: `${recent[recent.length - 1].content}${ctxNote}`,
+          };
+        }
         const chatRes = await fetch(`${APP_BASE}/api/chat`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            messages: [
-              ...(call.transcript || []).slice(-10).map((t) => ({
-                role: t.role === "jarvis" ? "assistant" : "user",
-                content: t.text,
-              })),
-            ],
+            messages: recent,
             channel: "phone",
             stream: true,
           }),
