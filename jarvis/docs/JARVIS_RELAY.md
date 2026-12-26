@@ -61,10 +61,23 @@ If you ever want calls when **Tailscale is OFF** on mobile data, add two free la
    - Download `google-services.json` and place it at `jarvis/phone/android/app/google-services.json` (gitignored; `build.gradle` enables it automatically when present).
    - **Never embed Firebase Admin / server credentials inside the APK.** Store server credentials only in local environment variables on the Windows laptop.
    - Register the phone's device token via `POST /api/relay/fcm/register` (behind existing bearer auth).
-2. **Free Cloudflare Tunnel** (HTTPS outbound tunnel, no open router ports):
-   - Install `cloudflared` (`winget install Cloudflare.cloudflared`).
-   - Run `cloudflared tunnel --url http://127.0.0.1:3311` (or bind a named tunnel to your domain).
-   - Every endpoint stays protected behind your paired bearer token, single-use WS tickets, origin checks, and rate limiting.
+2. **Free Cloudflare Tunnel** (HTTPS + WSS outbound tunnel, no open router ports):
+   - Install `cloudflared`: `winget install Cloudflare.cloudflared`.
+   - **Persistent Named Tunnel (recommended):**
+     1. Copy [cloudflare-tunnel.example.yml](file:///c:/Users/dhruv/Desktop/Jarvis/jarvis/docs/cloudflare-tunnel.example.yml) to `%USERPROFILE%\.cloudflared\config.yml` and fill in your tunnel UUID and hostname.
+     2. Set `$env:JARVIS_CLOUDFLARE_TUNNEL = "jarvis-relay"` and `$env:JARVIS_RELAY_PUBLIC_HOST = "relay.yourdomain.com"`.
+     3. Run `.\scripts\relay-tunnel.ps1` (auto-reconnects if dropped).
+   - **Temporary Quick Tunnel (testing only):**
+     - Run `.\scripts\relay-tunnel.ps1 -Quick` to get a temporary `*.trycloudflare.com` URL. Quick Tunnels rotate URLs on every restart and have no SLA; use a Named Tunnel for daily calling.
+   - **Security:** Every HTTP route stays protected behind paired bearer tokens and `/ws/relay` requires single-use short-lived tickets. Never expose an unauthenticated broker.
+
+### Safe Application Closing
+`closeDesktopApp()` uses exact process-name matching, sends `CloseMainWindow()`, waits up to `2.2 s` for graceful exit, **never calls `Stop-Process` or `-Force`**, detects likely unsaved-work prompts, and reports honestly when an app stays open.
+
+### Android 14+ Foreground Microphone Notes
+- `AndroidManifest.xml` declares `phoneCall|microphone|mediaPlayback` on `RelayCallService`.
+- At runtime on API 34+, `RelayCallService` requests `FOREGROUND_SERVICE_TYPE_MICROPHONE` **only during an active call when `RECORD_AUDIO` is granted** (incoming ring uses `phoneCall|mediaPlayback` only so background starts don't trigger `SecurityException`).
+- Samsung One UI may still throttle background apps unless Battery is set to **Unrestricted** under *Settings → Apps → Jarvis → Battery*.
 
 ---
 

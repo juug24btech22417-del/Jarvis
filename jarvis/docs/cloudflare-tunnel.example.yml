@@ -1,0 +1,16 @@
+# Persistent Cloudflare Named Tunnel configuration for JARVIS Relay.
+# Copy to %USERPROFILE%\.cloudflared\config.yml and replace placeholders.
+#
+# Never expose an unauthenticated broker: remoteBroker.cjs enforces paired
+# bearer tokens on every HTTP route and single-use tickets on /ws/relay.
+
+tunnel: YOUR_TUNNEL_UUID_HERE
+credentials-file: C:\Users\YOUR_USER\.cloudflared\YOUR_TUNNEL_UUID_HERE.json
+
+ingress:
+  - hostname: relay.yourdomain.com
+    service: http://127.0.0.1:3311
+    originRequest:
+      noTLSVerify: false
+      keepAliveTimeout: 90s
+  - service: http_status:404

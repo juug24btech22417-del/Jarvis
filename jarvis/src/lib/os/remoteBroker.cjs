@@ -103,8 +103,14 @@ const NATIVE_ORIGINS = new Set(["https://localhost", "capacitor://localhost", "h
 // Every IPv4 address this machine owns. The host check must accept all of
 // them: a laptop with Wi-Fi plus a VPN or Hyper-V adapter can hand the phone
 // an address that lanIP() does not pick first.
+const PUBLIC_HOST = String(process.env.JARVIS_RELAY_PUBLIC_HOST || "")
+  .replace(/^https?:\/\//i, "")
+  .replace(/\/.*$/, "")
+  .toLowerCase();
+
 function localAddresses() {
   const set = new Set(["127.0.0.1", "localhost"]);
+  if (PUBLIC_HOST) set.add(PUBLIC_HOST);
   for (const list of Object.values(os.networkInterfaces())) {
     for (const i of list || []) if (i && i.family === "IPv4") set.add(i.address);
   }
@@ -113,10 +119,10 @@ function localAddresses() {
 
 app.use((req, res, next) => {
   const host = String(req.headers.host || "");
-  const hostName = host.replace(/:\d+$/, "");
+  const hostName = host.replace(/:\d+$/, "").toLowerCase();
   const localHost = [`localhost:${PORT}`, `127.0.0.1:${PORT}`, `[::1]:${PORT}`].includes(host);
   const origin = req.headers.origin || "";
-  const nativeOrigin = NATIVE_ORIGINS.has(origin);
+  const nativeOrigin = NATIVE_ORIGINS.has(origin) || (PUBLIC_HOST && origin === `https://${PUBLIC_HOST}`);
   if (!localHost && !localAddresses().has(hostName)) return res.sendStatus(403);
   res.set("Cache-Control", "no-store");
   res.set("Referrer-Policy", "no-referrer");

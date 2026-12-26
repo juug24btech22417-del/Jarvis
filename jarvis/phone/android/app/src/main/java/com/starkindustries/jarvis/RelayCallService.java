@@ -1,5 +1,6 @@
 package com.starkindustries.jarvis;
 
+import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -7,7 +8,9 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import androidx.core.content.ContextCompat;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioFocusRequest;
@@ -172,14 +175,30 @@ public class RelayCallService extends Service {
 
     private void startCallForeground(Notification n, boolean incoming) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            int type = Build.VERSION.SDK_INT >= 34
-                    ? ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
-                    : ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
-            try {
-                startForeground(NOTIF_CALL, n, type);
-            } catch (RuntimeException e) {
-                startForeground(NOTIF_CALL, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            if (Build.VERSION.SDK_INT >= 34) {
+                boolean hasMic = ContextCompat.checkSelfPermission(
+                        this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                // Only request FOREGROUND_SERVICE_TYPE_MICROPHONE during an active call
+                // when RECORD_AUDIO is granted; Android 14+ throws SecurityException otherwise.
+                int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+                        | ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
+                if (!incoming && hasMic) {
+                    type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+                }
+                try {
+                    startForeground(NOTIF_CALL, n, type);
+                    return;
+                } catch (RuntimeException e) {
+                    // Fall back safely without microphone type if background-start rules restrict it.
+                    try {
+                        startForeground(NOTIF_CALL, n,
+                                ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+                                        | ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                        return;
+                    } catch (RuntimeException ignored) {}
+                }
             }
+            startForeground(NOTIF_CALL, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         } else {
             startForeground(NOTIF_CALL, n);
         }

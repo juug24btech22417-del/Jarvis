@@ -338,8 +338,53 @@ async function run() {
     assert.ok(ready2.seq >= 1 && ready2.replayed >= 1, `Expected replayed missed events, got seq=${ready2.seq} replayed=${ready2.replayed}`);
     ws2.close();
 
+    // 21. Safe app closing: relayService.cjs must never call Stop-Process / -Force
+    const relaySrc = fs.readFileSync(path.join(__dirname, "../src/lib/os/relayService.cjs"), "utf8");
+    assert.ok(!/Stop-Process\b/i.test(relaySrc), "closeDesktopApp must NEVER call Stop-Process or -Force");
+
+    // 22. FCM token registration, refresh, status, fallback, and unregister
+    const fcmReg1 = await (await fetch(`${base}/api/relay/fcm/register`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ token: "fcm-token-aaa-111" }),
+    })).json();
+    assert.equal(fcmReg1.success, true);
+    assert.equal(fcmReg1.tokenCount, 1);
+    assert.equal(fcmReg1.fcmConfigured, false);
+
+    const fcmReg2 = await (await fetch(`${base}/api/relay/fcm/register`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ token: "fcm-token-bbb-222" }),
+    })).json();
+    assert.equal(fcmReg2.refreshed, true, "Updating token for same device should mark refreshed=true");
+    assert.equal(fcmReg2.tokenCount, 1);
+
+    const fcmStatus = await (await fetch(`${base}/api/relay/fcm/status`, { headers: authHeaders })).json();
+    assert.equal(fcmStatus.tokenCount, 1);
+    assert.equal(fcmStatus.devices[0].tokenTail, "-bbb-222");
+
+    // Incoming trigger reports graceful FCM fallback when unconfigured
+    const trigFcm = await (await fetch(`${base}/api/relay/call/trigger`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ priority: "critical", reason: "FCM fallback check", dedupKey: "fcm-fb-1" }),
+    })).json();
+    assert.equal(trigFcm.initiated, true);
+    assert.equal(trigFcm.fcm.configured, false);
+    assert.equal(trigFcm.fcm.sent, 0);
+    await fetch(`${base}/api/relay/call/end`, { method: "POST", headers: authHeaders, body: "{}" });
+
+    const fcmUnreg = await (await fetch(`${base}/api/relay/fcm/unregister`, {
+      method: "POST",
+      headers: authHeaders,
+      body: "{}",
+    })).json();
+    assert.equal(fcmUnreg.removed, true);
+    assert.equal(fcmUnreg.tokenCount, 0);
+
     ws.close();
-    console.log("PASS: relayService.test.ts (20/20 assertions passed)");
+    console.log("PASS: relayService.test.ts (22/22 assertions passed)");
   } finally {
     relay.closeAll();
     server.close();

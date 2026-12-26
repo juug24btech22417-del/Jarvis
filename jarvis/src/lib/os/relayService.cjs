@@ -12,6 +12,7 @@ const { randomBytes, randomUUID, createHash } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
+const { createFcmManager } = require("./relayFcm.cjs");
 
 const APP_BASE = process.env.JARVIS_APP_URL || "http://127.0.0.1:3000";
 const TICKET_TTL_MS = 15_000;
@@ -395,6 +396,7 @@ function mount(app, { devices, origins, continuity }) {
   const activeControllers = new Map(); // callId -> AbortController
   const taskWatches = new Map(); // taskId -> { taskId, label, priority, status, createdAt, summary }
   const pendingApprovals = new Map(); // approvalId -> { id, title, detail, actionKind, createdAt, expiresAt, status }
+  const fcm = createFcmManager(DATA_DIR);
   let lastDesktopActivityAt = 0;
 
   let currentCall = null;
@@ -911,7 +913,7 @@ function mount(app, { devices, origins, continuity }) {
     res.json({ success: true, call: publicCall(call) });
   });
 
-  app.post("/api/relay/call/trigger", (req, res) => {
+  app.post("/api/relay/call/trigger", async (req, res) => {
     if (!requireRelayAuth(req, res)) return;
     const priority = PRIORITY_VALUES.has(req.body?.priority) ? req.body.priority : "important";
     const reason = String(req.body?.reason || "Jarvis has an update for you.").slice(0, 240);
@@ -959,7 +961,9 @@ function mount(app, { devices, origins, continuity }) {
 
     audit("call.incoming.triggered", { callId: call.id, priority, taskId });
     broadcast("call.incoming", { call: publicCall(call) });
-    res.json({ success: true, initiated: true, call: publicCall(call), wsRecipients: wsClients.size });
+    const fcmResult = await fcm.sendIncomingCallPush(call);
+    audit("fcm.dispatch", { callId: call.id, configured: fcmResult.configured, sent: fcmResult.sent, failed: fcmResult.failed, cleaned: fcmResult.cleaned });
+    res.json({ success: true, initiated: true, call: publicCall(call), wsRecipients: wsClients.size, fcm: fcmResult });
   });
 
   app.post("/api/relay/call/accept", (req, res) => {
@@ -1428,7 +1432,7 @@ function mount(app, { devices, origins, continuity }) {
       return res.end();
     }
 
-    // ── Verified Generic App Close (never claims success unless closed) ──────
+    // ── Safe Graceful App Close (NEVER force-kills, exact-match only) ──────
     function closeDesktopApp(appName) {
       const raw = String(appName || "").trim().replace(/[.!?]+$/g, "");
       if (!raw || raw.length > 60) return Promise.resolve({ ok: false, reason: "Invalid app name." });
@@ -1464,25 +1468,29 @@ function mount(app, { devices, origins, continuity }) {
         "powerpoint": "POWERPNT",
       };
       const key = raw.toLowerCase();
-      const targetProc = aliases[key] || raw.replace(/\s+/g, "");
-      // Escape single quotes for safe PowerShell string literals
+      const hasAlias = Object.prototype.hasOwnProperty.call(aliases, key);
+      const targetProc = hasAlias ? aliases[key] : raw.replace(/\s+/g, "");
       const escProc = targetProc.replace(/'/g, "''");
-      const escTitle = raw.replace(/'/g, "''");
+      const escTitle = raw.replace(/'/g, "''").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+      // Exact ProcessName match only — never substring-match ProcessName (avoids hitting unrelated apps).
+      // Window-title fallback only runs when no exact alias matched, using word boundaries.
       const ps = [
         "$ErrorActionPreference='SilentlyContinue'",
         `$byName = @(Get-Process -Name '${escProc}' | Where-Object { $_.Id -ne $PID })`,
-        `$byTitle = @(Get-Process | Where-Object { $_.MainWindowTitle -and ($_.MainWindowTitle -like '*${escTitle}*' -or $_.ProcessName -like '*${escProc}*') -and $_.Id -ne $PID })`,
-        "$targets = @($byName + $byTitle | Sort-Object Id -Unique)",
+        hasAlias
+          ? "$targets = @($byName | Sort-Object Id -Unique)"
+          : `$byTitle = @(Get-Process | Where-Object { $_.MainWindowTitle -and ($_.MainWindowTitle -match '\\b${escTitle}\\b') -and $_.Id -ne $PID }); $targets = @($byName + $byTitle | Sort-Object Id -Unique)`,
         "if ($targets.Count -eq 0) { Write-Output 'NOT_FOUND'; exit 0 }",
-        "$closed = 0",
-        "foreach ($p in $targets) { if ($p.CloseMainWindow()) { $closed++ } }",
-        "Start-Sleep -Milliseconds 650",
-        "$still = @($targets | Where-Object { -not $_.HasExited })",
-        // For Electron/multi-process apps (like VS Code), close remaining matched PIDs gently if window was closed or still lingering
-        "if ($still.Count -gt 0 -and $closed -gt 0) { foreach ($p in $still) { Stop-Process -Id $p.Id -ErrorAction SilentlyContinue } ; Start-Sleep -Milliseconds 350 ; $still = @($targets | Where-Object { -not $_.HasExited }) }",
-        "if ($still.Count -gt 0) { foreach ($p in $still) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } ; Start-Sleep -Milliseconds 300 ; $still = @($targets | Where-Object { -not $_.HasExited }) }",
-        "if ($still.Count -eq 0) { Write-Output ('CLOSED:' + $targets.Count) } else { Write-Output ('STILL_RUNNING:' + $still.Count) }",
+        "$windowed = @($targets | Where-Object { $_.MainWindowHandle -ne 0 })",
+        "if ($windowed.Count -eq 0) { Write-Output 'NO_WINDOW'; exit 0 }",
+        "foreach ($p in $windowed) { [void]$p.CloseMainWindow() }",
+        // Wait up to 2.2s for graceful exit only; never forcibly terminate processes.
+        "$deadline = (Get-Date).AddMilliseconds(2200)",
+        "do { Start-Sleep -Milliseconds 200; $still = @($windowed | Where-Object { -not $_.HasExited }) } while ($still.Count -gt 0 -and (Get-Date) -lt $deadline)",
+        "if ($still.Count -eq 0) { Write-Output ('CLOSED:' + $windowed.Count); exit 0 }",
+        "$prompt = @($still | Where-Object { $_.Refresh(); $_.MainWindowTitle -match '(\\*|save|unsaved|confirm|discard|do you want)' })",
+        "if ($prompt.Count -gt 0) { Write-Output ('STILL_RUNNING_PROMPT:' + $still.Count) } else { Write-Output ('STILL_RUNNING:' + $still.Count) }",
       ].join("; ");
 
       return new Promise((resolve) => {
@@ -1493,6 +1501,8 @@ function mount(app, { devices, origins, continuity }) {
           const s = out.trim();
           if (s.startsWith("CLOSED:")) resolve({ ok: true, count: Number(s.split(":")[1]) || 1, label: raw });
           else if (s === "NOT_FOUND") resolve({ ok: false, notFound: true, label: raw });
+          else if (s === "NO_WINDOW") resolve({ ok: false, noWindow: true, label: raw });
+          else if (s.startsWith("STILL_RUNNING_PROMPT:")) resolve({ ok: false, unsavedPrompt: true, label: raw });
           else resolve({ ok: false, label: raw, detail: s || "Could not verify exit." });
         });
         p.on("error", () => resolve({ ok: false, label: raw, detail: "Process check unavailable." }));
@@ -1525,10 +1535,14 @@ function mount(app, { devices, origins, continuity }) {
       const closed = await closeDesktopApp(targetApp);
       recordActionContext(call, { type: "app", target: targetApp, verb: "close" });
       const reply = closed.ok
-        ? `Closed ${targetApp} and verified it exited.`
+        ? `Closed ${targetApp} gracefully and verified it exited.`
         : closed.notFound
         ? `${targetApp} doesn't appear to be running.`
-        : `I tried to close ${targetApp}, but it is still running. Please check for unsaved prompts.`;
+        : closed.noWindow
+        ? `${targetApp} is running without a visible window, so I didn't force-close it.`
+        : closed.unsavedPrompt
+        ? `${targetApp} is still open—it looks like there is an unsaved-work prompt. I did not force-close it.`
+        : `I asked ${targetApp} to close gracefully, but it is still running. I did not force-close it.`;
       appendTranscript("jarvis", reply);
       const latencyMs = Date.now() - t0;
       sendLine({ type: "meta", tier: 0, kind: closed.ok ? "app_closed" : "app_close_failed", latencyMs, verified: closed.ok });
@@ -1834,12 +1848,26 @@ function mount(app, { devices, origins, continuity }) {
     res.json({ success: true, prefs });
   });
 
+  app.get("/api/relay/fcm/status", (req, res) => {
+    if (!requireRelayAuth(req, res)) return;
+    res.json({ success: true, ...fcm.status() });
+  });
+
   app.post("/api/relay/fcm/register", (req, res) => {
     if (!requireRelayAuth(req, res)) return;
-    const token = String(req.body?.token || "").trim().slice(0, 400);
-    if (!token) return res.status(400).json({ success: false, error: "Missing token" });
-    audit("fcm.registered", { deviceId: req.remoteId || "loopback", tokenLen: token.length });
-    res.json({ success: true, note: "Optional FCM push token accepted. Server credentials are never embedded in the APK." });
+    const deviceId = req.remoteId || String(req.body?.deviceId || "loopback");
+    const result = fcm.register(deviceId, req.body?.token);
+    if (!result.ok) return res.status(400).json({ success: false, error: result.error });
+    audit("fcm.registered", { deviceId, refreshed: result.refreshed, tokenCount: result.tokenCount });
+    res.json({ success: true, ...result, fcmConfigured: fcm.status().configured });
+  });
+
+  app.post("/api/relay/fcm/unregister", (req, res) => {
+    if (!requireRelayAuth(req, res)) return;
+    const deviceId = req.remoteId || String(req.body?.deviceId || "loopback");
+    const result = fcm.unregister(deviceId);
+    audit("fcm.unregistered", { deviceId, removed: result.removed });
+    res.json({ success: true, ...result });
   });
 
   app.get("/api/relay/audit", (req, res) => {
@@ -1868,7 +1896,7 @@ function mount(app, { devices, origins, continuity }) {
     res.json({ success: true, watch: entry });
   });
 
-  app.post("/api/relay/call/resolve-watch", (req, res) => {
+  app.post("/api/relay/call/resolve-watch", async (req, res) => {
     if (!requireRelayAuth(req, res)) return;
     const taskId = String(req.body?.taskId || "").trim().slice(0, 120);
     const watch = taskWatches.get(taskId);
@@ -1916,7 +1944,8 @@ function mount(app, { devices, origins, continuity }) {
     ringTimer.unref?.();
     audit("watch.called", { taskId, callId: call.id, status });
     broadcast("call.incoming", { call: publicCall(call) });
-    res.json({ success: true, initiated: true, call: publicCall(call), watch });
+    const fcmResult = await fcm.sendIncomingCallPush(call);
+    res.json({ success: true, initiated: true, call: publicCall(call), watch, fcm: fcmResult });
   });
 
   app.get("/api/relay/tasks", (req, res) => {
