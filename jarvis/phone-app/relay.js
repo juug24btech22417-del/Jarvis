@@ -32,7 +32,9 @@
     level: 0,
     prefs: {
       voice: "en-GB-RyanNeural",
+      nativeVoice: "",
       speakingRate: 1.0,
+      pitch: 0.96,
       ttsMode: "auto",
       keepTranscripts: true,
       quietHoursEnabled: true,
@@ -41,6 +43,8 @@
       batterySaver: false,
       reducedMotion: false,
     },
+    lastMetrics: null,
+    activeMetrics: null,
     transcript: [],
     orb: null,
     waveRaf: 0,
@@ -297,6 +301,7 @@
 
   // ── Immediate Barge-In / TTS Cancellation (<200ms) ───────────────────────
   function stopSpeechNow() {
+    ttsGen += 1;
     state.ttsQueue.length = 0;
     state.ttsPlaying = false;
     state.speaking = false;
@@ -323,17 +328,46 @@
     relayFetch("/api/relay/call/interrupt", { body: {} }).catch(() => {});
   }
 
-  // ── Streaming Phrase-Level TTS (Edge-TTS British Male -> Offline Android TTS)
+  // ── Parallel Prefetch Phrase-Level TTS (Zero-Gap Smooth Transitions) ───────
+  let ttsGen = 0;
+
+  function prefetchAudio(text, gen) {
+    if (state.prefs.ttsMode === "native") return null;
+    const ttsStart = performance.now();
+    return relayFetch("/api/relay/tts", {
+      body: { text, voice: state.prefs.voice, rate: state.prefs.speakingRate },
+      timeout: 9000,
+    })
+      .then(async (res) => {
+        if (gen !== ttsGen) return null;
+        if (res.status === 200 && res.headers.get("content-type")?.includes("audio/")) {
+          const blob = await res.blob();
+          if (gen !== ttsGen) return null;
+          return {
+            blob,
+            genMs: Math.round(performance.now() - ttsStart),
+            engine: res.headers.get("x-relay-tts-engine") || "edge-tts-warm",
+          };
+        }
+        return null;
+      })
+      .catch(() => null);
+  }
+
   function enqueueSpeak(speakText) {
     if (!speakText || !speakText.trim()) return;
-    state.ttsQueue.push(speakText.trim());
+    const clean = speakText.trim();
+    // Immediately kick off synthesis in parallel so audio is already ready
+    // before the previous sentence finishes playing (zero dead gap!).
+    const entry = { text: clean, gen: ttsGen, audioPromise: prefetchAudio(clean, ttsGen) };
+    state.ttsQueue.push(entry);
     if (!state.ttsPlaying) pumpTts();
   }
 
   async function pumpTts() {
     if (state.ttsPlaying) return;
-    const text = state.ttsQueue.shift();
-    if (!text) {
+    const entry = state.ttsQueue.shift();
+    if (!entry) {
       state.speaking = false;
       if (state.call && ["speaking", "understanding", "thinking"].includes(state.phase)) {
         if (state.autoListen && !state.muted && !state.listenActive && !overlay.hidden) {
@@ -341,7 +375,7 @@
             if (state.call && !state.speaking && !state.ttsPlaying && !state.listenActive && !state.muted) {
               startListening(true);
             }
-          }, 260);
+          }, 220);
         } else {
           setPhase("idle", state.muted ? "Microphone muted." : "Tap the waveform to speak.");
         }
@@ -354,50 +388,57 @@
     state.level = 0.72;
 
     try {
-      // Try server Edge-TTS (zero-cost British male) unless user forced native
-      if (state.prefs.ttsMode !== "native") {
-        const res = await relayFetch("/api/relay/tts", {
-          body: { text, voice: state.prefs.voice, rate: state.prefs.speakingRate },
-          timeout: 6500,
-        });
-        if (res.status === 200 && res.headers.get("content-type")?.includes("audio/")) {
-          const blob = await res.blob();
-          if (!state.ttsPlaying) return; // cancelled during download
-          const url = URL.createObjectURL(blob);
-          await new Promise((resolve) => {
-            const a = new Audio(url);
-            state.audioEl = a;
-            a.onended = () => { URL.revokeObjectURL(url); resolve(); };
-            a.onerror = () => { URL.revokeObjectURL(url); resolve(); };
-            a.play().catch(() => resolve());
-          });
-          state.audioEl = null;
-          state.ttsPlaying = false;
-          return pumpTts();
+      const prefetched = entry.audioPromise ? await entry.audioPromise : null;
+      if (!state.ttsPlaying || entry.gen !== ttsGen) return; // cancelled by barge-in
+      if (prefetched && prefetched.blob) {
+        if (state.activeMetrics && state.activeMetrics.firstAudioMs == null) {
+          state.activeMetrics.firstAudioMs = Math.round(performance.now() - state.activeMetrics.t0);
+          state.activeMetrics.ttsGenMs = prefetched.genMs;
+          state.activeMetrics.ttsEngine = prefetched.engine;
         }
+        const url = URL.createObjectURL(prefetched.blob);
+        await new Promise((resolve) => {
+          const a = new Audio(url);
+          state.audioEl = a;
+          a.onplay = () => {
+            if (state.activeMetrics && state.activeMetrics.firstPlayMs == null) {
+              state.activeMetrics.firstPlayMs = Math.round(performance.now() - state.activeMetrics.t0);
+            }
+          };
+          a.onended = () => { URL.revokeObjectURL(url); resolve(); };
+          a.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+          a.play().catch(() => resolve());
+        });
+        state.audioEl = null;
+        state.ttsPlaying = false;
+        return pumpTts();
       }
     } catch {
       // Fall through cleanly to offline on-device TTS.
     }
 
-    // Automatic zero-cost offline fallback: Android TextToSpeech (en-GB)
+    // Automatic zero-cost offline fallback: Android TextToSpeech (Google en-GB)
     if (RelayPlugin?.speak) {
       try {
         await new Promise((resolve) => {
           const guard = setTimeout(() => {
             if (state.ttsDoneResolver === done) state.ttsDoneResolver = null;
             resolve();
-          }, Math.max(4000, text.length * 110));
+          }, Math.max(4000, entry.text.length * 110));
           const done = () => { clearTimeout(guard); resolve(); };
           state.ttsDoneResolver = done;
-          RelayPlugin.speak({ text, rate: state.prefs.speakingRate, flush: false })
+          if (state.activeMetrics && state.activeMetrics.firstPlayMs == null) {
+            state.activeMetrics.firstPlayMs = Math.round(performance.now() - state.activeMetrics.t0);
+            state.activeMetrics.ttsEngine = state.activeMetrics.ttsEngine || "android-native";
+          }
+          RelayPlugin.speak({ text: entry.text, rate: state.prefs.speakingRate, pitch: state.prefs.pitch, flush: false })
             .then((r) => { if (!r?.ok) { state.ttsDoneResolver = null; done(); } })
             .catch(() => { state.ttsDoneResolver = null; done(); });
         });
       } catch {}
     } else if ("speechSynthesis" in window) {
       await new Promise((resolve) => {
-        const u = new SpeechSynthesisUtterance(text);
+        const u = new SpeechSynthesisUtterance(entry.text);
         u.lang = "en-GB";
         u.rate = state.prefs.speakingRate || 1.0;
         u.onend = resolve;
@@ -431,6 +472,7 @@
     state.transcript.push({ role: "user", text: clean });
     renderCaptions();
     setPhase("thinking", clean);
+    state.activeMetrics = { t0: performance.now(), firstChunkMs: null, firstAudioMs: null, firstPlayMs: null, totalMs: null, ttsEngine: null };
 
     const ctrl = new AbortController();
     state.turnAbort = ctrl;
@@ -457,9 +499,19 @@
           let msg;
           try { msg = JSON.parse(line); } catch { continue; }
           if (msg.type === "chunk") {
+            if (state.activeMetrics && state.activeMetrics.firstChunkMs == null) {
+              state.activeMetrics.firstChunkMs = Math.round(performance.now() - state.activeMetrics.t0);
+            }
             full += (full ? " " : "") + msg.text;
             enqueueSpeak(msg.speakText || msg.text);
           } else if (msg.type === "done") {
+            if (state.activeMetrics) {
+              state.activeMetrics.totalMs = Math.round(performance.now() - state.activeMetrics.t0);
+              state.activeMetrics.serverFirstTokenMs = msg.firstTokenMs ?? null;
+              state.activeMetrics.serverFirstSentenceMs = msg.firstSentenceMs ?? null;
+              state.lastMetrics = { ...state.activeMetrics };
+              window.JarvisRelay.lastMetrics = state.lastMetrics;
+            }
             if (msg.fullText) {
               state.transcript.push({ role: "jarvis", text: msg.fullText });
               renderCaptions();
@@ -696,23 +748,117 @@
     else if (ev.event === "ended" && state.call) endActiveCall();
   });
 
-  // ── Call History & Settings Drawer ───────────────────────────────────────
-  async function openHistoryDrawer() {
+  // ── Call History & Voice Settings Drawer ─────────────────────────────────
+  async function savePrefs(patch) {
+    Object.assign(state.prefs, patch);
+    try {
+      await RelayPlugin?.setVoiceConfig?.({
+        rate: state.prefs.speakingRate,
+        pitch: state.prefs.pitch,
+        voice: state.prefs.nativeVoice || "",
+      });
+    } catch {}
+    relayFetch("/api/relay/prefs", { body: patch }).catch(() => {});
+  }
+
+  async function previewVoice() {
+    stopSpeechNow();
+    const sample = "Hello Dhruv. I'm speaking with your updated voice settings. Everything is clear and ready.";
+    state.activeMetrics = { t0: performance.now(), firstChunkMs: 0, firstAudioMs: null, firstPlayMs: null, totalMs: null, ttsEngine: null };
+    enqueueSpeak(sample);
+  }
+
+  async function openHistoryDrawer(initialTab = "history") {
     drawer.hidden = false;
-    drawer.innerHTML = `<div class="relay-top"><h2>Relay History</h2><button class="icon-btn" id="relay-drawer-close" aria-label="Close">×</button></div><div id="relay-hist-list" class="note">Loading…</div>`;
+    drawer.innerHTML = `
+      <div class="relay-top"><h2>Relay</h2><button class="icon-btn" id="relay-drawer-close" aria-label="Close">×</button></div>
+      <div class="relay-tabs">
+        <button id="rtab-history" class="${initialTab === "history" ? "on" : ""}">History</button>
+        <button id="rtab-voice" class="${initialTab === "voice" ? "on" : ""}">Voice</button>
+      </div>
+      <div id="relay-drawer-body" class="note">Loading…</div>
+    `;
     drawer.querySelector("#relay-drawer-close").onclick = () => { drawer.hidden = true; };
+    drawer.querySelector("#rtab-history").onclick = () => openHistoryDrawer("history");
+    drawer.querySelector("#rtab-voice").onclick = () => openHistoryDrawer("voice");
+    const body = drawer.querySelector("#relay-drawer-body");
+
+    if (initialTab === "voice") {
+      let nativeInfo = { engine: "unavailable", selected: "", voices: [] };
+      try {
+        if (RelayPlugin?.listVoices) nativeInfo = await RelayPlugin.listVoices();
+      } catch {}
+      const m = state.lastMetrics;
+      body.innerHTML = `
+        <div class="relay-field">
+          <label>TTS Engine Mode</label>
+          <select id="rv-mode">
+            <option value="auto" ${state.prefs.ttsMode === "auto" ? "selected" : ""}>Auto (Neural + Offline Fallback)</option>
+            <option value="edge" ${state.prefs.ttsMode === "edge" ? "selected" : ""}>Neural Only (British/Online)</option>
+            <option value="native" ${state.prefs.ttsMode === "native" ? "selected" : ""}>On-Device Offline Only</option>
+          </select>
+        </div>
+        <div class="relay-field">
+          <label>Neural Voice (Laptop Stream)</label>
+          <select id="rv-neural">
+            <option value="en-GB-RyanNeural" ${state.prefs.voice === "en-GB-RyanNeural" ? "selected" : ""}>Ryan — British Male (Recommended)</option>
+            <option value="en-GB-ThomasNeural" ${state.prefs.voice === "en-GB-ThomasNeural" ? "selected" : ""}>Thomas — British Male (Calm)</option>
+            <option value="en-IN-PrabhatNeural" ${state.prefs.voice === "en-IN-PrabhatNeural" ? "selected" : ""}>Prabhat — Indian Male</option>
+            <option value="en-US-GuyNeural" ${state.prefs.voice === "en-US-GuyNeural" ? "selected" : ""}>Guy — US Male</option>
+          </select>
+        </div>
+        <div class="relay-field">
+          <label>On-Device Voice (${nativeInfo.engine || "system"})</label>
+          <select id="rv-native">
+            <option value="">Auto-select best British male</option>
+            ${(nativeInfo.voices || []).slice(0, 40).map((v) =>
+              `<option value="${v.name}" ${state.prefs.nativeVoice === v.name ? "selected" : ""}>${v.name} · ${v.locale}${v.offline ? " (offline)" : ""}</option>`
+            ).join("")}
+          </select>
+        </div>
+        <div class="relay-field">
+          <label>Speed <span id="rv-rate-val">${Number(state.prefs.speakingRate || 1).toFixed(2)}×</span></label>
+          <input id="rv-rate" type="range" min="0.75" max="1.30" step="0.05" value="${state.prefs.speakingRate || 1}">
+        </div>
+        <div class="relay-field">
+          <label>Pitch (Offline TTS) <span id="rv-pitch-val">${Number(state.prefs.pitch || 0.96).toFixed(2)}</span></label>
+          <input id="rv-pitch" type="range" min="0.80" max="1.15" step="0.02" value="${state.prefs.pitch || 0.96}">
+        </div>
+        <button class="relay-preview-btn" id="rv-preview" type="button">Preview Voice</button>
+        <div class="relay-metrics">
+          ${m
+            ? `Last turn · Engine: <strong>${m.ttsEngine || "—"}</strong><br>First chunk: ${m.firstChunkMs ?? "—"} ms · First audio: ${m.firstAudioMs ?? "—"} ms · First play: ${m.firstPlayMs ?? "—"} ms · Total: ${m.totalMs ?? "—"} ms`
+            : `No turn metrics yet. Tap Preview Voice or say something in a call.`}
+        </div>
+      `;
+      body.querySelector("#rv-mode").onchange = (e) => savePrefs({ ttsMode: e.target.value });
+      body.querySelector("#rv-neural").onchange = (e) => savePrefs({ voice: e.target.value });
+      body.querySelector("#rv-native").onchange = (e) => savePrefs({ nativeVoice: e.target.value });
+      body.querySelector("#rv-rate").oninput = (e) => {
+        const v = Number(e.target.value);
+        body.querySelector("#rv-rate-val").textContent = `${v.toFixed(2)}×`;
+        savePrefs({ speakingRate: v });
+      };
+      body.querySelector("#rv-pitch").oninput = (e) => {
+        const v = Number(e.target.value);
+        body.querySelector("#rv-pitch-val").textContent = v.toFixed(2);
+        savePrefs({ pitch: v });
+      };
+      body.querySelector("#rv-preview").onclick = previewVoice;
+      return;
+    }
+
     try {
       const r = await relayFetch("/api/relay/history");
       const data = await r.json();
-      const list = drawer.querySelector("#relay-hist-list");
-      list.innerHTML = "";
+      body.innerHTML = "";
       if (!data.history?.length) {
-        list.textContent = "No Relay calls yet. Tap Call Jarvis to start one.";
+        body.textContent = "No Relay calls yet. Tap Call Jarvis to start one.";
         return;
       }
       for (const h of data.history) {
         const dt = new Date(h.startedAt).toLocaleString();
-        list.appendChild(el("div", { class: "relay-hist-item" }, [
+        body.appendChild(el("div", { class: "relay-hist-item" }, [
           el("div", {}, [
             el("strong", { text: h.reason || "Jarvis Call" }),
             el("small", { text: `${h.direction} · ${formatDuration(h.durationMs || 0)} · ${dt}` }),
@@ -722,7 +868,7 @@
         ]));
       }
     } catch {
-      drawer.querySelector("#relay-hist-list").textContent = "Couldn't load call history.";
+      body.textContent = "Couldn't load call history.";
     }
   }
 

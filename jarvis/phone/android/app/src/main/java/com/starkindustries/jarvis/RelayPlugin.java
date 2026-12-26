@@ -29,12 +29,16 @@ public class RelayPlugin extends Plugin {
     private static volatile RelayPlugin instance;
     private TextToSpeech tts;
     private volatile boolean ttsReady = false;
+    private volatile String activeEngine = "default";
+    private volatile String selectedVoiceName = "";
+    private volatile float defaultRate = 1.0f;
+    private volatile float defaultPitch = 0.96f;
     private volatile String currentUtteranceId = null;
 
     @Override
     public void load() {
         instance = this;
-        initTts();
+        initTts(null);
     }
 
     static void emitNativeCallEvent(String event, String callId, String reason) {
@@ -47,13 +51,39 @@ public class RelayPlugin extends Plugin {
         p.notifyListeners("callEvent", data, true);
     }
 
-    private void initTts() {
+    private boolean hasPackage(String pkg) {
         try {
-            tts = new TextToSpeech(getContext().getApplicationContext(), status -> {
+            getContext().getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void initTts(String requestedEngine) {
+        try {
+            if (tts != null) {
+                try { tts.shutdown(); } catch (Exception ignored) {}
+                tts = null;
+            }
+            ttsReady = false;
+            String engine = requestedEngine;
+            if (engine == null || engine.isEmpty()) {
+                // Prefer Google Speech Services over Samsung SMT because Samsung S24 ships
+                // only a female en-GB pack by default, while Google provides natural British male voices.
+                engine = hasPackage("com.google.android.tts") ? "com.google.android.tts" : null;
+            }
+            final String chosenEngine = engine != null ? engine : "default";
+            TextToSpeech.OnInitListener listener = status -> {
                 if (status != TextToSpeech.SUCCESS) {
-                    ttsReady = false;
+                    if (!"default".equals(chosenEngine)) {
+                        initTts("default");
+                    } else {
+                        ttsReady = false;
+                    }
                     return;
                 }
+                activeEngine = chosenEngine;
                 ttsReady = true;
                 try {
                     Locale uk = Locale.UK;
@@ -61,24 +91,15 @@ public class RelayPlugin extends Plugin {
                     if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
                         tts.setLanguage(Locale.ENGLISH);
                     }
-                    // Prefer an installed British male offline voice when available.
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && tts.getVoices() != null) {
-                        for (android.speech.tts.Voice v : tts.getVoices()) {
-                            String name = v.getName().toLowerCase(Locale.ROOT);
-                            if (v.getLocale().getCountry().equalsIgnoreCase("GB")
-                                    && (name.contains("male") || name.contains("gbd") || name.contains("rjs"))) {
-                                tts.setVoice(v);
-                                break;
-                            }
-                        }
-                    }
-                    tts.setSpeechRate(1.0f);
-                    tts.setPitch(0.95f);
+                    applyBestVoice(selectedVoiceName);
+                    tts.setSpeechRate(defaultRate);
+                    tts.setPitch(defaultPitch);
                     tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                         @Override public void onStart(String id) {
                             JSObject ev = new JSObject();
                             ev.put("state", "start");
                             ev.put("id", id);
+                            ev.put("at", System.currentTimeMillis());
                             notifyListeners("tts", ev);
                         }
                         @Override public void onDone(String id) {
@@ -86,6 +107,7 @@ public class RelayPlugin extends Plugin {
                             JSObject ev = new JSObject();
                             ev.put("state", "done");
                             ev.put("id", id);
+                            ev.put("at", System.currentTimeMillis());
                             notifyListeners("tts", ev);
                         }
                         @Override public void onError(String id) {
@@ -93,13 +115,56 @@ public class RelayPlugin extends Plugin {
                             JSObject ev = new JSObject();
                             ev.put("state", "error");
                             ev.put("id", id);
+                            ev.put("at", System.currentTimeMillis());
                             notifyListeners("tts", ev);
                         }
                     });
                 } catch (Exception ignored) {}
-            });
+            };
+            tts = "default".equals(chosenEngine)
+                    ? new TextToSpeech(getContext().getApplicationContext(), listener)
+                    : new TextToSpeech(getContext().getApplicationContext(), listener, chosenEngine);
         } catch (Exception ignored) {
             ttsReady = false;
+        }
+    }
+
+    private void applyBestVoice(String preferredName) {
+        if (tts == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return;
+        java.util.Set<android.speech.tts.Voice> voices = tts.getVoices();
+        if (voices == null || voices.isEmpty()) return;
+
+        if (preferredName != null && !preferredName.isEmpty()) {
+            for (android.speech.tts.Voice v : voices) {
+                if (preferredName.equals(v.getName())) {
+                    tts.setVoice(v);
+                    return;
+                }
+            }
+        }
+        // Score English voices: strongly prefer Google British male local high-quality voices.
+        android.speech.tts.Voice best = null;
+        int bestScore = -100;
+        for (android.speech.tts.Voice v : voices) {
+            Locale loc = v.getLocale();
+            if (loc == null || !"en".equalsIgnoreCase(loc.getLanguage())) continue;
+            String n = v.getName().toLowerCase(Locale.ROOT);
+            int score = 0;
+            if ("GB".equalsIgnoreCase(loc.getCountry())) score += 40;
+            else if ("IN".equalsIgnoreCase(loc.getCountry())) score += 18;
+            else if ("US".equalsIgnoreCase(loc.getCountry())) score += 12;
+            if (n.contains("gbd") || n.contains("rjs") || n.contains("gbb") || n.contains("male") || n.contains("-m")) score += 35;
+            if (n.contains("female") || n.contains("gba") || n.contains("gbc") || n.contains("f00")) score -= 25;
+            if (!v.isNetworkConnectionRequired()) score += 20;
+            score += v.getQuality() / 20;
+            if (score > bestScore) {
+                bestScore = score;
+                best = v;
+            }
+        }
+        if (best != null) {
+            tts.setVoice(best);
+            selectedVoiceName = best.getName();
         }
     }
 
@@ -196,15 +261,62 @@ public class RelayPlugin extends Plugin {
         out.put("bluetoothAvailable", RelayCallService.isBluetoothAvailable(getContext()));
         out.put("cellularBusy", cellularBusy);
         out.put("ttsReady", ttsReady);
+        out.put("ttsEngine", activeEngine);
+        out.put("selectedVoice", selectedVoiceName);
         out.put("callActive", RelayCallService.active);
         out.put("callState", RelayCallService.currentState);
         call.resolve(out);
     }
 
     @PluginMethod
+    public void listVoices(PluginCall call) {
+        com.getcapacitor.JSArray arr = new com.getcapacitor.JSArray();
+        if (ttsReady && tts != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && tts.getVoices() != null) {
+            for (android.speech.tts.Voice v : tts.getVoices()) {
+                Locale loc = v.getLocale();
+                if (loc == null || !"en".equalsIgnoreCase(loc.getLanguage())) continue;
+                JSObject obj = new JSObject();
+                obj.put("name", v.getName());
+                obj.put("locale", loc.toLanguageTag());
+                obj.put("offline", !v.isNetworkConnectionRequired());
+                obj.put("quality", v.getQuality());
+                obj.put("engine", activeEngine);
+                arr.put(obj);
+            }
+        }
+        JSObject out = new JSObject();
+        out.put("engine", activeEngine);
+        out.put("selected", selectedVoiceName);
+        out.put("voices", arr);
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void setVoiceConfig(PluginCall call) {
+        if (call.hasOption("rate")) {
+            defaultRate = (float) Math.max(0.7, Math.min(1.4, call.getDouble("rate", (double) defaultRate)));
+        }
+        if (call.hasOption("pitch")) {
+            defaultPitch = (float) Math.max(0.75, Math.min(1.25, call.getDouble("pitch", (double) defaultPitch)));
+        }
+        if (call.hasOption("voice")) {
+            selectedVoiceName = call.getString("voice", "");
+        }
+        if (ttsReady && tts != null) {
+            tts.setSpeechRate(defaultRate);
+            tts.setPitch(defaultPitch);
+            if (selectedVoiceName != null && !selectedVoiceName.isEmpty()) {
+                applyBestVoice(selectedVoiceName);
+            }
+        }
+        call.resolve(new JSObject().put("ok", true).put("engine", activeEngine).put("voice", selectedVoiceName));
+    }
+
+    @PluginMethod
     public void speak(PluginCall call) {
         String text = call.getString("text", "").trim();
-        float rate = (float) Math.max(0.7, Math.min(1.4, call.getDouble("rate", 1.0)));
+        float rate = (float) Math.max(0.7, Math.min(1.4, call.getDouble("rate", (double) defaultRate)));
+        float pitch = (float) Math.max(0.75, Math.min(1.25, call.getDouble("pitch", (double) defaultPitch)));
         boolean flush = call.getBoolean("flush", false);
         if (!ttsReady || tts == null || text.isEmpty()) {
             call.resolve(new JSObject().put("ok", false).put("reason", "tts_unavailable"));
@@ -213,11 +325,12 @@ public class RelayPlugin extends Plugin {
         String id = UUID.randomUUID().toString();
         currentUtteranceId = id;
         tts.setSpeechRate(rate);
+        tts.setPitch(pitch);
         Bundle params = new Bundle();
         params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, id);
         int queue = flush ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
         int res = tts.speak(text, queue, params, id);
-        call.resolve(new JSObject().put("ok", res == TextToSpeech.SUCCESS).put("id", id));
+        call.resolve(new JSObject().put("ok", res == TextToSpeech.SUCCESS).put("id", id).put("engine", activeEngine));
     }
 
     @PluginMethod

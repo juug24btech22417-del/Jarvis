@@ -37,7 +37,9 @@ const DEFAULT_PREFS = {
   maxRetries: 2,
   keepTranscripts: true,
   voice: "en-GB-RyanNeural",
+  nativeVoice: "",
   speakingRate: 1.0,
+  pitch: 0.96,
   ttsMode: "auto", // "auto" | "edge" | "native"
   batterySaver: false,
   reducedMotion: false,
@@ -170,8 +172,77 @@ function isQuietHours(prefs, now = new Date()) {
 function splitSentences(text) {
   const clean = String(text || "").trim();
   if (!clean) return [];
-  const parts = clean.match(/[^.!?\n]+[.!?\n]*/g) || [clean];
-  return parts.map((p) => p.trim()).filter(Boolean);
+  const raw = [];
+  let buf = "";
+  const lines = clean.split(/\r?\n+/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      buf += ch;
+      if (ch === "." || ch === "!" || ch === "?") {
+        const prev = i > 0 ? line[i - 1] : "";
+        const next = i + 1 < line.length ? line[i + 1] : "";
+        const isDecimal = ch === "." && /\d/.test(prev) && /\d/.test(next);
+        const isListNum = ch === "." && /^\s*\d+\.$/.test(buf.trim());
+        const isAbbrev = ch === "." && /\b(?:Mr|Mrs|Ms|Dr|Prof|St|vs|etc|e\.g|i\.e)\.$/i.test(buf.trim());
+        const atBoundary = next === "" || /\s/.test(next);
+        if (!isDecimal && !isListNum && !isAbbrev && atBoundary && buf.trim().length >= 3) {
+          raw.push(buf.trim());
+          buf = "";
+        }
+      }
+    }
+    if (buf.trim()) {
+      raw.push(buf.trim());
+      buf = "";
+    }
+  }
+  // Coalesce consecutive short sentences into natural speech chunks (~220 chars)
+  // so edge-tts preserves natural intonation across periods with zero dead gaps.
+  const out = [];
+  let cur = "";
+  for (const s of raw) {
+    if (!cur) cur = s;
+    else if (cur.length + 1 + s.length <= 220) cur += " " + s;
+    else {
+      out.push(cur);
+      cur = s;
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+// Extract complete natural sentences from a streaming token buffer without clipping the tail.
+function popReadySentences(buffer) {
+  const ready = [];
+  let start = 0;
+  for (let i = 0; i < buffer.length; i++) {
+    const ch = buffer[i];
+    if (ch === "\n" || ch === "." || ch === "!" || ch === "?") {
+      const slice = buffer.slice(start, i + 1).trim();
+      const prev = i > 0 ? buffer[i - 1] : "";
+      const next = i + 1 < buffer.length ? buffer[i + 1] : "";
+      if (ch === "\n") {
+        if (slice.length >= 2) {
+          ready.push(slice);
+          start = i + 1;
+        }
+        continue;
+      }
+      const isDecimal = ch === "." && /\d/.test(prev) && /\d/.test(next);
+      const isListNum = ch === "." && /^\s*\d+\.$/.test(slice);
+      const isAbbrev = ch === "." && /\b(?:Mr|Mrs|Ms|Dr|Prof|St|vs|etc|e\.g|i\.e)\.$/i.test(slice);
+      const atBoundary = next === "" || /\s/.test(next);
+      if (!isDecimal && !isListNum && !isAbbrev && atBoundary && i + 1 < buffer.length && slice.length >= 12) {
+        ready.push(slice);
+        start = i + 1;
+      }
+    }
+  }
+  return { ready, rest: buffer.slice(start) };
 }
 
 function summarizeCall(call) {
@@ -502,13 +573,93 @@ function mount(app, { devices, origins }) {
     return publicCall(currentCall);
   }
 
-  // ── Edge-TTS helper (zero paid API, British male voice) ───────────────────
+  // ── Persistent Edge-TTS Worker (eliminates Python startup per sentence) ───
+  const TTS_WORKER_SCRIPT = [
+    path.join(__dirname, "../../../scripts/edge-tts-worker.py"),
+    path.join(process.cwd(), "scripts/edge-tts-worker.py"),
+  ].find((p) => fs.existsSync(p));
+  let ttsWorker = null;
+  let ttsWorkerBuf = "";
+  let ttsReqSeq = 0;
+  const ttsPending = new Map();
+
+  function stopTtsWorker() {
+    if (ttsWorker) {
+      try { ttsWorker.kill(); } catch {}
+      ttsWorker = null;
+    }
+    for (const [, p] of ttsPending) {
+      clearTimeout(p.timer);
+      p.reject(new Error("worker_stopped"));
+    }
+    ttsPending.clear();
+  }
+
+  function ensureTtsWorker() {
+    if (ttsWorker && !ttsWorker.killed) return ttsWorker;
+    if (!TTS_WORKER_SCRIPT) return null;
+    ttsWorkerBuf = "";
+    const proc = spawn("python", ["-u", TTS_WORKER_SCRIPT], { windowsHide: true });
+    ttsWorker = proc;
+    proc.stdout.on("data", (chunk) => {
+      ttsWorkerBuf += chunk.toString("utf8");
+      const lines = ttsWorkerBuf.split(/\r?\n/);
+      ttsWorkerBuf = lines.pop() || "";
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        let msg;
+        try { msg = JSON.parse(line); } catch { continue; }
+        const p = ttsPending.get(msg.id);
+        if (!p) continue;
+        ttsPending.delete(msg.id);
+        clearTimeout(p.timer);
+        if (msg.ok && msg.audio) p.resolve(Buffer.from(msg.audio, "base64"));
+        else p.reject(new Error(msg.error || "tts_failed"));
+      }
+    });
+    proc.on("exit", () => {
+      if (ttsWorker === proc) ttsWorker = null;
+      for (const [, p] of ttsPending) {
+        clearTimeout(p.timer);
+        p.reject(new Error("worker_exit"));
+      }
+      ttsPending.clear();
+    });
+    proc.on("error", () => {
+      if (ttsWorker === proc) ttsWorker = null;
+    });
+    return proc;
+  }
+
+  function synthWithWorker(text, voice, rateArg) {
+    return new Promise((resolve, reject) => {
+      const proc = ensureTtsWorker();
+      if (!proc || !proc.stdin.writable) return reject(new Error("no_worker"));
+      const id = ++ttsReqSeq;
+      const timer = setTimeout(() => {
+        if (ttsPending.has(id)) {
+          ttsPending.delete(id);
+          reject(new Error("tts_timeout"));
+        }
+      }, 9000);
+      ttsPending.set(id, { resolve, reject, timer });
+      try {
+        proc.stdin.write(JSON.stringify({ id, text, voice, rate: rateArg }) + "\n");
+      } catch (e) {
+        ttsPending.delete(id);
+        clearTimeout(timer);
+        reject(e);
+      }
+    });
+  }
+
   async function checkEdgeTts() {
     if (edgeTtsAvailable !== null) return edgeTtsAvailable;
     return new Promise((resolve) => {
       const p = spawn("python", ["-c", "import edge_tts"], { windowsHide: true, timeout: 4000 });
       p.on("close", (code) => {
         edgeTtsAvailable = code === 0;
+        if (edgeTtsAvailable) ensureTtsWorker(); // prewarm immediately
         resolve(edgeTtsAvailable);
       });
       p.on("error", () => {
@@ -769,6 +920,10 @@ function mount(app, { devices, origins }) {
         return res.end();
       }
       let replyText = String(data?.reply || "").trim();
+      let firstTokenMs = null;
+      let firstSentenceMs = null;
+      let streamedChunks = 0;
+
       if (!replyText && data?.chat) {
         const chatRes = await fetch(`${APP_BASE}/api/chat`, {
           method: "POST",
@@ -781,64 +936,127 @@ function mount(app, { devices, origins }) {
               })),
             ],
             channel: "phone",
-            stream: false,
+            stream: true,
           }),
           signal: ctrl.signal,
         });
-        const raw = await chatRes.text().catch(() => "");
-        if (ctrl.signal.aborted) {
-          sendLine({ type: "cancelled" });
-          return res.end();
-        }
-        if (raw.trim().startsWith("{")) {
-          try {
-            const j = JSON.parse(raw);
-            replyText = String(j.content || j.reply || j.choices?.[0]?.message?.content || "").trim();
-          } catch {}
-        } else if (raw.includes("data:")) {
-          let acc = "";
-          for (const line of raw.split(/\r?\n/)) {
-            if (!line.startsWith("data:")) continue;
-            const payload = line.slice(5).trim();
-            if (!payload || payload === "[DONE]") continue;
-            try {
-              const j = JSON.parse(payload);
-              const d = j.choices?.[0]?.delta?.content ?? j.content;
-              if (typeof d === "string") acc += d;
-            } catch {}
+
+        const ctype = String(chatRes.headers.get("content-type") || "").toLowerCase();
+        if (chatRes.body && (ctype.includes("event-stream") || ctype.includes("text/plain"))) {
+          const reader = chatRes.body.getReader();
+          const dec = new TextDecoder();
+          let sseBuf = "";
+          let tokenBuf = "";
+          let fullAcc = "";
+          let sentSpeaking = false;
+
+          const emitChunk = (piece) => {
+            const cleanPiece = piece
+              .replace(/<tool_call>[\s\S]*?<\/tool_call>/gi, "")
+              .replace(/<function=[\s\S]*?<\/function>/gi, "")
+              .replace(/<\/?(?:parameter|tool_call|function)[^>]*>/gi, "")
+              .trim();
+            if (!cleanPiece) return;
+            if (!sentSpeaking) {
+              sentSpeaking = true;
+              firstSentenceMs = Date.now() - t0;
+              call.state = "speaking";
+              broadcast("call.state", { state: "speaking" });
+              sendLine({ type: "meta", tier: 1, latencyMs: firstSentenceMs, firstTokenMs, firstSentenceMs, streaming: true });
+            }
+            streamedChunks += 1;
+            sendLine({
+              type: "chunk",
+              seq: streamedChunks,
+              text: cleanPiece,
+              speakText: normalizeForSpeech(cleanPiece),
+              atMs: Date.now() - t0,
+            });
+          };
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done || ctrl.signal.aborted) break;
+            sseBuf += dec.decode(value, { stream: true });
+            const lines = sseBuf.split(/\r?\n/);
+            sseBuf = lines.pop() || "";
+            for (const line of lines) {
+              if (!line.startsWith("data:")) continue;
+              const payload = line.slice(5).trim();
+              if (!payload || payload === "[DONE]") continue;
+              try {
+                const j = JSON.parse(payload);
+                const d = j.choices?.[0]?.delta?.content ?? j.content;
+                if (typeof d === "string" && d) {
+                  if (firstTokenMs === null) firstTokenMs = Date.now() - t0;
+                  tokenBuf += d;
+                  fullAcc += d;
+                  const popped = popReadySentences(tokenBuf);
+                  tokenBuf = popped.rest;
+                  for (const s of popped.ready) emitChunk(s);
+                }
+              } catch {}
+            }
           }
-          replyText = acc.trim();
+          if (ctrl.signal.aborted) {
+            sendLine({ type: "cancelled" });
+            return res.end();
+          }
+          if (tokenBuf.trim()) emitChunk(tokenBuf);
+          replyText = fullAcc
+            .replace(/<tool_call>[\s\S]*?<\/tool_call>/gi, "")
+            .replace(/<function=[\s\S]*?<\/function>/gi, "")
+            .replace(/<\/?(?:parameter|tool_call|function)[^>]*>/gi, "")
+            .trim()
+            .slice(0, 700);
         } else {
-          replyText = raw.trim();
+          const raw = await chatRes.text().catch(() => "");
+          if (ctrl.signal.aborted) {
+            sendLine({ type: "cancelled" });
+            return res.end();
+          }
+          if (raw.trim().startsWith("{")) {
+            try {
+              const j = JSON.parse(raw);
+              replyText = String(j.content || j.reply || j.choices?.[0]?.message?.content || "").trim();
+            } catch {}
+          } else {
+            replyText = raw.trim();
+          }
+          replyText = replyText
+            .replace(/<tool_call>[\s\S]*?<\/tool_call>/gi, "")
+            .replace(/<function=[\s\S]*?<\/function>/gi, "")
+            .replace(/<\/?(?:parameter|tool_call|function)[^>]*>/gi, "")
+            .trim()
+            .slice(0, 700);
         }
-        replyText = replyText
-          .replace(/<tool_call>[\s\S]*?<\/tool_call>/gi, "")
-          .replace(/<function=[\s\S]*?<\/function>/gi, "")
-          .replace(/<\/?(?:parameter|tool_call|function)[^>]*>/gi, "")
-          .trim()
-          .slice(0, 700);
       }
       if (!replyText) {
         replyText = "I heard you, Dhruv, but the desktop intelligence returned no reply just now.";
       }
 
-      const sentences = splitSentences(replyText);
-      const firstMs = Date.now() - t0;
-      sendLine({ type: "meta", tier: 1, latencyMs: firstMs, power: data?.power || null, view: data?.view || null });
-      call.state = "speaking";
-      broadcast("call.state", { state: "speaking" });
+      if (streamedChunks === 0) {
+        const sentences = splitSentences(replyText);
+        const firstMs = Date.now() - t0;
+        firstSentenceMs = firstMs;
+        sendLine({ type: "meta", tier: 1, latencyMs: firstMs, firstTokenMs, firstSentenceMs, power: data?.power || null, view: data?.view || null });
+        call.state = "speaking";
+        broadcast("call.state", { state: "speaking" });
 
-      for (const sentence of sentences) {
-        if (ctrl.signal.aborted) {
-          sendLine({ type: "cancelled" });
-          return res.end();
+        for (const sentence of sentences) {
+          if (ctrl.signal.aborted) {
+            sendLine({ type: "cancelled" });
+            return res.end();
+          }
+          streamedChunks += 1;
+          sendLine({ type: "chunk", seq: streamedChunks, text: sentence, speakText: normalizeForSpeech(sentence), atMs: Date.now() - t0 });
         }
-        sendLine({ type: "chunk", text: sentence, speakText: normalizeForSpeech(sentence) });
       }
       appendTranscript("jarvis", replyText);
       broadcast("call.transcript", { role: "jarvis", text: replyText });
-      sendLine({ type: "done", fullText: replyText, tier: 1, latencyMs: Date.now() - t0 });
-      audit("call.turn", { callId: call.id, tier: 1, latencyMs: Date.now() - t0 });
+      const totalMs = Date.now() - t0;
+      sendLine({ type: "done", fullText: replyText, tier: 1, latencyMs: totalMs, firstTokenMs, firstSentenceMs, chunks: streamedChunks });
+      audit("call.turn", { callId: call.id, tier: 1, latencyMs: totalMs, firstTokenMs, firstSentenceMs });
     } catch (err) {
       if (ctrl.signal.aborted) {
         sendLine({ type: "cancelled" });
@@ -879,43 +1097,18 @@ function mount(app, { devices, origins }) {
     const ratePct = Math.round((rateNum - 1) * 100);
     const rateArg = `${ratePct >= 0 ? "+" : ""}${ratePct}%`;
 
-    const py = [
-      "import sys, asyncio, edge_tts",
-      "async def main():",
-      "    comm = edge_tts.Communicate(sys.argv[1], sys.argv[2], rate=sys.argv[3])",
-      "    async for chunk in comm.stream():",
-      "        if chunk['type'] == 'audio': sys.stdout.buffer.write(chunk['data'])",
-      "asyncio.run(main())",
-    ].join("\n");
-
-    const proc = spawn("python", ["-c", py, text, voice, rateArg], { windowsHide: true });
-    let started = false;
-    const timeout = setTimeout(() => { try { proc.kill(); } catch {} }, 8000);
-    req.on("close", () => {
-      clearTimeout(timeout);
-      try { proc.kill(); } catch {}
-    });
-    proc.stdout.on("data", (chunk) => {
-      if (!started) {
-        started = true;
-        res.writeHead(200, { "Content-Type": "audio/mpeg", "Cache-Control": "no-store", "X-Relay-TTS-Engine": "edge-tts" });
-      }
-      res.write(chunk);
-    });
-    proc.on("close", (code) => {
-      clearTimeout(timeout);
-      if (!started) {
-        if (!res.headersSent) res.status(204).set("X-Relay-TTS-Fallback", "native").end();
-      } else {
-        if (!res.writableEnded) res.end();
-      }
-      if (code !== 0) edgeTtsAvailable = null; // allow re-check later
-    });
-    proc.on("error", () => {
-      clearTimeout(timeout);
-      edgeTtsAvailable = false;
-      if (!res.headersSent) res.status(204).set("X-Relay-TTS-Fallback", "native").end();
-    });
+    try {
+      const audioBuf = await synthWithWorker(text, voice, rateArg);
+      res.writeHead(200, {
+        "Content-Type": "audio/mpeg",
+        "Content-Length": audioBuf.length,
+        "Cache-Control": "no-store",
+        "X-Relay-TTS-Engine": "edge-tts-warm",
+      });
+      return res.end(audioBuf);
+    } catch {
+      if (!res.headersSent) return res.status(204).set("X-Relay-TTS-Fallback", "native").end();
+    }
   });
 
   app.get("/api/relay/history", (req, res) => {
@@ -964,6 +1157,12 @@ function mount(app, { devices, origins }) {
     if (typeof b.speakingRate === "number" && b.speakingRate >= 0.7 && b.speakingRate <= 1.4) {
       next.speakingRate = Number(b.speakingRate.toFixed(2));
     }
+    if (typeof b.pitch === "number" && b.pitch >= 0.75 && b.pitch <= 1.25) {
+      next.pitch = Number(b.pitch.toFixed(2));
+    }
+    if (typeof b.nativeVoice === "string") {
+      next.nativeVoice = b.nativeVoice.slice(0, 120);
+    }
     if (typeof b.voice === "string" && /^[a-z]{2}-[A-Z]{2}-[A-Za-z0-9]+Neural$/.test(b.voice)) {
       next.voice = b.voice;
     }
@@ -998,6 +1197,7 @@ function mount(app, { devices, origins }) {
     getStatus: () => ({ call: publicCall(currentCall), clients: wsClients.size }),
     closeAll: () => {
       clearCallTimers();
+      stopTtsWorker();
       for (const ctrl of activeControllers.values()) ctrl.abort();
       for (const client of wsClients.values()) {
         try { client.ws.terminate(); } catch {}
