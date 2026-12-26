@@ -100,14 +100,17 @@ async function main() {
   clearEmergencyStop();
 
   console.log("\n3. Native Win32 FFI & Warm Helper");
-  const displays = getDisplays();
-  check("native displays enumerated", displays.length >= 1, JSON.stringify(displays));
-  const ctx = await getDesktopContext();
-  check("native desktop context returns windows", Boolean(ctx && ctx.windows.length > 0), `windows=${ctx?.windows.length ?? 0}`);
-  const pong = await pingWinHelper();
-  check("warm win-helper responds to ping", pong);
-
-  getWinHelper().kill();
+  if (process.platform !== "win32") {
+    console.log("  - skipped on non-Windows runner (" + process.platform + ")");
+  } else {
+    const displays = getDisplays();
+    check("native displays enumerated", displays.length >= 1, JSON.stringify(displays));
+    const ctx = await getDesktopContext();
+    check("native desktop context returns windows", Boolean(ctx && ctx.windows.length > 0), `windows=${ctx?.windows.length ?? 0}`);
+    const pong = await pingWinHelper();
+    check("warm win-helper responds to ping", pong);
+    getWinHelper().kill();
+  }
   console.log(`\nSummary: ${pass} passed, ${fail} failed.`);
   if (fail > 0) process.exitCode = 1;
 }

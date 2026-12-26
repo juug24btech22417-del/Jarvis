@@ -46,6 +46,20 @@ export async function notifyUser(
   text: string,
   opts: NotifyOpts = {}
 ): Promise<NotifyResult> {
+  // Proactively escalate non-silent important notifications to JARVIS Relay.
+  // Best-effort and non-blocking; relayService enforces quiet hours & cooldowns.
+  if (!opts.silent) {
+    import("@/lib/relay")
+      .then(({ triggerRelayCall }) =>
+        triggerRelayCall({
+          priority: "important",
+          reason: opts.fromSource ? `Update from ${opts.fromSource}` : "Important Jarvis update",
+          openingLine: text.replace(/<\/?(?:b|i|code|pre)>/gi, "").slice(0, 400),
+          dedupKey: `notify:${opts.fromSource || "system"}:${text.slice(0, 64)}`,
+        })
+      )
+      .catch(() => {});
+  }
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token || token === "your_bot_token_here") {
     return { sent: false, error: "no_token" };
