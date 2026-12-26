@@ -99,6 +99,48 @@ final class BackgroundInbox {
             .setContentIntent(tap).setAutoCancel(true).build());
     }
     private String prompted="";
+    private String lastIncomingCallId="";
+    private void checkRelayIncoming() {
+        try {
+            java.net.URL url = new java.net.URL(base + "/api/relay/incoming-poll");
+            if (!("http".equals(url.getProtocol()) || "https".equals(url.getProtocol())) || token == null || token.isEmpty()) return;
+            HttpURLConnection h = (HttpURLConnection) url.openConnection();
+            h.setInstanceFollowRedirects(false);
+            h.setConnectTimeout(4000);
+            h.setReadTimeout(4000);
+            h.setRequestProperty("Authorization", "Bearer " + token);
+            try {
+                if (h.getResponseCode() != 200) return;
+                try (BufferedReader r = new BufferedReader(new InputStreamReader(h.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line = r.readLine();
+                    if (line == null) return;
+                    JSONObject data = new JSONObject(line);
+                    JSONObject incoming = data.optJSONObject("incoming");
+                    if (incoming == null) {
+                        if (RelayCallService.active && "incoming".equals(RelayCallService.currentState)) {
+                            context.startService(new Intent(context, RelayCallService.class)
+                                .setAction(RelayCallService.ACTION_MISSED)
+                                .putExtra(RelayCallService.EXTRA_REASON, RelayCallService.currentReason));
+                        }
+                        lastIncomingCallId = "";
+                        return;
+                    }
+                    String callId = incoming.optString("id", "");
+                    if (callId.isEmpty() || callId.equals(lastIncomingCallId)) return;
+                    lastIncomingCallId = callId;
+                    Intent ring = new Intent(context, RelayCallService.class)
+                        .setAction(RelayCallService.ACTION_INCOMING)
+                        .putExtra(RelayCallService.EXTRA_CALL_ID, callId)
+                        .putExtra(RelayCallService.EXTRA_REASON, incoming.optString("reason", "Jarvis wants to talk"))
+                        .putExtra(RelayCallService.EXTRA_PRIORITY, incoming.optString("priority", "important"));
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(ring);
+                    else context.startService(ring);
+                }
+            } finally { h.disconnect(); }
+        } catch (Exception ignored) {
+            // Relay endpoint is optional when older brokers run.
+        }
+    }
     void poll() {
         JSONObject item=null;
         try {
@@ -112,6 +154,7 @@ final class BackgroundInbox {
                 }
             }
             base=LaptopDiscovery.resolve(context,base,token,false);
+            checkRelayIncoming();
             JSONObject sync=json("sync?background=1&receive=1&folders="+(FolderFiles.destination(context).isEmpty()?"0":"1"),null);
             JSONObject waiting=sync.optJSONObject("waiting");
             if(waiting!=null&&!prompted.equals(waiting.getString("id"))){

@@ -20,6 +20,7 @@ function mount(app, { input, devices, origins, bounds }) {
   const wss = new WebSocketServer({noServer:true,maxPayload:512,perMessageDeflate:false});
   function attach(server) {
     server.on("upgrade", (req, socket, head) => {
+      if (String(req.url || "").split("?")[0] === "/ws/relay") return;
       const origin=req.headers.origin;
       if (req.url!=="/pointer" || (!origins.has(origin) && origin!=="http://"+req.headers.host)) {
         socket.destroy();return;

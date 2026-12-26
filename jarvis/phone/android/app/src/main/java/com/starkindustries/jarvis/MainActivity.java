@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(JarvisNativePlugin.class);
         registerPlugin(VoicePlugin.class);
         registerPlugin(ContinuityPlugin.class);
+        registerPlugin(RelayPlugin.class);
         super.onCreate(savedInstanceState);
     }
 

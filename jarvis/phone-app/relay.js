@@ -1,0 +1,764 @@
+/* JARVIS Relay — Real-time bidirectional AI calling client.
+   Integrates natively into the existing Jarvis Android companion app.
+   Uses /ws/relay (single-use ticket auth), /api/relay/turn (NDJSON streaming),
+   /api/relay/tts (Edge-TTS British male with automatic offline Android TTS fallback),
+   and JarvisRelay native plugin (CallStyle notifications, Bluetooth/speaker routing, audio focus). */
+(function () {
+  const JN = window.JarvisNative;
+  const RelayPlugin = window.Capacitor?.Plugins?.JarvisRelay || null;
+  const VoicePlugin = window.Capacitor?.Plugins?.JarvisVoice || null;
+
+  const state = {
+    phase: "idle", // 14-state machine
+    call: null,
+    ws: null,
+    wsSeq: 0,
+    reconnectTimer: null,
+    timerInterval: null,
+    startedAt: 0,
+    muted: false,
+    route: "earpiece", // earpiece | speaker | bluetooth
+    minimized: false,
+    captionsOn: true,
+    speaking: false,
+    ttsQueue: [],
+    ttsPlaying: false,
+    ttsDoneResolver: null,
+    audioEl: null,
+    turnAbort: null,
+    listenActive: false,
+    autoListen: true,
+    silentRetries: 0,
+    level: 0,
+    prefs: {
+      voice: "en-GB-RyanNeural",
+      speakingRate: 1.0,
+      ttsMode: "auto",
+      keepTranscripts: true,
+      quietHoursEnabled: true,
+      quietStart: "23:00",
+      quietEnd: "07:00",
+      batterySaver: false,
+      reducedMotion: false,
+    },
+    transcript: [],
+    orb: null,
+    waveRaf: 0,
+  };
+
+  const PHASE_LABEL = {
+    idle: "Ready",
+    incoming: "Incoming call",
+    connecting: "Connecting…",
+    understanding: "Understanding…",
+    listening: "Listening…",
+    thinking: "Thinking…",
+    speaking: "Speaking",
+    executing: "Executing task…",
+    multitasking: "Multitasking…",
+    approval: "Approval needed",
+    interrupted: "Listening…",
+    reconnecting: "Reconnecting…",
+    error: "Connection issue",
+    ended: "Call ended",
+  };
+
+  function el(tag, attrs = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v);
+    }
+    for (const c of [].concat(children)) {
+      if (c != null) node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    }
+    return node;
+  }
+
+  function formatDuration(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const m = Math.floor(s / 60);
+    return `${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  }
+
+  async function relayFetch(path, opts = {}) {
+    await JN.checkLink?.();
+    const res = await fetch(JN.url(path), {
+      method: opts.method || (opts.body ? "POST" : "GET"),
+      credentials: JN.isNative ? "omit" : "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...JN.headers(),
+        ...(opts.headers || {}),
+      },
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      signal: opts.signal || AbortSignal.timeout(opts.timeout || 15000),
+    });
+    return res;
+  }
+
+  // ── Inject DOM once ──────────────────────────────────────────────────────
+  const overlay = el("div", { id: "relay-overlay", hidden: "", "data-phase": "idle" });
+  const pill = el("button", { id: "relay-pill", hidden: "", type: "button", onclick: () => setMinimized(false) }, [
+    el("i"),
+    el("span", { id: "relay-pill-label", text: "Jarvis Relay · 00:00" }),
+  ]);
+  const drawer = el("div", { id: "relay-drawer", hidden: "" });
+
+  overlay.innerHTML = `
+    <div class="relay-top">
+      <button class="icon-btn" id="relay-min" aria-label="Minimize call">
+        <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="relay-badge" id="relay-badge"><i></i><span id="relay-badge-txt">Relay</span></div>
+      <button class="icon-btn" id="relay-hist-btn" aria-label="Call history">
+        <svg viewBox="0 0 24 24"><path d="M12 8v4l3 2m6-2a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+    </div>
+
+    <div class="relay-center">
+      <div class="relay-orb-wrap">
+        <div class="relay-ring r1"></div>
+        <div class="relay-ring r2"></div>
+        <div class="relay-ring r3"></div>
+        <canvas id="relay-orb" width="320" height="320"></canvas>
+      </div>
+      <div class="relay-name">J.A.R.V.I.S.</div>
+      <div class="relay-state" id="relay-state-txt">Ready</div>
+      <div class="relay-reason" id="relay-reason">Always connected. Never tied to a screen.</div>
+      <div class="relay-timer" id="relay-timer" hidden>00:00</div>
+      <canvas class="relay-wave" id="relay-wave" width="320" height="48"></canvas>
+      <div class="relay-captions" id="relay-captions" hidden></div>
+    </div>
+
+    <div id="relay-incoming-ui" class="relay-incoming-actions" hidden>
+      <div class="relay-act-col">
+        <button class="relay-btn end" id="relay-decline" aria-label="Decline call">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <span>Decline</span>
+      </div>
+      <div class="relay-act-col">
+        <button class="relay-btn accept" id="relay-accept" aria-label="Accept call">
+          <svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3 5.2 2 2 0 0 1 5 3h3a2 2 0 0 1 2 1.7l.7 2.8a2 2 0 0 1-.5 2L8.9 10.8a16 16 0 0 0 6.3 6.3l1.3-1.3a2 2 0 0 1 2-.5l2.8.7A2 2 0 0 1 22 16.9z"/></svg>
+        </button>
+        <span>Answer</span>
+      </div>
+    </div>
+
+    <div id="relay-active-ui">
+      <div class="relay-controls">
+        <button class="relay-btn" id="relay-mute" aria-label="Mute microphone">
+          <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+        </button>
+        <button class="relay-btn" id="relay-route" aria-label="Switch audio output">
+          <svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+        </button>
+        <button class="relay-btn" id="relay-talk" aria-label="Speak or interrupt">
+          <svg viewBox="0 0 24 24"><path d="M3 11v2m4.5-6v10M12 3v18M16.5 6v12M21 10v4"/></svg>
+        </button>
+        <button class="relay-btn end" id="relay-end" aria-label="End call">
+          <svg viewBox="0 0 24 24"><path d="M10.7 13.3a15 15 0 0 0 6.6 3.5l1.6-1.6a2 2 0 0 1 2-.5l2.1.7a2 2 0 0 1 1.3 2v2.4a2 2 0 0 1-2.2 2A19.5 19.5 0 0 1 2.2 4.1 2 2 0 0 1 4.2 2h2.4a2 2 0 0 1 2 1.3l.7 2.1a2 2 0 0 1-.5 2L7.2 9a15 15 0 0 0 3.5 4.3z" transform="rotate(135 12 12)"/></svg>
+        </button>
+      </div>
+      <form class="relay-quick-row" id="relay-form">
+        <input id="relay-input" type="text" placeholder="Type or interrupt Jarvis…" autocomplete="off">
+        <button type="submit">Send</button>
+      </form>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+  document.body.appendChild(pill);
+  document.body.appendChild(drawer);
+
+  const $ = (s) => overlay.querySelector(s);
+
+  function setPhase(phase, reasonOverride) {
+    state.phase = phase;
+    overlay.setAttribute("data-phase", phase);
+    $("#relay-state-txt").textContent = PHASE_LABEL[phase] || phase;
+    if (reasonOverride !== undefined) $("#relay-reason").textContent = reasonOverride;
+    const isIncoming = phase === "incoming";
+    $("#relay-incoming-ui").hidden = !isIncoming;
+    $("#relay-active-ui").hidden = isIncoming;
+    $("#relay-badge").classList.toggle("urgent", phase === "approval" || phase === "error" || state.call?.priority === "critical");
+    $("#relay-badge-txt").textContent =
+      state.call?.priority === "critical" ? "Urgent" :
+      state.call?.priority === "approval_required" ? "Approval" :
+      "Relay";
+    state.orb?.setMode(phase);
+    if (phase === "ended") {
+      setTimeout(() => {
+        if (state.phase === "ended") closeOverlay();
+      }, 1100);
+    }
+  }
+
+  function renderCaptions() {
+    const box = $("#relay-captions");
+    if (!state.captionsOn || !state.transcript.length) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = "";
+    for (const t of state.transcript.slice(-6)) {
+      box.appendChild(el("div", { class: `turn ${t.role === "user" ? "u" : "j"}` }, [
+        el("b", { text: t.role === "user" ? "You" : "Jarvis" }),
+        t.text,
+      ]));
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function drawWave() {
+    const canvas = $("#relay-wave");
+    if (!canvas || overlay.hidden || state.minimized) {
+      state.waveRaf = 0;
+      return;
+    }
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const t = performance.now() / 180;
+    const active = state.phase === "listening" || state.phase === "speaking" || state.phase === "interrupted";
+    const amp = active ? Math.max(0.18, state.level) : 0.04;
+    ctx.strokeStyle = state.phase === "approval" ? "rgba(255,181,170,0.75)" : "rgba(238,240,245,0.68)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 4) {
+      const u = x / w;
+      const env = Math.sin(Math.PI * u);
+      const y = h / 2 + Math.sin(u * 16 - t * 2) * env * amp * (h * 0.42);
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    state.level *= 0.92;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !state.prefs.batterySaver) {
+      state.waveRaf = requestAnimationFrame(drawWave);
+    } else {
+      state.waveRaf = 0;
+    }
+  }
+
+  function startTimer() {
+    clearInterval(state.timerInterval);
+    state.startedAt = state.call?.answeredAt || Date.now();
+    $("#relay-timer").hidden = false;
+    state.timerInterval = setInterval(() => {
+      const dur = formatDuration(Date.now() - state.startedAt);
+      $("#relay-timer").textContent = dur;
+      document.getElementById("relay-pill-label").textContent = `Jarvis Relay · ${dur}`;
+    }, 500);
+  }
+
+  function stopTimer() {
+    clearInterval(state.timerInterval);
+    state.timerInterval = null;
+    $("#relay-timer").hidden = true;
+  }
+
+  function openOverlay() {
+    overlay.hidden = false;
+    overlay.classList.remove("minimized");
+    pill.hidden = true;
+    state.minimized = false;
+    if (!state.orb && window.createJarvisOrb) {
+      state.orb = window.createJarvisOrb($("#relay-orb"));
+    }
+    state.orb?.wake();
+    if (!state.waveRaf) state.waveRaf = requestAnimationFrame(drawWave);
+  }
+
+  function closeOverlay() {
+    stopTimer();
+    stopSpeechNow();
+    overlay.hidden = true;
+    pill.hidden = true;
+    state.minimized = false;
+    state.call = null;
+    state.transcript = [];
+    if (state.waveRaf) {
+      cancelAnimationFrame(state.waveRaf);
+      state.waveRaf = 0;
+    }
+  }
+
+  function setMinimized(min) {
+    state.minimized = min;
+    overlay.classList.toggle("minimized", min);
+    pill.hidden = !min || !state.call;
+    if (!min && !state.waveRaf) state.waveRaf = requestAnimationFrame(drawWave);
+  }
+
+  // ── Immediate Barge-In / TTS Cancellation (<200ms) ───────────────────────
+  function stopSpeechNow() {
+    state.ttsQueue.length = 0;
+    state.ttsPlaying = false;
+    state.speaking = false;
+    if (state.ttsDoneResolver) {
+      const r = state.ttsDoneResolver;
+      state.ttsDoneResolver = null;
+      r();
+    }
+    if (state.turnAbort) {
+      try { state.turnAbort.abort(); } catch {}
+      state.turnAbort = null;
+    }
+    if (state.audioEl) {
+      try { state.audioEl.pause(); state.audioEl.src = ""; } catch {}
+      state.audioEl = null;
+    }
+    RelayPlugin?.stopSpeaking?.().catch(() => {});
+  }
+
+  async function bargeIn() {
+    stopSpeechNow();
+    setPhase("interrupted");
+    JN.vibrate?.(12);
+    relayFetch("/api/relay/call/interrupt", { body: {} }).catch(() => {});
+  }
+
+  // ── Streaming Phrase-Level TTS (Edge-TTS British Male -> Offline Android TTS)
+  function enqueueSpeak(speakText) {
+    if (!speakText || !speakText.trim()) return;
+    state.ttsQueue.push(speakText.trim());
+    if (!state.ttsPlaying) pumpTts();
+  }
+
+  async function pumpTts() {
+    if (state.ttsPlaying) return;
+    const text = state.ttsQueue.shift();
+    if (!text) {
+      state.speaking = false;
+      if (state.call && ["speaking", "understanding", "thinking"].includes(state.phase)) {
+        if (state.autoListen && !state.muted && !state.listenActive && !overlay.hidden) {
+          setTimeout(() => {
+            if (state.call && !state.speaking && !state.ttsPlaying && !state.listenActive && !state.muted) {
+              startListening(true);
+            }
+          }, 260);
+        } else {
+          setPhase("idle", state.muted ? "Microphone muted." : "Tap the waveform to speak.");
+        }
+      }
+      return;
+    }
+    state.ttsPlaying = true;
+    state.speaking = true;
+    setPhase("speaking");
+    state.level = 0.72;
+
+    try {
+      // Try server Edge-TTS (zero-cost British male) unless user forced native
+      if (state.prefs.ttsMode !== "native") {
+        const res = await relayFetch("/api/relay/tts", {
+          body: { text, voice: state.prefs.voice, rate: state.prefs.speakingRate },
+          timeout: 6500,
+        });
+        if (res.status === 200 && res.headers.get("content-type")?.includes("audio/")) {
+          const blob = await res.blob();
+          if (!state.ttsPlaying) return; // cancelled during download
+          const url = URL.createObjectURL(blob);
+          await new Promise((resolve) => {
+            const a = new Audio(url);
+            state.audioEl = a;
+            a.onended = () => { URL.revokeObjectURL(url); resolve(); };
+            a.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+            a.play().catch(() => resolve());
+          });
+          state.audioEl = null;
+          state.ttsPlaying = false;
+          return pumpTts();
+        }
+      }
+    } catch {
+      // Fall through cleanly to offline on-device TTS.
+    }
+
+    // Automatic zero-cost offline fallback: Android TextToSpeech (en-GB)
+    if (RelayPlugin?.speak) {
+      try {
+        await new Promise((resolve) => {
+          const guard = setTimeout(() => {
+            if (state.ttsDoneResolver === done) state.ttsDoneResolver = null;
+            resolve();
+          }, Math.max(4000, text.length * 110));
+          const done = () => { clearTimeout(guard); resolve(); };
+          state.ttsDoneResolver = done;
+          RelayPlugin.speak({ text, rate: state.prefs.speakingRate, flush: false })
+            .then((r) => { if (!r?.ok) { state.ttsDoneResolver = null; done(); } })
+            .catch(() => { state.ttsDoneResolver = null; done(); });
+        });
+      } catch {}
+    } else if ("speechSynthesis" in window) {
+      await new Promise((resolve) => {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "en-GB";
+        u.rate = state.prefs.speakingRate || 1.0;
+        u.onend = resolve;
+        u.onerror = resolve;
+        speechSynthesis.speak(u);
+      });
+    }
+    state.ttsPlaying = false;
+    pumpTts();
+  }
+
+  RelayPlugin?.addListener?.("tts", (ev) => {
+    if (ev.state === "start") {
+      state.speaking = true;
+      state.level = 0.7;
+    } else if (ev.state === "done" || ev.state === "error") {
+      state.speaking = false;
+      if (state.ttsDoneResolver) {
+        const r = state.ttsDoneResolver;
+        state.ttsDoneResolver = null;
+        r();
+      }
+    }
+  });
+
+  // ── Conversational Turn (NDJSON Streaming) ───────────────────────────────
+  async function sendTurn(text) {
+    const clean = String(text || "").trim();
+    if (!clean) return;
+    stopSpeechNow();
+    state.transcript.push({ role: "user", text: clean });
+    renderCaptions();
+    setPhase("thinking", clean);
+
+    const ctrl = new AbortController();
+    state.turnAbort = ctrl;
+
+    try {
+      const res = await relayFetch("/api/relay/turn", {
+        body: { text: clean, target: "command" },
+        signal: ctrl.signal,
+        timeout: 90000,
+      });
+      if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      let full = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() || "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          let msg;
+          try { msg = JSON.parse(line); } catch { continue; }
+          if (msg.type === "chunk") {
+            full += (full ? " " : "") + msg.text;
+            enqueueSpeak(msg.speakText || msg.text);
+          } else if (msg.type === "done") {
+            if (msg.fullText) {
+              state.transcript.push({ role: "jarvis", text: msg.fullText });
+              renderCaptions();
+              $("#relay-reason").textContent = msg.fullText.slice(0, 120);
+            }
+            if (msg.action === "mute") toggleMute(true);
+            if (msg.action === "unmute") toggleMute(false);
+            if (msg.action === "end_call") setPhase("ended", "Call ended.");
+          } else if (msg.type === "cancelled") {
+            return;
+          }
+        }
+      }
+    } catch (e) {
+      if (ctrl.signal.aborted) return;
+      setPhase("error", "Couldn't reach Jarvis on your laptop.");
+    } finally {
+      if (state.turnAbort === ctrl) state.turnAbort = null;
+    }
+  }
+
+  // ── Voice Input with Barge-In & Honest Auto-Listen ──────────────────────
+  async function startListening(auto = false) {
+    if (!state.call || state.muted || state.listenActive || state.speaking || state.ttsPlaying) return;
+    if (auto && state.silentRetries >= 2) {
+      setPhase("idle", "Tap the waveform to speak.");
+      return;
+    }
+    state.listenActive = true;
+    setPhase("listening", "Listening… go ahead.");
+    try {
+      let text = "";
+      if (VoicePlugin) {
+        const r = await VoicePlugin.listen();
+        text = r?.text || "";
+      } else {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) throw new Error("unavailable");
+        text = await new Promise((resolve, reject) => {
+          const rec = new SR();
+          rec.lang = "en-IN";
+          rec.onresult = (e) => resolve(e.results[0][0].transcript);
+          rec.onerror = (e) => reject(new Error(e?.error || "service"));
+          rec.start();
+        });
+      }
+      state.listenActive = false;
+      if (text.trim()) {
+        state.silentRetries = 0;
+        await sendTurn(text.trim());
+      } else {
+        state.silentRetries += 1;
+        if (state.call) setPhase("idle", "I didn't catch that. Tap the waveform to speak.");
+      }
+    } catch (err) {
+      state.listenActive = false;
+      const code = String(err?.message || err || "").toLowerCase();
+      if (code.includes("cancel")) return;
+      if (code.includes("permission")) {
+        state.autoListen = false;
+        setPhase("error", "Allow Microphone permission in Android Settings to speak.");
+        return;
+      }
+      if (code.includes("silent") || code.includes("timeout")) {
+        state.silentRetries += 1;
+        if (state.call) setPhase("idle", "Tap the waveform to speak.");
+        return;
+      }
+      if (code.includes("busy") || code.includes("audio")) {
+        state.silentRetries += 1;
+        if (state.call) setPhase("idle", "Mic busy. Tap the waveform to speak.");
+        return;
+      }
+      if (state.call) setPhase("idle", "Speech service unavailable. Type below or tap to retry.");
+    }
+  }
+
+  async function talkTap() {
+    state.silentRetries = 0;
+    if (state.speaking || state.ttsPlaying || state.turnAbort) {
+      await bargeIn();
+    }
+    if (state.listenActive) {
+      VoicePlugin?.stop?.({ cancel: false }).catch(() => {});
+      return;
+    }
+    await startListening(false);
+  }
+
+  VoicePlugin?.addListener?.("level", ({ level }) => {
+    if (!overlay.hidden && !state.minimized) {
+      state.level = Math.max(state.level, level || 0);
+      state.orb?.level(level || 0);
+    }
+  });
+
+  // ── Call Lifecycle Actions ───────────────────────────────────────────────
+  async function startOutgoingCall(reason = "Voice call with Jarvis") {
+    openOverlay();
+    setPhase("connecting", "Connecting to laptop…");
+    try {
+      setPhase("connecting", "Securing connection…");
+      const res = await relayFetch("/api/relay/call/start", { body: { reason } });
+      const data = await res.json();
+      if (!data.success) throw new Error("Could not start call");
+      state.call = data.call;
+      state.transcript = data.call?.transcript || [];
+      renderCaptions();
+      RelayPlugin?.setActive?.({ callId: data.call.id, reason }).catch(() => {});
+      startTimer();
+      connectWs();
+      state.silentRetries = 0;
+      state.autoListen = true;
+      setPhase("idle", "Connected. Starting microphone…");
+      JN.vibrate?.(20);
+      setTimeout(() => startListening(true), 350);
+    } catch {
+      setPhase("error", "Can't reach laptop. Check Wi-Fi or Tailscale.");
+    }
+  }
+
+  async function acceptIncomingCall() {
+    if (!state.call) return;
+    try {
+      const res = await relayFetch("/api/relay/call/accept", { body: {} });
+      const data = await res.json();
+      state.call = data.call || state.call;
+      RelayPlugin?.setActive?.({ callId: state.call.id, reason: state.call.reason }).catch(() => {});
+      startTimer();
+      state.silentRetries = 0;
+      state.autoListen = true;
+      if (state.call.openingLine) {
+        state.transcript.push({ role: "jarvis", text: state.call.openingLine });
+        renderCaptions();
+        enqueueSpeak(state.call.openingLine);
+      } else {
+        setTimeout(() => startListening(true), 350);
+      }
+      JN.vibrate?.(18);
+    } catch {
+      setPhase("error", "Failed to answer call.");
+    }
+  }
+
+  async function declineIncomingCall() {
+    stopSpeechNow();
+    RelayPlugin?.endCall?.({ missed: false }).catch(() => {});
+    await relayFetch("/api/relay/call/decline", { body: {} }).catch(() => {});
+    setPhase("ended", "Call declined.");
+  }
+
+  async function endActiveCall() {
+    stopSpeechNow();
+    RelayPlugin?.endCall?.({ missed: false }).catch(() => {});
+    await relayFetch("/api/relay/call/end", { body: { reason: "Ended on phone" } }).catch(() => {});
+    setPhase("ended", "Call ended. Background tasks continue.");
+  }
+
+  function toggleMute(force) {
+    state.muted = typeof force === "boolean" ? force : !state.muted;
+    $("#relay-mute").classList.toggle("on", state.muted);
+    RelayPlugin?.setMute?.({ muted: state.muted }).catch(() => {});
+  }
+
+  async function cycleAudioRoute() {
+    const order = ["earpiece", "speaker", "bluetooth"];
+    const next = order[(order.indexOf(state.route) + 1) % order.length];
+    state.route = next;
+    $("#relay-route").classList.toggle("on", next !== "earpiece");
+    $("#relay-route").setAttribute("title", `Audio: ${next}`);
+    await RelayPlugin?.setAudioRoute?.({ route: next }).catch(() => {});
+  }
+
+  // ── WebSocket Signaling (Single-Use Ticket Auth) ─────────────────────────
+  async function connectWs() {
+    if (!JN.token || (state.ws && state.ws.readyState <= 1)) return;
+    try {
+      const tr = await relayFetch("/api/relay/ticket", { body: {} });
+      if (!tr.ok) return;
+      const { ticket, path } = await tr.json();
+      const wsBase = JN.url(path || "/ws/relay").replace(/^http/i, "ws");
+      const ws = new WebSocket(wsBase);
+      state.ws = ws;
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ ticket }));
+      };
+      ws.onmessage = (ev) => {
+        let msg;
+        try { msg = JSON.parse(ev.data); } catch { return; }
+        if (msg.type === "relay.ready") {
+          if (msg.prefs) Object.assign(state.prefs, msg.prefs);
+          if (msg.call && msg.call.state === "incoming") showIncoming(msg.call);
+        } else if (msg.type === "call.incoming" && msg.call) {
+          showIncoming(msg.call);
+        } else if (msg.type === "call.interrupted") {
+          stopSpeechNow();
+          setPhase("interrupted");
+        } else if (msg.type === "call.ended") {
+          stopSpeechNow();
+          RelayPlugin?.endCall?.({ missed: msg.status === "missed", reason: msg.call?.reason || "" }).catch(() => {});
+          if (!overlay.hidden) setPhase("ended", msg.reason || "Call ended.");
+        } else if (msg.type === "call.state" && msg.state && !overlay.hidden) {
+          setPhase(msg.state);
+        } else if (msg.type === "prefs.updated" && msg.prefs) {
+          Object.assign(state.prefs, msg.prefs);
+        }
+      };
+      ws.onclose = () => {
+        state.ws = null;
+        clearTimeout(state.reconnectTimer);
+        state.reconnectTimer = setTimeout(connectWs, 5000);
+      };
+      ws.onerror = () => {};
+    } catch {}
+  }
+
+  function showIncoming(call) {
+    state.call = call;
+    state.transcript = [];
+    openOverlay();
+    setPhase("incoming", call.reason || "Jarvis wants to talk");
+    RelayPlugin?.startIncoming?.({
+      callId: call.id,
+      reason: call.reason,
+      priority: call.priority,
+    }).catch(() => {});
+    JN.vibrate?.(40);
+  }
+
+  // Native notification action callbacks (Accept / Decline / End / Callback)
+  RelayPlugin?.addListener?.("callEvent", (ev) => {
+    if (ev.event === "accept") acceptIncomingCall();
+    else if (ev.event === "decline") declineIncomingCall();
+    else if (ev.event === "ended" && state.call) endActiveCall();
+  });
+
+  // ── Call History & Settings Drawer ───────────────────────────────────────
+  async function openHistoryDrawer() {
+    drawer.hidden = false;
+    drawer.innerHTML = `<div class="relay-top"><h2>Relay History</h2><button class="icon-btn" id="relay-drawer-close" aria-label="Close">×</button></div><div id="relay-hist-list" class="note">Loading…</div>`;
+    drawer.querySelector("#relay-drawer-close").onclick = () => { drawer.hidden = true; };
+    try {
+      const r = await relayFetch("/api/relay/history");
+      const data = await r.json();
+      const list = drawer.querySelector("#relay-hist-list");
+      list.innerHTML = "";
+      if (!data.history?.length) {
+        list.textContent = "No Relay calls yet. Tap Call Jarvis to start one.";
+        return;
+      }
+      for (const h of data.history) {
+        const dt = new Date(h.startedAt).toLocaleString();
+        list.appendChild(el("div", { class: "relay-hist-item" }, [
+          el("div", {}, [
+            el("strong", { text: h.reason || "Jarvis Call" }),
+            el("small", { text: `${h.direction} · ${formatDuration(h.durationMs || 0)} · ${dt}` }),
+            h.summary ? el("small", { text: h.summary }) : null,
+          ]),
+          el("span", { class: `relay-hist-tag ${h.status}`, text: h.status }),
+        ]));
+      }
+    } catch {
+      drawer.querySelector("#relay-hist-list").textContent = "Couldn't load call history.";
+    }
+  }
+
+  // ── Wire UI buttons ──────────────────────────────────────────────────────
+  $("#relay-min").onclick = () => setMinimized(true);
+  $("#relay-hist-btn").onclick = openHistoryDrawer;
+  $("#relay-accept").onclick = acceptIncomingCall;
+  $("#relay-decline").onclick = declineIncomingCall;
+  $("#relay-end").onclick = endActiveCall;
+  $("#relay-mute").onclick = () => toggleMute();
+  $("#relay-route").onclick = cycleAudioRoute;
+  $("#relay-talk").onclick = talkTap;
+  $("#relay-form").onsubmit = (e) => {
+    e.preventDefault();
+    const input = $("#relay-input");
+    const v = input.value.trim();
+    input.value = "";
+    if (v) sendTurn(v);
+  };
+
+  // Add a clean "Call Jarvis" pill into the existing shortcuts bar without breaking layout.
+  const shortcuts = document.querySelector(".shortcuts");
+  if (shortcuts && !document.getElementById("relay-launch-btn")) {
+    const btn = el("button", { id: "relay-launch-btn", type: "button", onclick: () => startOutgoingCall() });
+    btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3 5.2 2 2 0 0 1 5 3h3a2 2 0 0 1 2 1.7l.7 2.8a2 2 0 0 1-.5 2L8.9 10.8a16 16 0 0 0 6.3 6.3l1.3-1.3a2 2 0 0 1 2-.5l2.8.7A2 2 0 0 1 22 16.9z"/></svg><span>Call Jarvis</span>`;
+    shortcuts.prepend(btn);
+  }
+
+  window.addEventListener("jarvis:reconnected", connectWs);
+  setTimeout(connectWs, 2500);
+
+  window.JarvisRelay = {
+    call: startOutgoingCall,
+    openHistory: openHistoryDrawer,
+    bargeIn,
+    end: endActiveCall,
+    connect: connectWs,
+  };
+})();

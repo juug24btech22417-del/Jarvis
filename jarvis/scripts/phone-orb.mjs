@@ -1,5 +1,6 @@
 // The phone is plain HTML in a Capacitor WebView. Render ThinkingOrb's
 // 64px preset in native canvas pixels to keep the large home orb sharp.
+// Extended for JARVIS Relay with all 14 real-time call & agent states.
 import { MODE_FRAMES, paintFrame, resolvePreset } from "thinking-orbs/engine";
 
 window.createJarvisOrb = function (canvas, fixedMode) {
@@ -7,15 +8,25 @@ window.createJarvisOrb = function (canvas, fixedMode) {
   if (!ctx) return null;
   const presets = {
     idle: resolvePreset("searching", 64),
-    listening: resolvePreset("listening", 64),
-    thinking: resolvePreset("working", 64),
+    incoming: resolvePreset("breathing", 64),
     connecting: resolvePreset("connecting", 64),
+    listening: resolvePreset("listening", 64),
+    understanding: resolvePreset("working", 64),
+    thinking: resolvePreset("working", 64),
+    speaking: resolvePreset("listening", 64),
+    executing: resolvePreset("working", 64),
+    multitasking: resolvePreset("connecting", 64),
+    approval: resolvePreset("breathing", 64),
+    interrupted: resolvePreset("listening", 64),
+    reconnecting: resolvePreset("connecting", 64),
     done: resolvePreset("breathing", 64),
     error: resolvePreset("shaping", 64),
+    ended: resolvePreset("breathing", 64),
   };
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let phase = .6, level = 0, input = 0, last = 0, heard = 0, raf = 0;
   let active = false, current = presets[fixedMode] || presets.idle, changeTime = 0;
+  let overrideMode = null;
 
   const ribbon = canvas.id === "orb" && document.querySelector("#ribbon");
   const fabric = ribbon && ribbon.getContext("2d");
@@ -34,8 +45,6 @@ window.createJarvisOrb = function (canvas, fixedMode) {
     fabric.fillStyle = "#eef0f5";
     const t = reduced.matches ? 1 : now / 2400;
     const energy = reduced.matches ? 0 : level;
-    // A sheet of points viewed almost edge-on. Compress the far rows
-    // and let the audio envelope lift only the crest.
     for (let row = 0; row < 19; row++) {
       const z = row / 18;
       fabric.beginPath();
@@ -54,8 +63,73 @@ window.createJarvisOrb = function (canvas, fixedMode) {
     }
   }
 
-  // Order points around the centre at each state boundary. Keep that
-  // correspondence through the transition, then resume the preset clock.
+  function paintRelayOverlay(mode, t, energy) {
+    if (reduced.matches) return;
+    ctx.save();
+    ctx.translate(32, 32);
+    if (mode === "incoming") {
+      // Expanding subtle energy pulses
+      for (let i = 0; i < 2; i++) {
+        const p = (t * 0.65 + i * 0.5) % 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14 + p * 17, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(180,243,211,${(1 - p) * 0.42})`;
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
+    } else if (mode === "connecting" || mode === "reconnecting") {
+      ctx.rotate(t * (mode === "reconnecting" ? 0.9 : 1.8));
+      ctx.setLineDash(mode === "reconnecting" ? [4, 5] : [14, 7]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(235,240,250,0.42)";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (mode === "speaking") {
+      const r = 21 + energy * 7;
+      ctx.beginPath();
+      for (let a = 0; a <= Math.PI * 2 + 0.1; a += Math.PI / 18) {
+        const deform = Math.sin(a * 6 + t * 8) * (0.6 + energy * 2.2);
+        const px = Math.cos(a) * (r + deform);
+        const py = Math.sin(a) * (r + deform);
+        if (a === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = `rgba(255,255,255,${0.18 + energy * 0.35})`;
+      ctx.lineWidth = 0.75;
+      ctx.stroke();
+    } else if (mode === "executing" || mode === "multitasking") {
+      const rings = mode === "multitasking" ? 2 : 1;
+      for (let i = 0; i < rings; i++) {
+        ctx.save();
+        ctx.rotate(t * (i === 0 ? 1.4 : -1.1));
+        ctx.scale(1, i === 0 ? 0.55 : 0.72);
+        ctx.beginPath();
+        ctx.arc(0, 0, 24 + i * 3, 0, Math.PI * 1.4);
+        ctx.strokeStyle = "rgba(180,243,211,0.34)";
+        ctx.lineWidth = 0.85;
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (mode === "approval") {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.2);
+      ctx.beginPath();
+      ctx.arc(0, 0, 25 + pulse * 3, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255,181,170,${0.22 + pulse * 0.45})`;
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+    } else if (mode === "error") {
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,181,170,0.45)";
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function ordered(frame) {
     return frame.dots.slice().sort((a,b) =>
       Math.atan2(a.y - 32, a.x - 32) - Math.atan2(b.y - 32, b.x - 32));
@@ -67,7 +141,7 @@ window.createJarvisOrb = function (canvas, fixedMode) {
   function render(now) {
     raf = 0;
     if (!active || document.hidden) return;
-    const mode = fixedMode || document.body.dataset.orb;
+    const mode = overrideMode || fixedMode || document.body.dataset.orb || "idle";
     const next = presets[mode] || presets.idle;
     if (next !== current) {
       current = next;
@@ -79,20 +153,22 @@ window.createJarvisOrb = function (canvas, fixedMode) {
     }
     const dt = Math.min(.05, (now - last) / 1000);
     last = now;
-    const target = now - heard < 210 && mode === "listening" ? input : 0;
+    const reactive = mode === "listening" || mode === "speaking" || mode === "interrupted";
+    const target = now - heard < 240 && reactive ? input : 0;
     level += (target - level) * (1 - Math.exp(-dt * (target > level ? 18 : 7)));
-    if (!reduced.matches && !from) phase += dt * (1 + level * .8);
+    if (!reduced.matches && !from) phase += dt * (mode === "ended" ? 0.3 : 1 + level * .8);
     drawRibbon(now);
     const size = Math.max(64, Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 3)));
     if (canvas.width !== size) canvas.width = canvas.height = size;
     const scale = size / 64;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, 64, 64);
-    const zoom = reduced.matches ? 1 : .97 + .1 * level;
+    const collapse = mode === "ended" ? 0.72 : 1;
+    const zoom = (reduced.matches ? 1 : .97 + .1 * level) * collapse;
     ctx.translate(32, 32);
     ctx.scale(zoom, zoom);
     ctx.translate(-32, -32);
-    const progress = (now - changeTime) / 480;
+    const progress = (now - changeTime) / (mode === "interrupted" ? 160 : 480);
     if (from && progress < 1 && !reduced.matches) {
       const count = Math.max(from.length, to.length);
       const dots = [];
@@ -117,6 +193,7 @@ window.createJarvisOrb = function (canvas, fixedMode) {
       displayed = frameAt(current);
     }
     paintFrame(ctx, displayed, true);
+    paintRelayOverlay(mode, now / 1000, level);
     if (!reduced.matches) wake();
   }
   function wake() {
@@ -126,5 +203,9 @@ window.createJarvisOrb = function (canvas, fixedMode) {
   new ResizeObserver(wake).observe(canvas);
   document.addEventListener("visibilitychange", wake);
   reduced.addEventListener("change", wake);
-  return { wake, level(value) { heard = performance.now(); input = value; wake(); } };
+  return {
+    wake,
+    setMode(m) { overrideMode = m || null; wake(); },
+    level(value) { heard = performance.now(); input = value; wake(); },
+  };
 };

@@ -443,6 +443,9 @@ phoneApi.mount(app, { input, apps: APPS, launchApp, continuity });
 const pointerChannel=require("./pointerChannel.cjs").mount(app,{
   input, devices, origins:NATIVE_ORIGINS, bounds:require("./liveRtc.cjs").bounds
 });
+const relayService=require("./relayService.cjs").mount(app,{
+  devices, origins:NATIVE_ORIGINS
+});
 
 let startup;
 function startBroker() {
@@ -454,6 +457,10 @@ function startBroker() {
       resolve({ port: PORT, ip: lanIP() });
     });
     pointerChannel.attach(server);
+    server.on("upgrade", (req, socket, head) => {
+      relayService.handleUpgrade(req, socket, head);
+    });
+    server.once("close", () => relayService.closeAll());
     server.on("error", (e) => {
       startup = undefined;
       console.error("[RemoteBroker] failed:", e.message);
