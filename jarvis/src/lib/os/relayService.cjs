@@ -105,18 +105,11 @@ function normalizeForSpeech(raw) {
 }
 
 // Tier 0 deterministic local reflexes (0 ms LLM latency).
+// Keep only direct call-control reflexes here; let greetings and conversation
+// flow through Jarvis's real intelligence (/api/chat) for authentic replies.
 function tryLocalReflex(text, callState) {
   const t = String(text || "").trim().toLowerCase().replace(/[.,!?]+$/g, "");
   if (!t) return null;
-  if (/^(?:hey|hi|hello|yo|good (?:morning|afternoon|evening)|jarvis|hey jarvis|hi jarvis|hello jarvis)$/.test(t)) {
-    return { kind: "greeting", reply: "Hello Dhruv, I can hear you clearly. How can I help?" };
-  }
-  if (/^(?:can you hear me|do you hear me|are you there|you there|testing|test|hello\?|mic check)$/.test(t)) {
-    return { kind: "check", reply: "Yes, loud and clear. Go ahead." };
-  }
-  if (/^(?:how are you|how's it going|how are things)$/.test(t)) {
-    return { kind: "smalltalk", reply: "All systems are responsive and ready. What would you like me to do?" };
-  }
   if (/^(?:end|hang ?up|stop|finish|bye|goodbye)(?: the)?(?: call)?$/.test(t)) {
     return { kind: "end_call", reply: "Very well. Ending the call now. Your background tasks will continue." };
   }
@@ -138,6 +131,71 @@ function tryLocalReflex(text, callState) {
     return { kind: "status", reply: `${reason}Connection is active and ready for instructions.` };
   }
   return null;
+}
+
+function dayPart(now = new Date()) {
+  const h = now.getHours();
+  if (h < 5) return "late evening";
+  if (h < 12) return "morning";
+  if (h < 17) return "afternoon";
+  return "evening";
+}
+
+async function generateJarvisGreeting(contextNote) {
+  const part = dayPart();
+  const prompt = [
+    `Dhruv just started a live voice call with you on his phone.`,
+    `It is currently ${part} local time.`,
+    contextNote ? `Call context: ${contextNote}.` : "",
+    `Greet him naturally in ONE short, genuine, calm JARVIS-style spoken sentence (under 18 words). No markdown, no quotes, no robotic phrases.`,
+  ].filter(Boolean).join(" ");
+
+  try {
+    const r = await fetch(`${APP_BASE}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: [{ role: "user", content: prompt }],
+        channel: "phone",
+        stream: false,
+      }),
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const raw = await r.text();
+    let out = "";
+    if (raw.trim().startsWith("{")) {
+      try {
+        const j = JSON.parse(raw);
+        out = String(j.content || j.reply || j.choices?.[0]?.message?.content || "").trim();
+      } catch {}
+    } else if (raw.includes("data:")) {
+      for (const line of raw.split(/\r?\n/)) {
+        if (!line.startsWith("data:")) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === "[DONE]") continue;
+        try {
+          const j = JSON.parse(payload);
+          const d = j.choices?.[0]?.delta?.content ?? j.content;
+          if (typeof d === "string") out += d;
+        } catch {}
+      }
+      out = out.trim();
+    } else {
+      out = raw.trim();
+    }
+    out = out
+      .replace(/<tool_call>[\s\S]*?<\/tool_call>/gi, "")
+      .replace(/<function=[\s\S]*?<\/function>/gi, "")
+      .replace(/<\/?(?:parameter|tool_call|function)[^>]*>/gi, "")
+      .replace(/^["']|["']$/g, "")
+      .trim()
+      .slice(0, 220);
+    if (out) return out;
+  } catch {
+    // Offline fallback only when desktop server is unreachable.
+  }
+  return `Good ${part === "late evening" ? "evening" : part}, Dhruv. I'm online and listening.`;
 }
 
 function readJson(file, fallback) {
@@ -720,7 +778,7 @@ function mount(app, { devices, origins }) {
     res.json({ success: true, ticket, expiresInMs: TICKET_TTL_MS, path: "/ws/relay" });
   });
 
-  app.post("/api/relay/call/start", (req, res) => {
+  app.post("/api/relay/call/start", async (req, res) => {
     if (!requireRelayAuth(req, res)) return;
     if (currentCall && currentCall.state !== "incoming") {
       return res.json({ success: true, call: publicCall(currentCall), resumed: true });
@@ -728,12 +786,13 @@ function mount(app, { devices, origins }) {
     if (currentCall && currentCall.state === "incoming") {
       return res.json({ success: true, call: acceptCurrentCall(req.remoteId || "phone"), resumed: true });
     }
+    const reason = String(req.body?.reason || "Voice call with Jarvis").slice(0, 240);
     const call = {
       id: randomUUID(),
       direction: "outgoing",
       state: "connecting",
       priority: "normal",
-      reason: String(req.body?.reason || "Voice call with Jarvis").slice(0, 240),
+      reason,
       taskId: typeof req.body?.taskId === "string" ? req.body.taskId.slice(0, 120) : null,
       openingLine: "",
       startedAt: Date.now(),
@@ -748,6 +807,13 @@ function mount(app, { devices, origins }) {
       finalizeCall("ended", "Maximum call duration reached");
     }, MAX_CALL_DURATION_MS);
     maxDurationTimer.unref?.();
+    if (req.body?.greet !== false) {
+      const greeting = await generateJarvisGreeting(reason === "Voice call with Jarvis" ? "" : reason);
+      if (currentCall?.id === call.id) {
+        call.openingLine = greeting;
+        appendTranscript("jarvis", greeting);
+      }
+    }
     audit("call.outgoing.started", { callId: call.id, deviceId: req.remoteId || "loopback" });
     broadcast("call.started", { call: publicCall(call) });
     res.json({ success: true, call: publicCall(call) });

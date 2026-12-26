@@ -625,9 +625,13 @@
       connectWs();
       state.silentRetries = 0;
       state.autoListen = true;
-      setPhase("idle", "Connected. Starting microphone…");
       JN.vibrate?.(20);
-      setTimeout(() => startListening(true), 350);
+      if (data.call.openingLine) {
+        enqueueSpeak(data.call.openingLine);
+      } else {
+        setPhase("idle", "Connected. Starting microphone…");
+        setTimeout(() => startListening(true), 350);
+      }
     } catch {
       setPhase("error", "Can't reach laptop. Check Wi-Fi or Tailscale.");
     }

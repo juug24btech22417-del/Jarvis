@@ -252,7 +252,8 @@ function p(...parts: string[]): string {
     const noWindow = await runExecutor(
       entry({ id: "app", kind: "app_open", undo: { executor: "app_close", payload: { app: "spotify" } } })
     );
-    check("app_close without a window handle fails cleanly", !noWindow.ok && noWindow.errors[0] === "no window", JSON.stringify(noWindow));
+    const expectedNoWindowErr = process.platform === "win32" ? "no window" : "not windows";
+    check("app_close without a window handle fails cleanly", !noWindow.ok && noWindow.errors[0] === expectedNoWindowErr, JSON.stringify(noWindow));
   }
 
   fs.rmSync(root, { recursive: true, force: true });
