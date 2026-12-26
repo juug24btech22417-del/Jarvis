@@ -339,6 +339,25 @@ public class RelayPlugin extends Plugin {
         call.resolve(new JSObject().put("ok", true));
     }
 
+    @PluginMethod
+    public void saveSecureToken(PluginCall call) {
+        String token = call.getString("token", "");
+        boolean ok = SecureTokenStore.save(getContext(), token);
+        call.resolve(new JSObject().put("ok", ok));
+    }
+
+    @PluginMethod
+    public void getSecureToken(PluginCall call) {
+        String token = SecureTokenStore.read(getContext());
+        call.resolve(new JSObject().put("token", token));
+    }
+
+    @PluginMethod
+    public void clearSecureToken(PluginCall call) {
+        boolean ok = SecureTokenStore.clear(getContext());
+        call.resolve(new JSObject().put("ok", ok));
+    }
+
     private void stopTtsNow() {
         currentUtteranceId = null;
         if (tts != null) {

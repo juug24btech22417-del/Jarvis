@@ -367,3 +367,61 @@
   line-height: 1.55;
 }
 
+/* In-call Approval Card & Live Task Strip */
+.relay-approval-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 12px 14px;
+  margin: 6px 0 8px;
+  border-radius: 16px;
+  background: #231819ee;
+  border: 1px solid #ffb5aa55;
+  text-align: left;
+}
+.relay-approval-card[hidden] { display: none !important; }
+.relay-approval-card strong {
+  display: block;
+  font-size: 13px;
+  color: var(--warn);
+}
+.relay-approval-card small {
+  display: block;
+  font-size: 12px;
+  color: var(--soft);
+  margin: 3px 0 10px;
+}
+.relay-approval-actions {
+  display: flex;
+  gap: 8px;
+}
+.relay-approval-actions button {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.relay-approval-actions .approve {
+  background: var(--green);
+  color: #0b1912;
+}
+.relay-approval-actions .deny {
+  background: #ffffff14;
+  color: var(--highlight);
+  border: 1px solid var(--line);
+}
+.relay-task-strip {
+  width: 100%;
+  max-width: 380px;
+  margin: 0 0 8px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #ffffff08;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--soft);
+  text-align: left;
+}
+.relay-task-strip[hidden] { display: none !important; }
+.relay-task-strip b { color: var(--highlight); font-weight: 560; }
+

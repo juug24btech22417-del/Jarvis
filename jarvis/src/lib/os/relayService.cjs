@@ -43,8 +43,27 @@ const DEFAULT_PREFS = {
   ttsMode: "auto", // "auto" | "edge" | "native"
   batterySaver: false,
   reducedMotion: false,
+  suppressWhenActive: false,
   ringtoneLabel: "Jarvis Pulse",
 };
+
+// Shorten long desktop-style outputs (tables, numbered lists, multi-line dumps)
+// for natural spoken playback while keeping the full text in captions.
+function shapeForSpeech(raw) {
+  const s = String(raw || "").trim();
+  if (s.length <= 240 && !/^\s*\d+\.\s/m.test(s)) return normalizeForSpeech(s);
+  const lines = s.split(/\r?\n+/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length >= 3) {
+    const lead = lines[0];
+    const items = lines.slice(1, 3).map((l) => l.replace(/^\d+\.\s*/, "").split("·")[0].trim());
+    return normalizeForSpeech(`${lead} Top items are ${items.join(", and ")}. Full details are on your screen.`);
+  }
+  const firstSentence = s.match(/^[^.!?]+[.!?]/);
+  if (s.length > 280 && firstSentence) {
+    return normalizeForSpeech(`${firstSentence[0]} I have placed the full breakdown on your screen.`);
+  }
+  return normalizeForSpeech(s);
+}
 
 const PRIORITY_VALUES = new Set(["low", "normal", "important", "critical", "approval_required"]);
 
@@ -332,6 +351,9 @@ function mount(app, { devices, origins }) {
   const rateBuckets = new Map(); // deviceId -> { count, resetAt }
   const wsClients = new Map(); // clientId -> { ws, deviceId, seq }
   const activeControllers = new Map(); // callId -> AbortController
+  const taskWatches = new Map(); // taskId -> { taskId, label, priority, status, createdAt, summary }
+  const pendingApprovals = new Map(); // approvalId -> { id, title, detail, actionKind, createdAt, expiresAt, status }
+  let lastDesktopActivityAt = 0;
 
   let currentCall = null;
   let ringTimer = null;
@@ -492,6 +514,15 @@ function mount(app, { devices, origins }) {
     }
     if (isQuietHours(prefs) && !(p === "critical" && prefs.criticalBypassesQuiet)) {
       return { allow: false, reason: "Quiet hours active; downgraded to notification." };
+    }
+    if (
+      prefs.suppressWhenActive &&
+      p !== "critical" &&
+      p !== "approval_required" &&
+      lastDesktopActivityAt &&
+      Date.now() - lastDesktopActivityAt < 60_000
+    ) {
+      return { allow: false, reason: "User active on laptop; downgraded to quiet alert." };
     }
     if (dedupKey) {
       const lastAt = dedupMap.get(dedupKey) || 0;
@@ -1102,7 +1133,8 @@ function mount(app, { devices, origins }) {
       }
 
       if (streamedChunks === 0) {
-        const sentences = splitSentences(replyText);
+        const spokenFull = shapeForSpeech(replyText);
+        const sentences = splitSentences(spokenFull);
         const firstMs = Date.now() - t0;
         firstSentenceMs = firstMs;
         sendLine({ type: "meta", tier: 1, latencyMs: firstMs, firstTokenMs, firstSentenceMs, power: data?.power || null, view: data?.view || null });
@@ -1115,7 +1147,7 @@ function mount(app, { devices, origins }) {
             return res.end();
           }
           streamedChunks += 1;
-          sendLine({ type: "chunk", seq: streamedChunks, text: sentence, speakText: normalizeForSpeech(sentence), atMs: Date.now() - t0 });
+          sendLine({ type: "chunk", seq: streamedChunks, text: sentence, speakText: sentence, atMs: Date.now() - t0 });
         }
       }
       appendTranscript("jarvis", replyText);
@@ -1207,7 +1239,7 @@ function mount(app, { devices, origins }) {
     for (const k of [
       "proactiveEnabled", "callOnImportant", "callOnCritical", "callOnApproval",
       "quietHoursEnabled", "criticalBypassesQuiet", "keepTranscripts",
-      "batterySaver", "reducedMotion",
+      "batterySaver", "reducedMotion", "suppressWhenActive",
     ]) {
       if (typeof b[k] === "boolean") next[k] = b[k];
     }
@@ -1255,10 +1287,130 @@ function mount(app, { devices, origins }) {
     res.json({ success: true, audit: auditLog.slice(0, 100) });
   });
 
+  // ── Smart Presence Gating ─────────────────────────────────────────────────
+  app.post("/api/relay/presence", (req, res) => {
+    if (!requireRelayAuth(req, res)) return;
+    lastDesktopActivityAt = Number(req.body?.activeAt) || Date.now();
+    res.json({ success: true, lastDesktopActivityAt });
+  });
+
+  // ── Task-Completion Callback Watch ("Call me when done") ──────────────────
+  app.post("/api/relay/call/watch", (req, res) => {
+    if (!requireRelayAuth(req, res)) return;
+    const taskId = String(req.body?.taskId || "").trim().slice(0, 120);
+    const label = String(req.body?.label || "Background task").slice(0, 200);
+    const priority = PRIORITY_VALUES.has(req.body?.priority) ? req.body.priority : "important";
+    if (!taskId) return res.status(400).json({ success: false, error: "Missing taskId" });
+    const entry = { taskId, label, priority, status: "watching", createdAt: Date.now(), summary: "" };
+    taskWatches.set(taskId, entry);
+    audit("watch.created", { taskId, label, priority });
+    broadcast("tasks.updated", { tasks: [...taskWatches.values()].slice(0, 12) });
+    res.json({ success: true, watch: entry });
+  });
+
+  app.post("/api/relay/call/resolve-watch", (req, res) => {
+    if (!requireRelayAuth(req, res)) return;
+    const taskId = String(req.body?.taskId || "").trim().slice(0, 120);
+    const watch = taskWatches.get(taskId);
+    if (!watch) return res.status(404).json({ success: false, error: "No watch for taskId" });
+    if (watch.status !== "watching") {
+      return res.json({ success: true, initiated: false, reason: "Watch already resolved", watch });
+    }
+    const status = req.body?.status === "failed" ? "failed" : "completed";
+    const summary = String(req.body?.summary || `${watch.label} ${status}.`).slice(0, 400);
+    watch.status = status;
+    watch.summary = summary;
+    watch.resolvedAt = Date.now();
+    broadcast("tasks.updated", { tasks: [...taskWatches.values()].slice(0, 12) });
+
+    const priority = status === "failed" ? "critical" : watch.priority;
+    const decision = shouldAllowProactiveCall({ priority, dedupKey: `watch:${taskId}` });
+    if (!decision.allow) {
+      audit("watch.suppressed", { taskId, reason: decision.reason });
+      return res.json({ success: true, initiated: false, notifiedOnly: true, reason: decision.reason, watch });
+    }
+    if (currentCall) {
+      return res.json({ success: true, initiated: false, busy: true, watch });
+    }
+    dedupMap.set(`watch:${taskId}`, Date.now());
+    const call = {
+      id: randomUUID(),
+      direction: "incoming",
+      state: "incoming",
+      priority,
+      reason: watch.label,
+      taskId,
+      openingLine: summary,
+      startedAt: Date.now(),
+      answeredAt: null,
+      transcript: [],
+      followUps: [],
+      lastJarvisText: "",
+    };
+    currentCall = call;
+    ringTimer = setTimeout(() => {
+      if (currentCall?.id === call.id && currentCall.state === "incoming") {
+        finalizeCall("missed", "No answer before ring timeout");
+      }
+    }, RING_TIMEOUT_MS);
+    ringTimer.unref?.();
+    audit("watch.called", { taskId, callId: call.id, status });
+    broadcast("call.incoming", { call: publicCall(call) });
+    res.json({ success: true, initiated: true, call: publicCall(call), watch });
+  });
+
+  app.get("/api/relay/tasks", (req, res) => {
+    if (!requireRelayAuth(req, res)) return;
+    res.json({
+      success: true,
+      tasks: [...taskWatches.values()].sort((a, b) => b.createdAt - a.createdAt).slice(0, 20),
+      pendingApprovals: [...pendingApprovals.values()].filter((a) => a.status === "pending" && a.expiresAt > Date.now()),
+    });
+  });
+
+  // ── In-Call Approval Requests (Never auto-approved by active call) ────────
+  app.post("/api/relay/approval", (req, res) => {
+    if (!requireRelayAuth(req, res)) return;
+    const title = String(req.body?.title || "Approval required").slice(0, 140);
+    const detail = String(req.body?.detail || "").slice(0, 400);
+    const actionKind = String(req.body?.actionKind || "sensitive_action").slice(0, 60);
+    const ttl = Math.min(300_000, Math.max(15_000, Number(req.body?.expiresInMs) || 120_000));
+    const entry = {
+      id: randomUUID(),
+      title,
+      detail,
+      actionKind,
+      status: "pending",
+      createdAt: Date.now(),
+      expiresAt: Date.now() + ttl,
+    };
+    pendingApprovals.set(entry.id, entry);
+    audit("approval.requested", { approvalId: entry.id, actionKind, title });
+    broadcast("approval.required", { approval: entry });
+    res.json({ success: true, approval: entry });
+  });
+
+  app.post("/api/relay/approval/:id/respond", (req, res) => {
+    if (!requireRelayAuth(req, res)) return;
+    const entry = pendingApprovals.get(req.params.id);
+    if (!entry) return res.status(404).json({ success: false, error: "Approval not found" });
+    if (entry.expiresAt <= Date.now()) {
+      entry.status = "expired";
+      return res.status(410).json({ success: false, error: "Approval expired" });
+    }
+    const decision = req.body?.approved === true ? "approved" : "denied";
+    entry.status = decision;
+    entry.respondedAt = Date.now();
+    audit("approval.responded", { approvalId: entry.id, decision });
+    broadcast("approval.resolved", { approval: entry });
+    res.json({ success: true, approval: entry });
+  });
+
   return {
     handleUpgrade,
     broadcast,
     normalizeForSpeech,
+    shapeForSpeech,
     tryLocalReflex,
     getStatus: () => ({ call: publicCall(currentCall), clients: wsClients.size }),
     closeAll: () => {
@@ -1273,4 +1425,4 @@ function mount(app, { devices, origins }) {
   };
 }
 
-module.exports = { mount, normalizeForSpeech, tryLocalReflex };
+module.exports = { mount, normalizeForSpeech, shapeForSpeech, tryLocalReflex };

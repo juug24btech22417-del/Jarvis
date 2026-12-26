@@ -1,6 +1,6 @@
 """Persistent zero-cost edge-tts worker for JARVIS Relay.
 Reads one JSON request per line on stdin, writes one JSON response per line on stdout.
-Eliminates ~1.4s Python startup + import overhead per sentence.
+Includes startup prewarm + keepalive support to minimize cold-start latency.
 """
 import asyncio
 import base64
@@ -11,6 +11,8 @@ import edge_tts
 
 async def synthesize(req):
     req_id = req.get("id")
+    if req.get("kind") == "ping":
+        return {"id": req_id, "ok": True, "pong": True}
     text = str(req.get("text") or "").strip()
     voice = str(req.get("voice") or "en-GB-RyanNeural")
     rate = str(req.get("rate") or "+0%")
@@ -35,7 +37,19 @@ async def synthesize(req):
         return {"id": req_id, "ok": False, "error": str(exc)[:160]}
 
 
+async def prewarm():
+    # Establish DNS + TLS connection once on boot so the first real call is fast.
+    try:
+        comm = edge_tts.Communicate("Ready.", "en-GB-RyanNeural")
+        async for chunk in comm.stream():
+            if chunk.get("type") == "audio":
+                break
+    except Exception:
+        pass
+
+
 async def main():
+    asyncio.create_task(prewarm())
     loop = asyncio.get_running_loop()
     while True:
         line = await loop.run_in_executor(None, sys.stdin.readline)

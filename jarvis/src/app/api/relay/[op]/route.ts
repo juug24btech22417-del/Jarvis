@@ -14,6 +14,11 @@ const ALLOWED_OPS = new Set([
   "decline",
   "end",
   "interrupt",
+  "watch",
+  "resolve-watch",
+  "tasks",
+  "presence",
+  "approval",
 ]);
 
 const PATH_MAP: Record<string, string> = {
@@ -23,6 +28,8 @@ const PATH_MAP: Record<string, string> = {
   decline: "call/decline",
   end: "call/end",
   interrupt: "call/interrupt",
+  watch: "call/watch",
+  "resolve-watch": "call/resolve-watch",
 };
 
 // Same-origin desktop proxy for JARVIS Relay. Matches /api/continuity/[op].

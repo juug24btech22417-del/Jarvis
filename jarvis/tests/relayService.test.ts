@@ -205,8 +205,87 @@ async function run() {
     const auditData = await auditRes.json();
     assert.ok(auditData.audit.length >= 4);
 
+    // 13. Spoken response shaping compresses long numbered desktop lists
+    const shaped = relayModule.shapeForSpeech(
+      "5.2 of 15.7 GiB available.\n1. Antigravity IDE · 2587 MiB\n2. Chrome · 1494 MiB\n3. svchost · 1752 MiB"
+    );
+    assert.ok(shaped.includes("Top items are"), `Expected shaped summary, got: ${shaped}`);
+    assert.ok(shaped.includes("Full details are on your screen."), `Expected screen pointer, got: ${shaped}`);
+
+    // 14. Task-completion callback watch triggers ONE incoming call when resolved
+    const watchRes = await fetch(`${base}/api/relay/call/watch`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ taskId: "build_99", label: "App build & tests", priority: "critical" }),
+    });
+    assert.equal((await watchRes.json()).watch.status, "watching");
+
+    const tasksRes = await fetch(`${base}/api/relay/tasks`, { headers: authHeaders });
+    assert.equal((await tasksRes.json()).tasks.length, 1);
+
+    const resolve1 = await fetch(`${base}/api/relay/call/resolve-watch`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ taskId: "build_99", status: "completed", summary: "All 30 tests passed." }),
+    });
+    const r1 = await resolve1.json();
+    assert.equal(r1.initiated, true);
+    assert.equal(r1.call.openingLine, "All 30 tests passed.");
+
+    // Second resolve must NOT trigger a duplicate call
+    const resolve2 = await fetch(`${base}/api/relay/call/resolve-watch`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ taskId: "build_99", status: "completed", summary: "Duplicate resolve." }),
+    });
+    assert.equal((await resolve2.json()).initiated, false);
+    await fetch(`${base}/api/relay/call/end`, { method: "POST", headers: authHeaders, body: "{}" });
+
+    // 15. In-call approval request & explicit response
+    const apprRes = await fetch(`${base}/api/relay/approval`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ title: "Delete temp folder", detail: "12 files (42 MB)", actionKind: "file_delete" }),
+    });
+    const appr = (await apprRes.json()).approval;
+    assert.equal(appr.status, "pending");
+
+    const respRes = await fetch(`${base}/api/relay/approval/${appr.id}/respond`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ approved: true }),
+    });
+    assert.equal((await respRes.json()).approval.status, "approved");
+
+    // 16. Smart presence gating suppresses 'important' when user is active on laptop
+    await fetch(`${base}/api/relay/prefs`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ suppressWhenActive: true, quietHoursEnabled: false }),
+    });
+    await fetch(`${base}/api/relay/presence`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ activeAt: Date.now() }),
+    });
+    const supImp = await fetch(`${base}/api/relay/call/trigger`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ priority: "important", reason: "Non-urgent note", dedupKey: "pres-1" }),
+    });
+    assert.equal((await supImp.json()).initiated, false);
+
+    // Critical still bypasses presence gating
+    const allowCrit = await fetch(`${base}/api/relay/call/trigger`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ priority: "critical", reason: "Critical failure", dedupKey: "pres-2" }),
+    });
+    assert.equal((await allowCrit.json()).initiated, true);
+    await fetch(`${base}/api/relay/call/end`, { method: "POST", headers: authHeaders, body: "{}" });
+
     ws.close();
-    console.log("PASS: relayService.test.ts (12/12 assertions passed)");
+    console.log("PASS: relayService.test.ts (16/16 assertions passed)");
   } finally {
     relay.closeAll();
     server.close();

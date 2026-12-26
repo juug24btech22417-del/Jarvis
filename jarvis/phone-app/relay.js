@@ -134,6 +134,15 @@
       <div class="relay-reason" id="relay-reason">Always connected. Never tied to a screen.</div>
       <div class="relay-timer" id="relay-timer" hidden>00:00</div>
       <canvas class="relay-wave" id="relay-wave" width="320" height="48"></canvas>
+      <div class="relay-task-strip" id="relay-task-strip" hidden></div>
+      <div class="relay-approval-card" id="relay-approval-card" hidden>
+        <strong id="relay-appr-title">Approval required</strong>
+        <small id="relay-appr-detail"></small>
+        <div class="relay-approval-actions">
+          <button type="button" class="deny" id="relay-appr-deny">Deny</button>
+          <button type="button" class="approve" id="relay-appr-ok">Approve</button>
+        </div>
+      </div>
       <div class="relay-captions" id="relay-captions" hidden></div>
     </div>
 
@@ -721,6 +730,12 @@
           setPhase(msg.state);
         } else if (msg.type === "prefs.updated" && msg.prefs) {
           Object.assign(state.prefs, msg.prefs);
+        } else if (msg.type === "approval.required" && msg.approval) {
+          showApprovalCard(msg.approval);
+        } else if (msg.type === "approval.resolved" && msg.approval) {
+          if (activeApprovalId === msg.approval.id) hideApprovalCard();
+        } else if (msg.type === "tasks.updated" && Array.isArray(msg.tasks)) {
+          renderTaskStrip(msg.tasks);
         }
       };
       ws.onclose = () => {
@@ -876,6 +891,102 @@
     }
   }
 
+  // ── In-Call Approval Card & Live Task Strip ──────────────────────────────
+  let activeApprovalId = null;
+
+  function showApprovalCard(approval) {
+    if (!approval?.id) return;
+    activeApprovalId = approval.id;
+    const card = $("#relay-approval-card");
+    if (!card) return;
+    $("#relay-appr-title").textContent = approval.title || "Approval required";
+    $("#relay-appr-detail").textContent = approval.detail || "Confirm this action before Jarvis proceeds.";
+    card.hidden = false;
+    setPhase("approval", approval.title || "Approval required");
+    JN.vibrate?.(30);
+  }
+
+  function hideApprovalCard() {
+    activeApprovalId = null;
+    const card = $("#relay-approval-card");
+    if (card) card.hidden = true;
+    if (state.call && state.phase === "approval") setPhase("listening", "Ready when you are.");
+  }
+
+  async function respondApproval(approved) {
+    const id = activeApprovalId;
+    if (!id) return;
+    hideApprovalCard();
+    try {
+      await relayFetch(`/api/relay/approval/${encodeURIComponent(id)}/respond`, { body: { approved } });
+    } catch {}
+  }
+
+  function renderTaskStrip(tasks) {
+    const strip = $("#relay-task-strip");
+    if (!strip) return;
+    const watching = (tasks || []).filter((t) => t.status === "watching");
+    if (!watching.length) {
+      strip.hidden = true;
+      return;
+    }
+    strip.hidden = false;
+    strip.innerHTML = `Watching <b>${watching.length}</b> task${watching.length === 1 ? "" : "s"}: ${watching.slice(0, 2).map((t) => t.label).join(" · ")}`;
+  }
+
+  // ── Migrate pairing token into hardware-backed Android Keystore ──────────
+  async function syncSecureToken() {
+    if (!RelayPlugin?.saveSecureToken || !JN?.token) return;
+    try {
+      const existing = await RelayPlugin.getSecureToken();
+      if (!existing?.token) await RelayPlugin.saveSecureToken({ token: JN.token });
+    } catch {}
+  }
+
+  // ── Lightweight Energy VAD Barge-In (hands-free interruption) ────────────
+  let vadCtx = null, vadStream = null, vadRaf = 0, vadAboveSince = 0;
+  function stopVad() {
+    if (vadRaf) { cancelAnimationFrame(vadRaf); vadRaf = 0; }
+    if (vadStream) { try { vadStream.getTracks().forEach((t) => t.stop()); } catch {} vadStream = null; }
+    if (vadCtx) { try { vadCtx.close(); } catch {} vadCtx = null; }
+    vadAboveSince = 0;
+  }
+
+  async function startVadIfAllowed() {
+    if (vadCtx || state.muted || !navigator.mediaDevices?.getUserMedia || !state.prefs.vadBargeIn) return;
+    try {
+      vadStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      vadCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = vadCtx.createMediaStreamSource(vadStream);
+      const analyser = vadCtx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      const buf = new Uint8Array(analyser.frequencyBinCount);
+      const tick = () => {
+        if (!state.call || state.muted || !state.prefs.vadBargeIn) return stopVad();
+        analyser.getByteTimeDomainData(buf);
+        let peak = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const v = Math.abs(buf[i] - 128) / 128;
+          if (v > peak) peak = v;
+        }
+        if ((state.speaking || state.ttsPlaying) && peak > 0.24) {
+          if (!vadAboveSince) vadAboveSince = performance.now();
+          else if (performance.now() - vadAboveSince > 160) {
+            vadAboveSince = 0;
+            bargeIn();
+          }
+        } else {
+          vadAboveSince = 0;
+        }
+        vadRaf = requestAnimationFrame(tick);
+      };
+      vadRaf = requestAnimationFrame(tick);
+    } catch {
+      stopVad();
+    }
+  }
+
   // ── Wire UI buttons ──────────────────────────────────────────────────────
   $("#relay-min").onclick = () => setMinimized(true);
   $("#relay-hist-btn").onclick = openHistoryDrawer;
@@ -885,6 +996,8 @@
   $("#relay-mute").onclick = () => toggleMute();
   $("#relay-route").onclick = cycleAudioRoute;
   $("#relay-talk").onclick = talkTap;
+  $("#relay-appr-ok").onclick = () => respondApproval(true);
+  $("#relay-appr-deny").onclick = () => respondApproval(false);
   $("#relay-form").onsubmit = (e) => {
     e.preventDefault();
     const input = $("#relay-input");
@@ -902,7 +1015,7 @@
   }
 
   window.addEventListener("jarvis:reconnected", connectWs);
-  setTimeout(connectWs, 2500);
+  setTimeout(() => { connectWs(); syncSecureToken(); }, 2500);
 
   window.JarvisRelay = {
     call: startOutgoingCall,
@@ -910,5 +1023,6 @@
     bargeIn,
     end: endActiveCall,
     connect: connectWs,
+    enableVad: (on) => { state.prefs.vadBargeIn = Boolean(on); if (on) startVadIfAllowed(); else stopVad(); },
   };
 })();
