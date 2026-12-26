@@ -96,7 +96,7 @@
             android:name=".RelayCallService"
             android:exported="false"
             android:stopWithTask="false"
-            android:foregroundServiceType="phoneCall|mediaPlayback" />
+            android:foregroundServiceType="phoneCall|microphone|mediaPlayback" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -118,6 +118,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />

@@ -154,6 +154,9 @@ public class VoicePlugin extends Plugin {
         });
     }
 
-    @Override protected void handleOnStop() { finish(null, "cancel"); }
+    @Override protected void handleOnStop() {
+        // Keep listening when a Relay call is active in the background or screen off.
+        if (!RelayCallService.active) finish(null, "cancel");
+    }
     @Override protected void handleOnDestroy() { finish(null, "cancel"); }
 }

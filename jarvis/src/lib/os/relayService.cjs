@@ -1428,6 +1428,77 @@ function mount(app, { devices, origins, continuity }) {
       return res.end();
     }
 
+    // ── Verified Generic App Close (never claims success unless closed) ──────
+    function closeDesktopApp(appName) {
+      const raw = String(appName || "").trim().replace(/[.!?]+$/g, "");
+      if (!raw || raw.length > 60) return Promise.resolve({ ok: false, reason: "Invalid app name." });
+      const aliases = {
+        "vs code": "Code",
+        "vscode": "Code",
+        "visual studio code": "Code",
+        "code": "Code",
+        "visual studio": "devenv",
+        "chrome": "chrome",
+        "google chrome": "chrome",
+        "edge": "msedge",
+        "microsoft edge": "msedge",
+        "brave": "brave",
+        "firefox": "firefox",
+        "notepad": "notepad",
+        "calc": "CalculatorApp",
+        "calculator": "CalculatorApp",
+        "paint": "mspaint",
+        "terminal": "WindowsTerminal",
+        "windows terminal": "WindowsTerminal",
+        "powershell": "powershell",
+        "cmd": "cmd",
+        "explorer": "explorer",
+        "file explorer": "explorer",
+        "spotify": "Spotify",
+        "discord": "Discord",
+        "slack": "slack",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp",
+        "word": "WINWORD",
+        "excel": "EXCEL",
+        "powerpoint": "POWERPNT",
+      };
+      const key = raw.toLowerCase();
+      const targetProc = aliases[key] || raw.replace(/\s+/g, "");
+      // Escape single quotes for safe PowerShell string literals
+      const escProc = targetProc.replace(/'/g, "''");
+      const escTitle = raw.replace(/'/g, "''");
+
+      const ps = [
+        "$ErrorActionPreference='SilentlyContinue'",
+        `$byName = @(Get-Process -Name '${escProc}' | Where-Object { $_.Id -ne $PID })`,
+        `$byTitle = @(Get-Process | Where-Object { $_.MainWindowTitle -and ($_.MainWindowTitle -like '*${escTitle}*' -or $_.ProcessName -like '*${escProc}*') -and $_.Id -ne $PID })`,
+        "$targets = @($byName + $byTitle | Sort-Object Id -Unique)",
+        "if ($targets.Count -eq 0) { Write-Output 'NOT_FOUND'; exit 0 }",
+        "$closed = 0",
+        "foreach ($p in $targets) { if ($p.CloseMainWindow()) { $closed++ } }",
+        "Start-Sleep -Milliseconds 650",
+        "$still = @($targets | Where-Object { -not $_.HasExited })",
+        // For Electron/multi-process apps (like VS Code), close remaining matched PIDs gently if window was closed or still lingering
+        "if ($still.Count -gt 0 -and $closed -gt 0) { foreach ($p in $still) { Stop-Process -Id $p.Id -ErrorAction SilentlyContinue } ; Start-Sleep -Milliseconds 350 ; $still = @($targets | Where-Object { -not $_.HasExited }) }",
+        "if ($still.Count -gt 0) { foreach ($p in $still) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } ; Start-Sleep -Milliseconds 300 ; $still = @($targets | Where-Object { -not $_.HasExited }) }",
+        "if ($still.Count -eq 0) { Write-Output ('CLOSED:' + $targets.Count) } else { Write-Output ('STILL_RUNNING:' + $still.Count) }",
+      ].join("; ");
+
+      return new Promise((resolve) => {
+        const p = spawn("powershell", ["-NoProfile", "-Command", ps], { windowsHide: true, timeout: 8000 });
+        let out = "";
+        p.stdout.on("data", (d) => { out += d.toString("utf8"); });
+        p.on("close", () => {
+          const s = out.trim();
+          if (s.startsWith("CLOSED:")) resolve({ ok: true, count: Number(s.split(":")[1]) || 1, label: raw });
+          else if (s === "NOT_FOUND") resolve({ ok: false, notFound: true, label: raw });
+          else resolve({ ok: false, label: raw, detail: s || "Could not verify exit." });
+        });
+        p.on("error", () => resolve({ ok: false, label: raw, detail: "Process check unavailable." }));
+      });
+    }
+
     // Tier 0e: generalized non-transfer follow-ups (apps, volume/media, tasks)
     let routedText = text;
     const followUp = resolveNonTransferFollowUp(text, call);
@@ -1445,7 +1516,31 @@ function mount(app, { devices, origins, continuity }) {
     if (followUp?.rewrite) {
       routedText = followUp.rewrite;
       if (followUp.action) recordActionContext(call, followUp.action);
-    } else {
+    }
+
+    // Verified close intercept: handles both explicit ("close vscode") and resolved anaphora ("close it")
+    const closeMatch = routedText.match(/^(?:hey\s+jarvis[,\s]+)?(?:please\s+)?(?:close|quit|exit|kill|shut(?:\s+down)?)\s+(?:the\s+)?([a-z0-9 ._-]{2,40})[.!?]*$/i);
+    if (closeMatch && !/^(?:call|this call|the call|phone|laptop|computer|pc|system)$/i.test(closeMatch[1].trim())) {
+      const targetApp = closeMatch[1].trim();
+      const closed = await closeDesktopApp(targetApp);
+      recordActionContext(call, { type: "app", target: targetApp, verb: "close" });
+      const reply = closed.ok
+        ? `Closed ${targetApp} and verified it exited.`
+        : closed.notFound
+        ? `${targetApp} doesn't appear to be running.`
+        : `I tried to close ${targetApp}, but it is still running. Please check for unsaved prompts.`;
+      appendTranscript("jarvis", reply);
+      const latencyMs = Date.now() - t0;
+      sendLine({ type: "meta", tier: 0, kind: closed.ok ? "app_closed" : "app_close_failed", latencyMs, verified: closed.ok });
+      sendLine({ type: "chunk", text: reply, speakText: normalizeForSpeech(reply) });
+      sendLine({ type: "done", fullText: reply, tier: 0, action: closed.ok ? "app_closed" : "app_close_failed", verified: closed.ok, latencyMs });
+      broadcast("call.state", { state: "speaking" });
+      broadcast("call.transcript", { role: "jarvis", text: reply });
+      activeControllers.delete(call.id);
+      return res.end();
+    }
+
+    if (!followUp?.rewrite) {
       const appMatch = text.match(/^(?:hey\s+jarvis[,\s]+)?(?:open|launch|start|close|quit)\s+([a-z0-9 ._-]{2,40})[.!?]*$/i);
       if (appMatch) {
         const verb = /^(?:close|quit)/i.test(text) ? "close" : "open";

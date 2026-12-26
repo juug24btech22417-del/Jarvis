@@ -42,6 +42,7 @@
       quietEnd: "07:00",
       batterySaver: false,
       reducedMotion: false,
+      vadBargeIn: true,
     },
     lastMetrics: null,
     activeMetrics: null,
@@ -289,6 +290,7 @@
 
   function closeOverlay() {
     clearTimeout(autoListenTimer);
+    stopVad();
     stopTimer();
     stopSpeechNow();
     overlay.hidden = true;
@@ -336,6 +338,8 @@
     setPhase("interrupted");
     JN.vibrate?.(12);
     relayFetch("/api/relay/call/interrupt", { body: {} }).catch(() => {});
+    // Immediately reopen listening so the user's interrupting sentence is captured.
+    scheduleAutoListen(120);
   }
 
   // ── Parallel Prefetch Phrase-Level TTS (Zero-Gap Smooth Transitions) ───────
@@ -388,7 +392,7 @@
     if (!entry) {
       state.speaking = false;
       if (state.call && ["speaking", "understanding", "thinking"].includes(state.phase)) {
-        if (state.autoListen && !state.muted && !state.listenActive && !overlay.hidden) {
+        if (state.autoListen && !state.muted && !state.listenActive) {
           setTimeout(() => {
             if (state.call && !state.speaking && !state.ttsPlaying && !state.listenActive && !state.muted) {
               startListening(true);
@@ -567,9 +571,9 @@
   let autoListenTimer = null;
   function scheduleAutoListen(delayMs = 350) {
     clearTimeout(autoListenTimer);
-    if (!state.autoListen || !state.call || state.muted || state.listenActive || state.speaking || state.ttsPlaying || overlay.hidden) return;
+    if (!state.autoListen || !state.call || state.muted || state.listenActive || state.speaking || state.ttsPlaying) return;
     autoListenTimer = setTimeout(() => {
-      if (state.autoListen && state.call && !state.muted && !state.listenActive && !state.speaking && !state.ttsPlaying && !overlay.hidden) {
+      if (state.autoListen && state.call && !state.muted && !state.listenActive && !state.speaking && !state.ttsPlaying) {
         startListening(true);
       }
     }, delayMs);
@@ -674,6 +678,7 @@
       connectWs();
       state.silentRetries = 0;
       state.autoListen = true;
+      startVadIfAllowed();
       JN.vibrate?.(20);
       if (data.call.openingLine) {
         enqueueSpeak(data.call.openingLine);
@@ -696,6 +701,7 @@
       startTimer();
       state.silentRetries = 0;
       state.autoListen = true;
+      startVadIfAllowed();
       if (state.call.openingLine) {
         state.transcript.push({ role: "jarvis", text: state.call.openingLine });
         renderCaptions();
@@ -1137,9 +1143,9 @@
           const v = Math.abs(buf[i] - 128) / 128;
           if (v > peak) peak = v;
         }
-        if ((state.speaking || state.ttsPlaying) && peak > 0.24) {
+        if ((state.speaking || state.ttsPlaying) && peak > 0.22) {
           if (!vadAboveSince) vadAboveSince = performance.now();
-          else if (performance.now() - vadAboveSince > 160) {
+          else if (performance.now() - vadAboveSince > 140) {
             vadAboveSince = 0;
             bargeIn();
           }
