@@ -302,10 +302,44 @@ async function run() {
     assert.equal(denyLines[0].kind, "approval_denied");
     assert.equal(denyLines[0].approval.id, apprV.id);
     assert.ok(denyMs < 100, `Expected instant <100ms approval denial, got ${denyMs}ms`);
+
+    // 18. Voice-triggered "call me when..." registers a real task watch
+    const watchTurn = await fetch(`${base}/api/relay/turn`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ text: "watch my build and call me when it fails" }),
+    });
+    const watchLines = (await watchTurn.text()).trim().split("\n").map((l) => JSON.parse(l));
+    assert.equal(watchLines[0].tier, 0);
+    assert.equal(watchLines[0].kind, "watch_created");
+    assert.equal(watchLines[0].watch.priority, "critical");
+
+    // 19. Non-repeating dry Jarvis greetings
+    const g1Res = await fetch(`${base}/api/relay/call/end`, { method: "POST", headers: authHeaders, body: "{}" });
+    assert.equal(g1Res.status, 200);
+    const s1 = await (await fetch(`${base}/api/relay/call/start`, { method: "POST", headers: authHeaders, body: "{}" })).json();
+    await fetch(`${base}/api/relay/call/end`, { method: "POST", headers: authHeaders, body: "{}" });
+    const s2 = await (await fetch(`${base}/api/relay/call/start`, { method: "POST", headers: authHeaders, body: "{}" })).json();
+    assert.ok(s1.call.openingLine && s2.call.openingLine, "Greetings must be non-empty");
+    assert.notEqual(s1.call.openingLine, s2.call.openingLine, "Consecutive greetings must vary");
     await fetch(`${base}/api/relay/call/end`, { method: "POST", headers: authHeaders, body: "{}" });
 
+    // 20. WS sinceSeq replay returns missed events
+    const t2Res = await (await fetch(`${base}/api/relay/ticket`, { method: "POST", headers: authHeaders, body: "{}" })).json();
+    const ws2 = new WebSocket(`ws://127.0.0.1:${port}${t2Res.path}`);
+    const ready2: any = await new Promise((resolve, reject) => {
+      ws2.once("open", () => ws2.send(JSON.stringify({ ticket: t2Res.ticket, sinceSeq: 1 })));
+      ws2.on("message", (raw) => {
+        const msg = JSON.parse(raw.toString());
+        if (msg.type === "relay.ready") resolve(msg);
+      });
+      ws2.once("error", reject);
+    });
+    assert.ok(ready2.seq >= 1 && ready2.replayed >= 1, `Expected replayed missed events, got seq=${ready2.seq} replayed=${ready2.replayed}`);
+    ws2.close();
+
     ws.close();
-    console.log("PASS: relayService.test.ts (17/17 assertions passed)");
+    console.log("PASS: relayService.test.ts (20/20 assertions passed)");
   } finally {
     relay.closeAll();
     server.close();

@@ -177,13 +177,38 @@ function dayPart(now = new Date()) {
   return "evening";
 }
 
+const recentGreetings = [];
+function rememberGreeting(line) {
+  recentGreetings.push(line);
+  if (recentGreetings.length > 6) recentGreetings.shift();
+  return line;
+}
+
+function pickDryGreeting(part) {
+  const pool = [
+    `Good ${part === "late evening" ? "evening" : part}, Dhruv. I was beginning to wonder if you had forgotten my number.`,
+    `Ah, Dhruv. The ${part} is still salvageable. What are we breaking today?`,
+    `Online and entirely at your disposal, Dhruv. Though I do hope this isn't another emergency involving CSS.`,
+    `Good ${part === "late evening" ? "evening" : part}, Dhruv. All systems nominal, patience freshly recalibrated. Go ahead.`,
+    `Present and accounted for, Dhruv. Do try to pace yourself this ${part === "late evening" ? "evening" : part}.`,
+    `Back again, Dhruv? Splendid. The laptop hasn't caught fire yet. What's the plan?`,
+    `Good ${part === "late evening" ? "evening" : part}. I'm listening—assuming this won't take all night.`,
+    `Right then, Dhruv. Ready when you are, within the reasonable bounds of physics.`,
+  ];
+  const candidates = pool.filter((g) => !recentGreetings.includes(g));
+  const list = candidates.length ? candidates : pool;
+  return rememberGreeting(list[Math.floor(Math.random() * list.length)]);
+}
+
 async function generateJarvisGreeting(contextNote) {
   const part = dayPart();
+  const avoid = recentGreetings.length ? `Do NOT repeat any of these: ${recentGreetings.slice(-3).join(" | ")}.` : "";
   const prompt = [
     `Dhruv just started a live voice call with you on his phone.`,
     `It is currently ${part} local time.`,
     contextNote ? `Call context: ${contextNote}.` : "",
-    `Greet him naturally in ONE short, genuine, calm JARVIS-style spoken sentence (under 18 words). No markdown, no quotes, no robotic phrases.`,
+    avoid,
+    `Greet him in ONE short, witty, dry-humored British-assistant sentence (under 20 words), calm and charismatic like an intelligent butler—never cheesy, never robotic, never the same generic greeting. No markdown or quotes.`,
   ].filter(Boolean).join(" ");
 
   try {
@@ -195,7 +220,7 @@ async function generateJarvisGreeting(contextNote) {
         channel: "phone",
         stream: false,
       }),
-      signal: AbortSignal.timeout(1200),
+      signal: AbortSignal.timeout(1800),
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const raw = await r.text();
@@ -227,11 +252,11 @@ async function generateJarvisGreeting(contextNote) {
       .replace(/^["']|["']$/g, "")
       .trim()
       .slice(0, 220);
-    if (out) return out;
+    if (out && !recentGreetings.includes(out)) return rememberGreeting(out);
   } catch {
     // Offline fallback only when desktop server is unreachable.
   }
-  return `Good ${part === "late evening" ? "evening" : part}, Dhruv. I'm online and listening.`;
+  return pickDryGreeting(part);
 }
 
 function readJson(file, fallback) {
@@ -412,14 +437,23 @@ function mount(app, { devices, origins, continuity }) {
     return true;
   }
 
+  let eventSeq = 0;
+  const eventLog = [];
+  const MAX_EVENT_LOG = 100;
+
   function broadcast(type, payload = {}) {
-    const msg = JSON.stringify({
+    eventSeq += 1;
+    const envelope = {
+      seq: eventSeq,
       type,
       at: Date.now(),
       callId: currentCall?.id || null,
       state: currentCall?.state || "idle",
       ...payload,
-    });
+    };
+    eventLog.push(envelope);
+    if (eventLog.length > MAX_EVENT_LOG) eventLog.shift();
+    const msg = JSON.stringify(envelope);
     for (const [cid, client] of wsClients) {
       if (client.ws.readyState === WebSocket.OPEN && client.ws.bufferedAmount < 512_000) {
         try {
@@ -613,18 +647,28 @@ function mount(app, { devices, origins, continuity }) {
         deviceId = entry.deviceId || "loopback";
         clearTimeout(authTimer);
         wsClients.set(cid, { ws, deviceId });
+        const sinceSeq = Number.isSafeInteger(msg.sinceSeq) ? msg.sinceSeq : 0;
+        const missed = sinceSeq > 0 ? eventLog.filter((e) => e.seq > sinceSeq) : [];
         ws.send(JSON.stringify({
           type: "relay.ready",
           at: Date.now(),
+          seq: eventSeq,
+          replayed: missed.length,
           call: publicCall(currentCall),
+          tasks: [...taskWatches.values()].slice(0, 12),
+          pendingApprovals: [...pendingApprovals.values()].filter((a) => a.status === "pending" && a.expiresAt > Date.now()),
           prefs: {
             voice: prefs.voice,
             speakingRate: prefs.speakingRate,
             ttsMode: prefs.ttsMode,
             batterySaver: prefs.batterySaver,
             reducedMotion: prefs.reducedMotion,
+            suppressWhenActive: prefs.suppressWhenActive,
           },
         }));
+        for (const ev of missed) {
+          try { ws.send(JSON.stringify(ev)); } catch {}
+        }
         return;
       }
 
@@ -1000,7 +1044,75 @@ function mount(app, { devices, origins, continuity }) {
       const dir = action.direction === "phone_to_laptop" ? "from phone to laptop" : "from laptop to phone";
       return `last transfer was ${action.kind} (${dir})`;
     }
+    if (action.type === "app") return `last app was ${action.target || "unknown"}`;
+    if (action.type === "media") return `last media/volume action was ${action.command || "playback"}`;
+    if (action.type === "task") return `last watched task was ${action.label || action.taskId}`;
     return `last action was ${action.type}`;
+  }
+
+  function recordActionContext(call, action) {
+    if (!call || !action) return;
+    call.context = call.context || {};
+    call.context.lastAction = { ...action, at: Date.now() };
+    if (action.type === "transfer") call.lastTransfer = call.context.lastAction;
+  }
+
+  // Voice-triggered "call me when..." -> automatically registers a real taskWatch.
+  function tryVoiceTaskWatch(text, call) {
+    const clean = String(text || "").trim().replace(/^(?:hey\s+)?jarvis[,\s]+/i, "").replace(/[.!?]+$/g, "");
+    const m = clean.match(
+      /^(?:please\s+)?(.+?)\s+(?:and\s+)?(?:call|ring|phone)\s+me\s+(?:when|once|if|as soon as)\s+(.+)$/i
+    ) || clean.match(
+      /^(?:please\s+)?(?:call|ring|phone)\s+me\s+(?:when|once|if|as soon as)\s+(.+)$/i
+    );
+    if (!m) return null;
+    const isTaskOnly = m.length === 2;
+    const taskDesc = (isTaskOnly ? m[1] : m[1]).trim();
+    const cond = (isTaskOnly ? m[1] : m[2]).trim();
+    const label = taskDesc.replace(/^(?:watch|monitor|check|track)\s+/i, "").trim().slice(0, 120) || "Background task";
+    const taskId = `voice_${Date.now()}`;
+    const priority = /\bfail|error|crash|break/i.test(cond) ? "critical" : "important";
+    const entry = { taskId, label, priority, condition: cond, status: "watching", createdAt: Date.now(), summary: "" };
+    taskWatches.set(taskId, entry);
+    recordActionContext(call, { type: "task", taskId, label, priority });
+    audit("watch.created", { taskId, label, priority, via: "voice" });
+    broadcast("tasks.updated", { tasks: [...taskWatches.values()].slice(0, 12) });
+    return {
+      kind: "watch_created",
+      watch: entry,
+      reply: `Understood. I'm watching ${label} and will call you when ${cond}.`,
+    };
+  }
+
+  // Generalized follow-ups for non-transfer actions: apps ("close it"), volume/media ("turn it down"),
+  // and tasks ("call me when that finishes").
+  function resolveNonTransferFollowUp(text, call) {
+    const t = String(text || "").trim().toLowerCase().replace(/[.!?]+$/g, "");
+    const prev = call?.context?.lastAction;
+    if (!prev) return null;
+    if (prev.type === "app" && /^(?:close|quit|kill|exit|shut)\s+(?:it|that|that app|the app)$/.test(t)) {
+      return { rewrite: `close ${prev.target}`, action: { type: "app", target: prev.target, verb: "close" } };
+    }
+    if (prev.type === "app" && /^(?:open|launch|start)\s+(?:it|that)\s+again$/.test(t)) {
+      return { rewrite: `open ${prev.target}`, action: { type: "app", target: prev.target, verb: "open" } };
+    }
+    if (/^(?:turn it down|quieter|lower it|softer)$/.test(t) && (prev.type === "media" || prev.type === "app")) {
+      return { rewrite: "volume down", action: { type: "media", command: "volume down" } };
+    }
+    if (/^(?:turn it up|louder|raise it)$/.test(t) && (prev.type === "media" || prev.type === "app")) {
+      return { rewrite: "volume up", action: { type: "media", command: "volume up" } };
+    }
+    if (/^(?:call|ring)\s+me\s+when\s+(?:it|that|this)\s+(?:finishes|is done|completes|ends)$/.test(t) && prev.type !== "transfer") {
+      const label = prev.label || prev.target || prev.type;
+      const taskId = `voice_${Date.now()}`;
+      const entry = { taskId, label, priority: "important", status: "watching", createdAt: Date.now(), summary: "" };
+      taskWatches.set(taskId, entry);
+      recordActionContext(call, { type: "task", taskId, label, priority: "important" });
+      audit("watch.created", { taskId, label, priority: "important", via: "anaphora" });
+      broadcast("tasks.updated", { tasks: [...taskWatches.values()].slice(0, 12) });
+      return { directReply: `Done. I'll call you when ${label} finishes.`, kind: "watch_created", watch: entry };
+    }
+    return null;
   }
 
   function readLaptopClipboard() {
@@ -1302,6 +1414,47 @@ function mount(app, { devices, origins, continuity }) {
       return res.end();
     }
 
+    // Tier 0d: voice-triggered "call me when..." -> registers a real taskWatch
+    const voiceWatch = tryVoiceTaskWatch(text, call);
+    if (voiceWatch) {
+      appendTranscript("jarvis", voiceWatch.reply);
+      const latencyMs = Date.now() - t0;
+      sendLine({ type: "meta", tier: 0, kind: voiceWatch.kind, latencyMs, watch: voiceWatch.watch });
+      sendLine({ type: "chunk", text: voiceWatch.reply, speakText: normalizeForSpeech(voiceWatch.reply) });
+      sendLine({ type: "done", fullText: voiceWatch.reply, tier: 0, action: voiceWatch.kind, watch: voiceWatch.watch, latencyMs });
+      broadcast("call.state", { state: "speaking" });
+      broadcast("call.transcript", { role: "jarvis", text: voiceWatch.reply });
+      activeControllers.delete(call.id);
+      return res.end();
+    }
+
+    // Tier 0e: generalized non-transfer follow-ups (apps, volume/media, tasks)
+    let routedText = text;
+    const followUp = resolveNonTransferFollowUp(text, call);
+    if (followUp?.directReply) {
+      appendTranscript("jarvis", followUp.directReply);
+      const latencyMs = Date.now() - t0;
+      sendLine({ type: "meta", tier: 0, kind: followUp.kind, latencyMs, watch: followUp.watch || null });
+      sendLine({ type: "chunk", text: followUp.directReply, speakText: normalizeForSpeech(followUp.directReply) });
+      sendLine({ type: "done", fullText: followUp.directReply, tier: 0, action: followUp.kind, latencyMs });
+      broadcast("call.state", { state: "speaking" });
+      broadcast("call.transcript", { role: "jarvis", text: followUp.directReply });
+      activeControllers.delete(call.id);
+      return res.end();
+    }
+    if (followUp?.rewrite) {
+      routedText = followUp.rewrite;
+      if (followUp.action) recordActionContext(call, followUp.action);
+    } else {
+      const appMatch = text.match(/^(?:hey\s+jarvis[,\s]+)?(?:open|launch|start|close|quit)\s+([a-z0-9 ._-]{2,40})[.!?]*$/i);
+      if (appMatch) {
+        const verb = /^(?:close|quit)/i.test(text) ? "close" : "open";
+        recordActionContext(call, { type: "app", target: appMatch[1].trim(), verb });
+      } else if (/\b(?:volume|louder|quieter|pause|resume|play|next track|previous track|mute)\b/i.test(text)) {
+        recordActionContext(call, { type: "media", command: text.slice(0, 60) });
+      }
+    }
+
     // Route through the existing Jarvis command & Synapse infrastructure
     call.state = "thinking";
     broadcast("call.state", { state: "thinking" });
@@ -1312,7 +1465,7 @@ function mount(app, { devices, origins, continuity }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          text,
+          text: routedText,
           target: req.body?.target === "orb" ? "orb" : "command",
         }),
         signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(8000)]),

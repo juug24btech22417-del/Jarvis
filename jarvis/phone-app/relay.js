@@ -527,6 +527,7 @@
           if (!line.trim()) continue;
           let msg;
           try { msg = JSON.parse(line); } catch { continue; }
+          if (msg.type === "meta" && msg.handoff) playEarcon("transfer");
           if (msg.type === "chunk") {
             if (state.activeMetrics && state.activeMetrics.firstChunkMs == null) {
               state.activeMetrics.firstChunkMs = Math.round(performance.now() - state.activeMetrics.t0);
@@ -578,6 +579,7 @@
     if (!state.call || state.muted || state.listenActive || state.speaking || state.ttsPlaying) return;
     state.listenActive = true;
     setPhase("listening", "Listening…");
+    playEarcon("listen");
     try {
       let text = "";
       if (VoicePlugin) {
@@ -736,7 +738,45 @@
     await RelayPlugin?.setAudioRoute?.({ route: next }).catch(() => {});
   }
 
-  // ── WebSocket Signaling (Single-Use Ticket Auth) ─────────────────────────
+  // ── Subtle Web Audio Earcons & Tactile Haptics ───────────────────────────
+  let earconCtx = null;
+  function playEarcon(kind) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      earconCtx = earconCtx || new Ctx();
+      if (earconCtx.state === "suspended") earconCtx.resume().catch(() => {});
+      const now = earconCtx.currentTime;
+      const osc = earconCtx.createOscillator();
+      const gain = earconCtx.createGain();
+      osc.type = "sine";
+      const patterns = {
+        connected: [[523, 0.0], [659, 0.08]],
+        listen: [[587, 0.0]],
+        transfer: [[659, 0.0], [784, 0.07]],
+        approval: [[440, 0.0], [523, 0.11], [440, 0.22]],
+      };
+      const notes = patterns[kind] || [[523, 0.0]];
+      osc.frequency.setValueAtTime(notes[0][0], now);
+      for (const [f, off] of notes.slice(1)) osc.frequency.setValueAtTime(f, now + off);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.045, now + 0.015);
+      const end = now + (notes[notes.length - 1][1] + 0.11);
+      gain.gain.exponentialRampToValueAtTime(0.0001, end);
+      osc.connect(gain).connect(earconCtx.destination);
+      osc.start(now);
+      osc.stop(end + 0.02);
+    } catch {}
+    if (navigator.vibrate) {
+      if (kind === "connected") navigator.vibrate(18);
+      else if (kind === "transfer") navigator.vibrate([12, 40, 12]);
+      else if (kind === "approval") navigator.vibrate([35, 60, 35]);
+      else if (kind === "listen") navigator.vibrate(8);
+    }
+  }
+
+  // ── WebSocket Signaling (Single-Use Ticket Auth + sinceSeq Replay) ───────
+  let lastEventSeq = 0;
   async function connectWs() {
     if (!JN.token || (state.ws && state.ws.readyState <= 1)) return;
     try {
@@ -747,13 +787,22 @@
       const ws = new WebSocket(wsBase);
       state.ws = ws;
       ws.onopen = () => {
-        ws.send(JSON.stringify({ ticket }));
+        ws.send(JSON.stringify({ ticket, sinceSeq: lastEventSeq }));
       };
       ws.onmessage = (ev) => {
         let msg;
         try { msg = JSON.parse(ev.data); } catch { return; }
+        if (Number.isSafeInteger(msg.seq) && msg.seq > lastEventSeq) lastEventSeq = msg.seq;
         if (msg.type === "relay.ready") {
           if (msg.prefs) Object.assign(state.prefs, msg.prefs);
+          if (Array.isArray(msg.tasks)) renderTaskStrip(msg.tasks);
+          if (Array.isArray(msg.pendingApprovals) && msg.pendingApprovals.length) {
+            showApprovalCard(msg.pendingApprovals[0]);
+          }
+          if (state.call && state.phase === "reconnecting") {
+            setPhase("listening", "Reconnected.");
+            playEarcon("connected");
+          }
           if (msg.call && msg.call.state === "incoming") showIncoming(msg.call);
         } else if (msg.type === "call.incoming" && msg.call) {
           showIncoming(msg.call);
@@ -770,6 +819,7 @@
           Object.assign(state.prefs, msg.prefs);
         } else if (msg.type === "approval.required" && msg.approval) {
           showApprovalCard(msg.approval);
+          playEarcon("approval");
         } else if (msg.type === "approval.resolved" && msg.approval) {
           if (activeApprovalId === msg.approval.id) hideApprovalCard();
         } else if (msg.type === "tasks.updated" && Array.isArray(msg.tasks)) {
@@ -778,8 +828,11 @@
       };
       ws.onclose = () => {
         state.ws = null;
+        if (state.call && !overlay.hidden && state.phase !== "ended") {
+          setPhase("reconnecting", "Reconnecting…");
+        }
         clearTimeout(state.reconnectTimer);
-        state.reconnectTimer = setTimeout(connectWs, 5000);
+        state.reconnectTimer = setTimeout(connectWs, state.call ? 1800 : 5000);
       };
       ws.onerror = () => {};
     } catch {}
@@ -798,11 +851,20 @@
     JN.vibrate?.(40);
   }
 
-  // Native notification action callbacks (Accept / Decline / End / Callback)
+  // Native notification & Bluetooth event callbacks
   RelayPlugin?.addListener?.("callEvent", (ev) => {
     if (ev.event === "accept") acceptIncomingCall();
     else if (ev.event === "decline") declineIncomingCall();
     else if (ev.event === "ended" && state.call) endActiveCall();
+    else if (ev.event === "bt_connected") {
+      state.route = "bluetooth";
+      $("#relay-route").classList.add("on");
+      $("#relay-route").setAttribute("title", "Audio: bluetooth");
+      playEarcon("connected");
+    } else if (ev.event === "bt_disconnected" && state.route === "bluetooth") {
+      state.route = "speaker";
+      $("#relay-route").setAttribute("title", "Audio: speaker");
+    }
   });
 
   // ── Call History & Voice Settings Drawer ─────────────────────────────────
@@ -832,13 +894,68 @@
       <div class="relay-tabs">
         <button id="rtab-history" class="${initialTab === "history" ? "on" : ""}">History</button>
         <button id="rtab-voice" class="${initialTab === "voice" ? "on" : ""}">Voice</button>
+        <button id="rtab-rules" class="${initialTab === "rules" ? "on" : ""}">Rules</button>
       </div>
       <div id="relay-drawer-body" class="note">Loading…</div>
     `;
     drawer.querySelector("#relay-drawer-close").onclick = () => { drawer.hidden = true; };
     drawer.querySelector("#rtab-history").onclick = () => openHistoryDrawer("history");
     drawer.querySelector("#rtab-voice").onclick = () => openHistoryDrawer("voice");
+    drawer.querySelector("#rtab-rules").onclick = () => openHistoryDrawer("rules");
     const body = drawer.querySelector("#relay-drawer-body");
+
+    if (initialTab === "rules") {
+      try {
+        const pr = await relayFetch("/api/relay/prefs");
+        const pd = await pr.json();
+        if (pd?.prefs) Object.assign(state.prefs, pd.prefs);
+      } catch {}
+      body.innerHTML = `
+        <div class="relay-field">
+          <label>Quiet Hours</label>
+          <select id="rr-quiet">
+            <option value="on" ${state.prefs.quietHoursEnabled ? "selected" : ""}>Enabled</option>
+            <option value="off" ${!state.prefs.quietHoursEnabled ? "selected" : ""}>Disabled</option>
+          </select>
+        </div>
+        <div class="relay-field">
+          <label>Quiet Start / End</label>
+          <div style="display:flex;gap:8px">
+            <input id="rr-qstart" type="time" value="${state.prefs.quietStart || "23:00"}" style="flex:1;background:#151518;border:1px solid var(--line);border-radius:12px;padding:10px;color:var(--highlight)">
+            <input id="rr-qend" type="time" value="${state.prefs.quietEnd || "07:00"}" style="flex:1;background:#151518;border:1px solid var(--line);border-radius:12px;padding:10px;color:var(--highlight)">
+          </div>
+        </div>
+        <div class="relay-field">
+          <label>Call Cooldown <span id="rr-cd-val">${state.prefs.cooldownSeconds || 180}s</span></label>
+          <input id="rr-cd" type="range" min="15" max="600" step="15" value="${state.prefs.cooldownSeconds || 180}">
+        </div>
+        <div class="relay-field">
+          <label>Suppress Non-Urgent When Active on Laptop</label>
+          <select id="rr-active">
+            <option value="on" ${state.prefs.suppressWhenActive ? "selected" : ""}>On — Quiet alert while typing</option>
+            <option value="off" ${!state.prefs.suppressWhenActive ? "selected" : ""}>Off — Always call</option>
+          </select>
+        </div>
+        <div class="relay-field">
+          <label>Battery Saver (Reduced Waveform)</label>
+          <select id="rr-batt">
+            <option value="off" ${!state.prefs.batterySaver ? "selected" : ""}>Off</option>
+            <option value="on" ${state.prefs.batterySaver ? "selected" : ""}>On</option>
+          </select>
+        </div>
+      `;
+      body.querySelector("#rr-quiet").onchange = (e) => savePrefs({ quietHoursEnabled: e.target.value === "on" });
+      body.querySelector("#rr-qstart").onchange = (e) => savePrefs({ quietStart: e.target.value });
+      body.querySelector("#rr-qend").onchange = (e) => savePrefs({ quietEnd: e.target.value });
+      body.querySelector("#rr-cd").oninput = (e) => {
+        const v = Number(e.target.value);
+        body.querySelector("#rr-cd-val").textContent = `${v}s`;
+        savePrefs({ cooldownSeconds: v });
+      };
+      body.querySelector("#rr-active").onchange = (e) => savePrefs({ suppressWhenActive: e.target.value === "on" });
+      body.querySelector("#rr-batt").onchange = (e) => savePrefs({ batterySaver: e.target.value === "on" });
+      return;
+    }
 
     if (initialTab === "voice") {
       let nativeInfo = { engine: "unavailable", selected: "", voices: [] };

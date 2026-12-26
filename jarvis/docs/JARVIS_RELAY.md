@@ -49,17 +49,22 @@ No Twilio, no Vapi, no ElevenLabs, no paid STT/TTS, no credit card required.
 
 ---
 
-## 3. Optional Free Firebase Cloud Messaging (FCM) Setup
+## 3. Optional Free Everywhere Calling (Outside Home Wi-Fi Without Tailscale)
 
-Over Wi-Fi and Tailscale, `ContinuityService` + `BackgroundInbox` already delivers incoming calls without Firebase.
+With **Tailscale ON**, calling already works across different Wi-Fi networks and mobile data with zero public exposure.
 
-To wake the phone over mobile data if the OS kills idle sockets:
+If you ever want calls when **Tailscale is OFF** on mobile data, add two free layers:
 
-1. Create a free Firebase project at https://console.firebase.google.com (Spark plan — no credit card).
-2. Add an Android app with package name `com.starkindustries.jarvis`.
-3. Download `google-services.json` and place it at `jarvis/phone/android/app/google-services.json` (gitignored; `build.gradle` automatically enables the plugin only when present).
-4. **Never embed Firebase Admin / server credentials inside the APK.** Store server credentials only in local environment variables on the Windows laptop.
-5. Register the phone's device token via `POST /api/relay/fcm/register` (behind existing bearer auth).
+1. **Free Firebase Cloud Messaging (FCM)** — wakes your phone from Doze:
+   - Create a free Firebase project at https://console.firebase.google.com (Spark plan — no credit card).
+   - Add an Android app with package name `com.starkindustries.jarvis`.
+   - Download `google-services.json` and place it at `jarvis/phone/android/app/google-services.json` (gitignored; `build.gradle` enables it automatically when present).
+   - **Never embed Firebase Admin / server credentials inside the APK.** Store server credentials only in local environment variables on the Windows laptop.
+   - Register the phone's device token via `POST /api/relay/fcm/register` (behind existing bearer auth).
+2. **Free Cloudflare Tunnel** (HTTPS outbound tunnel, no open router ports):
+   - Install `cloudflared` (`winget install Cloudflare.cloudflared`).
+   - Run `cloudflared tunnel --url http://127.0.0.1:3311` (or bind a named tunnel to your domain).
+   - Every endpoint stays protected behind your paired bearer token, single-use WS tickets, origin checks, and rate limiting.
 
 ---
 

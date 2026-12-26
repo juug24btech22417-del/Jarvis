@@ -34,11 +34,49 @@ public class RelayPlugin extends Plugin {
     private volatile float defaultRate = 1.0f;
     private volatile float defaultPitch = 0.96f;
     private volatile String currentUtteranceId = null;
+    private android.content.BroadcastReceiver btReceiver;
 
     @Override
     public void load() {
         instance = this;
         initTts(null);
+        registerBluetoothAutoRoute();
+    }
+
+    private void registerBluetoothAutoRoute() {
+        try {
+            btReceiver = new android.content.BroadcastReceiver() {
+                @Override
+                public void onReceive(Context ctx, Intent intent) {
+                    if (!RelayCallService.active) return;
+                    if (android.bluetooth.BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED.equals(intent.getAction())) {
+                        int st = intent.getIntExtra(android.bluetooth.BluetoothProfile.EXTRA_STATE, -1);
+                        JSObject ev = new JSObject();
+                        ev.put("event", st == android.bluetooth.BluetoothProfile.STATE_CONNECTED ? "bt_connected" : "bt_disconnected");
+                        notifyListeners("callEvent", ev);
+                        if (st == android.bluetooth.BluetoothProfile.STATE_CONNECTED && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                            if (am != null) {
+                                for (AudioDeviceInfo dev : am.getAvailableCommunicationDevices()) {
+                                    if (dev.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                                            || dev.getType() == AudioDeviceInfo.TYPE_BLE_HEADSET) {
+                                        try { am.setCommunicationDevice(dev); } catch (Exception ignored) {}
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            android.content.IntentFilter filter = new android.content.IntentFilter(
+                    android.bluetooth.BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                getContext().registerReceiver(btReceiver, filter, Context.RECEIVER_EXPORTED);
+            } else {
+                getContext().registerReceiver(btReceiver, filter);
+            }
+        } catch (Exception ignored) {}
     }
 
     static void emitNativeCallEvent(String event, String callId, String reason) {
@@ -367,6 +405,10 @@ public class RelayPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
+        if (btReceiver != null) {
+            try { getContext().unregisterReceiver(btReceiver); } catch (Exception ignored) {}
+            btReceiver = null;
+        }
         stopTtsNow();
         if (tts != null) {
             try { tts.shutdown(); } catch (Exception ignored) {}
