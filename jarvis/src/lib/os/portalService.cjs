@@ -210,13 +210,16 @@ function mount(app, { continuity } = {}) {
     const alwaysOnTop = opts.alwaysOnTop !== false;
     const landscape = Boolean(opts.landscape);
 
+    // Ensure drag-and-drop target directory exists before scrcpy launches.
+    await runFile("adb", ["-s", serial, "shell", "mkdir", "-p", "/sdcard/Download/Jarvis"], 4000);
+
     const args = [
       "-s", serial,
       "--window-title", "Jarvis Portal",
       "--max-size", String(maxSize),
       "--max-fps", String(maxFps),
       "--video-bit-rate", bitrate,
-      "--push-target", "/sdcard/Download/Jarvis",
+      "--push-target", "/sdcard/Download/Jarvis/",
       "--stay-awake",
     ];
     if (!audio) args.push("--no-audio");
@@ -248,7 +251,27 @@ function mount(app, { continuity } = {}) {
     };
 
     let lastStderr = "";
+    const handleScrcpyOutput = (chunk) => {
+      const txt = chunk.toString("utf8");
+      // scrcpy prints pushed destination paths to stdout/stderr on drag-and-drop.
+      // Trigger MediaScanner so dropped photos/videos appear immediately in Gallery.
+      const pushed = txt.match(/\/sdcard\/Download\/Jarvis\/([^\r\n"]+)/g);
+      if (pushed) {
+        for (const remotePath of pushed) {
+          const clean = remotePath.trim();
+          const name = path.posix.basename(clean);
+          if (session) session.lastDropped = { fileName: name, at: Date.now() };
+          runFile("adb", [
+            "-s", serial, "shell", "am", "broadcast",
+            "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+            "-d", `file://${clean}`,
+          ], 4000).catch(() => {});
+        }
+      }
+    };
+    proc.stdout.on("data", handleScrcpyOutput);
     proc.stderr.on("data", (d) => {
+      handleScrcpyOutput(d);
       lastStderr = (lastStderr + d.toString("utf8")).slice(-600);
     });
     proc.on("exit", (code) => {
@@ -441,6 +464,13 @@ function mount(app, { continuity } = {}) {
     const safeName = path.basename(filePath).replace(/[/\\\x00-\x1f]/g, "_");
     await runFile("adb", ["-s", serial, "shell", "mkdir", "-p", "/sdcard/Download/Jarvis"], 4000);
     const pushed = await runFile("adb", ["-s", serial, "push", filePath, `/sdcard/Download/Jarvis/${safeName}`], 60000);
+    if (pushed.ok) {
+      await runFile("adb", [
+        "-s", serial, "shell", "am", "broadcast",
+        "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+        "-d", `file:///sdcard/Download/Jarvis/${safeName}`,
+      ], 4000).catch(() => {});
+    }
     res.status(pushed.ok ? 200 : 500).json({
       success: pushed.ok,
       fileName: safeName,

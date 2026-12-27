@@ -3,7 +3,7 @@
 const fs=require("node:fs");
 const path=require("node:path");
 const os=require("node:os");
-const folders=["Downloads","Documents","Desktop","Pictures","Music","Videos"];
+const folders=["Downloads","Documents","Desktop","Pictures","Music","Videos","OneDrive"];
 const blocked=/^(?:\.|~\$|node_modules$|AppData$|Local Settings$|desktop\.ini$|thumbs\.db$|credentials(?:\.|$)|id_(?:rsa|ed25519)|secrets?(?:\.|$))|\.(?:pem|key|pfx|kdbx|crdownload|partial|part|tmp|lnk|url)$/i;
 function check(name){
   if(typeof name!=="string"||!name||blocked.test(name)||/[/\\:\x00-\x1f*?"<>|]|[. ]$/.test(name))
