@@ -383,7 +383,7 @@ function isLoopbackReq(req) {
   return addr === "127.0.0.1" || addr === "::1" || addr === "::ffff:127.0.0.1";
 }
 
-function mount(app, { devices, origins, continuity }) {
+function mount(app, { devices, origins, continuity, portal }) {
   let prefs = { ...DEFAULT_PREFS, ...readJson(PREFS_FILE, {}) };
   let history = readJson(HISTORY_FILE, []);
   if (!Array.isArray(history)) history = [];
@@ -1414,6 +1414,56 @@ function mount(app, { devices, origins, continuity }) {
       broadcast("call.state", { state: "speaking" });
       broadcast("call.transcript", { role: "jarvis", text: transfer.reply });
       audit("call.continuity", { callId: call.id, kind: transfer.kind, latencyMs });
+      activeControllers.delete(call.id);
+      return res.end();
+    }
+
+    // Tier 0f: Jarvis Portal voice commands ("bring my phone here", "open portal", "open WhatsApp on my phone", etc.)
+    async function tryPortalVoice(text) {
+      if (!portal) return null;
+      const t = String(text || "").trim().replace(/^(?:hey\s+)?jarvis[,\s]+/i, "").replace(/[.!?]+$/g, "").toLowerCase();
+      if (/^(?:bring my phone here|open portal|show my phone|start portal|launch portal|mirror my phone)$/.test(t)) {
+        const r = await portal.startSession();
+        return { kind: "portal_open", reply: r.ok ? "Jarvis Portal is open on your laptop." : (r.error || "Could not open Portal.") };
+      }
+      if (/^(?:close portal|stop portal|hide my phone|disconnect portal|stop mirroring)$/.test(t)) {
+        portal.stopSession();
+        return { kind: "portal_close", reply: "Portal closed." };
+      }
+      if (/^(?:reconnect my phone|reconnect portal)$/.test(t)) {
+        portal.stopSession();
+        const r = await portal.startSession();
+        return { kind: "portal_reconnect", reply: r.ok ? "Reconnected your phone to Portal." : (r.error || "Could not reconnect Portal.") };
+      }
+      if (/^(?:switch to landscape|rotate phone|landscape mode)$/.test(t)) {
+        const r = await portal.runAction({ action: t.includes("landscape") ? "landscape" : "rotate" });
+        return { kind: "portal_rotate", reply: r.ok ? `Phone rotated to ${r.rotation}.` : (r.error || "Could not rotate phone.") };
+      }
+      if (/^(?:switch to portrait|portrait mode)$/.test(t)) {
+        const r = await portal.runAction({ action: "portrait" });
+        return { kind: "portal_rotate", reply: r.ok ? "Phone rotated to portrait." : (r.error || "Could not rotate phone.") };
+      }
+      if (/^(?:take a screenshot of my phone|screenshot my phone|phone screenshot)$/.test(t)) {
+        const r = await portal.runAction({ action: "screenshot" });
+        return { kind: "portal_screenshot", reply: r.ok ? `Captured phone screenshot: ${r.fileName}.` : (r.error || "Could not capture phone screenshot.") };
+      }
+      const openPhoneApp = t.match(/^(?:open|launch)\s+([a-z0-9 ]{2,30})\s+on\s+(?:my\s+)?phone$/);
+      if (openPhoneApp) {
+        const r = await portal.runAction({ action: "open_app", app: openPhoneApp[1].trim() });
+        return { kind: "portal_open_app", reply: r.ok ? `Opened ${openPhoneApp[1].trim()} on your phone.` : (r.error || "Could not open app on phone.") };
+      }
+      return null;
+    }
+
+    const portalRes = await tryPortalVoice(text);
+    if (portalRes) {
+      appendTranscript("jarvis", portalRes.reply);
+      const latencyMs = Date.now() - t0;
+      sendLine({ type: "meta", tier: 0, kind: portalRes.kind, latencyMs });
+      sendLine({ type: "chunk", text: portalRes.reply, speakText: normalizeForSpeech(portalRes.reply) });
+      sendLine({ type: "done", fullText: portalRes.reply, tier: 0, action: portalRes.kind, latencyMs });
+      broadcast("call.state", { state: "speaking" });
+      broadcast("call.transcript", { role: "jarvis", text: portalRes.reply });
       activeControllers.delete(call.id);
       return res.end();
     }

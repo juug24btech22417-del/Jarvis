@@ -391,6 +391,7 @@
     const entry = state.ttsQueue.shift();
     if (!entry) {
       state.speaking = false;
+      stopVad();
       if (state.call && ["speaking", "understanding", "thinking"].includes(state.phase)) {
         if (state.autoListen && !state.muted && !state.listenActive) {
           setTimeout(() => {
@@ -408,6 +409,11 @@
     state.speaking = true;
     setPhase("speaking");
     state.level = 0.72;
+    // Only run WebView energy VAD while Jarvis is actively speaking so it can barge in
+    // without competing with SpeechRecognizer for the microphone.
+    if (state.prefs.vadBargeIn && !state.muted && !state.listenActive) {
+      startVadIfAllowed();
+    }
 
     try {
       let prefetched = null;
@@ -581,6 +587,14 @@
 
   async function startListening(auto = false) {
     if (!state.call || state.muted || state.listenActive || state.speaking || state.ttsPlaying) return;
+    // CRITICAL: release WebView getUserMedia stream before Android SpeechRecognizer opens,
+    // otherwise Samsung One UI feeds silence to SpeechRecognizer and gets stuck on "Listening...".
+    const hadVad = !!vadCtx;
+    if (hadVad) {
+      stopVad();
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    if (!state.call || state.muted || state.speaking || state.ttsPlaying) return;
     state.listenActive = true;
     setPhase("listening", "Listening…");
     playEarcon("listen");
@@ -678,7 +692,6 @@
       connectWs();
       state.silentRetries = 0;
       state.autoListen = true;
-      startVadIfAllowed();
       JN.vibrate?.(20);
       if (data.call.openingLine) {
         enqueueSpeak(data.call.openingLine);
@@ -701,7 +714,6 @@
       startTimer();
       state.silentRetries = 0;
       state.autoListen = true;
-      startVadIfAllowed();
       if (state.call.openingLine) {
         state.transcript.push({ role: "jarvis", text: state.call.openingLine });
         renderCaptions();
@@ -1179,12 +1191,38 @@
     if (v) sendTurn(v);
   };
 
-  // Add a clean "Call Jarvis" pill into the existing shortcuts bar without breaking layout.
+  // Add clean "Call Jarvis" and "Portal" pills into the existing shortcuts bar without breaking layout.
   const shortcuts = document.querySelector(".shortcuts");
   if (shortcuts && !document.getElementById("relay-launch-btn")) {
     const btn = el("button", { id: "relay-launch-btn", type: "button", onclick: () => startOutgoingCall() });
     btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3 5.2 2 2 0 0 1 5 3h3a2 2 0 0 1 2 1.7l.7 2.8a2 2 0 0 1-.5 2L8.9 10.8a16 16 0 0 0 6.3 6.3l1.3-1.3a2 2 0 0 1 2-.5l2.8.7A2 2 0 0 1 22 16.9z"/></svg><span>Call Jarvis</span>`;
     shortcuts.prepend(btn);
+  }
+  if (shortcuts && !document.getElementById("portal-launch-btn")) {
+    const pbtn = el("button", {
+      id: "portal-launch-btn",
+      type: "button",
+      onclick: async () => {
+        try {
+          const st = await relayFetch("/api/portal/status").then((r) => r.json());
+          if (st?.running) {
+            await relayFetch("/api/portal/stop", { body: {} });
+            pbtn.querySelector("span").textContent = "Portal";
+            pbtn.removeAttribute("aria-pressed");
+          } else {
+            const startRes = await relayFetch("/api/portal/start", { body: { borderless: false, alwaysOnTop: true, audio: true } }).then((r) => r.json());
+            if (startRes?.success) {
+              pbtn.querySelector("span").textContent = "Portal On";
+              pbtn.setAttribute("aria-pressed", "true");
+            }
+          }
+        } catch {}
+      },
+    });
+    pbtn.innerHTML = `<svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg><span>Portal</span>`;
+    const callBtn = document.getElementById("relay-launch-btn");
+    if (callBtn?.nextSibling) shortcuts.insertBefore(pbtn, callBtn.nextSibling);
+    else shortcuts.prepend(pbtn);
   }
 
   window.addEventListener("jarvis:reconnected", connectWs);
