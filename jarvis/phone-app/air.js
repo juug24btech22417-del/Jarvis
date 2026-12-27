@@ -244,8 +244,8 @@
           Promise.resolve().then(()=>options.contextHandle?.()).then(handle=>action("airContext",{handle:Number(handle)||0})).then(item=>{
             if(session!==s||s.phase!=="grabbing")return;
             if(!s.ready)throw Error("Connection changed. Turn on both devices and try again.");
-            if(!item.parts&&item.kind!=="link")throw Error("Click the item you want to share and try again.");
-            s.item=item;
+            if(!item.parts&&!item.batchParts&&item.kind!=="link")throw Error("Click the item you want to share and try again.");
+            s.item={...item,wasContext:true};
             if(s.direct)deliver(s);
             else if(s.busy)s.queuedGrab=true;
             else exchange(s,"grab");
@@ -265,12 +265,21 @@
       const item=s.item;
       JN?.vibrate?.(20);
       try{
-        if(item.files)await sendFiles(item.files,true);
+        if(item.batchParts)await action("openBatch",{peer:s.target,list:item.batchParts,air:true});
+        else if(item.files)await sendFiles(item.files,true);
         else if(item.parts)await openFile(item.parts,item.page,true);
         else await send(item.kind,{...item,air:true});
-        if(session===s){s.offer=null;s.ready=true;advance(s,"palm");label("Sent. Show your palm when you’re ready to send again.")}
+        if(session===s){
+          s.offer=null;s.ready=true;
+          // Keep dynamic "What I'm viewing" mode active for consecutive gestures while minimized.
+          if(item.wasContext)s.item={context:true};
+          advance(s,"palm");label("Sent. Show your palm when you’re ready to send again.");
+        }
       }catch(e){
-        if(session===s){advance(s,"palm");label("Transfer failed. Show your palm to retry.")}
+        if(session===s){
+          if(item.wasContext)s.item={context:true};
+          advance(s,"palm");label("Transfer failed. Show your palm to retry.");
+        }
         message(e.message||"Check your connection and send again.",true);
       }
     }

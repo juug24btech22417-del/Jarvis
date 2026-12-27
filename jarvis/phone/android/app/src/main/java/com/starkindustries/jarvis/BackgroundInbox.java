@@ -84,7 +84,12 @@ final class BackgroundInbox {
         boolean file=item.has("uri")||item.has("batch");
         Intent open=new Intent().setClassName(context,context.getPackageName()+".WidgetLaunch")
             .putExtra("shortcut",error!=null?"continuity":"inbox:"+id);
-        if(file && item.has("viewer")){
+        if(error==null && "link".equals(item.optString("kind"))){
+            String url=item.optString("text","");
+            if(url.startsWith("http://")||url.startsWith("https://")){
+                open=new Intent(Intent.ACTION_VIEW,Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+        } else if(file && item.has("viewer")){
             Intent view=new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(item.optString("uri")),item.optString("viewer"))
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             open=Intent.createChooser(view,"Open received file");

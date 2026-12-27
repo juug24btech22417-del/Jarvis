@@ -190,6 +190,30 @@ function mount(app,ctx) {
     item.open=open;
     return item;
   }
+  async function laptopBatch(id,list,open=false,air=false) {
+    if(!Array.isArray(list)||list.length<2||list.length>35) fail("Choose 2–35 files.");
+    const resolved=[];
+    for(const parts of list){
+      const {file,stat}=await files.resolve(parts);
+      if(!stat.isFile()) fail("Select regular files only.");
+      if(stat.size>limit) fail("Each file must be under 256 MB.");
+      resolved.push({file,name:filename(path.win32.basename(parts.at(-1)||"file")),size:stat.size});
+    }
+    const headerBuf=Buffer.from(JSON.stringify(resolved.map(x=>({name:x.name,size:x.size}))),"utf8");
+    const lenBuf=Buffer.alloc(4);
+    lenBuf.writeUInt32BE(headerBuf.length,0);
+    const { Readable } = require("node:stream");
+    async function* bundleStream(){
+      yield lenBuf;
+      yield headerBuf;
+      for(const entry of resolved){
+        for await(const chunk of fs.createReadStream(entry.file)) yield chunk;
+      }
+    }
+    const item=await store(id,"desktop",Readable.from(bundleStream()),null,1,resolved.length,true,air);
+    item.open=open;
+    return item;
+  }
   async function latest(id,pdf) {
     return laptopFile(id,await files.newest(pdf?"pdf":"file"),1,pdf);
   }
@@ -204,7 +228,13 @@ function mount(app,ctx) {
       if(t.blocked==="private")fail("Private browser windows can’t be shared through Air Handoff.");
       if(t.jarvisPanel){
         const saved=Number(handleOverride)||0;
-        t=saved?await windows("context",saved):await windows("context",0);
+        t=saved?await windows("context",saved):{};
+        if(t.blocked==="private")fail("Private browser windows can’t be shared through Air Handoff.");
+      }
+      // If the focused window isn't a shareable item (e.g. taskbar, desktop, IDE, or minimized panel),
+      // scan visible top-level windows in Z-order for the frontmost shareable app.
+      if(!t.file && !(Array.isArray(t.files) && t.files.length) && !t.name && !t.url){
+        t=await windows("context",0);
         if(t.blocked==="private")fail("Private browser windows can’t be shared through Air Handoff.");
       }
     }else t=await windows("context",0);
@@ -214,6 +244,20 @@ function mount(app,ctx) {
       if(stat.size>limit)fail("This file is over 256 MB. Share a link or choose a smaller file.");
       return {parts,page:t.page,title:parts.at(-1)};
     };
+    if(Array.isArray(t.files) && t.files.length){
+      const root=process.env.JARVIS_LIBRARY_ROOT||os.homedir();
+      const batchParts=[];
+      for(const fp of t.files.slice(0,35)){
+        if(!path.isAbsolute(fp)||fp.startsWith("\\\\"))fail("Open local files in one of your shared folders.");
+        const parts=path.relative(root,fp).split(path.sep);
+        const {stat}=await files.resolve(parts);
+        if(!stat.isFile())fail("Select regular files only, then repeat the gesture.");
+        if(stat.size>limit)fail("Each file must be under 256 MB.");
+        batchParts.push(parts);
+      }
+      if(batchParts.length===1)return {parts:batchParts[0],page:t.page,title:batchParts[0].at(-1)};
+      return {batchParts,title:batchParts.length+" files"};
+    }
     if(t.file){
       const root=process.env.JARVIS_LIBRARY_ROOT||os.homedir();
       if(!path.isAbsolute(t.file)||t.file.startsWith("\\\\"))fail("Open a local file in one of your shared folders.");
@@ -226,7 +270,7 @@ function mount(app,ctx) {
       fail("Couldn’t verify a unique file for this window. Select just that file in File Explorer and repeat the gesture.");
     }
     if(t.url)return {kind:"link",text:link(t.url,t.seconds,t.page),title:t.title||new URL(t.url).hostname,open:true};
-    fail("Select one item in File Explorer, or bring a supported document or browser tab to the front.");
+    fail("Select one or more items in File Explorer, or bring a supported document, photo, video, or browser tab to the front.");
   }
   async function context(id){
     const selected=await captureContext();
@@ -332,10 +376,9 @@ function mount(app,ctx) {
   function stage(item) {
     if(item.at) return;
     const now=Date.now();
-    // A background Air Handoff has no visible Continuity surface to animate.
-    // Let the receiver save it as soon as its next poll sees the item.
-    if(item.air&&item.background){item.at=now;return}
-    const overlay=(!!item.spatial||!(now-desktop.focused<3500)) && process.platform==="win32" && !process.env.JARVIS_NO_HANDOFF_WINDOW;
+    // Play the transparent click-through Electron particle animation on the laptop
+    // whenever Continuity isn't focused (including minimized Air Handoffs).
+    const overlay=(!!item.spatial||!!item.air||!(now-desktop.focused<3500)) && process.platform==="win32" && !process.env.JARVIS_NO_HANDOFF_WINDOW;
     const exe=path.join(process.cwd(),"node_modules","electron","dist","electron.exe");
     item.at=Math.max(now+(overlay?2100:1150),nextStage);
     nextStage=item.at+3100;
@@ -412,7 +455,8 @@ function mount(app,ctx) {
           const waiting=list.find(i=>i.from==="desktop"&&i.kind==="folder"&&!i.at);
           return {now,waiting:waiting&&metadata(waiting)};
         }
-        if (!item || (!item.background && (now-self.seen<3500 || nextStage>now+2200))) return {now};
+        const waitMs = item?.air ? 1200 : 3500;
+        if (!item || (!item.background && (now-self.seen<waitMs || nextStage>now+2200))) return {now};
         item.background=true;
         if (item.kind!=="alert") stage(item);
         return {now,item:metadata(item)};
@@ -577,6 +621,7 @@ function mount(app,ctx) {
         }finally{creating.delete(dest)}
       }
       case "openFile": return metadata(await laptopFile(target(id||b.peer),b.parts,b.page,true,b.air===true));
+      case "openBatch": return metadata(await laptopBatch(target(id||b.peer),b.list,true,b.air===true));
       case "library": {
         const [tasks,notes,memories,jobs]=await Promise.allSettled([api("tasks"),api("notes",{action:"list"}),api("memories"),api("agent?summary=1")]);
         return {tasks:tasks.value,notes:notes.value?.notes?.filter(n=>/\.txt$/i.test(n.filename)),memories:memories.value,jobs:jobs.value?.jobs};

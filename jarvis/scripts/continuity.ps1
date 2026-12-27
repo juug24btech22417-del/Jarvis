@@ -71,9 +71,21 @@ foreach ($window in $windows) {
                 $shell=New-Object -ComObject Shell.Application
                 $folder=$shell.Windows() | Where-Object { $_.HWND -eq $window.Current.NativeWindowHandle } | Select-Object -First 1
                 $selected=$folder.Document.SelectedItems()
-                if ($selected.Count -eq 1) {
-                    @{file=$selected.Item(0).Path} | ConvertTo-Json -Compress
-                    exit
+                if ($selected.Count -ge 1) {
+                    $paths=@()
+                    foreach ($it in $selected) {
+                        if ($it.Path -and (Test-Path -LiteralPath $it.Path -PathType Leaf)) {
+                            $paths += [string]$it.Path
+                        }
+                        if ($paths.Count -ge 35) { break }
+                    }
+                    if ($paths.Count -eq 1) {
+                        @{file=$paths[0]} | ConvertTo-Json -Compress
+                        exit
+                    } elseif ($paths.Count -gt 1) {
+                        @{files=$paths} | ConvertTo-Json -Compress
+                        exit
+                    }
                 }
                 break
             }
@@ -119,7 +131,10 @@ foreach ($window in $windows) {
                 if (!$data.seconds) {
                     try {
                         $media=Get-MediaActivity
-                        if ($media.title -and $title.Contains($media.title)) { $data.seconds=$media.seconds }
+                        $cleanTitle=($title -replace '^\(\d+\)\s*','' -replace '\s*-\s*YouTube.*$','').Trim()
+                        if ($media.title -and $media.seconds -gt 0 -and ($title.Contains($media.title) -or ($cleanTitle.Length -ge 4 -and $media.title.Contains($cleanTitle)))) {
+                            $data.seconds=$media.seconds
+                        }
                     } catch {}
                 }
             }

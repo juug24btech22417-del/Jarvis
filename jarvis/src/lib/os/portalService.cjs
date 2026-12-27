@@ -216,6 +216,7 @@ function mount(app, { continuity } = {}) {
       "--max-size", String(maxSize),
       "--max-fps", String(maxFps),
       "--video-bit-rate", bitrate,
+      "--push-target", "/sdcard/Download/Jarvis",
       "--stay-awake",
     ];
     if (!audio) args.push("--no-audio");
