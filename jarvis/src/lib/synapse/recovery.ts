@@ -196,6 +196,17 @@ function clauseHint(clause: string): string[] {
  */
 export function uncoveredObjectives(instruction: string, steps: PlannedStepLike[]): string[] {
   if (!steps.length) return [instruction.trim() || "request"];
+  // Composite objective tools own the whole request (they open the app,
+  // perform the work, and verify the result). Treating their incidental
+  // prerequisite wording ("Open VS Code; in a new temporary project") as an
+  // uncovered clause falsely marked a completed, independently verified task
+  // as unverified.
+  const WHOLE_OBJECTIVE_TOOLS = new Set([
+    "filesystemQuery", "file_query", "document_create", "project_create", "sketch",
+    "paint_fill", "web_research", "findVideo", "media_discover", "playMusic",
+    "spotify_query", "observeScreen", "screen_inspect", "ui_goal", "iterative_loop",
+  ]);
+  if (steps.some((s) => WHOLE_OBJECTIVE_TOOLS.has(s.tool))) return [];
   const raw = instruction.trim().replace(/[.!?]+$/, "");
   const pieces = raw.split(/\s*(?:;|\s+(?:and then|then|and)\s+|,\s+(?:and\s+|then\s+)?)\s*/i)
     .map((s) => s.trim())

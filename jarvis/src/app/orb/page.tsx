@@ -676,6 +676,11 @@ export default function OrbPage() {
       try {
         stopDictation();
         window.dispatchEvent(new Event("jarvis:stop-all"));
+        void fetch("/api/synapse", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "emergency_stop", sessionId: "orb_desktop", reason: "Orb emergency stop" }),
+        }).catch(() => {});
         window.speechSynthesis?.cancel();
       } catch {
         // ignore

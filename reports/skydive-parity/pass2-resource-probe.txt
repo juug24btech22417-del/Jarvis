@@ -1,0 +1,23 @@
+PORT3000_ERR:Unable to connect to the remote server
+LISTENERS:
+PROCESSES:
+name=powershell.exe pid=27080 wsMB=45.3 cpuSec=17.7 cmd=C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe
+name=powershell.exe pid=19640 wsMB=32.2 cpuSec=14.5 cmd=C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command "try { . \"c:\Users\dhruv\AppData\Local\Programs\Antigravity IDE\resources\app\out\vs
+name=powershell.exe pid=36464 wsMB=76.5 cpuSec=19 cmd=C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Import-Module 'c:\Users\dhruv\.antigravity-ide\extensions
+name=python.exe pid=26892 wsMB=4.7 cpuSec=0 cmd=C:\Users\dhruv\Desktop\artemis\.venv\Scripts\python.exe -m mcp_server
+name=python.exe pid=29036 wsMB=32.3 cpuSec=12.5 cmd="C:\Users\dhruv\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\python.exe" -m mcp_server
+name=powershell.exe pid=19224 wsMB=47.4 cpuSec=0.3 cmd=C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -Command "try { $OutputEncoding = [System.Text.UTF8Encoding]::new($false); [Console]::OutputEncoding =
+name=node.exe pid=31296 wsMB=36.5 cpuSec=2.3 cmd="C:\Program Files\nodejs\node.exe" src/lib/os/remoteBroker.cjs
+name=msedge.exe pid=6204 wsMB=147.5 cpuSec=11.8 cmd="C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --no-startup-window /prefetch:5
+name=msedge.exe pid=40460 wsMB=15.2 cpuSec=0.1 cmd="C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --type=crashpad-handler "--user-data-dir=C:\Users\dhruv\AppData\Local\Microsoft\Edge\User Data" /
+name=msedge.exe pid=12824 wsMB=44.9 cpuSec=1.8 cmd="C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-typ
+name=msedge.exe pid=39008 wsMB=43.3 cpuSec=0.3 cmd="C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --type=gpu-process --gpu-recent-crash-count=0 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQ
+name=msedge.exe pid=33540 wsMB=22.6 cpuSec=0.2 cmd="C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-typ
+name=msedge.exe pid=33624 wsMB=73.4 cpuSec=1.8 cmd="C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --type=renderer --js-flags=--ms-user-locale=en_IN --pdf-upsell-enabled --ntp-process --video-capt
+name=msedge.exe pid=37684 wsMB=30.1 cpuSec=0.2 cmd="C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --type=renderer --js-flags=--ms-user-locale=en_IN --pdf-upsell-enabled --video-capture-use-gpu-me
+name=powershell.exe pid=39888 wsMB=53.7 cpuSec=1 cmd=C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe
+name=node.exe pid=10712 wsMB=36.4 cpuSec=0.3 cmd="C:\Program Files\nodejs\node.exe" C:\Users\dhruv\AppData\Roaming\npm/node_modules/freebuff/index.js 
+name=powershell.exe pid=15000 wsMB=48.7 cpuSec=0.8 cmd="C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$w = $null; try { $o = Get-Process -Id 40516 -ErrorAction Stop;
+name=powershell.exe pid=21920 wsMB=131.7 cpuSec=2.5 cmd=C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File reports/skydive-parity/pass2-probe.ps1
+name=node.exe pid=15444 wsMB=79.1 cpuSec=1.3 cmd="C:\Program Files\nodejs\node.exe" C:\Users\dhruv\AppData\Roaming\npm/node_modules/npm/bin/npx-cli.js next build
+name=node.exe pid=21452 wsMB=72.7 cpuSec=1.1 cmd="node" "C:\Users\dhruv\Desktop\Jarvis\jarvis\node_modules\.bin\\..\next\dist\bin\next" build

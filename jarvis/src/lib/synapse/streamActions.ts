@@ -10,7 +10,11 @@
 // - `StreamGuard` drops repeated/reordered chunks and stops on a diverging retry.
 // - A failed or denied action stops the rest of the reply: later actions were
 //   planned on it having run.
-// - An identical mutating action delivered again in the same reply runs once.
+// - An action carrying the same explicit action_id that already ran is a
+//   repeated delivery and runs once. Two identical-looking actions with
+//   different identities (two clicks, two drawing strokes) are intentional
+//   repeats and both run. A plain string stream carries no offsets, so the
+//   guard does not claim transport-level deduplication for it.
 // - Cancellation is checked before every dispatch, so queued actions never run
 //   after the user stops the task.
 
@@ -137,7 +141,9 @@ export function validateStreamedAction(
 export interface StreamDispatchOptions {
   /** Stop the rest of the reply after a failed or denied action. Default true. */
   stopOnFailure?: boolean;
-  /** Run an identical mutating action once per reply. Default true. */
+  /** Suppress an action_id that already ran in this reply. Default true. */
+  dedupeActions?: boolean;
+  /** @deprecated Kept for callers; identity dedupe is always action_id based. */
   dedupeMutations?: boolean;
   /** Test seam and custom executor. Default `executeActionClosedLoop`. */
   execute?: (action: SynapseAction) => Promise<ActionExecutionResult>;
@@ -153,9 +159,10 @@ export async function dispatchStreamedActions(
   const parser = new IncrementalActionParser();
   const guard = new StreamGuard();
   const results: ActionExecutionResult[] = [];
-  const executed = new Set<string>();
+  const executedIds = new Set<string>();
+  const actionStates = new Map<string, "running" | "succeeded" | "failed">();
   const stopOnFailure = opts.stopOnFailure ?? true;
-  const dedupeMutations = opts.dedupeMutations ?? true;
+  const dedupeActions = opts.dedupeActions ?? true;
   const execute = opts.execute ?? ((action: SynapseAction) => executeActionClosedLoop(action, {
     approvedBinding: opts.approvedBinding,
     dryRun: opts.dryRun,
@@ -178,12 +185,17 @@ export async function dispatchStreamedActions(
       }
       const action = validateStreamedAction(obj, defaults);
       if (!action) continue;
-      if (dedupeMutations && isMutatingActionType(action.action_type)) {
-        const signature = actionSignature(action);
-        if (executed.has(signature)) continue;
-        executed.add(signature);
-      }
+      // Only a repeated delivery with the same explicit action identity is a
+      // duplicate. Distinct identities run even when the action looks the same
+      // (two deliberate clicks or drawing strokes).
+      const explicitId = typeof obj.action_id === "string" && obj.action_id.trim() ? action.action_id : "";
+      if (dedupeActions && explicitId && executedIds.has(explicitId)) continue;
+      if (explicitId) executedIds.add(explicitId);
+      const state = explicitId ? actionStates.get(explicitId) : undefined;
+      if (state === "succeeded" || state === "running") continue;
+      if (explicitId) actionStates.set(explicitId, "running");
       const res = await execute(action);
+      if (explicitId) actionStates.set(explicitId, res.ok ? "succeeded" : "failed");
       results.push(res);
       if (stopOnFailure && !res.ok) {
         stopped = true;

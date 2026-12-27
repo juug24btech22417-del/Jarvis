@@ -1221,8 +1221,12 @@ export async function POST(request: Request) {
       }));
     const lastUserMessage = [...messages].reverse().find((m: { role: string }) => m.role === "user")?.content || "";
     if (typeof lastUserMessage==="string" && lastUserMessage.trim()){
-      const syn=await routeWithSynapse(lastUserMessage,{requestId:body.requestId,sessionId:body.sessionId,signal:request.signal})
-      if(syn.handled)return NextResponse.json({content:syn.reply,requestId:body.requestId,synapse:syn.trace,timings:{serverTotalMs:performance.now()-tPostStart,synapseMs:syn.trace?.latencyMs}})
+      // Every request has a stable correlation id, even when an older client
+      // omits it. New interactive requests supersede older ones in the same
+      // session unless the caller explicitly asks for an independent task.
+      const reqId=typeof body.requestId==="string"&&body.requestId.trim()?body.requestId.trim():(globalThis.crypto?.randomUUID?.()||`req_${Date.now()}_${Math.random().toString(36).slice(2,8)}`)
+      const syn=await routeWithSynapse(lastUserMessage,{requestId:reqId,sessionId:body.sessionId,signal:request.signal,parallel:body.concurrent===true})
+      if(syn.handled)return NextResponse.json({content:syn.reply,requestId:reqId,synapse:syn.trace,timings:{serverTotalMs:performance.now()-tPostStart,synapseMs:syn.trace?.latencyMs}})
     }
     const track = spotifyTrackRequest(lastUserMessage);
     if (track) return NextResponse.json({ content: await playSpotifyTrack(track) });

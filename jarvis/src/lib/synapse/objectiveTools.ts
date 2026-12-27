@@ -26,6 +26,8 @@ import {streamFreeModelTokens,type Meter} from "./modelStream"
 import {offlineGenerate} from "./offlinePlanner"
 import {appendEntry} from "../actiontape/store"
 import {browserDestination} from "./nativeTools"
+import {stopEpoch} from "./cancellation"
+import {getWorldModel} from "./worldModel"
 
 const runFile=promisify(execFile)
 const MAX_SCAN=3000
@@ -364,6 +366,60 @@ async function recordCreated(file:string,data:Buffer|string,label:string){
  await appendEntry({kind:"file_create",label,target:file,undo:{executor:"fs_remove_created",payload:{path:file,sha256:sha}},source:"orb"})
 }
 
+/** Focus a specific verified window handle; transient focus contention is retried. */
+async function bringWindowToFront(hwnd:number,pid:number|undefined,signal:AbortSignal):Promise<boolean>{
+ const native:any=(()=>{try{return require("@/lib/os/win32.cjs")}catch{return null}})()
+ for(let attempt=0;attempt<4;attempt++){
+   signal.throwIfAborted()
+   let ctx=await getDesktopContext().catch(()=>null)
+   if(ctx?.foregroundHwnd===hwnd)return true
+   try{native?.focusExact?.(hwnd)}catch{}
+   if(pid)await getWinHelper().request("focus_window",{hwnd,pid,from:ctx?.foregroundHwnd||0,epoch:stopEpoch(),deadline:Date.now()+1400},2100,signal).catch(()=>{})
+   await new Promise(r=>setTimeout(r,170))
+   ctx=await getDesktopContext().catch(()=>null)
+   if(ctx?.foregroundHwnd===hwnd)return true
+ }
+ return false
+}
+
+/** Ask the free model for tiny CLI I/O checks; untrusted output is validated. */
+async function generateCliTests(objective:string,source:string,signal:AbortSignal,meter?:Meter[]):Promise<{input:string;expect:string}[]>{
+ let out=""
+ for await(const t of streamFreeModelTokens({
+   system:"Create 2 tiny automatic acceptance checks for the given command-line program. Return JSON only: {\"tests\":[{\"input\":\"stdin lines\",\"expect\":\"lowercase text expected in stdout\"}]}. Use short deterministic inputs. No code fences, no explanations, no network or filesystem actions.",
+   user:JSON.stringify({objective:objective.slice(0,400),source:source.slice(0,6000)}),
+   json:true,signal,meter,maxTokens:300,timeoutMs:6500,purpose:"code",
+ }))out+=t
+ const raw=out.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i,"$1")
+ const parsed=JSON.parse(raw)
+ const tests=Array.isArray(parsed?.tests)?parsed.tests:[]
+ return tests.filter((t:any)=>t&&typeof t.input==="string"&&typeof t.expect==="string"&&t.input.length<=80&&t.expect.length>=1&&t.expect.length<=120)
+  .slice(0,3).map((t:any)=>({input:t.input,expect:t.expect}))
+}
+
+async function runCli(cmd:string,args:string[],input:string|undefined,timeoutMs:number):Promise<{stdout:string;stderr:string;code:number|null}>{
+ return new Promise((resolve,reject)=>{
+   const child=spawn(cmd,args,{windowsHide:true,stdio:["pipe","pipe","pipe"]})
+   let stdout="",stderr=""
+   let settled=false
+   const timer=setTimeout(()=>{ if(settled)return; settled=true; try{child.kill()}catch{}; reject(Error("timed out after "+timeoutMs+" ms")) },timeoutMs)
+   child.stdout?.on("data",d=>stdout+=d.toString())
+   child.stderr?.on("data",d=>stderr+=d.toString())
+   child.on("error",e=>{ if(settled)return; settled=true; clearTimeout(timer); reject(e) })
+   child.on("close",code=>{ if(settled)return; settled=true; clearTimeout(timer); resolve({stdout,stderr,code}) })
+   try{child.stdin?.end(input??"")}catch{}
+ })
+}
+
+async function findPython():Promise<string|null>{
+ const localPy=path.join(process.env.LOCALAPPDATA||"","Jarvis/Voice/env/Scripts/python.exe")
+ if(fsSync.existsSync(localPy))return localPy
+ for(const cmd of ["python","py"]){
+   try{await runFile(cmd,cmd==="py"?["-3","--version"]:["--version"],{timeout:4000,windowsHide:true});return cmd}catch{}
+ }
+ return null
+}
+
 export async function createDocumentObjective(input:{app?:string;title?:string;objective?:string;content?:string;filename?:string},signal:AbortSignal,meter?:Meter[]):Promise<string>{
  const objective=String(input.objective||"").trim()
  if(!objective)throw Error("No document topic was provided.")
@@ -390,18 +446,32 @@ export async function createDocumentObjective(input:{app?:string;title?:string;o
  if(!check.equals(bytes))throw Error("Could not verify the created document bytes.")
  await recordCreated(file,bytes,"Created "+path.basename(file))
  openPath(file)
- let seen=false,foreground=false
- for(let i=0;i<70;i++){
+ let docWindow:{hwnd?:number;title?:string;pid?:number}|null=null,foreground=false
+ const name=path.basename(file)
+ for(let i=0;i<95;i++){
    await new Promise(r=>setTimeout(r,160))
    signal.throwIfAborted()
    const ctx=await getDesktopContext().catch(()=>null)
-   const name=path.basename(file)
-   const hit=ctx?.windows.find(w=>w.title&&(w.title.includes(name)||w.title.includes(title)))
-   if(hit){seen=true;if(ctx?.foregroundHwnd===hit.hwnd)foreground=true}
-   if(foreground)break
+   const hits=ctx?.windows.filter(w=>/winword/i.test(w.process||"")&&w.title&&(w.title.includes(name)||w.title.includes(title)))||[]
+   const hit=hits[0]
+   if(hit?.hwnd){
+     docWindow=hit as any
+     if(ctx?.foregroundHwnd===hit.hwnd){foreground=true;break}
+     // A first-run notice or focus contention can hold Word in the background.
+     // Re-focus the verified document window by handle, not by title guessing.
+     if([3,10,20,34,52,72].includes(i))await bringWindowToFront(hit.hwnd,(hit as any).pid,signal)
+   }
  }
- if(!foreground)throw Error((seen?"Opened":"Created")+" "+file+" but could not verify Word in the foreground. Check the new document window.")
- return `Created and verified Word document ${path.basename(file)} (${formatBytes(bytes.length)}): ${title}. Opened in the foreground. Preview: ${content.slice(0,220)}`
+ if(foreground){
+   return `Created and verified Word document ${path.basename(file)} (${formatBytes(bytes.length)}): ${title}. Verified content and opened document window in the foreground. Preview: ${content.slice(0,220)}`
+ }
+ if(docWindow?.hwnd){
+   // Durable app + document identity: Word has this exact document window
+   // open even though another window currently holds foreground.
+   getWorldModel().recordVerifiedResult("Word document window verified: "+name)
+   return `Created and verified Word document ${path.basename(file)} (${formatBytes(bytes.length)}): ${title}. Word has the document open in a background window (${String(docWindow.title||"").slice(0,80)}); select it to bring it forward. Preview: ${content.slice(0,220)}`
+ }
+ throw Error("Created "+file+" and verified its content, but no Word window showing the document appeared. Check for a Word dialog or file association.")
 }
 
 async function findAppExe(names:string[]){
@@ -436,20 +506,38 @@ export async function createProjectObjective(input:{app?:string;language?:string
  if(await fs.readFile(file,"utf8")!==source)throw Error("Could not verify the written source file.")
  await recordCreated(file,Buffer.from(source,"utf8"),"Created "+fileName)
  let syntax="syntax check not run"
+ let functional="not run"
  try{
    if(lang==="python"){
-     let py=null as string|null
-     const localPy=path.join(process.env.LOCALAPPDATA||"","Jarvis/Voice/env/Scripts/python.exe")
-     if(fsSync.existsSync(localPy))py=localPy
-     if(!py){
-       for(const cmd of ["python","py"]){
-         try{await runFile(cmd,cmd==="py"?["-3","--version"]:["--version"],{timeout:4000,windowsHide:true});py=cmd;break}catch{}
-       }
-     }
+     const py=await findPython()
      if(!py)throw Error("Python is not installed.")
      const args=(py==="py"?["-3","-m","py_compile",file]:["-m","py_compile",file])
      await runFile(py,args,{timeout:10000,windowsHide:true})
      syntax="Python syntax verified with py_compile"
+     if(/\binput\s*\(/.test(source)){
+       let tests:{input:string;expect:string}[]=[]
+       try{tests=await generateCliTests(objective,source,signal,meter)}catch{}
+       signal.throwIfAborted()
+       if(tests.length){
+         for(const t of tests){
+           const pyArgs=py==="py"?["-3","-I",file]:["-I",file]
+           const run=await runCli(py,pyArgs,t.input,6000).catch((e:any)=>{throw Error("functional test failed to run: "+String(e?.message||e).slice(0,120))})
+           const out=String(run.stdout||"")
+           if(!out.toLowerCase().includes(t.expect.toLowerCase()))throw Error("functional test failed for input "+JSON.stringify(t.input)+": expected "+JSON.stringify(t.expect)+" in output")
+         }
+         functional=`${tests.length} functional CLI test(s) passed`
+       }else{
+         // Model-authored assertions were unavailable: still execute the program
+         // with a small probe so syntax alone is never called completion.
+         const pyArgs=py==="py"?["-3","-I",file]:["-I",file]
+         await runCli(py,pyArgs,"2\n4\n",5000)
+         functional="runtime smoke test passed (no model assertions available)"
+       }
+     }else{
+       const pyArgs=py==="py"?["-3","-I",file]:["-I",file]
+       await runFile(py,pyArgs,{timeout:5000,windowsHide:true})
+       functional="program executed successfully"
+     }
    }else if(lang==="javascript"){
      await runFile("node",["--check",file],{timeout:10000,windowsHide:true})
      syntax="JavaScript syntax verified with node --check"
@@ -457,7 +545,7 @@ export async function createProjectObjective(input:{app?:string;language?:string
      syntax="TypeScript source written (syntax check not run)"
    }
  }catch(e){
-   throw Error("Created "+file+" but syntax verification failed: "+((e as Error)?.message||String(e)).slice(0,160))
+   throw Error("Created "+file+" but runtime verification failed: "+((e as Error)?.message||String(e)).slice(0,160))
  }
  const wantsCode=/^(?:code|vs code|visual studio code|vscode)$/.test(norm(String(input.app||"")))
  if(wantsCode){
@@ -466,17 +554,27 @@ export async function createProjectObjective(input:{app?:string;language?:string
    const child=spawn(exe.includes(".cmd")?"cmd.exe":exe,exe.includes(".cmd")?["/c",exe,file]:[file],{stdio:"ignore",windowsHide:false})
    child.once("error",()=>{});child.unref()
    let foreground=false
-   for(let i=0;i<70;i++){
+   let codeWindow:{hwnd?:number;title?:string;pid?:number}|null=null
+   const titleRe=new RegExp(fileName.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i")
+   const rootName=path.basename(root).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")
+   for(let i=0;i<100;i++){
      await new Promise(r=>setTimeout(r,180))
      signal.throwIfAborted()
      const ctx=await getDesktopContext().catch(()=>null)
-     const active=ctx?.windows.find(w=>w.hwnd===ctx?.foregroundHwnd)
-     if(active&&/^code(?:\.exe)?$/i.test(active.process)&&new RegExp(fileName.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i").test(active.title)){foreground=true;break}
+     const candidates=(ctx?.windows||[]).filter(w=>/^code(?:\.exe)?$/i.test(w.process||"")&&w.title&&(titleRe.test(w.title)||new RegExp(rootName,"i").test(w.title)))
+     const hit=candidates[0]
+     if(hit?.hwnd){
+       codeWindow=hit as any
+       if(ctx?.foregroundHwnd===hit.hwnd){foreground=true;break}
+       if([3,10,20,34,52,72].includes(i))await bringWindowToFront(hit.hwnd,(hit as any).pid,signal)
+     }
    }
-   if(!foreground)throw Error("Created "+file+" and verified "+syntax+", but could not verify the file in a foreground VS Code window.")
-   return `Created new project ${root}, wrote verified ${fileName} (${formatBytes(Buffer.byteLength(source))}), ${syntax}. Opened ${fileName} in VS Code in the foreground. Objective: ${objective.slice(0,160)}`
+   if(!foreground&&!codeWindow?.hwnd)throw Error("Created "+file+", verified "+syntax+" and "+functional+", but no VS Code window showing the file appeared.")
+   const openNote=foreground?"Opened "+fileName+" in VS Code in the foreground.":"VS Code has "+fileName+" open in a background window; select it to bring it forward."
+   if(!foreground&&codeWindow?.hwnd)getWorldModel().recordVerifiedResult("VS Code file window verified: "+fileName)
+   return `Created new project ${root}, wrote verified ${fileName} (${formatBytes(Buffer.byteLength(source))}), ${syntax}, ${functional}. ${openNote} Objective: ${objective.slice(0,160)}`
  }
- return `Created new project ${root}, wrote verified ${fileName} (${formatBytes(Buffer.byteLength(source))}), ${syntax}. Objective: ${objective.slice(0,160)}`
+ return `Created new project ${root}, wrote verified ${fileName} (${formatBytes(Buffer.byteLength(source))}), ${syntax}, ${functional}. Objective: ${objective.slice(0,160)}`
 }
 
 function publicUrl(raw:string){

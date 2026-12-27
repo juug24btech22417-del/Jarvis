@@ -155,7 +155,7 @@ async function main() {
   {
     createTaskToken(defaults.taskId, defaults.sessionId, defaults.planRevision);
     const ran: SynapseAction[] = [];
-    const click = '{"action_type":"click_element","target":"OK","arguments":{}}\n';
+    const click = '{"action_id":"same_delivery","action_type":"click_element","target":"OK","arguments":{}}\n';
     const out = await dispatchStreamedActions(
       chunksOf([click, click]),
       defaults,
@@ -166,7 +166,35 @@ async function main() {
         },
       }
     );
-    check("an identical mutating action delivered twice runs once", ran.length === 1 && out.length === 1, `ran=${ran.length}`);
+    check("the same explicit action_id delivered twice runs once", ran.length === 1 && out.length === 1, `ran=${ran.length}`);
+  }
+  {
+    defaults.taskId = "t_stream_intentional";
+    createTaskToken(defaults.taskId, defaults.sessionId, defaults.planRevision);
+    const ran: SynapseAction[] = [];
+    const click = '{"action_type":"click_element","target":"OK","arguments":{}}\n';
+    const out = await dispatchStreamedActions(chunksOf([click, click]), defaults, {
+      execute: async (a) => {
+        ran.push(a);
+        return results(true);
+      },
+    });
+    check("two identical actions with distinct identities both run (intentional repeat)", ran.length === 2 && out.length === 2, `ran=${ran.length}`);
+  }
+  {
+    defaults.taskId = "t_stream_ids";
+    createTaskToken(defaults.taskId, defaults.sessionId, defaults.planRevision);
+    const ran: SynapseAction[] = [];
+    const stream =
+      '{"action_id":"stroke_1","action_type":"drag","target":"canvas","arguments":{"x1":1,"y1":1,"x2":9,"y2":9}}\n' +
+      '{"action_id":"stroke_2","action_type":"drag","target":"canvas","arguments":{"x1":1,"y1":1,"x2":9,"y2":9}}\n';
+    await dispatchStreamedActions(chunksOf([stream]), defaults, {
+      execute: async (a) => {
+        ran.push(a);
+        return results(true);
+      },
+    });
+    check("two drawing strokes with different action ids both run", ran.length === 2, `ran=${ran.length}`);
   }
   {
     defaults.taskId = "t_stream_fail";

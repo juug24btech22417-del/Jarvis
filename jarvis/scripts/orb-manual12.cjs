@@ -165,8 +165,12 @@ async function verify(id, reply, row) {
     const dur = text.match(/·\s*(\d+):(\d\d)(?::(\d\d))?/);
     let seconds = null;
     if (dur) seconds = dur[3] ? Number(dur[1]) * 3600 + Number(dur[2]) * 60 + Number(dur[3]) : Number(dur[1]) * 60 + Number(dur[2]);
-    const ok = Boolean(hasTitle && seconds !== null && seconds > 0 && seconds <= 600);
-    return { ok, detail: { ...info, hasVideoLink: hasTitle, durationSeconds: seconds } };
+    const wins = desktop().windows || [];
+    const youtubeWindow = wins.find((w) => /youtube/i.test(w.title || "") || /youtube\.com\/watch/i.test(w.url || ""));
+    const browserFg = /msedge|edge|chrome|firefox|brave/i.test(fg?.process || "");
+    const visiblePage = Boolean(youtubeWindow && (browserFg || !fg || /youtube/i.test(fg?.title || "")));
+    const ok = Boolean(hasTitle && seconds !== null && seconds > 0 && seconds <= 600 && visiblePage);
+    return { ok, detail: { ...info, hasVideoLink: hasTitle, durationSeconds: seconds, youtubeWindow: youtubeWindow ? sanitize(youtubeWindow.title) : null, visiblePage } };
   }
   if (id === "m07") {
     const paintFg = /paint/i.test(fg?.process || "") || /paint/i.test(fg?.title || "");
@@ -259,7 +263,10 @@ async function main() {
       const before = await js("Object.keys(window.__jarvisResponses||{})");
       row.submitted = Date.now();
       await js("document.activeElement.form.requestSubmit()");
-      const r = await wait(() => js("Object.values(window.__jarvisResponses||{}).find(x=>!" + JSON.stringify(before) + ".includes(x.requestId))||null"), 125000);
+      // Correlate the reply to THIS submission. A late reply from an older
+      // timed-out request has an earlier startedAt and must not be attributed
+      // to the new prompt.
+      const r = await wait(() => js("(()=>{const meta=window.__jarvisRequestMeta||{};const rows=Object.values(window.__jarvisResponses||{}).filter(x=>!" + JSON.stringify(before) + ".includes(x.requestId)&&(!meta[x.requestId]||meta[x.requestId].startedAt>=" + row.submitted + "));return rows.sort((a,b)=>(a.at||0)-(b.at||0))[0]||null})()"), 125000);
       row.ms = Date.now() - row.submitted;
       row.reply = sanitize(String(r.content || ""));
       row.route = r.synapse?.decision;

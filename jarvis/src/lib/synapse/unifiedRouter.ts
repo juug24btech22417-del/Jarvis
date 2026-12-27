@@ -32,6 +32,9 @@ import {interpretGoal,validateGoalSpec,type GoalSpec} from "./goal";
 import {capabilityCatalog} from "./capabilities"
 import {repairProject,isCodingRepairRequest,projectPathFromPrompt} from "./codeRepair";
 import {runFileObjective,createDocumentObjective,createProjectObjective,runWebResearch,observeScreenObjective,inspectWindowForPlan} from "./objectiveTools";
+import {beginRequest,finishRequest,getRequestScope,isRequestActive,emergencyStopRequests,cancelRequest,type RequestScope} from "./requestIsolation";
+import {runIterativeLoop,type LoopTurnRecord} from "./iterativeLoop";
+import {getModelTelemetry} from "./modelTelemetry";
 export type CapabilityTool =
   | "reference" | "reference_save"   | "interaction" | "ui_goal" | "paint_fill" | "sketch" | "memory" | "workspace" | "control" | "display" | "volume" | "calculator" | "focus" | "note" | "media_discover"
   | "media_control" | "file_query" | "explorer_action" | "spotify_query"
@@ -44,6 +47,7 @@ export type CapabilityTool =
   | "code_repair"
   | "math_eval"
   | "web_research"
+  | "iterative_loop"
   | "repeat_last"
   | "clarify"
   | "chat_passthrough";
@@ -64,6 +68,7 @@ export interface RoutingTrace {
     | "calculator_task"
     | "research"
     | "code_write"
+    | "iterative_loop"
     | "repeat_last"
     | "passthrough";
   reachedSynapse: boolean;
@@ -78,6 +83,8 @@ export interface RoutingTrace {
   latencyMs: number;
   status: "ok" | "partial" | "error";
   failures?:{tool:string;category:FailureCategory}[];
+  loopTurns?:LoopTurnRecord[];
+  telemetry?:ReturnType<typeof getModelTelemetry>;
 }
 
 const gTrace = globalThis as unknown as { __jarvisRoutingTraces?: RoutingTrace[] };
@@ -250,7 +257,7 @@ async function organizeFolderSafely(folderPath: string, signal:AbortSignal): Pro
 
 type Step={tool:CapabilityTool,input:string,dep?:number}
 const memory=new Map<string,{value?:number;valueAt?:number;previous?:string;turn:string;collection?:Collection;paint?:{hwnd:number;at:number};drawing?:{hwnd:number;key:string;at:number};spotifyAt?:number;explorer?:{hwnd:number;at:number};browser?:string;answer?:string;answeredAt?:number;removal?:Removal;pendingUndo?:{req:UndoRequest;at:number;ids:string[]}}>()
-const active=new Map<string,{session:string;tool:string;ctrl:AbortController}>()
+const active=new Map<string,{session:string;tool:string;ctrl:AbortController;requestId:string}>()
 function inspectIntent(text:string):Step|null{
  // Diagnostic questions are local. Never send the window list or process tree to the planner.
  if(/\b(?:open (?!on|windows|apps|applications)|close (?:all|the|my|it)|kill|delete|restart|end task|and (?:play|research|search|save|write|launch|send|move|switch)|shut down)\b/i.test(text))return null
@@ -482,9 +489,32 @@ async function research(input:string,signal:AbortSignal){
  }
  return rows.join("\n")
 }
-export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;sessionId?:string;signal?:AbortSignal}):Promise<{handled:boolean;reply?:string;trace?:RoutingTrace}>{
- const start=performance.now(),id=crypto.randomUUID(),requestId=opts?.requestId||id,session=opts?.sessionId||"desktop"
- const clean=prompt.trim(),mem=memory.get(session)
+export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;sessionId?:string;signal?:AbortSignal;parallel?:boolean}):Promise<{handled:boolean;reply?:string;trace?:RoutingTrace}>{
+ const clean=prompt.trim()
+ // Emergency stop is handled before creating a task scope so the stopping
+ // request does not count itself as an interrupted task.
+ if(/^(?:stop|wait|stop that|cancel|cancel that|halt|abort|never mind)[.!]?$/i.test(clean)){
+   const stopped=emergencyStopRequests()
+   return {handled:true,reply:"Stopped. "+stopped.length+" active tasks interrupted. Completed changes remain."}
+ }
+ const taskId=opts?.requestId||crypto.randomUUID(),session=opts?.sessionId||"desktop"
+ clearEmergencyStop()
+ const scope=beginRequest({requestId:taskId,taskId,sessionId:session,objective:clean,parallel:opts?.parallel,signal:opts?.signal})
+ try{
+   const result=await routeWithSynapseInner(prompt,opts,{taskId,requestId:taskId,sessionId:session,scope})
+   finishRequest(taskId,result.trace?(result.trace.verified?"completed":"failed"):"completed")
+   return result
+ }catch(e){finishRequest(taskId,"failed");throw e}
+}
+async function routeWithSynapseInner(prompt:string,opts:{requestId?:string;sessionId?:string;signal?:AbortSignal;parallel?:boolean}|undefined,ctx:{taskId:string;requestId:string;sessionId:string;scope:RequestScope}):Promise<{handled:boolean;reply?:string;trace?:RoutingTrace}>{
+ const start=performance.now(),id=ctx.taskId,requestId=ctx.requestId,session=ctx.sessionId,scope=ctx.scope
+ const clean=prompt.trim()
+ const rawMem=memory.get(session)
+ // A cancelled or superseded request must not leak its transient objective
+ // state (drawing, paint window, answer context) into the next request.
+ const prevScope=rawMem?.turn?getRequestScope(rawMem.turn):undefined
+ const interruptedPrev=Boolean(prevScope&&prevScope.requestId!==requestId&&prevScope.status!=="completed")
+ const mem=interruptedPrev&&rawMem?{...rawMem,paint:undefined,drawing:undefined,explorer:undefined,spotifyAt:undefined,answer:undefined,answeredAt:undefined,pendingUndo:undefined,removal:undefined,previous:undefined,collection:undefined}:rawMem
  const removal=mem?.removal
  if(mem)mem.removal=undefined
  const confirmDelete=clean.match(/^confirm delete (.+)$/i)
@@ -561,14 +591,12 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
  }
  if(!steps&&!/[;,]|\b(and|while|then)\b/i.test(clean)&&/\b(?:youtube|handoff|telegram|workflow|replay|ring|journey|time travel|scroll|phone)\b/i.test(clean)&&!/\b(pause|previous|next|resume|skip|back)\b/i.test(clean))return {handled:false}
  const trace:RoutingTrace={traceId:id,requestId,at:Date.now(),instruction:"[local]",decision:"reflex",reachedSynapse:true,objectives:[],completedObjectives:[],failedObjectives:[],unresolvedObjectives:[],evidence:[],tools:[],apiCalls:0,verified:false,latencyMs:0,status:"error",intervals:[],models:[]}
- clearEmergencyStop()
- const token=createTaskToken(id,session)
  // Bind the live session to this task so interruptAndSteer cancels the real
  // execution graph, not just a disconnected placeholder token.
  const live=getLiveSession(session)??createLiveSession(session)
  live.activeTaskId=id
- const signal=AbortSignal.any([token.controller.signal,...(opts?.signal?[opts.signal]:[])])
- const guard=()=>{signal.throwIfAborted();if(!isActionCurrent(id,1))throw Error("Interrupted.")}
+ const signal=scope.signal
+ const guard=()=>{signal.throwIfAborted();if(scope.supersededBy)throw Error("Superseded by a newer request.");if(!isRequestActive(requestId,1)||!isActionCurrent(id,1))throw Error("Interrupted.")}
  const event=(type:"action.started"|"action.completed"|"action.failed"|"task.progress",label:string)=>emitSessionEvent(session,type,{label,requestId,activeTasks:active.size},{taskId:id,correlationId:requestId})
  event("action.started","Understanding")
  memory.set(session,{...mem,turn:id})
@@ -661,11 +689,27 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
    })
    // A text answer is not execution. For an action request, perform a safe
    // fresh observation and one bounded replan before returning any refusal.
-   if(typeof data.answer==="string"&&/\b(?:open|find|send|research|look up|compare|play|show|save|write|click|create|draw|count|check|how many|group|read|tell|watch|visit|launch|use|what application|what app)\b/i.test(instruction)){
+   const asksOutcome=/\b(?:open|find|send|research|look up|compare|play|show|save|write|click|create|draw|count|check|how many|group|read|tell|watch|visit|launch|use|what application|what app)\b/i.test(instruction)
+   if(typeof data.answer==="string"&&asksOutcome){
      const observation=await inspectWindowForPlan(signal).catch(()=>"")
      trace.evidence.push("Model answered without acting; performed safe observation and requested an executable replan.")
      const retry=await prepare("Your previous response only contained answer text, but the user asked for an outcome. Do NOT return answer. Perform the safe inspection/actions needed using the schema. Use filesystemQuery, observeScreen, webResearch, createDocument, createProject, findVideo, playMusic, drawSketch or solveUiGoal as appropriate.",observation).catch(()=>null)
      if(retry&&Array.isArray(retry.actions)&&retry.actions.length)data=retry
+   }
+   if(typeof data.answer==="string" && asksOutcome){
+     // The structured planner could not ground a desktop objective. Reuse the
+     // existing Synapse safety gate and executor through the Freefall-derived
+     // iterative loop, observing the real screen each turn.
+     guard()
+     event("task.progress","Starting iterative computer-use loop")
+     const loop=await runIterativeLoop(instruction,{taskId:id,sessionId:session,planRevision:1,requestId,signal,meter:trace.models,onProgress:label=>event("task.progress",label)})
+     trace.decision="iterative_loop";trace.objectives=["iterative_loop"];trace.loopTurns=loop.turns;trace.tools.push("iterative_loop")
+     trace.evidence.push("Iterative loop: "+loop.turns.length+" turn(s), "+loop.actions+" action(s), status "+loop.status+".")
+     if(loop.verified){trace.verified=true;trace.completedObjectives.push("iterative_loop");trace.status="ok";reply=loop.summary}
+     else{trace.failedObjectives.push("iterative_loop");trace.failures=[{tool:"iterative_loop",category:classifyFailure(loop.reason||loop.summary).category}];trace.unresolvedObjectives.push("Iterative loop not verified");trace.status=loop.actions?"partial":"error";reply=loop.summary}
+     const memNow=memory.get(session)
+     if(memNow?.turn===id){memNow.answer=undefined;memNow.previous=undefined}
+     return {handled:true,reply,trace}
    }
    if(typeof data.answer==="string"){reply=(/\b(open|find|send|research|look up|compare|play|show|save|write|click|create)\b/i.test(instruction)?"No action taken. ":"")+data.answer;const turn=memory.get(session)
     if(turn?.turn===id){
@@ -705,7 +749,7 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
   const plan=steps
   const nodes:DagNode[]=plan.map(({tool,input,dep},i)=>{
    const key=id+"-"+i,ctrl=new AbortController()
-   active.set(key,{session,tool,ctrl})
+   active.set(key,{session,tool,ctrl,requestId})
    const needs=dep!=null&&dep>=0?[dep]:[]
    // Genuine semantic prerequisites only. Foreground order between independent
    // steps is serialized by resource locks, not by success edges.
@@ -734,7 +778,7 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
    return {id:String(i),dependsOn,run:async()=>{
     guard()
     const resources:ResourceLockKind[]=({file_query:["filesystem","foreground_window"],explorer_action:["foreground_window"],spotify_query:["device","foreground_window"],browser_open:["foreground_window","browser"],folder_open:["foreground_window"],reference:["browser"],reference_save:["filesystem"],paint_fill:["mouse","foreground_window"],sketch:["mouse","foreground_window"],interaction:["foreground_window"],ui_goal:["foreground_window","mouse"],media_discover:["browser"],control:["foreground_window","device"],calculator:["foreground_window"],focus:["foreground_window"],app_open:["foreground_window"],screen_inspect:["foreground_window"],file_organize:["filesystem"],note:["filesystem"],file_write_code:["filesystem"],document_create:["filesystem","foreground_window"],project_create:["filesystem","foreground_window"],web_research:["browser"],code_repair:["filesystem"],volume:["device"],media_control:["browser","device"]} as Partial<Record<CapabilityTool,ResourceLockKind[]>>)[tool]||[]
-    const timeout=tool==="code_repair"?155000:tool==="project_create"?150000:tool==="document_create"?145000:tool==="sketch"?155000:tool==="web_research"?45000:tool==="spotify_query"?33000:tool==="media_discover"?32000:tool==="ui_goal"?18000:14500
+    const timeout=tool==="code_repair"?155000:tool==="project_create"?150000:tool==="document_create"?145000:tool==="sketch"?155000:tool==="web_research"?45000:tool==="spotify_query"?33000:tool==="media_discover"?24000:tool==="ui_goal"?18000:14500
     const local=AbortSignal.any([signal,ctrl.signal,AbortSignal.timeout(timeout)])
     const release=await getResourceLocks().acquire(resources,key,local)
     const timing={tool,start:Date.now(),end:0}
@@ -915,6 +959,13 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
         if(parsed.open&&/Opened /.test(text))activeBrowser=activeBrowser||"edge"
        }else text=await research(input,local)
        break}
+      case "iterative_loop":{
+       const loop=await runIterativeLoop(input,{taskId:id,sessionId:session,planRevision:1,requestId,signal:local,meter:trace.models,onProgress:label=>event("task.progress",label)})
+       trace.loopTurns=loop.turns
+       trace.evidence.push("Iterative loop: "+loop.turns.length+" turn(s), "+loop.actions+" action(s), status "+loop.status+".")
+       if(!loop.verified)throw Error(loop.summary)
+       text=loop.summary
+       break}
       case "clarify":throw Error(input)
       case "document_create":{
        const req=JSON.parse(input)
@@ -1075,11 +1126,32 @@ export async function routeWithSynapse(prompt:string,opts?:{requestId?:string;se
    current.previous=trace.verified&&plan.every(s=>["display","app_open","screen_inspect","math_eval","web_research"].includes(s.tool)&&s.dep!==-1)?instruction:undefined
   }
  }catch(e){
-  trace.unresolvedObjectives.push("Incomplete")
-  reply=signal.aborted?"Interrupted. Check for completed changes.":e instanceof SyntaxError?"Incomplete model plan. No action taken.":redactSecrets((e as Error).message).slice(0,230)
+  const errMsg=String((e as Error)?.message||e)
+  const planFailed=!signal.aborted && trace.decision!=="iterative_loop" && !(steps?.length&&steps[0].tool==="iterative_loop") &&
+    (e instanceof SyntaxError || e instanceof PlanIssue || /couldn.t match this to an available action|No action taken|Incomplete model plan|Free inference timed out|No free provider currently available|free inference unavailable|All eligible free models/i.test(errMsg))
+  if(planFailed){
+   try{
+    guard()
+    event("task.progress","Starting iterative computer-use loop")
+    const loop=await runIterativeLoop(instruction,{taskId:id,sessionId:session,planRevision:1,requestId,signal,meter:trace.models,onProgress:label=>event("task.progress",label)})
+    trace.decision="iterative_loop";trace.objectives=["iterative_loop"];trace.tools.push("iterative_loop");trace.loopTurns=loop.turns
+    trace.evidence.push("Structured plan failed; iterative loop ran "+loop.actions+" action(s) in "+loop.turns.length+" turn(s) ("+loop.status+").")
+    if(loop.ran&&loop.verified){trace.verified=true;trace.completedObjectives.push("iterative_loop");trace.failedObjectives=[];trace.unresolvedObjectives=[];trace.status="ok";reply=loop.summary}
+    else{trace.failedObjectives.push("iterative_loop");trace.failures=[{tool:"iterative_loop",category:classifyFailure(loop.reason||loop.summary).category}];trace.unresolvedObjectives.push("Iterative loop not verified");trace.status=loop.actions?"partial":"error";reply=loop.summary}
+    const memNow=memory.get(session)
+    if(memNow?.turn===id){memNow.answer=undefined;memNow.previous=loop.verified?instruction:undefined}
+   }catch(loopErr){
+    trace.unresolvedObjectives.push("Incomplete")
+    reply=signal.aborted?"Interrupted. Check for completed changes.":redactSecrets((loopErr as Error)?.message||String(loopErr)).slice(0,230)
+   }
+  }else{
+   trace.unresolvedObjectives.push("Incomplete")
+   reply=signal.aborted?"Interrupted. Check for completed changes.":scope.supersededBy?"Superseded by a newer request. No further actions were run.":e instanceof SyntaxError?"Incomplete model plan. No action taken.":redactSecrets(errMsg).slice(0,230)
+  }
  }finally{
   for(const key of active.keys())if(key.startsWith(id))active.delete(key)
   trace.apiCalls=trace.models!.length;trace.latencyMs=Math.round(performance.now()-start)
+  trace.telemetry=getModelTelemetry()
   completeTask(id,trace.verified?"completed":"failed")
   recordRoutingTrace(trace)
   event(trace.verified?"action.completed":"action.failed",trace.status)

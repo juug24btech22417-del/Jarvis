@@ -554,6 +554,9 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
   // answers first, the intent call is dead weight — it only consumes NVIDIA
   // quota (and pushes the shared rate limit against the next real message).
   const intentAbortRef = useRef<AbortController | null>(null);
+  // The newest interactive Orb turn. A new prompt supersedes it unless an
+  // explicit concurrent task was authorized.
+  const activeTurnRef = useRef<{ requestId: string; ctrl: AbortController; concurrent: boolean } | null>(null);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -4457,8 +4460,10 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
   }, [userName, memories, tasks, messages]);
 
   // Send message to Claude API
-  const sendToClaude = async (userMessage: string, signal?: AbortSignal, requestId?: string, tSubmit?: number, onReply?: (text:string)=>void) => {
+  const sendToClaude = async (userMessage: string, signal?: AbortSignal, requestId?: string, tSubmit?: number, onReply?: (text:string)=>void, concurrent = false) => {
     const recordClientResponse = (content: string, extra?: { timings?: unknown; synapse?: unknown }) => {
+      // A cancelled or superseded request must never record a late reply.
+      if (signal?.aborted) return;
       onReply?.(content);
       if (typeof window !== "undefined" && requestId) {
         const w = window as unknown as {
@@ -4550,7 +4555,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            requestId,sessionId:location.pathname==="/orb"?"orb_desktop":"desktop",
+            requestId,sessionId:location.pathname==="/orb"?"orb_desktop":"desktop",concurrent,
             messages: [...messages, { role: "user", content: userMessage }],
             systemPrompt,
             location: geo || undefined,
@@ -4602,6 +4607,7 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
       const contentType = response.headers.get("content-type");
       if (contentType?.includes("application/json")) {
         const data = await response.json();
+        if (userAborted() || signal?.aborted) return;
         if (data.content) {
           const finalText = (() => {
             const { chatContent, forged } = routeCodeToForge(data.content, setGeneratedCode, setActivePanel);
@@ -4710,6 +4716,12 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
       }
       endStreamingSpeak();
 
+      // A superseded/aborted turn never writes its late reply into the UI or
+      // the response-correlation table.
+      if (userAborted() || signal?.aborted) {
+        setState("idle");
+        return;
+      }
       // Add complete message
       if (fullResponse) {
         // Code Forge: pull code out of the reply into the panel before it
@@ -4817,11 +4829,44 @@ export default function CommandBar({ onCalculate, onOpenWhatsapp, onOpenPhoneRem
     }
 
     // Fire the authoritative Synapse / chat pipeline immediately with requestId correlation.
+    // Supersede the previous interactive turn in this Orb unless it was an
+    // explicitly authorized concurrent task.
+    const prevTurn = activeTurnRef.current;
+    if (prevTurn && !prevTurn.concurrent) {
+      prevTurn.ctrl.abort();
+      void fetch("/api/synapse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel_request", requestId: prevTurn.requestId, reason: "Superseded by a newer request." }),
+      }).catch(() => {});
+    }
+    const concurrent = typeof window !== "undefined" && Boolean((window as unknown as { __jarvisAllowConcurrent?: boolean }).__jarvisAllowConcurrent);
     const turn=new AbortController()
-    const abort=()=>turn.abort()
-    window.addEventListener("jarvis:stop-all",abort)
-    try{await sendToClaude(text, turn.signal, requestId, tSubmit)}
-    finally{window.removeEventListener("jarvis:stop-all",abort)}
+    activeTurnRef.current={requestId,ctrl:turn,concurrent}
+    if (typeof window !== "undefined") {
+      const w = window as unknown as { __jarvisRequestMeta?: Record<string, { requestId: string; startedAt: number; concurrent: boolean }> };
+      if (!w.__jarvisRequestMeta) w.__jarvisRequestMeta = {};
+      w.__jarvisRequestMeta[requestId] = { requestId, startedAt: Date.now(), concurrent };
+    }
+    let serverCancelled = false;
+    const cancelOnServer = (action: "cancel_request" | "emergency_stop") => {
+      if (serverCancelled) return;
+      serverCancelled = true;
+      void fetch("/api/synapse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(action === "emergency_stop" ? { action, sessionId: "orb_desktop", reason: "Orb emergency stop" } : { action, requestId, reason: "Orb turn cancelled" }),
+      }).catch(() => {});
+    };
+    const abort=()=>{turn.abort();cancelOnServer("cancel_request")}
+    const stopAll=()=>{turn.abort();cancelOnServer("emergency_stop")}
+    turn.signal.addEventListener("abort",()=>cancelOnServer("cancel_request"),{once:true})
+    window.addEventListener("jarvis:stop-all",stopAll)
+    try{await sendToClaude(text, turn.signal, requestId, tSubmit, undefined, concurrent)}
+    finally{
+      window.removeEventListener("jarvis:stop-all",stopAll)
+      if(activeTurnRef.current?.requestId===requestId)activeTurnRef.current=null
+    }
   };
 
   const fromPhone = useRef<(id:string,text:string)=>Promise<string|null>>(async()=>null);

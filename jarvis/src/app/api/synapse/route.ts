@@ -20,6 +20,10 @@ import {
   startSynapseWsServer,
   triggerEmergencyStop,
   tryReflex,
+  emergencyStopRequests,
+  cancelRequest,
+  cancelSessionRequests,
+  getRequestIsolationStats,
 } from "@/lib/synapse";
 
 export async function GET(req: NextRequest) {
@@ -50,6 +54,7 @@ export async function GET(req: NextRequest) {
     governor: evaluateResourceBudget(),
     privacy: getPrivacyState(),
     cortex: getCortexHealth(),
+    requests: getRequestIsolationStats(),
     profiler: getAllProfilerStats(),
     workflows: await listLearnedWorkflows(),
     world: getWorldModel().summarizeForPrompt(),
@@ -63,9 +68,25 @@ export async function POST(req: NextRequest) {
       sessionId?: string;
       text?: string;
       paused?: boolean;epoch?:string;
+      requestId?: string;
+      reason?: string;
+      includeParallel?: boolean;
     };
     if (body.action === "emergency_stop") {
-      const stopped = triggerEmergencyStop(body.sessionId,body.epoch);
+      // Stops all request scopes and task tokens across sessions, even when
+      // no paid model call is in flight.
+      const stopped = emergencyStopRequests(body.reason || "Emergency stop triggered.");
+      return NextResponse.json({ ok: true, stopped });
+    }
+    if (body.action === "cancel_request" || body.action === "cancel") {
+      const requestId = typeof body.requestId === "string" ? body.requestId : "";
+      if (!requestId) return NextResponse.json({ ok: false, error: "requestId is required" }, { status: 400 });
+      const cancelled = cancelRequest(requestId, body.reason || "Cancelled by user.");
+      return NextResponse.json({ ok: true, cancelled, requestId });
+    }
+    if (body.action === "cancel_session") {
+      if (!body.sessionId) return NextResponse.json({ ok: false, error: "sessionId is required" }, { status: 400 });
+      const stopped = cancelSessionRequests(body.sessionId, body.reason || "Cancelled by user.", body.includeParallel === true);
       return NextResponse.json({ ok: true, stopped });
     }
     if (body.action === "session_start") {

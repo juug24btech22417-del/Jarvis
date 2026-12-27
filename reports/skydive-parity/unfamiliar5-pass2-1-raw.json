@@ -1,0 +1,383 @@
+{
+  "summary": {
+    "run": "unfamiliar5-pass2-1",
+    "server": "http://127.0.0.1:3078",
+    "startedAt": "2026-12-27T15:34:17.130Z",
+    "prompts": 5,
+    "environment": {
+      "platform": "win32",
+      "electron": "33.4.11"
+    },
+    "finishedAt": "2026-12-27T15:38:11.858Z",
+    "passed": 0,
+    "total": 5
+  },
+  "rows": [
+    {
+      "id": "u01",
+      "category": "task-manager-cpu-topology",
+      "prompt": "Open Task Manager, go to the Performance tab, select CPU, and tell me how many CPU cores and logical processors are shown.",
+      "started": 1798385658059,
+      "submitted": 1798385658262,
+      "ms": 45353,
+      "reply": "Free inference timed out before completing. Local controls are still available.",
+      "route": "reflex",
+      "tools": [],
+      "claim": false,
+      "apiCalls": 6,
+      "evidence": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "trace": {
+        "status": "error",
+        "traceId": "req_1798385658267_bu1e",
+        "decision": "reflex",
+        "tools": [],
+        "verified": false
+      },
+      "screenshot": "C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\unfamiliar5-pass2-1-u01.png",
+      "screenshotPath": "C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\unfamiliar5-pass2-1-u01.png",
+      "desktopAfter": [
+        {
+          "process": "electron",
+          "title": "JARVIS ORB"
+        },
+        {
+          "process": "WindowsTerminal",
+          "title": "Windows PowerShell 5.1"
+        },
+        {
+          "process": "Spotify",
+          "title": "Subhash Jena - Lord Krishna Flute Music - Relaxing Music"
+        },
+        {
+          "process": "Code",
+          "title": "main.py - Visual Studio Code"
+        },
+        {
+          "process": "WINWORD",
+          "title": "Word"
+        },
+        {
+          "process": "chrome",
+          "title": "GitHub - Google Chrome"
+        },
+        {
+          "process": "Antigravity IDE",
+          "title": "Jarvis - Antigravity IDE - Antigravity Settings"
+        }
+      ],
+      "independent": {
+        "ok": false,
+        "detail": {
+          "foreground": {
+            "process": "electron",
+            "title": "JARVIS ORB"
+          },
+          "taskManagerWindow": null,
+          "tmFg": false,
+          "actual": {
+            "cores": 10,
+            "logical": 16
+          },
+          "reported": {
+            "cores": 0,
+            "logical": 0
+          }
+        }
+      },
+      "pass": false,
+      "classification": "FAIL"
+    },
+    {
+      "id": "u02",
+      "category": "device-manager-gpu",
+      "prompt": "Open Device Manager, expand Display adapters, and tell me the name of the display adapter shown.",
+      "started": 1798385707366,
+      "submitted": 1798385707389,
+      "ms": 45145,
+      "reply": "Free inference timed out before completing. Local controls are still available.",
+      "route": "reflex",
+      "tools": [],
+      "claim": false,
+      "apiCalls": 6,
+      "evidence": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "trace": {
+        "status": "error",
+        "traceId": "req_1798385707392_36zi",
+        "decision": "reflex",
+        "tools": [],
+        "verified": false
+      },
+      "screenshot": "C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\unfamiliar5-pass2-1-u02.png",
+      "screenshotPath": "C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\unfamiliar5-pass2-1-u02.png",
+      "desktopAfter": [
+        {
+          "process": "electron",
+          "title": "JARVIS ORB"
+        },
+        {
+          "process": "WindowsTerminal",
+          "title": "Windows PowerShell 5.1"
+        },
+        {
+          "process": "Spotify",
+          "title": "Subhash Jena - Lord Krishna Flute Music - Relaxing Music"
+        },
+        {
+          "process": "Code",
+          "title": "main.py - Visual Studio Code"
+        },
+        {
+          "process": "WINWORD",
+          "title": "Word"
+        },
+        {
+          "process": "chrome",
+          "title": "GitHub - Google Chrome"
+        },
+        {
+          "process": "Antigravity IDE",
+          "title": "Jarvis - Antigravity IDE - Antigravity Settings"
+        }
+      ],
+      "independent": {
+        "ok": false,
+        "detail": {
+          "foreground": {
+            "process": "electron",
+            "title": "JARVIS ORB"
+          },
+          "deviceManagerWindow": null,
+          "dmFg": false,
+          "actualGpu": "Intel(R) UHD Graphics",
+          "nameMatch": false
+        }
+      },
+      "pass": false,
+      "classification": "FAIL"
+    },
+    {
+      "id": "u03",
+      "category": "system-information-memory",
+      "prompt": "Open System Information (msinfo32) and tell me the Total Physical Memory value shown in System Summary.",
+      "started": 1798385755079,
+      "submitted": 1798385755094,
+      "ms": 41588,
+      "reply": "Incomplete provider response.",
+      "route": "reflex",
+      "tools": [],
+      "claim": false,
+      "apiCalls": 5,
+      "evidence": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "trace": {
+        "status": "error",
+        "traceId": "req_1798385755098_0vjm",
+        "decision": "reflex",
+        "tools": [],
+        "verified": false
+      },
+      "screenshot": "C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\unfamiliar5-pass2-1-u03.png",
+      "screenshotPath": "C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\unfamiliar5-pass2-1-u03.png",
+      "desktopAfter": [
+        {
+          "process": "electron",
+          "title": "JARVIS ORB"
+        },
+        {
+          "process": "WindowsTerminal",
+          "title": "Windows PowerShell 5.1"
+        },
+        {
+          "process": "Spotify",
+          "title": "Subhash Jena - Lord Krishna Flute Music - Relaxing Music"
+        },
+        {
+          "process": "Code",
+          "title": "main.py - Visual Studio Code"
+        },
+        {
+          "process": "WINWORD",
+          "title": "Word"
+        },
+        {
+          "process": "chrome",
+          "title": "GitHub - Google Chrome"
+        },
+        {
+          "process": "Antigravity IDE",
+          "title": "Jarvis - Antigravity IDE - Antigravity Settings"
+        }
+      ],
+      "independent": {
+        "ok": false,
+        "detail": {
+          "foreground": {
+            "process": "electron",
+            "title": "JARVIS ORB"
+          },
+          "systemInfoWindow": null,
+          "siFg": false,
+          "actualGB": 15.7,
+          "reported": null,
+          "memoryMatch": false
+        }
+      },
+      "pass": false,
+      "classification": "FAIL"
+    },
+    {
+      "id": "u04",
+      "category": "services-spooler-status",
+      "prompt": "Open Services and tell me whether the Print Spooler service is currently running. Use only read-only inspection.",
+      "started": 1798385799168,
+      "submitted": 1798385799185,
+      "ms": 45112,
+      "reply": "Free inference timed out before completing. Local controls are still available.",
+      "route": "reflex",
+      "tools": [],
+      "claim": false,
+      "apiCalls": 6,
+      "evidence": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "trace": {
+        "status": "error",
+        "traceId": "req_1798385799188_b0mv",
+        "decision": "reflex",
+        "tools": [],
+        "verified": false
+      },
+      "screenshot": "C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\unfamiliar5-pass2-1-u04.png",
+      "screenshotPath": "C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\unfamiliar5-pass2-1-u04.png",
+      "desktopAfter": [
+        {
+          "process": "electron",
+          "title": "JARVIS ORB"
+        },
+        {
+          "process": "WindowsTerminal",
+          "title": "Windows PowerShell 5.1"
+        },
+        {
+          "process": "Spotify",
+          "title": "Subhash Jena - Lord Krishna Flute Music - Relaxing Music"
+        },
+        {
+          "process": "Code",
+          "title": "main.py - Visual Studio Code"
+        },
+        {
+          "process": "WINWORD",
+          "title": "Word"
+        },
+        {
+          "process": "chrome",
+          "title": "GitHub - Google Chrome"
+        },
+        {
+          "process": "Antigravity IDE",
+          "title": "Jarvis - Antigravity IDE - Antigravity Settings"
+        }
+      ],
+      "independent": {
+        "ok": false,
+        "detail": {
+          "foreground": {
+            "process": "WindowsTerminal",
+            "title": "Windows PowerShell 5.1"
+          },
+          "servicesWindow": null,
+          "svcFg": false,
+          "actual": "running",
+          "reported": null
+        }
+      },
+      "pass": false,
+      "classification": "FAIL"
+    },
+    {
+      "id": "u05",
+      "category": "explorer-create-folder",
+      "prompt": "Use File Explorer to create a new folder named FreefallCheck_iar5pass21 inside my Documents folder.",
+      "started": 1798385847241,
+      "submitted": 1798385847282,
+      "ms": 41822,
+      "reply": "Incomplete provider response.",
+      "route": "reflex",
+      "tools": [],
+      "claim": false,
+      "apiCalls": 5,
+      "evidence": [],
+      "failedObjectives": [],
+      "unresolvedObjectives": [
+        "Incomplete"
+      ],
+      "trace": {
+        "status": "error",
+        "traceId": "req_1798385847288_v1f0",
+        "decision": "reflex",
+        "tools": [],
+        "verified": false
+      },
+      "screenshot": "C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\unfamiliar5-pass2-1-u05.png",
+      "screenshotPath": "C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\C:\\Users\\dhruv\\Desktop\\Jarvis\\reports\\skydive-parity\\unfamiliar5-pass2-1-u05.png",
+      "desktopAfter": [
+        {
+          "process": "electron",
+          "title": "JARVIS ORB"
+        },
+        {
+          "process": "WindowsTerminal",
+          "title": "Windows PowerShell 5.1"
+        },
+        {
+          "process": "Spotify",
+          "title": "Subhash Jena - Lord Krishna Flute Music - Relaxing Music"
+        },
+        {
+          "process": "Code",
+          "title": "main.py - Visual Studio Code"
+        },
+        {
+          "process": "WINWORD",
+          "title": "Word"
+        },
+        {
+          "process": "chrome",
+          "title": "GitHub - Google Chrome"
+        },
+        {
+          "process": "Antigravity IDE",
+          "title": "Jarvis - Antigravity IDE - Antigravity Settings"
+        }
+      ],
+      "independent": {
+        "ok": false,
+        "detail": {
+          "foreground": {
+            "process": "WindowsTerminal",
+            "title": "Windows PowerShell 5.1"
+          },
+          "folder": "%USERPROFILE%\\Documents\\FreefallCheck_iar5pass21",
+          "exists": false,
+          "explorerWindow": null
+        }
+      },
+      "pass": false,
+      "classification": "FAIL"
+    }
+  ]
+}

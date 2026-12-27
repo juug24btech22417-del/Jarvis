@@ -213,6 +213,34 @@ export async function executeActionClosedLoop(
         break;
       }
       case "click_element": {
+        const px = Number(args.x), py = Number(args.y);
+        if (args.focus === true) {
+          const inv = await invokeElement({
+            name: action.semanticTarget?.name ?? action.target,
+            automationId: action.semanticTarget?.automationId,
+            hwnd: action.semanticTarget?.hwnd,
+            action: "focus",
+          });
+          ok = inv.ok;
+          verified = inv.ok;
+          detail = inv.ok ? `Focused "${action.target}" via ${inv.method}` : inv.error || `Could not focus "${action.target}"`;
+          break;
+        }
+        // Screenshot-coordinate click (iterative loop): no lookup by name.
+        if (Number.isFinite(px) && Number.isFinite(py)) {
+          const button = String(args.button ?? "left").toLowerCase();
+          const count = Math.max(1, Math.min(4, Number(args.count) || 1));
+          for (let i = 0; i < count; i++) {
+            clickAt(px, py);
+            if (i + 1 < count) await sleep(90);
+          }
+          await sleep(160);
+          const afterCtx = await getDesktopContext();
+          ok = Boolean(afterCtx);
+          verified = ok;
+          detail = `Clicked (${Math.round(px)},${Math.round(py)}) ${button} x${count} in ${afterCtx?.foregroundProcess || "desktop"}.`;
+          break;
+        }
         // Semantic UIA InvokePattern first (background-capable when supported), then coordinate click
         const inv = await invokeElement({
           name: action.semanticTarget?.name ?? action.target,
@@ -242,6 +270,14 @@ export async function executeActionClosedLoop(
         break;
       }
       case "double_click": {
+        const px = Number(args.x), py = Number(args.y);
+        if (Number.isFinite(px) && Number.isFinite(py)) {
+          doubleClickAt(px, py);
+          ok = true;
+          verified = true;
+          detail = `Double-clicked (${Math.round(px)},${Math.round(py)}).`;
+          break;
+        }
         const els = await listElements(4000);
         const hit = matchElement(action.target, els);
         const rect = hit?.rect ?? action.semanticTarget?.rect;
@@ -268,6 +304,27 @@ export async function executeActionClosedLoop(
       }
       case "type_text": {
         const text = String(args.text ?? "");
+        if (args.elementName) {
+          const elName = String(args.elementName);
+          const hwnd = typeof args.hwnd === "number" ? args.hwnd : action.semanticTarget?.hwnd;
+          const set = await invokeElement({ name: elName, hwnd, action: "value", value: text });
+          if (set.ok) {
+            ok = true;
+            verified = true;
+            detail = `Typed ${text.length} chars into "${elName}" via ${set.method}`;
+            break;
+          }
+          const focus = await invokeElement({ name: elName, hwnd, action: "focus" });
+          if (focus.ok) {
+            const n = await typeText(text);
+            ok = n > 0 || text.length === 0;
+            verified = ok;
+            detail = `Typed ${n} chars into "${elName}"`;
+            break;
+          }
+          detail = set.error || focus.error || `Could not focus "${elName}" to type`;
+          break;
+        }
         if (args.titleMatch) {
           const res = await pasteGuarded(text, {
             titleMatch: String(args.titleMatch),

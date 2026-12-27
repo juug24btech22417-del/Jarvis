@@ -133,7 +133,21 @@ export async function discoverVideo(args:{topic:string;recent:boolean;maxMinutes
   const choice=matches.sort((a,b)=>b.score-a.score||a.days-b.days)[0]
   if(!choice)throw Error("No verified result met the topic, channel, date and duration constraints.")
   signal.throwIfAborted()
-  if(!args.play&&!previous)return choice.title+" · "+choice.time+" · "+choice.date.replace(/\s+/g," ")+" "+watch(choice.id)
+  if(!args.play&&!previous){
+    // "Open YouTube and find..." must leave a real YouTube page visible, not
+    // only return a title and link. Open the watch page and verify identity.
+    stage="opening the selected YouTube page"
+    await page.goto(watch(choice.id),{waitUntil:"domcontentloaded",timeout:8000})
+    await page.waitForFunction(()=>!!document.querySelector("video")&&!!document.querySelector("ytd-watch-metadata #owner a[href]"),null,{timeout:10000})
+    await page.bringToFront().catch(()=>{})
+    const shown=await inspectPlayer(page)
+    const visible=await page.evaluate(()=>({url:location.href,title:document.title,hasPlayer:!!document.querySelector("video"),hidden:document.visibilityState==="hidden"}))
+    if(shown.id!==choice.id||shown.creator!==channel(choice.creator)||!visible.hasPlayer||!/^https:\/\/www\.youtube\.com\/watch/.test(visible.url))throw Error("The selected YouTube page was not verified as visible.")
+    signal.throwIfAborted()
+    cache.__videoSession={session,browser,page,topic,creator:choice.creator,id:choice.id}
+    committed=true
+    return choice.title+" · "+choice.time+" · "+choice.date.replace(/\s+/g," ")+" "+watch(choice.id)+"\nOpened and verified the visible YouTube page: "+visible.url+(visible.hidden?" (browser reports background visibility)":"")
+  }
   stage="opening the selected video"
   await page.goto(watch(choice.id),{waitUntil:"domcontentloaded",timeout:8000})
   stage="waiting for the selected video to load"
