@@ -12,7 +12,7 @@ module.exports=function spatial(origin,port,open){
   edge.webContents.setWindowOpenHandler(()=>({action:"deny"}));
   edge.webContents.on("will-navigate",e=>e.preventDefault());
   edge.setAlwaysOnTop(true,"screen-saver");
-  let loaded=false,until=0,last=0,pinned=false,side,device,showing=false,lastOpen="";
+  let loaded=false,until=0,last=0,pinned=false,side,device,showing=false,activeSide,lastOpen="";
   edge.loadURL(origin+"/edge.html").then(()=>{loaded=true}).catch(()=>{});
   async function update(){
     try{
@@ -36,21 +36,23 @@ module.exports=function spatial(origin,port,open){
     if(!loaded||edge.isDestroyed()||!down||pinned)return;
     const now=Date.now();
     const pressed=(down(1)&0x8000)!==0;
-    if(pressed&&device&&now-last<4000&&(side==="left"||side==="right")){
-      const b=screen.getPrimaryDisplay().bounds,p=screen.getCursorScreenPoint();
-      const x=side==="left"?p.x-b.x:b.x+b.width-1-p.x;
-      if(p.y>=b.y&&p.y<b.y+b.height&&x>=0&&x<(showing?180:26)){
+    if(pressed&&device&&now-last<4000&&side!=="off"){
+      const p=screen.getCursorScreenPoint(),display=screen.getDisplayNearestPoint(p),b=display.bounds;
+      const left=p.x-b.x,right=b.x+b.width-1-p.x;
+      const nearest=left<=right?"left":"right",distance=Math.min(left,right);
+      const hit=showing?nearest===activeSide&&distance<180:distance<40;
+      if(p.y>=b.y&&p.y<b.y+b.height&&hit){
         if(!showing){
-          showing=true;
-          edge.setBounds({width:164,height:244,x:side==="left"?b.x:b.x+b.width-164,
+          showing=true;activeSide=nearest;
+          edge.setBounds({width:164,height:244,x:activeSide==="left"?b.x:b.x+b.width-164,
             y:Math.max(b.y,Math.min(b.y+b.height-244,p.y-122))});
-          edge.webContents.send("spatial:open",{id:device.id,name:device.name,side});
+          edge.webContents.send("spatial:open",{id:device.id,name:device.name,side:activeSide});
           edge.showInactive();
         }
         until=now+380;
       }
     }
-    if(showing&&until<now){edge.hide();showing=false}
+    if(showing&&until<now){edge.hide();showing=false;activeSide=undefined}
   },32);
   edge.once("closed",()=>clearInterval(timer));
   return edge;

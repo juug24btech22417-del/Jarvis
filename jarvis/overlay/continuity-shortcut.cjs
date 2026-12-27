@@ -5,10 +5,16 @@ const parent = Number(process.argv.at(-2));
 const port = Number(process.argv.at(-1));
 if (!Number.isInteger(parent) || parent <= 0 || !Number.isInteger(port) || port < 1 || port > 65535) app.exit(1);
 const {createHandler,origin}=require("./continuity-panel.cjs");
+const getForegroundWindow=require("koffi").load("user32.dll").func("uintptr_t __stdcall GetForegroundWindow()");
 const url=origin+"/panel.html";
 const shortcut = "Alt+Shift+J";
 app.setPath("userData",path.join(app.getPath("appData"),"Jarvis Continuity"));
-let win,quitting=false,loaded=false,original;
+let win,quitting=false,loaded=false,original,foregroundTarget=0;
+function ownHandle(){
+  if(!win||win.isDestroyed())return 0;
+  const bytes=win.getNativeWindowHandle();
+  return Number(bytes.length>=8?bytes.readBigUInt64LE(0):bytes.readUInt32LE(0));
+}
 function mini(on){
   if(!win||win.isDestroyed()||!!original===on)return;
   if(on){
@@ -27,8 +33,17 @@ function mini(on){
 ipcMain.on("continuity:mini",(event,on)=>{
   if(event.sender===win?.webContents && event.senderFrame===win.webContents.mainFrame)mini(on===true);
 });
+ipcMain.handle("continuity:foreground-target",event=>{
+  if(event.sender!==win?.webContents||event.senderFrame!==win.webContents.mainFrame)return 0;
+  const foreground=Number(getForegroundWindow());
+  // Resolve at the instant of the gesture. The saved handle is only a fallback
+  // while the Continuity window itself owns focus.
+  return foreground&&foreground!==ownHandle()?foreground:foregroundTarget;
+});
 let lastPress = 0;
 function show(){
+  const foreground=Number(getForegroundWindow());
+  if(foreground&&foreground!==ownHandle())foregroundTarget=foreground;
   const now=Date.now();
   if(now-lastPress<350)return;
   lastPress=now;
@@ -38,6 +53,7 @@ function show(){
   win.show();
   win.focus();
   win.moveTop();
+  if(loaded)win.webContents.send("continuity:target",foregroundTarget);
   if(present&&loaded)void win.webContents.executeJavaScript('window.dispatchEvent(new Event("jarvis:present"))');
 }
 function create(){
@@ -46,7 +62,7 @@ function create(){
     show:false,paintWhenInitiallyHidden:false,
     width:650,height:870,minWidth:380,minHeight:520,autoHideMenuBar:true,
     title:"Jarvis Continuity",backgroundColor:"#0b0c10",
-    webPreferences:{preload:path.join(__dirname,"panel-preload.cjs"),nodeIntegration:false,contextIsolation:true,sandbox:true}
+    webPreferences:{preload:path.join(__dirname,"panel-preload.cjs"),nodeIntegration:false,contextIsolation:true,sandbox:true,backgroundThrottling:false}
   });
   panel.on("page-title-updated",e=>e.preventDefault());
   panel.on("hide",()=>panel.webContents.send("continuity:hide"));
@@ -65,7 +81,10 @@ function create(){
   panel.loadURL(url).then(()=>{
     if(panel.isDestroyed())return;
     loaded=true;
-    if(panel.isVisible())void panel.webContents.executeJavaScript('window.dispatchEvent(new Event("jarvis:present"))');
+    if(panel.isVisible()){
+      panel.webContents.send("continuity:target",foregroundTarget);
+      void panel.webContents.executeJavaScript('window.dispatchEvent(new Event("jarvis:present"))');
+    }
   }).catch(()=>{
     if(panel.isDestroyed())return;
     dialog.showErrorBox("Continuity couldn't open","Check that Jarvis is running, then press Alt+Shift+J again.");

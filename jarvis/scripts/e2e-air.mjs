@@ -38,9 +38,11 @@ async function device(browser,peer,side) {
   p.setDefaultTimeout(6500);
   await p.setContent('<main></main><output></output>');
   await p.addScriptTag({path:"phone-app/air.js"});
+  const capturedHandles=[];
   await p.exposeFunction("rpc",(name,input)=>{
     if(name==="airContext"){
       assert.equal(side,"desktop");
+      capturedHandles.push(input.handle);
       return {title:"Open.pdf",parts:["Downloads","Open.pdf"],page:2};
     }
     assert.equal(name,"air");
@@ -54,18 +56,29 @@ async function device(browser,peer,side) {
       pane:$("main"), $, tabScreen(){}, peer:()=>({id:"test"}), action:window.rpc,
       message:t=>$("output").textContent=t||"",signal:new AbortController().signal,
       openFile:(parts,page,air)=>window.sent.push([parts,page,air]),
+      sendFiles:(files,air)=>window.sent.push(["files",files.map(file=>file.name),air]),
       send:(kind,item)=>window.sent.push([kind,item.text,item.air]),
-      options:{handEngine:async()=>({watchAirHands(video,emit){
+      options:{contextHandle:()=>window.contextHandle,handEngine:async()=>({watchAirHands(video,emit){
         const timer=setInterval(()=>emit(window.hand),55);
         return ()=>{clearInterval(timer);window.stops++};
       }})}
     });
+    window.contextHandle=1111;
     window.ui.show();
   });
   const power=p.locator("#air-power");
   assert.equal(await power.getAttribute("aria-checked"),"false");
   return {
-    p, power, phase:name=>p.locator('#air-panel[data-phase="'+name+'"]').waitFor(),
+    p, power, capturedHandles, setHandle:value=>p.evaluate(value=>window.contextHandle=value,value),
+    hide:()=>p.evaluate(()=>{
+      Object.defineProperty(document,"hidden",{configurable:true,value:true});
+      Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});
+    }),
+    show:()=>p.evaluate(()=>{
+      Object.defineProperty(document,"hidden",{configurable:true,value:false});
+      Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});
+    }),
+    phase:name=>p.locator('#air-panel[data-phase="'+name+'"]').waitFor(),
     pose:name=>p.evaluate(name=>{
       const point=(x,y)=>({x,y});
       const hand=[point(.5,.85),point(.39,.77),point(.31,.66),point(.26,.61),
@@ -85,6 +98,8 @@ async function handoff(browser,direction,context=false) {
   const dst=await device(browser,peer,direction==="phone"?"desktop":"phone");
   await src.p.selectOption("#air-source",context?"context":"text");
   if(!context)await src.p.fill("#air-text","handoff test");
+  await src.p.locator("#air-quick").uncheck(); // Exercise the optional two-camera flow.
+  await dst.p.selectOption("#air-source","receive");
   await dst.power.click();
   await dst.phase("waiting");
   await src.power.click();
@@ -107,12 +122,47 @@ async function handoff(browser,direction,context=false) {
   await src.p.waitForFunction(()=>window.sent.length);
   assert.deepEqual(await src.p.evaluate(()=>window.sent),context?[[["Downloads","Open.pdf"],2,true]]:[["note","handoff test",true]]);
   for(const {p,power} of [src,dst]){
+    assert.equal(await power.getAttribute("aria-checked"),"true");
+    assert.equal(await p.evaluate(()=>window.stops),0);
+    await power.click();
     assert.equal(await power.getAttribute("aria-checked"),"false");
     assert.equal(await p.evaluate(()=>window.stops),1);
     assert.equal(await p.textContent("output"),"");
     await p.close();
   }
-  console.log("PASS simulated gestures from "+direction+(context?" using active PDF":"")+", single delivery and camera stop");
+  console.log("PASS simulated gestures from "+direction+(context?" using active PDF":"")+", delivery and camera stays on until turn off");
+}
+async function quickSend(browser,kind,background=false){
+  const src=await device(browser,{},"desktop");
+  if(kind==="files"){
+    await src.p.locator("#air-files").setInputFiles([
+      {name:"first.txt",mimeType:"text/plain",buffer:Buffer.from("first")},
+      {name:"second.txt",mimeType:"text/plain",buffer:Buffer.from("second")}
+    ]);
+  }else await src.p.selectOption("#air-source","context");
+  await src.power.click();
+  await src.phase("palm");
+  await src.pose("palm");
+  await src.phase("grab");
+  if(kind==="context"){
+    await src.setHandle(2222); // The user switched from the original page after opening Continuity.
+    if(background)await src.hide();
+  }
+  const fistAt=Date.now();
+  await src.pose("fist");
+  await src.p.waitForFunction(()=>window.sent.length);
+  assert.ok(Date.now()-fistAt<850,"Quick Send should not require a long fist hold");
+  const expected=kind==="files"?[["files",["first.txt","second.txt"],true]]:[[["Downloads","Open.pdf"],2,true]];
+  assert.deepEqual(await src.p.evaluate(()=>window.sent),expected);
+  if(kind==="context")assert.deepEqual(src.capturedHandles,[2222]);
+  if(background)await src.show();
+  assert.equal(await src.power.getAttribute("aria-checked"),"true");
+  assert.equal(await src.p.evaluate(()=>window.stops),0);
+  await src.power.click();
+  assert.equal(await src.power.getAttribute("aria-checked"),"false");
+  assert.equal(await src.p.evaluate(()=>window.stops),1);
+  await src.p.close();
+  console.log("PASS one-camera Quick Send from "+(kind==="files"?"two selected files":"the active PDF")+"; stays on until turned off");
 }
 async function passage(browser){
   const p=await browser.newPage();
@@ -173,7 +223,7 @@ async function recovery(browser){
   assert.equal(await power.textContent(),"Retry");
   assert.equal(await power.getAttribute("aria-checked"),"false");
   await power.click();
-  await phase("waiting");
+  await phase("palm");
   await power.click();
   assert.equal(await power.textContent(),"Turn on");
   await p.close();
@@ -226,6 +276,9 @@ try{
   await recovery(browser);
   await singleFile(browser);
   await singleFile(browser,"right");
+  await quickSend(browser,"context");
+  await quickSend(browser,"context",true);
+  await quickSend(browser,"files");
   for(const side of ["phone","desktop"])await handoff(browser,side);
   await handoff(browser,"desktop",true);
 }finally{await browser.close()}

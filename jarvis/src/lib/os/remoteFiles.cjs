@@ -118,7 +118,7 @@ function create(root=os.homedir()){
   // or a second match cannot identify the user's file.
   async function uniqueFile(name){
     check(name);
-    const exact=name.toLowerCase(), todo=folders.map(f=>[f]);
+    const exact=name.toLowerCase(), stemOnly=!path.extname(name), todo=folders.map(f=>[f]);
     let match,scanned=0;
     while(todo.length){
       if(scanned>120000)return null;
@@ -132,7 +132,8 @@ function create(root=os.homedir()){
         for(const f of entries){
           if(blocked.test(f.name)||f.isSymbolicLink())continue;
           if(f.isDirectory()&&batch[i].length<6)todo.push(batch[i].concat(f.name));
-          if(f.isFile()&&f.name.toLowerCase()===exact){
+          if(f.isFile()&&(f.name.toLowerCase()===exact ||
+              (stemOnly&&path.parse(f.name).name.toLowerCase()===exact))){
             if(match)return null;
             match=batch[i].concat(f.name);
           }

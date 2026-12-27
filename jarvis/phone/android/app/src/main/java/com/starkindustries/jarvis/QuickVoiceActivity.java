@@ -3,7 +3,6 @@ package com.starkindustries.jarvis;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
-import android.view.WindowManager;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.CapConfig;
 
@@ -21,12 +20,7 @@ public class QuickVoiceActivity extends BridgeActivity {
             return;
         }
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         bridge.getWebView().setBackgroundColor(Color.TRANSPARENT);
     }
 
-    @Override public void onStop() {
-        super.onStop();
-        if (!isFinishing()) finish();
-    }
 }

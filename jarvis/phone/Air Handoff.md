@@ -1,5 +1,11 @@
 # Jarvis Air Handoff
 
+## Quick Send (default)
+
+Open **Air Handoff** on the sending device, choose what to send, and leave **Quick send** on. For files, pick them first. Turn on the sender camera, show an open palm, then close your hand into a fist. Only the sending device needs its camera on. The receiving phone can stay in the background; enable **Keep connected** once under **Handoff → Devices** to receive after Jarvis is closed. Received files appear in **Downloads → Jarvis** with a heads-up notification.
+
+Turn **Quick send** off to use the two-camera pass gesture below. Camera processing stays on the sending device and stops when you leave.
+
 ## Send what’s open on Windows
 
 1. On your phone, open **Jarvis → Handoff → Air Handoff**. Select **Receive from laptop** and tap **Turn on**.

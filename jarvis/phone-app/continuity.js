@@ -265,6 +265,7 @@ window.mountContinuity = function (options) {
   function home(){
     tabScreen("send");
     pane.innerHTML=(phone?"":'<button id="drop" data-act="file">'+icon("send")+'<span>Drop files or folders here<small>or click to select · 256 MB per file</small></span></button>')+
+      (phone&&native?'<div class="card" id="background-receive"><div class="split"><strong>Background receiving</strong><strong id="background-state">Checking…</strong></div><p>Receive laptop files while Jarvis is minimized or closed.</p><button class="primary" data-act="background" id="background-toggle">Checking status…</button></div>':"")+ 
       '<div id="batch" hidden></div><div id="draft"></div>'+
       '<div class="compose">'+btn("addFiles","＋  Add files")+btn("addFolder","＋  Add folder") + (!phone&&air?btn("liveItem","Grab what I’m viewing"):"")+'</div>'+
       '<div class="grid">'+tile("spatial","Spatial Drop","send")+tile("keyboard","Universal Keyboard","desktop")+'</div>'+
@@ -279,6 +280,21 @@ window.mountContinuity = function (options) {
       (phone?'<p class="fine">Items you send, including clipboard text, are saved in Desktop → Jarvis files.</p>':"")+
       '<h2>Transfers · last hour</h2><div id="history"></div><p class="fine">Use trusted Wi-Fi. History expires in one hour or when Jarvis restarts. Saved copies stay on the laptop.</p>';
     renderBatch();renderDraft();history();
+    if(phone&&native)refreshBackgroundCard();
+  }
+  async function refreshBackgroundCard(){
+    const card=$("#background-receive");
+    if(!card||!native)return;
+    const token=seq;
+    try{
+      const info=await native.status();
+      if(disposed||token!==seq||$("#background-receive")!==card)return;
+      $("#background-state").textContent=info.running?"On":"Off";
+      $("#background-toggle").textContent=info.running?"Turn off background receiving":"Keep connected";
+      $("#background-toggle").classList.toggle("primary",!info.running);
+    }catch{
+      if($("#background-receive")===card){$("#background-state").textContent="Unavailable";$("#background-toggle").textContent="Open Devices to retry"}
+    }
   }
   function present(){
     if(shade.hidden)open();
@@ -342,7 +358,8 @@ window.mountContinuity = function (options) {
   async function send(kind,extra={}){
     if(!peerId&&!phone)throw Error("Choose a paired phone under Devices first.");
     const item=await request("send",{peer:peerId,kind,...extra});
-    share=null;home();message(item.kind==="music"?item.title:item.from==="phone"?receipt(item):phone?(item.open?"Opening on this phone…":"Received from laptop. Select it below."):peer()?.online?"Sending to your phone…":"Queued for up to an hour. Reconnect your phone or open Jarvis.");
+    if(!extra.air){share=null;home()}
+    message(item.kind==="music"?item.title:item.from==="phone"?receipt(item):phone?(item.open?"Opening on this phone…":"Received from laptop. Select it below."):peer()?.online?"Sending to your phone…":"Queued for up to an hour. Reconnect your phone or open Jarvis.");
     await sync();
   }
   let batch,draft=[];
@@ -461,7 +478,7 @@ window.mountContinuity = function (options) {
     const job=batch;
     job.running=true;
     job.error="";job.percent=null;
-    if(!shade.hidden)home();
+    if(!shade.hidden&&!job.air)home();
     if(job.group){
       message("Sending "+job.entries.length+" files together…");
       try{
@@ -515,7 +532,8 @@ window.mountContinuity = function (options) {
       }
       if(batch?.single)batch=null;
       if(draft.length===1&&draft[0]===file){draft=[];renderDraft()}
-      share=null;home();message(phone?receipt(result):peer()?.online?"Sending to your phone…":"Queued for up to an hour. Reconnect your phone or open Jarvis.");
+      if(!air){share=null;home()}
+      message(phone?receipt(result):peer()?.online?"Sending to your phone…":"Queued for up to an hour. Reconnect your phone or open Jarvis.");
       return sync();
     }
     share=null;
@@ -997,6 +1015,14 @@ window.mountContinuity = function (options) {
     if(act==="connect"||act==="disconnect"){
       await native.link({...auth(),enabled:act==="connect"});
       await new Promise(resolve=>setTimeout(resolve,350));return devices();
+    }
+    if(act==="background"){
+      const info=await native.status();
+      const enabled=!info.running;
+      await native.link({...auth(),enabled});
+      await refreshBackgroundCard();
+      message(enabled?"Background receiving is on.":"Background receiving is off.");
+      return;
     }
     if(act==="widget"){
       const d=await window.Capacitor.Plugins.JarvisNative.pinWidget({type:"handoff"});

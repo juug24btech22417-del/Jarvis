@@ -200,6 +200,7 @@ function acrossEdge(g,w,h,t,outgoing,side,phone,reduced){
 }
 
 window.jarvisPassage = function ({outgoing, at, kind, air=false, spatial="",phone=false,shade, overlay=false, complete}) {
+  if(cancelPalm)cancelPalm();
   const root=document.createElement("div");
   root.setAttribute("aria-hidden","true");
   root.style.cssText="position:fixed;inset:0;z-index:2147483646;pointer-events:none;overflow:hidden;opacity:0;isolation:isolate";
@@ -209,9 +210,10 @@ window.jarvisPassage = function ({outgoing, at, kind, air=false, spatial="",phon
   label.style.cssText="position:absolute;top:71%;left:0;width:100%;text-align:center;color:white;font:500 13px/1.5 system-ui;letter-spacing:3px;text-transform:uppercase;text-shadow:0 2px 12px black";
   label.textContent=(outgoing?"Sending":"Receiving")+"   /   "+({chat:"Conversation",link:"Link",file:"File",folder:"Folder",batch:"Files",note:"Note",clip:"Clipboard",job:"Mission",task:"Task",music:"Spotify"}[kind]||"Jarvis");
   const across=spatial==="left"||spatial==="right";
-  const sculpted=air||kind==="file"||kind==="batch"||kind==="folder";
-  if(sculpted){
-    if(air)label.textContent=outgoing?"Sending through Air Handoff":"Receiving through Air Handoff";
+  // Every non-spatial handoff uses the same blue-particle passage. Air only
+  // changes its label; Spatial Drop keeps the distinct edge animation below.
+  if(air){
+    label.textContent=outgoing?"Sending through Air Handoff":"Receiving through Air Handoff";
     label.style.cssText+=";top:auto;bottom:max(7%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:88%;text-transform:none;letter-spacing:.15px;font-size:13px;font-weight:500;color:#ededee;background:#171718e8;box-shadow:0 6px 20px #0005,inset 0 0 0 1px #ffffff18;padding:10px 17px;border-radius:32px";
   }
   if(across){
@@ -245,21 +247,14 @@ window.jarvisPassage = function ({outgoing, at, kind, air=false, spatial="",phon
   }));
   const line=["#f1fbff","#86c6ff","#bab4ff"];
   const cx=()=>w/2, cy=()=>h*.46;
-  const screen=sculpted&&!across?airScreen(shade,outgoing,false,reduced,c):null;
   function frame(now) {
     const time=(now-at)/1000;
     if(time<0){requestAnimationFrame(frame);return}
-    if(time>2.94){screen?.clear();window.removeEventListener("resize",resize);root.remove();complete?.();return}
+    if(time>2.94){window.removeEventListener("resize",resize);root.remove();complete?.();return}
     const fade=smooth(time/.28)*smooth((2.94-time)/.42);
     root.style.opacity=fade;
     if(across){
       acrossEdge(g,w,h,time,outgoing,spatial,phone,reduced);
-      requestAnimationFrame(frame);
-      return;
-    }
-    if(sculpted){
-      if(cancelPalm)cancelPalm();
-      screen.draw(time);
       requestAnimationFrame(frame);
       return;
     }

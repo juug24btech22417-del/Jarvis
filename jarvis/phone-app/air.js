@@ -39,10 +39,6 @@
       const s=session;
       session=null;
       if(s){
-        if(s.item?.context||s.currentView){
-          options.compactView?.(false);
-          $("#shade")?.classList.remove("mini");
-        }
         clearTimeout(s.timer);clearTimeout(s.watch);clearTimeout(s.deadline);clearTimeout(s.inference);
         s.clearTrails?.();
         s.cleanup?.();
@@ -59,9 +55,9 @@
       }
     }
     function leave(){stop();active=false;selection=null}
-    const hide=()=>{if(session)stop("Camera paused. Turn on to start again.")};
-    document.addEventListener("visibilitychange",()=>{if(document.hidden)hide()},{signal});
-    window.addEventListener("pagehide",hide,{signal});
+    // Keep the camera session active when the panel is minimized. Detection
+    // resumes when Chromium delivers frames again; the user ends it with the
+    // visible Turn off control after restoring the panel.
     signal.addEventListener("abort",leave,{once:true});
     function fileSelection(files){
       if(!files.length)return;
@@ -71,6 +67,7 @@
     }
     function config(){
       const mode=$("#air-source").value;
+      $("#air-quick").closest("label").hidden=mode==="receive";
       $("#air-text").hidden=mode!=="text";
       $("#air-pick").hidden=mode!=="files";
       $("#air-folder").hidden=mode!=="files"||!pickFolder;
@@ -97,8 +94,10 @@
         '<option value="files">Send files or photos</option>'+(!phone?'<option value="context">What I’m viewing</option>':'')+
         '<option value="text">Send a link or note</option><option value="chat">Send conversation</option></select>'+
         '<button id="air-pick" hidden>Choose files</button><button id="air-folder" hidden>Choose folder</button><input id="air-files" type="file" multiple hidden>'+
-        '<textarea id="air-text" placeholder="Paste a link or enter text" maxlength="48000" hidden></textarea></div>'+
-        '<p class="fine">Turn on both cameras. Choose Send on one device and Receive on the other. Camera processing stays on this device and stops when you leave.</p></div>';
+      '<textarea id="air-text" placeholder="Paste a link or enter text" maxlength="48000" hidden></textarea>'+ 
+      '<label class="air-quick"><input id="air-quick" type="checkbox" checked> Quick send · only the sending camera is needed</label></div>'+ 
+      '<p class="fine">Quick send: on the laptop, leave What I’m viewing selected for the frontmost window or picture, then show your palm and close your hand. On the phone, pick files or a note first. The receiver needs no camera and can stay in the background.</p></div>';
+      $("#air-source").value=phone?"receive":"context";
       $("#air-power").onclick=()=>session?stop():start();
       $("#air-source").onchange=config;
       $("#air-folder").onclick=()=>pickFolder(f=>fileSelection([f]));
@@ -209,6 +208,11 @@
       const target=peer()?.id;
       if(!target)return;
       s.target=target;
+      if(s.direct){
+        s.ready=true;s.contact=performance.now();advance(s,"palm");
+        label("Ready · show your palm, then close your hand to send.");
+        return;
+      }
       s.rpc=(op,extra={})=>action("air",{peer:target,op,key:s.key,tracking:!!s.frameAt,...extra});
       exchange(s,"join");
     }
@@ -217,9 +221,10 @@
       const now=performance.now(), next=pose(points,world,s.video.videoWidth/s.video.videoHeight || 1);
       const first=!s.frameAt;
       s.frameAt=now;s.track?.(points);
+      if(s.direct&&s.target){s.contact=now;s.ready=true}
       if(first){
         if(!s.target)label("Looking for a paired device…");
-        else if(s.key&&!s.busy)exchange(s,"poll");
+        else if(!s.direct&&s.key&&!s.busy)exchange(s,"poll");
       }
       const tag=next==="palm"?"Open palm":next==="fist"?"Fist":"Camera on";
       if($("#air-pose").textContent!==tag)$("#air-pose").textContent=tag;
@@ -227,7 +232,7 @@
         s.lastPose=next;s.since=now;s.frames=0;
       }
       s.previous=now;
-      if(!next || ++s.frames<4 || now-s.since<300 || s.busy || !s.ready || now-s.contact>1900)return;
+      if(!next || ++s.frames<3 || now-s.since<140 || s.busy || !s.ready || now-s.contact>1900)return;
       if(s.phase==="palm" && next==="palm"){
         advance(s,"grab");s.armAt=now;label("Close your hand to grab.");JN?.vibrate?.(10);
       }else if(s.phase==="grab" && next==="fist"){
@@ -236,15 +241,17 @@
         if(s.item.context){
           label("Reading your active window…");
           // Polling continues while the foreground app responds to UI Automation.
-          action("airContext").then(item=>{
+          Promise.resolve().then(()=>options.contextHandle?.()).then(handle=>action("airContext",{handle:Number(handle)||0})).then(item=>{
             if(session!==s||s.phase!=="grabbing")return;
             if(!s.ready)throw Error("Connection changed. Turn on both devices and try again.");
             if(!item.parts&&item.kind!=="link")throw Error("Click the item you want to share and try again.");
             s.item=item;
-            if(s.busy)s.queuedGrab=true;
+            if(s.direct)deliver(s);
+            else if(s.busy)s.queuedGrab=true;
             else exchange(s,"grab");
           }).catch(e=>fail(s,e));
-        }else{label("Picking up…");exchange(s,"grab")}
+        }else if(s.direct){label("Sending…");deliver(s)}
+        else{label("Picking up…");exchange(s,"grab")}
       }else if(s.phase==="catch" && next==="fist"){
         advance(s,"open");label("Open your hand to receive.");JN?.vibrate?.(12);
       }else if(s.phase==="open" && next==="palm"){
@@ -256,13 +263,16 @@
     async function deliver(s){
       if(peer()?.id!==s.target)return fail(s,Error("Device changed. Select your device again."));
       const item=s.item;
-      stop("Released. Sending…",false);
       JN?.vibrate?.(20);
       try{
         if(item.files)await sendFiles(item.files,true);
         else if(item.parts)await openFile(item.parts,item.page,true);
         else await send(item.kind,{...item,air:true});
-      }catch(e){message(e.message||"Check your connection and send again.",true)}
+        if(session===s){s.offer=null;s.ready=true;advance(s,"palm");label("Sent. Show your palm when you’re ready to send again.")}
+      }catch(e){
+        if(session===s){advance(s,"palm");label("Transfer failed. Show your palm to retry.")}
+        message(e.message||"Check your connection and send again.",true);
+      }
     }
     async function exchange(s,op){
       if(session!==s || s.busy)return;
@@ -274,7 +284,7 @@
           return;
         }
         if(op==="release"){
-          stop("Released. Waiting for delivery…",false);
+          s.offer=null;advance(s,"waitGrab");label("Ready. Waiting for the next handoff.");
           JN?.vibrate?.(25);return;
         }
         s.key=reply.key;s.contact=performance.now();s.ready=reply.ready;
@@ -333,16 +343,10 @@
       let item;
       try{item=await payload()}catch(e){return message(e.message,true)}
       if(!active||session||document.hidden)return;
-      const s=session={item,started:performance.now(),video:$("#air-video"),frameAt:0,contact:0};
+      const s=session={item,direct:!!item&&$("#air-quick")?.checked===true,started:performance.now(),video:$("#air-video"),frameAt:0,contact:0};
       message();setPower(true);advance(s,"starting");label("Starting camera…");
       $("#air-power").scrollIntoView({block:"nearest"});
-      s.deadline=setTimeout(()=>{if(session===s)stop("Session ended. Turn on again to continue.")},120000);
       const startTime=performance.now();
-      if(item?.context&&options.compactView){
-        s.currentView=true;
-        $("#shade").classList.add("mini");
-        options.compactView(true);
-      }
       connected();
       if(!s.target)sync?.();
       s.watch=setInterval(()=>{
@@ -352,11 +356,11 @@
           return fail(s,Error("Laptop unreachable. Check Wi-Fi or Tailscale and open Jarvis on both devices."));
         if(!s.target && now-startTime>9000)
           return fail(s,Error("No device selected. Open Jarvis on both devices and choose your phone under Devices."));
-        if(!s.frameAt && s.video.videoWidth && now-startTime>24000)
+        if(document.visibilityState!="hidden"&&!s.frameAt && s.video.videoWidth && now-startTime>24000)
           return fail(s,Error("Camera started, but hand tracking could not load. Refresh Jarvis, then retry."));
-        if(!s.frameAt && now-startTime>24000 || s.frameAt && now-s.frameAt>4000)
+        if(document.visibilityState!="hidden"&&(!s.frameAt && now-startTime>24000 || s.frameAt && now-s.frameAt>4000))
           return fail(s,Error("No camera frames. Check camera access, close other camera apps and retry."));
-        if(s.contact && now-s.contact>(s.offer?4250:8200))fail(s,Error("Lost contact. Check both devices and turn on again."));
+        if(document.visibilityState!=="hidden"&&!s.direct&&s.contact && now-s.contact>(s.offer?4250:8200))fail(s,Error("Lost contact. Check both devices and turn on again."));
       },450);
       try{
         fingerTrails(s);

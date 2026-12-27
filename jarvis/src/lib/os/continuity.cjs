@@ -195,15 +195,19 @@ function mount(app,ctx) {
   }
   const agent=require("./phoneAgent.cjs")({ctx,api,latest});
   let foregroundWindow;
-  async function captureContext(foreground=false){
-    let handle=0;
+  async function captureContext(foreground=false,handleOverride=0){
+    let t;
     if(foreground){
       foregroundWindow??=require("koffi").load("user32.dll").func("uintptr_t __stdcall GetForegroundWindow()");
-      handle=Number(foregroundWindow());
-      if(!handle)fail("Bring the item you want to share to the front, then try again.");
-    }
-    const t=await windows("context",handle);
-    if(foreground&&Number(foregroundWindow())!==handle)fail("The active window changed. Keep the item in front while you grab it.");
+      const current=Number(foregroundWindow());
+      t=current?await windows("context",current):{};
+      if(t.blocked==="private")fail("Private browser windows can’t be shared through Air Handoff.");
+      if(t.jarvisPanel){
+        const saved=Number(handleOverride)||0;
+        t=saved?await windows("context",saved):await windows("context",0);
+        if(t.blocked==="private")fail("Private browser windows can’t be shared through Air Handoff.");
+      }
+    }else t=await windows("context",0);
     const pick=async parts=>{
       const {stat}=await files.resolve(parts);
       if(!stat.isFile())fail("Select one file, then repeat the gesture.");
@@ -328,6 +332,9 @@ function mount(app,ctx) {
   function stage(item) {
     if(item.at) return;
     const now=Date.now();
+    // A background Air Handoff has no visible Continuity surface to animate.
+    // Let the receiver save it as soon as its next poll sees the item.
+    if(item.air&&item.background){item.at=now;return}
     const overlay=(!!item.spatial||!(now-desktop.focused<3500)) && process.platform==="win32" && !process.env.JARVIS_NO_HANDOFF_WINDOW;
     const exe=path.join(process.cwd(),"node_modules","electron","dist","electron.exe");
     item.at=Math.max(now+(overlay?2100:1150),nextStage);
@@ -499,7 +506,7 @@ function mount(app,ctx) {
       case "air":return require("./airHandoff.cjs").airHandoff(peer(target(id||b.peer)),id?"phone":"desktop",b);
       case "airContext":
         if(id)fail("Choose Current item on the laptop.");
-        return captureContext(true);
+        return captureContext(true,Number(b.handle)||0);
       case "analyzePhoto":{
         if(!id||typeof b.image!=="string"||!b.image.startsWith("data:image/jpeg;base64,"))fail("Take a photo first.");
         const d=await api("screenshot/analyze",{image:b.image,mode:b.ocr?"ocr":"analyze",query:b.ocr?"":short(b.question,500)||"Explain the question shown in this photo and work through its solution."});

@@ -25,7 +25,7 @@ window.ondrop=async e=>{
     if(files.length>35||files.some(f=>!f.folder&&f.size>268435456))throw Error("Use up to 35 files, 256 MB each.");
     const dest=peer;
     const state=await fetch("/api/continuity/sync?island=1",{signal:AbortSignal.timeout(3000)}).then(r=>r.json());
-    if(state.side!==dest.side||!state.devices?.some(d=>d.online&&d.id===dest.id))throw Error("Reconnect phone and retry.");
+    if(state.side==="off"||!state.devices?.some(d=>d.online&&d.id===dest.id))throw Error("Reconnect phone and retry.");
     const group=files.length>1;
     let bytes=tree?files[0].blob:files[0];
     if(group){

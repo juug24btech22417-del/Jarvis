@@ -1641,14 +1641,15 @@ function mount(app, { devices, origins, continuity, portal }) {
 
       if (!replyText && data?.chat) {
         const ctxNote = call?.context?.lastAction ? ` [Call state: ${describeAction(call.context.lastAction)}]` : "";
+        const honestyNote = " [System: You are answering a conversational phone turn. No OS command was executed for this message. NEVER claim you opened an app, closed an app, played media, or executed an action on the laptop.]";
         const recent = (call.transcript || []).slice(-10).map((t) => ({
           role: t.role === "jarvis" ? "assistant" : "user",
           content: t.text,
         }));
-        if (ctxNote && recent.length > 0) {
+        if (recent.length > 0) {
           recent[recent.length - 1] = {
             ...recent[recent.length - 1],
-            content: `${recent[recent.length - 1].content}${ctxNote}`,
+            content: `${recent[recent.length - 1].content}${ctxNote}${honestyNote}`,
           };
         }
         const chatRes = await fetch(`${APP_BASE}/api/chat`, {

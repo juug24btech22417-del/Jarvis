@@ -92,9 +92,11 @@ final class BackgroundInbox {
         int code=1000+(id.hashCode()&0x3fffffff);
         PendingIntent tap=PendingIntent.getActivity(context,code,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         NotificationManager nm=context.getSystemService(NotificationManager.class);
-        nm.notify(code,new NotificationCompat.Builder(context,"jarvis.inbox").setSmallIcon(R.drawable.widget_screen)
+        nm.notify(code,new NotificationCompat.Builder(context,"jarvis.inbox.alerts.v2").setSmallIcon(R.drawable.widget_screen)
             .setContentTitle(error!=null?("folder".equals(item.optString("kind"))?"Folder waiting":"Transfer interrupted"):file?"Saved to Downloads → Jarvis":"Received from your laptop")
             .setContentText(error!=null?error:item.optString("title","Tap to open Jarvis"))
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE).setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(tap).setAutoCancel(true).build());
     }
@@ -166,7 +168,8 @@ final class BackgroundInbox {
             String id=item.getString("id");
             if(!id.matches("[0-9a-f-]{36}"))throw new IOException();
             if(!prefs.contains(id)){
-                long at=SystemClock.elapsedRealtime()+Math.max(0,item.optLong("at")+2310-sync.getLong("now"));
+                long passageDelay=item.optBoolean("air")&&item.optBoolean("background")?0:2310;
+                long at=SystemClock.elapsedRealtime()+Math.max(0,item.optLong("at")+passageDelay-sync.getLong("now"));
                 if("folder".equals(item.optString("kind"))){
                     waitForArrival(at);
                     item.put("savedAs",FolderFiles.download(context,base,token,id,true));

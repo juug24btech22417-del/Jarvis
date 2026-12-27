@@ -112,10 +112,43 @@ function mount(app, { continuity } = {}) {
     return parseAdbDevices(res.stdout);
   }
 
-  async function resolveSerial(requested) {
-    if (requested && SERIAL_RE.test(requested)) return requested;
+  // Zero-USB auto-discovery via Android's built-in ADB mDNS service.
+  // Works for both legacy tcpip (_adb._tcp) and Android 11+ Wireless Debugging (_adb-tls-connect._tcp).
+  async function discoverMdnsEndpoints() {
+    const res = await runFile("adb", ["mdns", "services"], 5000);
+    if (!res.ok) return [];
+    const found = [];
+    for (const line of String(res.stdout || "").split(/\r?\n/)) {
+      const m = line.match(/(\S+)\s+(_adb(?:-tls-connect)?\._tcp)\s+(\d{1,3}(?:\.\d{1,3}){3}:\d{2,5})/);
+      if (m) found.push({ name: m[1], serviceType: m[2], address: m[3] });
+    }
+    return found;
+  }
+
+  async function autoConnectWireless() {
     const devs = await listDevices();
     const ready = devs.find((d) => d.state === "device");
+    if (ready) return { connected: true, serial: ready.serial, method: "already_connected" };
+    const endpoints = await discoverMdnsEndpoints();
+    for (const ep of endpoints) {
+      const r = await runFile("adb", ["connect", ep.address], 6000);
+      if (r.ok && /connected to/i.test(r.stdout + r.stderr)) {
+        return { connected: true, serial: ep.address, method: "mdns", serviceType: ep.serviceType };
+      }
+    }
+    return { connected: false, serial: null, discovered: endpoints.length };
+  }
+
+  async function resolveSerial(requested) {
+    if (requested && SERIAL_RE.test(requested)) return requested;
+    let devs = await listDevices();
+    let ready = devs.find((d) => d.state === "device");
+    if (!ready) {
+      const auto = await autoConnectWireless();
+      if (auto.connected && auto.serial) return auto.serial;
+      devs = await listDevices();
+      ready = devs.find((d) => d.state === "device");
+    }
     return ready ? ready.serial : null;
   }
 
@@ -357,6 +390,11 @@ function mount(app, { continuity } = {}) {
     res.status(result.ok ? 200 : 400).json({ success: result.ok, ...result });
   });
 
+  app.post("/api/portal/auto-connect", async (req, res) => {
+    const result = await autoConnectWireless();
+    res.status(result.connected ? 200 : 404).json({ success: result.connected, ...result });
+  });
+
   app.post("/api/portal/wireless", async (req, res) => {
     const raw = String(req.body?.address || "").trim();
     const m = raw.match(HOST_PORT_RE);
@@ -426,6 +464,8 @@ function mount(app, { continuity } = {}) {
     runAction,
     listDevices,
     getDeviceInfo,
+    discoverMdnsEndpoints,
+    autoConnectWireless,
     getStatus: () => ({ running: Boolean(scrcpyProc && session), session }),
     closeAll: () => stopSession(),
   };

@@ -97,6 +97,8 @@ header button,#open-dock{border-radius:50%;width:44px;height:44px;display:grid;p
 #air-panel:is([data-phase=grabbing],[data-phase=carrying]) .air-orbit{transform:scale(.2) rotate(265deg);filter:drop-shadow(0 0 16px white)}
 #air-status{margin:14px 0;line-height:1.45;font-weight:500;min-height:2.9em;overflow-wrap:anywhere}
 #air-pick{width:100%;overflow-wrap:anywhere}
+#air-quick{width:auto;margin:0;accent-color:#cdd9ec}
+.air-quick{display:flex;align-items:center;gap:10px;margin:12px 2px;color:#d8d9df;font-size:13px}
 #air-config,#air-panel .fine{margin:10px 0}
 #air-status:empty{display:none}
 #air-help{margin:14px 0;padding:15px 16px;border:1px solid #ffc4ad30;border-radius:18px;background:#ffab8610;color:#ffded0}

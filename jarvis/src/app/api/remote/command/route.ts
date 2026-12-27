@@ -113,15 +113,67 @@ export async function POST(req: Request) {
     return answer("Use the app name only, or give a complete https link.");
   if (["open_url", "open_path"].includes(action) && /["%\r\n]/.test(params?.url || ""))
     return answer("Please use a plain address or file path without quotes.");
+  // Well-known web apps executed via open_url when the desktop command bar isn't actively polling.
+  const WEB_APP_URLS: Record<string, string> = {
+    youtube: "https://www.youtube.com",
+    yt: "https://www.youtube.com",
+    gmail: "https://mail.google.com",
+    github: "https://github.com",
+    netflix: "https://www.netflix.com",
+    amazon: "https://www.amazon.in",
+    google: "https://www.google.com",
+    maps: "https://maps.google.com",
+    "google maps": "https://maps.google.com",
+    reddit: "https://www.reddit.com",
+    linkedin: "https://www.linkedin.com",
+    calendar: "https://calendar.google.com",
+    "google calendar": "https://calendar.google.com",
+    news: "https://news.google.com",
+    weather: "https://www.google.com/search?q=weather",
+    instagram: "https://www.instagram.com",
+    twitter: "https://x.com",
+    x: "https://x.com",
+    chatgpt: "https://chatgpt.com",
+    "whatsapp web": "https://web.whatsapp.com",
+    stackoverflow: "https://stackoverflow.com",
+  };
+  const ytSearch = text.match(/^(?:open youtube and (?:search|find|look up|play)|search youtube for|youtube search(?: for)?)\s+(.+)$/i);
+  if (ytSearch) {
+    const q = ytSearch[1].trim().slice(0, 160);
+    const ytPlan = {
+      kind: "execute_os" as const,
+      payload: { command: "open_url", params: { url: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}` } },
+    };
+    const result = await applyReplyPlan(ytPlan, {
+      channel: "phone", chatId, inboundRowId: "", inboundTelegramMsgId: null,
+      sendTyping: async () => {}, sendReply: async () => [],
+      sendVoice: async () => {}, sendFile: async () => {}, editLastProgress: async () => {},
+    });
+    return answer(
+      result.replyText
+        ? `Opened YouTube search for ${q}.`
+        : (result.error || `Couldn't open YouTube search for ${q}.`)
+    );
+  }
   const open = action === "open_app" && !command.startsWith("/");
-  if (plan.kind === "chat" || open) {
+  let effectivePlan = plan;
+  if (plan.kind === "chat") {
     const reply = await askDesktop(text);
     if (reply) return answer(reply);
-    if (!open || /\b(youtube|gmail|github|netflix|amazon|google|maps|reddit|linkedin|weather|calendar|news)\b/i.test(text)) {
-      return NextResponse.json({ chat: true });
+    return NextResponse.json({ chat: true });
+  }
+  if (open) {
+    const reply = await askDesktop(text);
+    if (reply) return answer(reply);
+    const webKey = String(params?.app || "").trim().toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(WEB_APP_URLS, webKey)) {
+      effectivePlan = {
+        kind: "execute_os",
+        payload: { command: "open_url", params: { url: WEB_APP_URLS[webKey] } },
+      };
     }
   }
-  const result = await applyReplyPlan(plan, {
+  const result = await applyReplyPlan(effectivePlan, {
     channel: "phone", chatId, inboundRowId: "", inboundTelegramMsgId: null,
     sendTyping: async () => {}, sendReply: async () => [],
     sendVoice: async () => {}, sendFile: async () => {}, editLastProgress: async () => {},

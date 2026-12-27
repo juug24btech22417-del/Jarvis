@@ -1,4 +1,19 @@
-<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/speak" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/widget_surface" android:src="@drawable/jarvis_orbit"
-    android:scaleType="fitCenter" android:contentDescription="Speak to Jarvis"/>
+    android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="12dp"
+    android:background="@drawable/widget_surface" android:contentDescription="Tap to speak directly to Jarvis">
+    <ImageView android:layout_width="38dp" android:layout_height="38dp" android:src="@drawable/jarvis_orbit"
+        android:scaleType="fitCenter" android:importantForAccessibility="no"/>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="9dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Jarvis" android:textColor="#FFFFFF" android:textSize="14sp"
+            android:fontFamily="sans-serif-medium" android:includeFontPadding="false"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Tap to speak" android:textColor="#B9BBC4" android:textSize="11sp"
+            android:fontFamily="sans-serif" android:includeFontPadding="false" android:layout_marginTop="3dp"/>
+    </LinearLayout>
+    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:padding="9dp"
+        android:background="@drawable/widget_key" android:src="@drawable/widget_mic"
+        android:importantForAccessibility="no"/>
+</LinearLayout>

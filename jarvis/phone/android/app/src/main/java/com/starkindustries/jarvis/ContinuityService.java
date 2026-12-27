@@ -2,6 +2,8 @@ package com.starkindustries.jarvis;
 
 import android.app.*;
 import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
 import android.os.*;
 import androidx.core.app.NotificationCompat;
 import java.util.concurrent.*;
@@ -20,7 +22,12 @@ public class ContinuityService extends Service {
         NotificationManager nm=getSystemService(NotificationManager.class);
         if(Build.VERSION.SDK_INT>=26) {
             nm.createNotificationChannel(new NotificationChannel("jarvis.link","Laptop connection",NotificationManager.IMPORTANCE_LOW));
-            nm.createNotificationChannel(new NotificationChannel("jarvis.inbox","Handoffs and alerts",NotificationManager.IMPORTANCE_DEFAULT));
+            NotificationChannel inbox=new NotificationChannel("jarvis.inbox.alerts.v2","Handoffs and alerts",NotificationManager.IMPORTANCE_HIGH);
+            inbox.setDescription("Heads-up alerts when a file or handoff arrives from your laptop.");
+            inbox.enableVibration(true);
+            inbox.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+            nm.createNotificationChannel(inbox);
         }
         Intent open=new Intent().setClassName(this,getPackageName()+".WidgetLaunch").putExtra("shortcut","continuity");
         int f=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
@@ -32,7 +39,7 @@ public class ContinuityService extends Service {
         running=true;
         try {
             BackgroundInbox inbox=new BackgroundInbox(this,ReceiverStore.read(this,"link"));
-            worker.scheduleWithFixedDelay(inbox::poll,0,5,TimeUnit.SECONDS);
+            worker.scheduleWithFixedDelay(inbox::poll,0,1,TimeUnit.SECONDS);
             return START_STICKY;
         } catch(Exception e) {
             ReceiverStore.disable(this);

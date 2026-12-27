@@ -50,9 +50,23 @@ foreach ($window in $windows) {
     try {
         $proc=Get-Process -Id $window.Current.ProcessId -ErrorAction SilentlyContinue
         $title=$window.Current.Name
-        if($Handle -gt 0 -and ($window.Current.IsOffscreen -or $title -match 'Incognito|InPrivate|Private Browsing|Jarvis Continuity')){break}
+        if($Handle -gt 0 -and $proc.ProcessName -in @('electron','Jarvis') -and $title -match 'Jarvis Continuity'){
+            @{jarvisPanel=$true} | ConvertTo-Json -Compress
+            exit
+        }
+        if($Handle -gt 0 -and $title -match 'Incognito|InPrivate|Private Browsing'){
+            @{blocked='private'} | ConvertTo-Json -Compress
+            exit
+        }
+        if($Handle -gt 0 -and $window.Current.IsOffscreen){break}
         if ($Mode -eq "context" -and $title -and !$window.Current.IsOffscreen) {
             if ($title -match 'InPrivate|Incognito|Private Browsing') { break }
+            if ($proc.ProcessName -in @('ApplicationFrameHost','Microsoft.Media.Player') -and
+                $title -match '^(?:Media Player|Movies & TV)$') {
+                $media=Get-MediaActivity
+                if($media.title){@{name=$media.title} | ConvertTo-Json -Compress;exit}
+                break
+            }
             if ($proc.ProcessName -eq "explorer" -and $window.Current.ClassName -eq "CabinetWClass") {
                 $shell=New-Object -ComObject Shell.Application
                 $folder=$shell.Windows() | Where-Object { $_.HWND -eq $window.Current.NativeWindowHandle } | Select-Object -First 1
