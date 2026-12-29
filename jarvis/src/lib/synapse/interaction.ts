@@ -1,13 +1,13 @@
 import crypto from "node:crypto"
 import fs from "node:fs/promises"
 import os from "node:os"
-import {getDesktopContext, clickAt, moveMouse, scrollAt} from "@/lib/computer/desktop"
+import {getDesktopContext, getWindowState, clickAt, moveMouse, scrollAt} from "@/lib/computer/desktop"
 import {spawn} from "node:child_process"
 import path from "node:path"
 import {stopEpoch} from "./cancellation"
 import {getPrivacyState,isSensitiveWindow,redactSecrets} from "./privacy"
 import {getWinHelper} from "./winHelper"
-import {appName,openApp,helperAction,observed,paintWindow} from "./nativeTools"
+import {appName,openApp,helperAction,observed,paintWindow,ocrWindowElements} from "./nativeTools"
 import {streamFreeModelTokens,type Meter} from "./modelStream"
 import {offlineGenerate} from "./offlinePlanner"
 import {recordExperience,selectStrategyBandit} from "./experience"
@@ -39,7 +39,7 @@ async function pointAt(hwnd:number,item:{x:number;y:number;w:number;h:number;nam
 export type InteractionOperation="locate"|"expand"|"select"|"list"|"click"|"type"|"scroll"|"goal"
 type Interaction={point?:boolean;hwnd?:number;app:string;label:string;operation:InteractionOperation;text?:string;direction?:string;amount?:number;mode?:GoalSpec["mode"];target?:string;desired?:boolean}
 export type ControlCandidate={name:string;type:string;enabled:boolean;x:number;y:number;w:number;h:number}
-type UiaItem=ControlCandidate&{focused?:boolean;toggle?:string;selected?:boolean;expand?:string;value?:string}
+type UiaItem=ControlCandidate&{focused?:boolean;toggle?:string;selected?:boolean;expand?:string;value?:string;ocr?:boolean}
 const norm=(s:string)=>s.toLowerCase().replace(/\.exe$/,"").replace(/[\s._-]/g,"")
 const ROLE_TYPES:Record<string,string[]>={button:["Button","SplitButton"],menu:["Menu","MenuItem","MenuBar"],tab:["TabItem","ListItem"],checkbox:["CheckBox"],slider:["Slider"],textbox:["Edit"],link:["Hyperlink"]}
 // Longest suffixes first so "menu item" is not reduced to "menu".
@@ -411,7 +411,7 @@ export async function interact(data:Interaction,signal:AbortSignal){
    const spec:GoalSpec={app, mode:data.mode as GoalSpec["mode"], target:data.target||"", desired:data.desired, text:data.text}
    if(!data.mode||!spec.target||!["set_state","navigate","search","input","read","invoke"].includes(spec.mode))throw Error("No goal was provided.")
    const begun=performance.now()
-   const deadline=Date.now()+16000
+   const deadline=Date.now()+26000
    const visited=new Set<string>()
    const expanded=new Set<string>()
    let explored=0,scrolls=0,domTried=false,ocrTried=false,actions=0,lastErr="",coldRetries=0
@@ -435,9 +435,57 @@ export async function interact(data:Interaction,signal:AbortSignal){
      }
      return tree(true)
    }
+   // OCR items are lazily fetched only when accessibility is too weak to act.
+   let ocrCache:UiaItem[]|null=null
+   const ocrItems=async():Promise<UiaItem[]>=>{
+     if(ocrCache)return ocrCache
+     const r=await ocrWindowElements(Number(w.hwnd),signal).catch(()=>null)
+     ocrCache=(r?.elements||[]).filter(e=>e?.name&&!isSensitiveWindow(w.process,e.name)&&!RISKY_CONTROL_RE.test(e.name))
+       .map(e=>({name:e.name,type:"Text",enabled:true,x:e.x,y:e.y,w:e.w,h:e.h,ocr:true}))
+     return ocrCache
+   }
+   const ocrNaturalLines=(items:UiaItem[])=>{
+     const lines=items.map(e=>e.name.trim()).filter(Boolean)
+     const out:string[]=[]
+     for(const line of lines){
+       const m=line.match(/^([A-Za-z][A-Za-z /()_-]{2,40}?)\s*[:=]?\s+(\d[\d.,]*(?:\s*[A-Za-z%]+)?)$/)
+       if(m)out.push(m[2]+" "+m[1].toLowerCase())
+     }
+     for(const value of items){
+       if(!/^\d[\d.,]*(?:\s*[A-Za-z%]+)?$/.test(value.name.trim()))continue
+       const label=items.find(e=>e!==value&&/^[A-Za-z][A-Za-z /()_-]{2,40}$/.test(e.name.trim())&&Math.abs((e.y+e.h/2)-(value.y+value.h/2))<=8&&e.x+e.w<=value.x+8&&value.x-(e.x+e.w)<=120)
+       if(label)out.push(value.name.trim()+" "+label.name.trim().toLowerCase())
+     }
+     return [...new Set(out)].slice(0,14)
+   }
+   const clickOcrItem=async(item:UiaItem,allowDouble:boolean)=>{
+     const before=visibleOcrNames.join("|")
+     const x=item.x+item.w/2,y=item.y+item.h/2
+     await assertTarget()
+     clickAt(x,y)
+     await sleep(420)
+     ocrCache=null
+     let after=await ocrItems()
+     let changed=after.map(e=>e.name).join("|")!==before
+     if(!changed&&allowDouble){
+       // Tree rows and list entries often open on double-click.
+       await assertTarget()
+       clickAt(x,y);await sleep(110);clickAt(x,y)
+       await sleep(520)
+       ocrCache=null
+       after=await ocrItems()
+       changed=after.map(e=>e.name).join("|")!==before
+     }
+     return {changed,after}
+   }
+   let visibleOcrNames:string[]=[]
    while(Date.now()<deadline&&actions<8){
      signal.throwIfAborted()
      let visible=await treeStable()
+     if(visible.filter(e=>e.type!=="Window"&&e.type!=="Pane").length<2){
+       const ocr=await ocrItems()
+       if(ocr.length){visible=ocr;visibleOcrNames=ocr.map(e=>e.name)}
+     }else visibleOcrNames=visible.map(e=>e.name)
      // Cold-start readiness: newly launched UWP/immersive apps can expose the
      // window before their controls finish loading. Re-observe before any
      // navigation fallback or failure claim.
@@ -447,6 +495,18 @@ export async function interact(data:Interaction,signal:AbortSignal){
      }
      const decision=planGoalAction({process:w.process,hwnd:Number(w.hwnd),elements:visible},spec,visited)
      if(decision.action==="done")return done(decision.message,"uia","goal-verified")
+     const browserNow=/^(chrome|msedge|brave|opera|vivaldi|chromium|arc|firefox)(?:\.exe)?$/i.test(w.process)
+     // Browsers expose page content through DOM/CDP, not the native
+     // accessibility tree (which mostly contains browser chrome). Try DOM
+     // grounding first for every browser goal mode.
+     if(browserNow&&!domTried){
+       domTried=true
+       try{
+         const {domGoal}=await import("./domGoal")
+         const out=await domGoal({hwnd:Number(w.hwnd),process:w.process,windowTitle:(w as any).title||"",spec,signal})
+         if(out)return done(out,"playwright","dom-grounding")
+       }catch{}
+     }
      if(decision.action==="fail"){
        // Ambiguous labels can become unambiguous after a disclosure opens
        // (for example collapsed navigation controls). Explore first.
@@ -460,7 +520,6 @@ export async function interact(data:Interaction,signal:AbortSignal){
        }
        await learnGoal("uia",false);throw Error(decision.message)
      }
-     const browserNow=/^(chrome|msedge|brave|opera|vivaldi|chromium|arc|firefox)(?:\.exe)?$/i.test(w.process)
      if(decision.action!=="read"&&!["set","select","expand","click","type"].includes(decision.action)&&browserNow&&!domTried){
        domTried=true
        try{
@@ -470,26 +529,67 @@ export async function interact(data:Interaction,signal:AbortSignal){
        }catch{}
      }
      if(decision.action==="read"){
-       const browser=/^(chrome|msedge|brave|opera|vivaldi|chromium|arc|firefox)(?:\.exe)?$/i.test(w.process)
-       if(browser&&!domTried){
-         domTried=true
+       const item=decision.item
+       const ocrList=await ocrItems().catch(()=>[])
+       let content=""
+       let minLength=20
+       if(item?.ocr){
+         const natural=ocrNaturalLines(ocrList)
+         content=[...natural,...ocrList.map(e=>e.name)].join("\n")
+         minLength=1
+       }else{
+         const fresh=await tree(true)
+         const target=item?fresh.find(e=>sameItem(e,item)):undefined
+         if(item&&!target){visited.add(decision.key);continue}
+         content=target
+           ? (typeof target.value==="string"&&target.value.trim()?target.value:target.name||"")
+           : fresh.filter(e=>/^(?:Document|Edit|Text|ListItem|DataItem|TreeItem|Heading)$/i.test(e.type)&&e.name&&e.name.trim().length>0&&!isSensitiveWindow(w.process,e.name))
+               .map(e=>typeof e.value==="string"&&e.value.trim()?e.value:e.name.trim())
+               .filter((v,i,a)=>a.indexOf(v)===i).join("\n")
+         if(target)minLength=1
+         if(content.trim().length<20&&ocrList.length){
+           const natural=ocrNaturalLines(ocrList)
+           const ocrText=[...natural,...ocrList.map(e=>e.name)].join("\n")
+           if(ocrText.trim().length>content.trim().length)content=ocrText
+         }
+       }
+       // Slow-readiness apps (for example System Information) show a loading
+       // placeholder before the real values appear. Wait briefly for content.
+       for(let waitRead=0;waitRead<8&&(content.trim().length<minLength||/refreshing|loading/i.test(content));waitRead++){
+         await sleep(600);signal.throwIfAborted()
+         ocrCache=null
+         const refreshed=await ocrItems().catch(()=>[])
+         if(refreshed.length){
+           const natural=ocrNaturalLines(refreshed)
+           const txt=[...natural,...refreshed.map(e=>e.name)].join("\n")
+           if(txt.trim().length>content.trim().length||!/refreshing|loading/i.test(txt))content=txt
+         }
+       }
+       // If the requested value is below the visible fold, scroll the window
+       // and merge OCR text until the key words appear.
+       const needTokens=(spec.target||"").toLowerCase().split(/[^a-z0-9]+/).filter(t=>t.length>=4&&!["whether","currently","shown","value","window","screen","display","state","status"].includes(t))
+       if(ocrList.length&&needTokens.length&&!needTokens.every(t=>content.toLowerCase().includes(t))){
          try{
-           const {domGoal}=await import("./domGoal")
-           const out=await domGoal({hwnd:Number(w.hwnd),process:w.process,windowTitle:(w as any).title||"",spec,signal})
-           if(out)return done(out,"playwright","dom-grounding")
+           const state=getWindowState(Number(w.hwnd)) as {rect?:{x:number;y:number;w:number;h:number}}|null
+           const rect=state?.rect
+           if(rect){moveMouse(Math.round(rect.x+rect.w/2),Math.round(rect.y+rect.h/2))}
+           for(let scrollTry=0;scrollTry<5&&!needTokens.every(t=>content.toLowerCase().includes(t));scrollTry++){
+             signal.throwIfAborted()
+             scrollAt(6)
+             await sleep(550)
+             ocrCache=null
+             const more=await ocrItems().catch(()=>[])
+             if(!more.length)break
+             const moreTxt=[...ocrNaturalLines(more),...more.map(e=>e.name)].join("\n")
+             if(!moreTxt||content.includes(moreTxt.split("\n")[0]))break
+             content+="\n"+moreTxt
+           }
          }catch{}
        }
-       const fresh=await tree(true)
-       const item=decision.item
-       const target=item?fresh.find(e=>sameItem(e,item)):undefined
-       if(item&&!target){visited.add(decision.key);continue}
-       const content=target
-         ? (typeof target.value==="string"&&target.value.trim()?target.value:target.name||"")
-         : fresh.filter(e=>/^(?:Document|Edit|Text|ListItem|Heading)$/i.test(e.type)&&e.name&&e.name.trim().length>1&&!isSensitiveWindow(w.process,e.name))
-             .map(e=>typeof e.value==="string"&&e.value.trim()?e.value:e.name.trim())
-             .filter((v,i,a)=>a.indexOf(v)===i).join("\n")
-       if(content.trim().length<40){await learnGoal("uia",false);throw Error("No readable document text of useful length was found in "+w.process+".")}
-       return done("Read in "+w.process+": "+redactSecrets(content.slice(0,700)),"uia","goal-read")
+       // A matched single control (for example one memory value or service
+       // state) can be short. Window-wide reads still need useful content.
+       if(content.trim().length<minLength){await learnGoal("uia",false);throw Error("No readable value for "+(spec.target||"the window")+" was found in "+w.process+".")}
+       return done("Read in "+w.process+": "+redactSecrets(content.slice(0,3000)),"uia","goal-read")
      }
      if(decision.action==="set"){
        const fresh=await tree(true)
@@ -517,6 +617,15 @@ export async function interact(data:Interaction,signal:AbortSignal){
        continue
      }
      if(decision.action==="select"){
+       if(decision.item.ocr){
+         actions++
+         const res=await clickOcrItem(decision.item,true)
+         if(res.changed){
+           if(spec.mode==="navigate"||spec.mode==="invoke")return done(decision.item.name+" opened in "+w.process+".","uia",spec.mode==="invoke"?"goal-invoke":"goal-ocr-navigation")
+           continue
+         }
+         visited.add(decision.key);lastErr="Could not verify that "+decision.item.name+" opened in "+w.process+".";continue
+       }
        const fresh=await tree(true)
        const target=fresh.find(e=>sameItem(e,decision.item))
        if(!target){visited.add(decision.key);lastErr="The control changed before I could select it.";continue}
@@ -540,6 +649,15 @@ export async function interact(data:Interaction,signal:AbortSignal){
        continue
      }
      if(decision.action==="expand"){
+       if(decision.item.ocr){
+         actions++
+         const res=await clickOcrItem(decision.item,true)
+         if(res.changed){
+           if(spec.mode==="navigate"||spec.mode==="invoke")return done(decision.item.name+" menu opened in "+w.process+".","uia",spec.mode==="invoke"?"goal-invoke":"goal-ocr-navigation")
+           continue
+         }
+         visited.add(decision.key);lastErr="Could not verify "+decision.item.name+" in "+w.process+".";continue
+       }
        const fresh=await tree(true)
        const target=fresh.find(e=>sameItem(e,decision.item))
        if(!target){visited.add(decision.key);continue}
@@ -561,6 +679,15 @@ export async function interact(data:Interaction,signal:AbortSignal){
        continue
      }
      if(decision.action==="click"){
+       if(decision.item.ocr){
+         actions++
+         const res=await clickOcrItem(decision.item,spec.mode==="navigate")
+         if(res.changed){
+           if(spec.mode==="navigate"||spec.mode==="invoke")return done(decision.item.name+" activated in "+w.process+".","uia",spec.mode==="invoke"?"goal-invoke":"goal-ocr-navigation")
+           continue
+         }
+         visited.add(decision.key);lastErr="Could not verify the outcome of "+decision.item.name+" in "+w.process+".";continue
+       }
        const fresh=await tree(true)
        const target=fresh.find(e=>sameItem(e,decision.item))
        if(!target){visited.add(decision.key);continue}

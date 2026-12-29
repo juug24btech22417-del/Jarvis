@@ -3,6 +3,8 @@
 // arrives from Telegram as `.ogg` (Opus codec); we forward the raw
 // bytes — Groq accepts ogg/opus/mp4/wav/webm.
 
+import { bootProviderKeys } from "@/lib/synapse/freePolicy";
+
 const GROQ_ENDPOINT =
   "https://api.groq.com/openai/v1/audio/transcriptions";
 const DEFAULT_MODEL = "whisper-large-v3-turbo";
@@ -17,7 +19,9 @@ export async function transcribeOggOpus(
   buff: Buffer,
   opts: { model?: string; mimeHint?: string; prompt?: string } = {}
 ): Promise<TranscriptionResult> {
-  const apiKey = process.env.GROQ_API_KEY;
+  // installZeroCost() removes provider keys from process.env at boot; fall back
+  // to the value captured then so voice transcription keeps working.
+  const apiKey = process.env.GROQ_API_KEY || bootProviderKeys().GROQ_API_KEY;
   if (!apiKey || apiKey === "your_groq_api_key_here") {
     throw new Error("GROQ_API_KEY not set");
   }

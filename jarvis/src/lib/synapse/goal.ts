@@ -28,6 +28,7 @@ export interface GoalCandidate {
   selected?: boolean;
   expand?: string;
   value?: string;
+  ocr?: boolean;
 }
 
 export interface GoalView {
@@ -313,6 +314,14 @@ export function planGoalAction(view: GoalView, goal: GoalSpec, visited: Set<stri
       if (pick.error) return { action: "fail", message: pick.error };
       return { action: "click", item: pick.top!, key: itemKey(pick.top!) };
     }
+    // OCR text labels are clickable when the app exposes no accessible
+    // controls (custom-drawn tabs, MMC trees, XAML islands).
+    const labels = rank(items, goal.target, (c) => c.type === "Text", visited);
+    if (labels.length) {
+      const pick = topUnique(labels);
+      if (pick.error) return { action: "fail", message: pick.error };
+      return { action: "click", item: pick.top!, key: itemKey(pick.top!) };
+    }
   }
   if (goal.mode === "input") {
     const generic = /^(?:document|page|window|editor|note|field|text|textbox|input|body|content)$/i.test(goal.target || "");
@@ -336,7 +345,7 @@ export function planGoalAction(view: GoalView, goal: GoalSpec, visited: Set<stri
     }
   }
   if (goal.mode === "read") {
-    const matches = rank(items, goal.target, (c) => c.type === "Edit" || c.type === "Document" || c.type === "Text" || c.type === "ListItem", visited);
+    const matches = rank(items, goal.target, (c) => ["Edit", "Document", "Text", "ListItem", "DataItem", "TreeItem"].includes(c.type), visited);
     if (matches.length) {
       const pick = topUnique(matches);
       if (pick.error) return { action: "fail", message: pick.error };
@@ -363,6 +372,12 @@ export function planGoalAction(view: GoalView, goal: GoalSpec, visited: Set<stri
         if (typeof item.toggle === "string") return { action: "set", item, desired: true, key: itemKey(item) };
       }
       return { action: "click", item, key: itemKey(item) };
+    }
+    const labels = rank(items, goal.target, (c) => c.type === "Text", visited);
+    if (labels.length) {
+      const pick = topUnique(labels);
+      if (pick.error) return { action: "fail", message: pick.error };
+      return { action: "click", item: pick.top!, key: itemKey(pick.top!) };
     }
   }
   if (goal.mode === "search") {
@@ -395,6 +410,8 @@ export function planGoalAction(view: GoalView, goal: GoalSpec, visited: Set<stri
 // ── Goal-level grammar (general verbs + roles; no per-app rules) ─────────────
 
 const GOAL_BLOCK = /\b(?:send|submit|buy|purchase|delete|remove|destroy|install|uninstall|transfer|confirm|pay|password|passcode|secret|token|credential|shutdown|shut down|restart|reboot|format|close|quit|save|print|publish|share|checkout|order|reset|erase|clear|update|upgrade|sign out|log out|firewall|antivirus)\b/i;
+// A read-only goal may name a label such as "Print Spooler" or "Save".
+const READ_BLOCK = /\b(?:send|submit|delete|remove|erase|destroy|uninstall|install|transfer|confirm|buy|purchase|pay|password|passcode|secret|token|credential|shutdown|restart|format|publish|share|sign out|log out|firewall|antivirus)\b/i;
 
 const DISABLE_VERBS = /^(?:turn|switch|set)\s+(?:the\s+)?(.+?)\s+(on|off)\b/i;
 const ENABLE_VERBS = /^(enable|disable|activate|deactivate)\s+(?:the\s+)?(.+)$/i;
@@ -563,7 +580,8 @@ export function validateGoalSpec(query: string, spec: GoalSpec): boolean {
   if (typeof spec.app !== "string" || spec.app.length < 2) return false;
   if (typeof spec.target !== "string" || !spec.target.trim() || spec.target.length > 70) return false;
   if (/\b(?:password|passcode|secret|token|credential|api[_ -]?key)\b/i.test(spec.target)) return false;
-  if (GOAL_BLOCK.test(spec.target)) return false;
+  const block = spec.mode === "read" ? READ_BLOCK : GOAL_BLOCK;
+  if (block.test(spec.target)) return false;
   if (spec.mode === "search" || spec.mode === "input") {
     const limit = spec.mode === "input" ? 300 : 80;
     if (typeof spec.text !== "string" || !spec.text.trim() || spec.text.length > limit) return false;
@@ -577,6 +595,6 @@ export function validateGoalSpec(query: string, spec: GoalSpec): boolean {
     const n = normalizeGoalText(p);
     return wanted && (n.includes(normalizeGoalText(spec.target)) || (spec.text && n.includes(normalizeGoalText(spec.text))));
   });
-  if (GOAL_BLOCK.test(relevant || query)) return false;
+  if (block.test(relevant || query)) return false;
   return true;
 }

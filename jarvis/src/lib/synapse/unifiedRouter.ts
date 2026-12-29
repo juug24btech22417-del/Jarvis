@@ -5,7 +5,7 @@ import {interact,sketch,validateInteraction,isDisclosureLabel} from "./interacti
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
-import {BRAND_URLS} from "@/lib/jarvis/commandRouting"
+import {BRAND_URLS,namedSiteUrl} from "@/lib/jarvis/commandRouting"
 import {previewRemoval,removeConfirmed,type Removal} from "./reversibleDelete"
 import {offlineProposal} from "./offlinePlanner"
 import {contextSchema,bindActions,PlanIssue} from "./contextPlan"
@@ -31,7 +31,7 @@ import { recordExperience } from "./experience";
 import {interpretGoal,validateGoalSpec,type GoalSpec} from "./goal";
 import {capabilityCatalog} from "./capabilities"
 import {repairProject,isCodingRepairRequest,projectPathFromPrompt} from "./codeRepair";
-import {runFileObjective,createDocumentObjective,createProjectObjective,runWebResearch,observeScreenObjective,inspectWindowForPlan} from "./objectiveTools";
+import {runFileObjective,createDocumentObjective,createFolderObjective,createProjectObjective,runWebResearch,observeScreenObjective,inspectWindowForPlan} from "./objectiveTools";
 import {beginRequest,finishRequest,getRequestScope,isRequestActive,emergencyStopRequests,cancelRequest,type RequestScope} from "./requestIsolation";
 import {runIterativeLoop,type LoopTurnRecord} from "./iterativeLoop";
 import {getModelTelemetry} from "./modelTelemetry";
@@ -43,10 +43,12 @@ export type CapabilityTool =
   | "file_organize"
   | "file_write_code"
   | "document_create"
+  | "folder_create"
   | "project_create"
   | "code_repair"
   | "math_eval"
   | "web_research"
+  | "browser_task"
   | "iterative_loop"
   | "repeat_last"
   | "clarify"
@@ -268,6 +270,47 @@ function inspectIntent(text:string):Step|null{
  if(memory===workspace)return null
  return {tool:memory?"memory":"workspace",input:String(n>0?n:3)}
 }
+function documentIntent(text:string):Step|null{
+ if(/[a-z]:\\/i.test(text))return null
+ if(!/\b(?:create|write|draft|make|generate|compose|produce)\b/i.test(text))return null
+ if(!/\b(?:document|doc|letter|report|memo|essay)\b/i.test(text))return null
+ if(/\b(?:don't|do not|never|delete|erase|remove|move|upload|share|send|install|execute|buy|pay|password|passcode|secret|token|credential|api[_ -]?key)\b/i.test(text))return null
+ if(/\b(?:excel|powerpoint|spreadsheet|slide|notepad|text file|google docs|code file|source file|python|javascript|typescript|program|script)\b/i.test(text))return null
+ const objective=text.replace(/^(?:(?:hey )?jarvis[,\s]+|please |can you |could you )+/i,"")
+   .replace(/^open (?:microsoft )?word(?:\s+and\s+|\s*,\s*)/i,"")
+   .replace(/\s+in (?:microsoft )?word$/i,"")
+   .trim().slice(0,800)
+ if(objective.length<3)return null
+ const topic=objective.match(/\b(?:explaining|about|on|covering|titled|regarding|describing)\s+(.+?)(?:[.!?]|$)/i)?.[1]?.trim()
+ const title=topic?topic.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,80):undefined
+ return {tool:"document_create",input:JSON.stringify({app:"word",title,objective})}
+}
+function folderCreateIntent(text:string):Step|null{
+ const m=text.match(/\b(?:create|make|add)\s+(?:a\s+)?(?:new\s+)?folder\s+(?:named|called)\s+["']?([\p{L}\p{N} _'().&-]{1,80})/iu)
+ if(!m)return null
+ if(/\b(?:don't|do not|never|delete|erase|remove|move|upload|share|send|overwrite)\b/i.test(text.replace(m[0],"")))return null
+ let name=m[1].trim().replace(/["']$/,"")
+ let parent="documents"
+ const loc=name.match(/^(.*?)\s+(?:inside|in|on|under)\s+(?:my\s+|the\s+)?(desktop|documents|downloads|pictures|music|videos)(?:\s+folder)?\b/i)
+ if(loc){name=loc[1].trim();parent=loc[2].toLowerCase()}
+ if(!name||/[\\/:*?"<>|]/.test(name))return null
+ return {tool:"folder_create",input:JSON.stringify({name,parent})}
+}
+function projectIntent(text:string):Step|null{
+ if(/[a-z]:\\/i.test(text))return null
+ const language=/\bpython\b/i.test(text)?"python":/\btypescript\b/i.test(text)?"typescript":/\bjavascript\b/i.test(text)?"javascript":null
+ if(!language)return null
+ if(!/\b(?:program|script|app|application|project|function|module|file)\b/i.test(text))return null
+ if(!/\b(?:create|write|make|build|generate|develop|code)\b/i.test(text))return null
+ if(/\b(?:don't|do not|never|delete|erase|remove|move|upload|share|send|install|deploy|overwrite|password|passcode|secret|token|credential|api[_ -]?key)\b/i.test(text))return null
+ const objective=text.replace(/^(?:(?:hey )?jarvis[,\s]+|please |can you |could you )+/i,"")
+   .replace(/^open (?:vs code|vscode|visual studio code)(?:\s+and\s+|\s*,\s*)/i,"")
+   .trim().slice(0,800)
+ if(objective.length<3)return null
+ const app=/\b(?:vs code|vscode|visual studio code)\b/i.test(text)?"code":undefined
+ const filename=text.match(/\bnamed?\s+([\w.-]+\.(?:py|js|ts))\b/i)?.[1]
+ return {tool:"project_create",input:JSON.stringify({app,language,objective,filename})}
+}
 function videoIntent(text:string):Step|null{
  if(!/\b(?:video|youtube)\b/i.test(text)||!/\b(?:find|search|play|watch|choose|pick)\b/i.test(text))return null
  if(/\b(?:in|on)\s+(?:the\s+)?(?:edge|chrome|opera|brave|firefox)\b/i.test(text))return null
@@ -279,7 +322,7 @@ function videoIntent(text:string):Step|null{
  return {tool:"media_discover",input:JSON.stringify({topic,related,recent:/\b(?:latest|fresh|new|recent\w*)\b/i.test(text),maxMinutes:minutes||(/\bshort\b|not? (?:too )?long/i.test(text)?12:60),captions:/\b(?:subtitles|captions|cc)\b/i.test(text),skip:/\bskip\b.*\bintro/i.test(text),play:/\b(?:play|watch|start)\b/i.test(text)})}
 }
 export function parse(text:string,inExplorer=false,inSpotify=false,appContext?:string):Step[]|null{
- const clean=text.trim().replace(/^(?:(?:hey )?jarvis[,\s]+|please |can you |could you )+/i,"").replace(/[.!?]+$/,"").replace(/(\d),(?=\d{3}\b)/g,"$1")
+ const clean=text.trim().replace(/^(?:(?:hey )?jarvis[,\s]+|please |can you |could you )+/i,"").replace(/(\d),(?=\d{3}\b)/g,"$1").replace(/[.!?]+$/,"").replace(/\s+use only read[- ]only (?:inspection|checking|reading)[.!]?$/i,"").replace(/([.!?])\s*$/, "")
  if(isCodingRepairRequest(clean)){
    const project=projectPathFromPrompt(clean)
    if(project)return [{tool:"code_repair",input:JSON.stringify({project,objective:clean})}]
@@ -288,9 +331,31 @@ export function parse(text:string,inExplorer=false,inSpotify=false,appContext?:s
  const code=clean.match(/^(?:write|create|generate) (?:a )?(python|javascript|typescript) (?:script|function|module) (?:to |that )?(.+?) (?:in|as|at|to) "?([a-z]:\\[^"]+\.(?:py|js|ts))"?$/i)
  if(code&&!/\b(?:run|execute|install|deploy|send|launch|overwrite)\b/i.test(code[2])&&code[3].endsWith(({python:".py",javascript:".js",typescript:".ts"} as Record<string,string>)[code[1].toLowerCase()]))return [{tool:"file_write_code",input:JSON.stringify(code.slice(1))}]
  if((/\bpaint\b/i.test(clean)||/^(?:draw|sketch|illustrate) (?!attention|a conclusion|conclusions)/i.test(clean)&&!/\b(?:in|on|using) (?:[a-z ]+ )?(?:app|editor|browser|photoshop|figma|word|canvas)\b/i.test(clean))&&/\b(?:draw|sketch|illustrate)\b/i.test(clean)&&!/\b(?:not|don't|never|save|send|open file|delete|overwrite|clear|erase|instead|upload|share|print|research|search|close|run)\b/i.test(clean)){
-   if(/\b(?:and|then|while|also)\s+(?:open|launch|start|play|select|choose|find|navigate|calculate|read|colour|color|fill|switch|go)\b/i.test(clean))return null
-   return [{tool:"sketch",input:clean}]
+   if(/[a-z]:\\/i.test(clean))return null
+   let drawText=clean,color=""
+   const colourClause=drawText.match(/\b(?:and|then)?\s*(?:colou?r|fill|paint|recolou?r|shade)\s+(?:it|that|this|the\s+(?:drawing|sketch|picture|shape))\b[^,;.]*/i)
+   if(colourClause&&colourClause.index!==undefined){
+     const c=colourClause[0].match(/\b(?:in|with)?\s*(?:the\s+colou?r\s+)?([a-z]+)\s*$/i)
+     if(c)color=c[1].toLowerCase()
+     if(color)drawText=drawText.slice(0,colourClause.index).trim()
+   }
+   const objective=drawText.replace(/^open paint\s*[,;]?\s*(?:and\s+)?/i,"").replace(/\bin paint\b/ig,"").replace(/^paint\s*[,;]\s*/i,"").trim()
+   if(objective.length<3||objective.length>320||!/\b(?:draw|sketch|illustrate)\b/i.test(objective))return null
+   if(/\b(?:and|then|while|also)\s+(?:open|launch|start|play|select|choose|find|navigate|calculate|read|switch|go)\b/i.test(objective))return null
+   return [{tool:"sketch",input:JSON.stringify({objective,...(color?{color}:{})})}]
  }
+ const folderCreate=folderCreateIntent(clean)
+ if(folderCreate)return [folderCreate]
+ const siteTask=clean.match(/^open ([a-z0-9][a-z0-9 .-]{1,30}?) (?:in|on|with) (?:the )?(browser|chrome|edge|google chrome|microsoft edge)\s*,?\s*(?:and )?(?:search|look up|find) (?:for )?(.+?)(?:\s*,?\s*(?:and )?(?:tell me|read|report|show me) (.+))?$/i)
+ if(siteTask&&Object.hasOwn(BRAND_URLS,siteTask[1].trim().toLowerCase())){
+   const requested=siteTask[2].trim().toLowerCase()
+   const app=requested==="browser"?undefined:/chrome/.test(requested)?"chrome":"edge"
+   return [{tool:"browser_task",input:JSON.stringify({site:siteTask[1].trim().toLowerCase(),query:siteTask[3].trim(),read:siteTask[4]?.trim()||siteTask[3].trim(),...(app?{app}:{})})}]
+ }
+ const document=documentIntent(clean)
+ if(document)return [document]
+ const project=projectIntent(clean)
+ if(project)return [project]
  if(/^(?:show me where|where) (?:i should|should i|to) click (?:to change|for) (?:this|that|the) setting$/i.test(clean))return [{tool:"clarify",input:"Which setting and application? Name the visible control so I can point to it."}]
  const fill=clean.match(/^(?:now |then )?(?:colou?r|fill|paint|recolou?r|shade) (?:it|that|this|the (?:drawing|sketch|picture|shape)|that drawing)(?: in)?(?: with)? (?:the colou?r )?([a-z]+(?: [a-z]+)?)(?: in paint)?$/i)
  if(fill)return [{tool:"paint_fill",input:fill[1].toLowerCase()}]
@@ -303,7 +368,7 @@ export function parse(text:string,inExplorer=false,inSpotify=false,appContext?:s
  if(video)return [video]
  // Split compound clauses on punctuation, "then/while", or "and/also" only
  // before an action verb. This keeps labels like "Privacy and security" intact.
- const clauses=clean.split(/(?:,\s*(?:then\s+|while\s+)?|;\s*(?:then\s+)?|\s+(?:while|then)\s+)/i).flatMap(seg=>seg.split(/\s+(?:and|also)\s+(?=(?:open|launch|start|show|display|go|navigate|bring|turn|switch|set|enable|disable|activate|deactivate|search|find|look|type|enter|write|click|press|tap|expand|scroll|close|organize|sort|compare|research|play|pause|skip|increase|decrease|raise|lower|check|calculate|compute|evaluate|work|focus|take|browse|put|change|select|use|choose|pick|fill|draw|read|where|locate|highlight|point|save|create|generate|list)\b)/i))
+ const clauses=clean.split(/(?:,\s*(?:then\s+|while\s+)?|;\s*(?:then\s+)?|\s+(?:while|then)\s+)/i).flatMap(seg=>seg.split(/\s+(?:and|also)\s+(?=(?:open|launch|start|show|display|go|navigate|bring|turn|switch|set|enable|disable|activate|deactivate|search|find|look|type|enter|write|click|press|tap|expand|scroll|close|organize|sort|compare|research|play|pause|skip|increase|decrease|raise|lower|check|calculate|compute|evaluate|work|focus|take|browse|put|change|select|use|choose|pick|fill|draw|read|tell|report|where|locate|highlight|point|save|create|generate|list)\b)/i))
  const parts=clauses
  if(parts.length>10)return null
  const steps:Step[]=[]
@@ -352,16 +417,28 @@ export function parse(text:string,inExplorer=false,inSpotify=false,appContext?:s
   }
   const earlyGoal=interpretGoal(p,{appName,appContext:ctxApp||lastApp})
  if(earlyGoal&&["input","read","invoke"].includes(earlyGoal.mode)&&validateGoalSpec(p,earlyGoal)){push("ui_goal",JSON.stringify(earlyGoal));continue}
- const navigate=s.match(/^(?:open|launch|start|show|visit|go to|bring up|navigate to) (?:me )?(?:(?:the|my|a) )?(.+?)(?: (?:in|on) (?:the )?(chrome|edge|google chrome|microsoft edge|file explorer))?$/)
+  const selectLabel=s.match(/^(select|choose|pick|click|activate|expand)\s+(?:the\s+)?([\p{L}\d][\p{L}\d -]{1,45})$/u)
+  if(selectLabel&&ctxApp&&!(selectLabel[1].toLowerCase()==="expand"&&isDisclosureLabel(selectLabel[2]))&&!/\b(?:delete|remove|buy|pay|send|close|quit|save|print|shutdown|restart|submit|post|share|sign out|log out)\b/i.test(selectLabel[2])){
+    const spec={app:ctxApp,mode:"navigate" as const,target:selectLabel[2].trim()}
+    if(validateGoalSpec(p,spec)){push("ui_goal",JSON.stringify(spec));continue}
+  }
+  const readAsk=s.match(/^(?:tell me|read|report|show me|find out|check|what is|what's)\s+(?:the\s+)?(.+)$/i)
+  if(readAsk&&ctxApp){
+    const target=readAsk[1].replace(/[?!.]+$/,"").replace(/\s+/g," ").trim().slice(0,70)
+    const spec={app:ctxApp,mode:"read" as const,target}
+    if(target.length>=2&&validateGoalSpec(p,spec)){push("ui_goal",JSON.stringify(spec));continue}
+  }
+ const navigate=s.match(/^(?:open|launch|start|show|visit|go to|bring up|navigate to) (?:me )?(?:(?:the|my|a) )?(.+?)(?: (?:in|on) (?:the )?(chrome|edge|google chrome|microsoft edge|file explorer|browser))?$/)
   const destination=navigate?.[1]||""
   const folder=knownFolder(destination)
-  const site=destination.replace(/ (?:website|site|homepage)$/,"")
+  const site=destination.replace(/ (?:website|site|homepage)$/,"").toLowerCase()
   if(navigate&&folder&&!(folder==="music"&&destination==="music")&&(!navigate[2]||navigate[2]==="file explorer")){
     push("folder_open",folder)
     continue
   }
   if(navigate&&navigate[2]!=="file explorer"&&(destination==="new tab"||Object.hasOwn(BRAND_URLS,site))){
-    push("browser_open",JSON.stringify({site:destination==="new tab"?"":site,app:navigate[2]?appName(navigate[2]):application}))
+    const navApp=navigate[2]&&!["browser","chrome","edge"].includes(navigate[2].toLowerCase())?appName(navigate[2]):navigate[2]?appName(navigate[2]):application
+    push("browser_open",JSON.stringify({site:destination==="new tab"?"":site,app:navApp}))
     continue
   }
   const folderRequest=/^(?:go to|navigate to|take me to|go into|browse to) /i.test(s)
@@ -403,8 +480,13 @@ export function parse(text:string,inExplorer=false,inSpotify=false,appContext?:s
    push("interaction",JSON.stringify({app,label:m[1],operation:"expand"}))
   }
   else if((m=p.match(/^(?:switch to|go to) (?:the )?([\p{L}\d][\p{L}\d -]{1,45}? tab)(?: (?:in|on) ([\p{L}\d][\p{L}\d .-]{1,55}))?$/iu))&&(!m[2]||appName(m[2]))){
-   const app=m[2]?appName(m[2]):ctxApp||"@current"
-   const data={app,label:m[1],operation:"select" as const}
+   const app=m[2]?appName(m[2]):ctxApp
+   const target=m[1].replace(/\s+tab$/i,"").trim()
+   if(app&&app!=="@current"){
+     const spec={app,mode:"navigate" as const,target}
+     if(validateGoalSpec(clean,spec)){push("ui_goal",JSON.stringify(spec));continue}
+   }
+   const data={app:app||"@current",label:m[1],operation:"select" as const}
    if(!validateInteraction(clean,data))return null
    push("interaction",JSON.stringify(data))
   }
@@ -454,9 +536,17 @@ export function parse(text:string,inExplorer=false,inSpotify=false,appContext?:s
   else if((m=s.match(/^(?:research(?:ing)?|look up|lookup|find out|search (?:the web |online )?for|find)\s+(.+)$/))&&m[1].length>2&&/[a-z0-9]/.test(m[1])&&
     !/\b(?:button|menu|tab|slider|checkbox|link|textbox|control|setting|click|type|enter|select|highlight|locate)\b/i.test(m[1])){
     const prevSite=prev?.tool==="browser_open"?(()=>{try{return JSON.parse(prev.input).site||""}catch{return ""}})():""
-    const site=/(?:^|\s)(?:on\s+)?github(?:\.com)?\b/.test(clean)||prevSite==="github"?"github.com":undefined
-    push("web_research",JSON.stringify({query:m[1].replace(/^the\s+/i,"").replace(/^(?:an?\s+)?interesting\s+/i,"").replace(/^(?:some\s+)/i,"").trim(),site,open:false}))
+    let query=m[1].replace(/^the\s+/i,"").replace(/^(?:an?\s+)?interesting\s+/i,"").replace(/^(?:some\s+)/i,"").trim()
+    const prevSiteHost=prevSite?(prevSite.includes(".")?prevSite:(()=>{try{return new URL(BRAND_URLS[prevSite]).hostname}catch{return prevSite}})()):""
+    let site=/(?:^|\s)(?:on\s+)?github(?:\.com)?\b/.test(clean)||prevSite==="github"?"github.com":prevSiteHost||undefined
+    const onSite=query.match(/^(.+?)\s+(?:on|from|at)\s+([\p{L}\p{N}.][\p{L}\p{N}. -]{1,38})$/iu)
+    if(onSite){
+      const host=(()=>{try{return namedSiteUrl(onSite[2])?new URL(namedSiteUrl(onSite[2])!).hostname:undefined}catch{return undefined}})()
+      if(host){query=onSite[1].trim();site=host}
+    }
+    push("web_research",JSON.stringify({query,site,open:false}))
   }
+  else if(/^(?:and\s+|also\s+|then\s+)?(?:tell me|report|read|show me|give me)\b/i.test(p)&&prev?.tool==="web_research")continue
   else{
    const goalSpec=interpretGoal(p,{appName,appContext:ctxApp||lastApp})
    if(goalSpec&&validateGoalSpec(p,goalSpec)){push("ui_goal",JSON.stringify(goalSpec));continue}
@@ -777,8 +867,8 @@ async function routeWithSynapseInner(prompt:string,opts:{requestId?:string;sessi
    const dependsOn=[...new Set(needs.map(String))]
    return {id:String(i),dependsOn,run:async()=>{
     guard()
-    const resources:ResourceLockKind[]=({file_query:["filesystem","foreground_window"],explorer_action:["foreground_window"],spotify_query:["device","foreground_window"],browser_open:["foreground_window","browser"],folder_open:["foreground_window"],reference:["browser"],reference_save:["filesystem"],paint_fill:["mouse","foreground_window"],sketch:["mouse","foreground_window"],interaction:["foreground_window"],ui_goal:["foreground_window","mouse"],media_discover:["browser"],control:["foreground_window","device"],calculator:["foreground_window"],focus:["foreground_window"],app_open:["foreground_window"],screen_inspect:["foreground_window"],file_organize:["filesystem"],note:["filesystem"],file_write_code:["filesystem"],document_create:["filesystem","foreground_window"],project_create:["filesystem","foreground_window"],web_research:["browser"],code_repair:["filesystem"],volume:["device"],media_control:["browser","device"]} as Partial<Record<CapabilityTool,ResourceLockKind[]>>)[tool]||[]
-    const timeout=tool==="code_repair"?155000:tool==="project_create"?150000:tool==="document_create"?145000:tool==="sketch"?155000:tool==="web_research"?45000:tool==="spotify_query"?33000:tool==="media_discover"?24000:tool==="ui_goal"?18000:14500
+    const resources:ResourceLockKind[]=({file_query:["filesystem","foreground_window"],explorer_action:["foreground_window"],spotify_query:["device","foreground_window"],browser_open:["foreground_window","browser"],folder_open:["foreground_window"],reference:["browser"],reference_save:["filesystem"], paint_fill:["mouse","foreground_window"],sketch:["mouse","foreground_window"],folder_create:["filesystem","foreground_window"],interaction:["foreground_window"],ui_goal:["foreground_window","mouse"],media_discover:["browser"],control:["foreground_window","device"],calculator:["foreground_window"],focus:["foreground_window"],app_open:["foreground_window"],screen_inspect:["foreground_window"],file_organize:["filesystem"],note:["filesystem"],file_write_code:["filesystem"],document_create:["filesystem","foreground_window"],project_create:["filesystem","foreground_window"],web_research:["browser"],browser_task:["browser","foreground_window"],code_repair:["filesystem"],volume:["device"],media_control:["browser","device"]}  as Partial<Record<CapabilityTool,ResourceLockKind[]>>)[tool]||[]
+ const timeout=tool==="browser_task"?65000:tool==="code_repair"?155000:tool==="project_create"?150000:tool==="document_create"?145000:tool==="folder_create"?30000:tool==="sketch"?155000:tool==="web_research"?45000:tool==="spotify_query"?33000:tool==="media_discover"?70000:tool==="ui_goal"?30000:14500
     const local=AbortSignal.any([signal,ctrl.signal,AbortSignal.timeout(timeout)])
     const release=await getResourceLocks().acquire(resources,key,local)
     const timing={tool,start:Date.now(),end:0}
@@ -849,7 +939,7 @@ async function routeWithSynapseInner(prompt:string,opts:{requestId?:string;sessi
       case "paint_fill":{
         const drawing=mem?.drawing
         if(!drawing||Date.now()-drawing.at>300000)throw Error("I need a recent Jarvis drawing. Which picture should I work on?")
-        const w=await paintWindow(local,drawing.hwnd)
+        const w=await paintWindow(local,drawing.hwnd,{requireExisting:true})
         const res=await helperAction("paint_fill",{hwnd:w.hwnd,key:drawing.key,kind:"Button",name:"Fill",color:input},local)
         text=res.status||""
         const current=memory.get(session)
@@ -860,7 +950,7 @@ async function routeWithSynapseInner(prompt:string,opts:{requestId?:string;sessi
       case "media_discover":{
         const args=JSON.parse(input)
         // Browser launch and page creation may stall before Playwright's navigation timer starts.
-        const deadline=AbortSignal.any([local,AbortSignal.timeout(args.play||args.related?30500:16000)])
+        const deadline=AbortSignal.any([local,AbortSignal.timeout(args.play||args.related?65000:55000)])
         let expire:()=>void=()=>{}
         const stopped=new Promise<never>((_,reject)=>{
           expire=()=>reject(Error(local.aborted?"Interrupted video request.":"YouTube took too long. Check your connection and try again."))
@@ -952,6 +1042,37 @@ async function routeWithSynapseInner(prompt:string,opts:{requestId?:string;sessi
        if(!r.ok)throw Error(r.reply)
        await appendEntry({kind:"file_organize",label:`Organized ${r.movedCount} files in ${path.basename(input)}`,target:input,undo:{executor:"fs_move_back",payload:{moves:r.moves}},source:"orb"})
        text=r.reply;break}
+      case "browser_task":{
+       const req=JSON.parse(input) as {site?:string;query?:string;read?:string;app?:string}
+       const siteKey=String(req.site||"");const query=String(req.query||"").trim()
+       if(!query)throw Error("A website search question is required.")
+       const brandUrl=BRAND_URLS[siteKey]||(/^https?:\/\//.test(siteKey)?siteKey:"https://"+siteKey)
+       const siteHost=(()=>{try{return new URL(brandUrl).hostname}catch{return siteKey}})()
+       try{
+         const nav=await browserDestination(siteKey,req.app||activeBrowser||mem?.browser||"",local)
+         activeBrowser=nav.app
+         // Wait for the new tab title to settle before DOM grounding.
+         for(let settle=0;settle<12;settle++){
+           const fg=await observed().catch(()=>null)
+           const title=String(fg?.title||"").toLowerCase()
+           if(title&&!/untitled|new tab|about:blank|loading/i.test(title))break
+           await new Promise(r=>setTimeout(r,250))
+         }
+         let searched="",readBack="",lastReadErr:any=null
+         for(let attempt=0;attempt<3&&!readBack;attempt++){
+           try{
+             if(!searched)searched=await interact({app:nav.app,operation:"goal",mode:"search",target:"search",text:query} as any,local)
+             await new Promise(r=>setTimeout(r,attempt?950:550))
+             readBack=await interact({app:nav.app,operation:"goal",mode:"read",target:String(req.read||query)} as any,local)
+           }catch(e){lastReadErr=e;await new Promise(r=>setTimeout(r,750))}
+         }
+         if(!readBack)throw lastReadErr||Error("The page did not expose readable content after the site search.")
+         text=readBack+" ("+searched+", "+nav.text+")"
+       }catch(e){
+         const fallback=await runWebResearch({query,site:siteHost,open:false},local,activeBrowser)
+         text=fallback
+       }
+       break}
       case "web_research":{
        const parsed=(()=>{try{return JSON.parse(input)}catch{return null}})()
        if(parsed&&typeof parsed==="object"&&typeof parsed.query==="string"){
@@ -967,6 +1088,11 @@ async function routeWithSynapseInner(prompt:string,opts:{requestId?:string;sessi
        text=loop.summary
        break}
       case "clarify":throw Error(input)
+      case "folder_create":{
+       const req=JSON.parse(input)
+       text=await createFolderObjective(req,local)
+       break
+      }
       case "document_create":{
        const req=JSON.parse(input)
        text=await createDocumentObjective(req,local,trace.models)

@@ -87,7 +87,7 @@ function Invoke-JarvisControl($req) {
     }
   }elseif($kind -eq 'Edit'){
     if($null -eq $req.value -or $name -match '\b(password|passcode|secret|token|credential|pin)\b'){throw 'Unsupported control.'}
-  }elseif($kind -notin 'Button','MenuItem','TabItem','ListItem','CheckBox','RadioButton' -or $name -match '\b(send|purchase|pay|delete|clear|reset|discard|install|uninstall|submit|publish|share|close|remove|erase all|save|print|sign out|shutdown|restart|format)\b'){
+  }elseif($kind -notin 'Button','MenuItem','TabItem','ListItem','TreeItem','DataItem','CheckBox','RadioButton' -or $name -match '\b(send|purchase|pay|delete|clear|reset|discard|install|uninstall|submit|publish|share|close|remove|erase all|save|print|sign out|shutdown|restart|format)\b'){
     throw 'Unsupported control.'
   }
   for($i=0;$i -lt 28;$i++){
@@ -132,6 +132,38 @@ function Invoke-JarvisControl($req) {
       Start-Sleep -Milliseconds 80
     }
     throw "Could not verify the text in $name."
+  }
+  if($kind -in 'TreeItem','DataItem'){
+    # Tree and list items can expand, be selected, or be invoked. Try each
+    # accessible pattern in that order and verify the real state change.
+    $expand=$null
+    if($control.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern,[ref]$expand)){
+      if($expand.Current.ExpandCollapseState.ToString() -ne 'Expanded'){Assert-CurrentTurn $req; $expand.Expand()}
+      for($i=0;$i -lt 20;$i++){
+        if($expand.Current.ExpandCollapseState.ToString() -eq 'Expanded'){
+          return @{ok=$true;status="$name expanded.";expanded=$true;selected=$false}
+        }
+        Start-Sleep -Milliseconds 90
+      }
+    }
+    $selection=$null
+    if($control.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern,[ref]$selection)){
+      if(!$selection.Current.IsSelected){Assert-CurrentTurn $req; $selection.Select()}
+      for($i=0;$i -lt 16;$i++){
+        if($selection.Current.IsSelected){return @{ok=$true;status="$name selected.";selected=$true;expanded=$false}}
+        Start-Sleep -Milliseconds 75
+      }
+    }
+    $invoke=$null
+    if($control.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)){
+      $before=Get-JarvisControlFingerprint $root
+      Assert-CurrentTurn $req; $invoke.Invoke()
+      for($i=0;$i -lt 18;$i++){
+        Start-Sleep -Milliseconds 90
+        if((Get-JarvisControlFingerprint $root) -ne $before){return @{ok=$true;status="$name activated.";expanded=$false;selected=$false}}
+      }
+    }
+    throw "Could not verify $name."
   }
   if($kind -in 'TabItem','ListItem','RadioButton'){
     $selection=$control.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern)

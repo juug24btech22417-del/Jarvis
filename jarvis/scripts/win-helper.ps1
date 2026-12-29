@@ -183,7 +183,7 @@ function Handle-UiaTree($req) {
           if($shortType -in 'ListItem','TabItem','RadioButton','TreeItem','MenuItem','DataItem'){
             try { $sp=$null; if($el.TryGetCachedPattern([Windows.Automation.SelectionItemPattern]::Pattern,[ref]$sp)){ $row.selected=[bool]$sp.Current.IsSelected } } catch {}
           }
-          if($shortType -in 'MenuItem','Button','ComboBox','ListItem'){
+          if($shortType -in 'MenuItem','Button','ComboBox','ListItem','TreeItem','DataItem'){
             try { $ep=$null; if($el.TryGetCachedPattern([Windows.Automation.ExpandCollapsePattern]::Pattern,[ref]$ep)){ $row.expand=$ep.Current.ExpandCollapseState.ToString() } } catch {}
           }
           if($shortType -in 'Edit','ComboBox','Slider'){

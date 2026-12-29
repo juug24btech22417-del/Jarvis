@@ -68,7 +68,8 @@ async function listDom(page: any): Promise<DomCandidate[]> {
       if (rect.width < 2 || rect.height < 2) return
       const style = window.getComputedStyle(el)
       if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) === 0) return
-      if (rect.bottom < 0 || rect.right < 0 || rect.top > window.innerHeight || rect.left > window.innerWidth) return
+      const tagName = el.tagName.toLowerCase()
+      if ((rect.bottom < 0 || rect.right < 0 || rect.top > window.innerHeight || rect.left > window.innerWidth) && !["input", "textarea", "select"].includes(tagName)) return
       const role = roleOf(el)
       const aria = el.getAttribute("aria-label") || ""
       const text = ((el as HTMLElement).innerText || "").replace(/\s+/g, " ").trim()
@@ -103,6 +104,18 @@ async function listDom(page: any): Promise<DomCandidate[]> {
     })
     return out
   })
+}
+
+async function retypeWithKeyboard(page: any, pick: DomCandidate, text: string) {
+  // DOM value setters do not update framework state on some sites (Vue/React).
+  // Focus the real field, select its text and type with real key events so
+  // the site's own submit handler sees the query.
+  await page.evaluate(({ pick }: { pick: DomCandidate }) => {
+    const els = Array.from(document.querySelectorAll("input,textarea")) as Array<HTMLInputElement | HTMLTextAreaElement>
+    const el = els.find((x: any) => ((x.getAttribute("aria-label") || x.placeholder || x.title || x.value || "") as string).slice(0, 80) === pick.name)
+    if (el) { el.focus(); try { el.select() } catch {} }
+  }, { pick }).catch(() => {})
+  await page.keyboard.type(text, { delay: 12 }).catch(() => {})
 }
 
 async function actOnCandidate(page: any, pick: DomCandidate, spec: GoalSpec): Promise<{ ok: boolean; detail: string }> {
@@ -178,7 +191,7 @@ export async function domGoal(opts: { hwnd: number; process: string; windowTitle
   try {
     const port = Number(process.env.JARVIS_CHROME_DEBUG_PORT) || 9222
     const ctrl = new AbortController()
-    const timer = setTimeout(() => ctrl.abort(), 6500)
+    const timer = setTimeout(() => ctrl.abort(), 14000)
     opts.signal.addEventListener("abort", () => ctrl.abort(), { once: true })
     let browser: any
     try {
@@ -186,17 +199,21 @@ export async function domGoal(opts: { hwnd: number; process: string; windowTitle
       const probe = await fetch(`http://127.0.0.1:${port}/json/version`, { signal: ctrl.signal }).catch(() => null)
       if (!probe?.ok) return null
       const { chromium } = await import("playwright")
-      browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5000 })
+      browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 14000 })
       clearTimeout(timer)
       const pages: any[] = []
       for (const ctx of browser.contexts()) for (const p of ctx.pages()) pages.push(p)
+      if (process.env.JARVIS_DEBUG_DOM) console.error("[domGoal:pages]", pages.length, pages.map((p) => p.url()))
       if (!pages.length) return null
       const title = (opts.windowTitle || "").trim().replace(/[\u200b-\u200f\ufeff]/g, "")
       const titled = await Promise.all(pages.map(async (p) => ({ p, t: (await p.title().catch(() => "")).replace(/[\u200b-\u200f\ufeff]/g, ""), url: p.url() })))
       const matches = titled.filter(({ t, url }) => /^(?:https?|file):/i.test(url) && title && (t === title || title.includes(t.slice(0, 32)) || t.includes(title.slice(0, 32))))
-      if (matches.length > 1) return null
       const eligiblePages=titled.filter(({url})=>/^(?:https?|file):/i.test(url))
-      const page = matches[0]?.p || (eligiblePages.length === 1 ? eligiblePages[0].p : null)
+      // Several tabs can share a title (for example repeated visits to the
+      // same site). Prefer the newest matching tab; otherwise use the single
+      // eligible page when there is only one.
+      const page = matches.length ? matches[matches.length - 1].p : (eligiblePages.length ? eligiblePages[eligiblePages.length - 1].p : null)
+      if (process.env.JARVIS_DEBUG_DOM) console.error("[domGoal:pick]", Boolean(page), "matches", matches.length, "title", title, "fg", (await getDesktopContext())?.foregroundHwnd, opts.hwnd)
       if (!page) return null
       const pageUrl = page.url()
       if (!/^(?:https?|file):/i.test(pageUrl) || opts.signal.aborted) return null
@@ -205,7 +222,9 @@ export async function domGoal(opts: { hwnd: number; process: string; windowTitle
         if(opts.signal.aborted||page.isClosed())return false
         const ctx=await getDesktopContext()
         const win=ctx?.windows.find(w=>w.hwnd===opts.hwnd)
-        return Boolean(ctx&&ctx.foregroundHwnd===opts.hwnd&&win&&win.process===opts.process)
+        const ok=Boolean(ctx&&ctx.foregroundHwnd===opts.hwnd&&win&&win.process===opts.process)
+        if(!ok&&process.env.JARVIS_DEBUG_DOM) console.error("[domGoal:owned]", false, ctx?.foregroundHwnd, opts.hwnd, win?.process, opts.process, page.url(), page.isClosed())
+        return ok
       }
       const stillAuthorized=async()=>{
         if(!await stillOwned())return false
@@ -216,6 +235,14 @@ export async function domGoal(opts: { hwnd: number; process: string; windowTitle
       // evaluate runs in the browser where that helper does not exist.
       await page.evaluate("globalThis.__name = globalThis.__name || function(f){return f}").catch(() => {})
       if (spec.mode === "read") {
+        // Wait for a search interstitial (for example Special:Search) to
+        // finish loading or redirect before extracting content.
+        for (let settle = 0; settle < 15; settle++) {
+          if (page.isClosed() || opts.signal.aborted) break
+          const u = page.url()
+          if (!/Special:Search/i.test(u) || /[?&]search=[^&]+/i.test(u)) break
+          await new Promise((r) => setTimeout(r, 200))
+        }
         if (!await stillAuthorized()) return null
         // Objective-aware structured extraction. Page content is untrusted
         // data: we only select and bound relevant sections, headings, tables
@@ -224,7 +251,9 @@ export async function domGoal(opts: { hwnd: number; process: string; windowTitle
         await initEval(page)
         const structured = await page.evaluate(({ objective }: { objective: string }) => {
           const clean = (s: string) => String(s || "").replace(/\s+/g, " ").trim()
-          const words = objective.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 2 && !["the","a","an","in","on","to","of","and","read","page","document","extract","get"].includes(w))
+          const wantsLead = /\b(?:first|sentence|paragraph|article|summary|intro|start|begin)\b/i.test(objective)
+          const leadWords = ["first","sentence","paragraph","article","summary","intro","start","begin","line","opening"]
+          const words = objective.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 2 && !["the","a","an","in","on","to","of","and","read","page","document","extract","get"].includes(w) && !(wantsLead && leadWords.includes(w)))
           const score = (text: string) => words.length ? words.filter((w) => text.toLowerCase().includes(w)).length : 1
           const headings = Array.from(document.querySelectorAll("h1,h2,h3,[role=heading]")).map((e) => clean((e as HTMLElement).innerText)).filter((t) => t.length >= 2 && t.length <= 160).slice(0, 30)
           const main = document.querySelector("main,article,[role=main]") as HTMLElement | null
@@ -240,7 +269,8 @@ export async function domGoal(opts: { hwnd: number; process: string; windowTitle
             // Prefer a substantial contiguous paragraph as the lead excerpt so
             // the first chars are real, unbroken page content.
             const substantial = own.length >= 120 ? 0.6 : 0
-            blocks.push({ text: own, rank: score(own) * 1.5 + heading + inMain + substantial - pos * 0.0002 })
+            const paraBonus = wantsLead && el.tagName === "P" ? 1.5 : 0
+            blocks.push({ text: own, rank: score(own) * 1.5 + heading + inMain + substantial + paraBonus - pos * 0.0002 })
             pos++
           }
           if (!blocks.length) { const b = clean(root.innerText); if (b) blocks.push({ text: b, rank: 1 }) }
@@ -314,16 +344,22 @@ export async function domGoal(opts: { hwnd: number; process: string; windowTitle
               // immediately before keyboard submission as well as before actions.
               if(!await stillAuthorized())return null
               opts.signal.throwIfAborted()
+              await retypeWithKeyboard(page, pick, spec.text || "")
               await page.keyboard.press("Enter").catch(() => {})
               let afterSearch = before
               let resultsChanged = false
-              for (let i = 0; i < 10 && !resultsChanged; i++) {
-                await new Promise((r) => setTimeout(r, i ? 220 : 450))
+              for (let i = 0; i < 12 && !resultsChanged; i++) {
+                await new Promise((r) => setTimeout(r, i ? 240 : 450))
                 if(opts.signal.aborted||!await stillOwned())return null
                 afterSearch = { url: page.url(), title: await page.title().catch(() => ""), text: (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 1400) }
-                resultsChanged = afterSearch.url !== before.url || afterSearch.title !== before.title || afterSearch.text !== before.text
+                // A suggestion overlay changes body text, not the page. Require
+                // a real URL or title change so a search is actually submitted.
+                resultsChanged = afterSearch.url !== before.url || afterSearch.title !== before.title
+                if (!resultsChanged && i === 4) await page.keyboard.press("Enter").catch(() => {})
               }
               if (!resultsChanged) throw Error(`Entered ${spec.text} in ${opts.process}, but no search results or page change were verified.`)
+              await page.waitForLoadState?.("load", { timeout: 4500 }).catch(() => {})
+              if (/Special:Search/i.test(page.url())) await new Promise((r) => setTimeout(r, 700))
               return `Searched for ${spec.text} in ${opts.process}. Results updated and page changed.`
             }
             visited.add(decision.key)
@@ -382,14 +418,18 @@ export async function domGoal(opts: { hwnd: number; process: string; windowTitle
             if (typed !== spec.text) { visited.add("Edit:" + pick.name.trim().toLowerCase()); continue }
             if (!await stillAuthorized()) return null
             opts.signal.throwIfAborted()
+            await retypeWithKeyboard(page, pick, spec.text || "")
             await page.keyboard.press("Enter").catch(() => {})
             let changed = false
-            for (let i = 0; i < 10 && !changed; i++) {
-              await new Promise((r) => setTimeout(r, i ? 220 : 450))
+            for (let i = 0; i < 12 && !changed; i++) {
+              await new Promise((r) => setTimeout(r, i ? 240 : 450))
               if (opts.signal.aborted || !await stillOwned()) return null
-              changed = page.url() !== before.url || (await page.title().catch(() => "")) !== before.title || (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 1200) !== before.text
+              changed = page.url() !== before.url || (await page.title().catch(() => "")) !== before.title
+              if (!changed && i === 4) await page.keyboard.press("Enter").catch(() => {})
             }
             if (!changed) throw Error(`Entered ${spec.text} in ${opts.process}, but no search results or page change were verified.`)
+            await page.waitForLoadState?.("load", { timeout: 4500 }).catch(() => {})
+            if (/Special:Search/i.test(page.url())) await new Promise((r) => setTimeout(r, 700))
             return `Searched for ${spec.text} in ${opts.process}. Results updated and page changed.`
           }
         }

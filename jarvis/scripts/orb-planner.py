@@ -7,7 +7,7 @@ from llama_cpp import Llama, LlamaGrammar
 sys.stdin.reconfigure(encoding="utf-8")
 sys.stdout.reconfigure(encoding="utf-8")
 model_file = Path.home()/".ollama"/"models"/"blobs"/"sha256-6a0746a1ec1aef3e7ec53868f220ff6e389f6f8ef87a01d77c96807de94ca2aa"
-llm = Llama(model_path=str(model_file), n_ctx=1280, n_threads=5, n_threads_batch=6, n_batch=256, use_mmap=False, verbose=False)
+llm = Llama(model_path=str(model_file), n_ctx=1280, n_threads=5, n_threads_batch=6, n_batch=256, use_mmap=True, verbose=False)
 
 # The grammar limits the model to proposing a small subset of the real registry.
 schema = {"type":"object","properties":{"actions":{"type":"array","items":{"oneOf":[]},

@@ -50,7 +50,7 @@ REM The HUD needs the server for transcription and answers. Start it in its own
 REM window so it is a real process the user can watch, and wait for it to answer
 REM before opening the overlay -- a window that appears to do nothing is worse
 REM than a launcher that waits.
-curl -s -o NUL --max-time 4 http://localhost:3000/stealth
+curl -s -f -o NUL --max-time 4 http://localhost:3000/stealth
 if not errorlevel 1 goto serverup
 
 echo.
@@ -61,7 +61,7 @@ set /a WAITED=0
 :waitloop
 REM ping, not timeout: timeout refuses to run when input is redirected.
 ping -n 3 127.0.0.1 > NUL
-curl -s -o NUL --max-time 4 http://localhost:3000/stealth
+curl -s -f -o NUL --max-time 4 http://localhost:3000/stealth
 if not errorlevel 1 goto serverup
 set /a WAITED+=2
 if %WAITED% LSS 90 goto waitloop

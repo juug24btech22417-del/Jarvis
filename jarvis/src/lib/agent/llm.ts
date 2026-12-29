@@ -8,6 +8,12 @@ import {
   GROQ_PLANNER_MODELS,
   OPENROUTER_PLANNER_MODELS,
 } from "./types";
+import { streamFreeModelTokens } from "@/lib/synapse/modelStream";
+import { bootProviderKeys } from "@/lib/synapse/freePolicy";
+
+/** A provider key from the environment, or the value captured at boot before
+ * installZeroCost removed it from process.env. */
+const bootKey = (name: string): string | undefined => process.env[name] || bootProviderKeys()[name];
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const NIM_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
@@ -86,10 +92,10 @@ export async function agentLlm(opts: AgentLlmOptions): Promise<string> {
     return content.trim();
   };
 
-  const openrouterKey = process.env.OPENROUTER_API_KEY;
-  const groqKey = process.env.GROQ_API_KEY;
-  const geminiKey = process.env.GEMINI_API_KEY;
-  const nimKey = process.env.NVIDIA_API_KEY;
+  const openrouterKey = bootKey("OPENROUTER_API_KEY");
+  const groqKey = bootKey("GROQ_API_KEY");
+  const geminiKey = bootKey("GEMINI_API_KEY");
+  const nimKey = bootKey("NVIDIA_API_KEY");
 
   const byProvider: Record<LlmProviderName, Array<() => Promise<string>>> = {
     gemini: [],
@@ -119,7 +125,23 @@ export async function agentLlm(opts: AgentLlmOptions): Promise<string> {
   const chain: Array<() => Promise<string>> = [];
   for (const provider of order) chain.push(...byProvider[provider]);
 
-  if (chain.length === 0) throw new Error(`no LLM provider key configured for ${label}`);
+  if (chain.length === 0) {
+    // Zero-cost policy: the provider keys were removed at boot by
+    // installZeroCost, so use the one audited free-model adapter.
+    let out = "";
+    for await (const part of streamFreeModelTokens({
+      system: opts.system,
+      user: opts.user,
+      maxTokens: opts.maxTokens ?? 800,
+      temperature: opts.temperature ?? 0.3,
+      timeoutMs,
+      json: opts.json,
+    })) {
+      out += part;
+    }
+    if (!out.trim()) throw new Error(`${label} empty content (openrouter/free)`);
+    return out.trim();
+  }
 
   const STAGGER_MS = 500;
   return await new Promise<string>((resolve, reject) => {

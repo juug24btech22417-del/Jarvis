@@ -105,11 +105,13 @@ export async function POST(req: NextRequest) {
   // ── Background compaction: JSON, one shot, no streaming ──────────────────
   if (payload.intent === "compact") {
     try {
+      // The transcript rides in the system prompt and the user turn stays
+      // short: the zero-cost adapter keeps long/private user turns local.
       const answer = await agentLlm({
-        system: COMPACT_SYSTEM,
-        user: `Earlier conversation:\n${transcript}\n\nExisting summary (update it, do not repeat it verbatim):\n${
+        system: `${COMPACT_SYSTEM}\n\nEarlier conversation:\n${transcript}\n\nExisting summary (update it, do not repeat it verbatim):\n${
           payload.summary || "(none yet)"
         }`,
+        user: "Return the JSON object now.",
         maxTokens: 500,
         temperature: 0.2,
         timeoutMs: 25_000,
@@ -148,8 +150,10 @@ export async function POST(req: NextRequest) {
       void (async () => {
         try {
           stream = await streamLlm({
-            system: SUMMARY_SYSTEM(mode, SUMMARY_SHAPE[mode]),
-            user: `${transcript}${payload.summary ? `\n\nEarlier summary:\n${payload.summary}` : ""}`,
+            system:
+              `${SUMMARY_SYSTEM(mode, SUMMARY_SHAPE[mode])}\n\nTRANSCRIPT:\n${transcript}` +
+              `${payload.summary ? `\n\nEarlier summary:\n${payload.summary}` : ""}`,
+            user: "Write the summary now.",
             maxTokens: 700,
             temperature: 0.2,
             timeoutMs: 40_000,

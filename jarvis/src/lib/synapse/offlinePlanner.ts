@@ -34,7 +34,10 @@ function worker(){
 function ask(payload:unknown,timeoutMs:number,signal:AbortSignal){
  if(process.platform!=="win32"||![script,python,weights].every(p=>fs.existsSync(p)))return Promise.resolve(null)
  signal.throwIfAborted()
- if(!runtime.jarvisOfflinePlanner && os.freemem()<0.75*1024**3)return Promise.resolve(null)
+ // The local model is memory-mapped, so the OS can page weights in and out.
+ // Allow a lower free-memory floor instead of silently disabling the only
+ // zero-cost fallback when browsers and the Orb are open.
+ if(!runtime.jarvisOfflinePlanner && os.freemem()<0.30*1024**3)return Promise.resolve(null)
  const w=worker()
  if(w.busy)return Promise.resolve(null)
  w.busy=true
@@ -80,6 +83,18 @@ export async function offlineGenerate(opts:{system:string;user:string;maxTokens?
  const safe=redactSecrets(opts.user)
  if(safe!==opts.user||/([a-z]:\\|\\\\|https?:|password|passcode|api[_ -]?key|secret|@)/i.test(safe)||safe.length>1200)return ""
  const response=await ask({mode:"generate",system:opts.system,user:safe,maxTokens:Math.max(120,Math.min(520,opts.maxTokens??340))},115000,opts.signal) as {text?:string}|null
+ const text=typeof response?.text==="string"?response.text.trim():""
+ return text.length>1?text:""
+}
+
+// One bounded local turn for the iterative computer-use loop when free remote
+// models are rate limited or unavailable. Uses the same local model worker and
+// privacy filters; the loop still validates and executes every line through
+// the existing Synapse safety gate and closed-loop executor.
+export async function offlineLoopTurn(opts:{system:string;user:string;signal:AbortSignal}):Promise<string>{
+ const safe=redactSecrets(opts.user)
+ if(safe!==opts.user||/([a-z]:\\|\\\\|https?:|password|passcode|api[_ -]?key|secret|@)/i.test(safe)||safe.length>1150)return ""
+ const response=await ask({mode:"generate",system:opts.system,user:safe,maxTokens:100},80000,opts.signal) as {text?:string}|null
  const text=typeof response?.text==="string"?response.text.trim():""
  return text.length>1?text:""
 }

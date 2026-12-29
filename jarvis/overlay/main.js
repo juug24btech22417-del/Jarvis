@@ -273,7 +273,7 @@ function createWindow(startUrl) {
     // HUD (the whole window composites at that alpha over the desktop) without
     // risking the capture exemption. One knob, predictable result.
     transparent: false,
-    backgroundColor: "#04070f",
+    backgroundColor: "#131211",
     hasShadow: true,
     // Freely resizable down to a strip: the HUD is used at every size from a
     // one-line whisper to a full transcript, and the layout is a flex column of
@@ -301,7 +301,7 @@ function createWindow(startUrl) {
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   // Desktop see-through: this is the real "kinda transparent" — the window
   // composites at this alpha over whatever is behind it.
-  win.setOpacity(Number(process.env.JARVIS_OVERLAY_OPACITY || 0.85));
+  win.setOpacity(Number(process.env.JARVIS_OVERLAY_OPACITY || 0.92));
 
   // Where the user last left it. A HUD that comes back the wrong size every
   // launch is a HUD you have to fix before every call.

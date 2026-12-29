@@ -187,7 +187,8 @@ async function verify(id, reply, row) {
   }
   if (id === "m09") {
     const dir = path.join(docs, "Jarvis");
-    const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.docx$/i.test(f)).map((f) => ({ f, p: path.join(dir, f), st: fs.lstatSync(path.join(dir, f)) })).filter((x) => x.st.mtimeMs >= row.started - 2000).sort((a, b) => b.st.mtimeMs - a.st.mtimeMs) : [];
+    // Word creates a ~$ owner/lock file while the document is open. It is not the document.
+    const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.docx$/i.test(f) && !f.startsWith("~$")).map((f) => ({ f, p: path.join(dir, f), st: fs.lstatSync(path.join(dir, f)) })).filter((x) => x.st.mtimeMs >= row.started - 2000).sort((a, b) => b.st.mtimeMs - a.st.mtimeMs) : [];
     const hit = files[0];
     let extracted = "";
     if (hit && fs.existsSync(py)) {

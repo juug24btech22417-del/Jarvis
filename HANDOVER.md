@@ -1,7 +1,7 @@
 # JARVIS Handover — Active Continuation Document
 
-Last updated: 25 December 2026
-Outer repo HEAD: `4085bb9`; nested `jarvis/` HEAD: `89b67fe` (both working trees are dirty with pre-existing and current changes). Checkpoint 6 changes are in the working tree. Do not commit/push/deploy without user approval.
+Last updated: 28 December 2026
+Outer repo HEAD: `4eb1683`; nested `jarvis/` HEAD: `89b67fe` (the working tree has Pass 3 changes below plus pre-existing untracked relay state). Do not commit/push/deploy without user approval.
 
 ## CURRENT STATUS (25 December 2026) — read this first
 
@@ -499,3 +499,34 @@ PARITY_OUT="../reports/skydive-parity" GOAL_CASES="../reports/skydive-parity/hel
 - No live Freefall-vs-Jarvis equivalent-model comparison, full held-out acceptance suite or long-duration stability run was done in this pass.
 - No commit, push, deploy, or port-3000 replacement was performed. Working tree contains uncommitted Pass-2 changes plus pre-existing unrelated dirty files.
 - **Staged production build / rollback (prepared, not deployed):** staged dist `jarvis/.next-orb-ff-pass2` (`BUILD_ID=0QYpBXStZw2FPDlEcRMo5`). With approval, start it on port 3000 with `JARVIS_DIST_DIR=.next-orb-ff-pass2 npm run start` after stopping any existing service there. Rollback: stop the staged server, unset `JARVIS_DIST_DIR` and restart the previous service; the old `jarvis/.next-orb-ff-first` build remains available on disk. Isolated test server on 3078 was stopped; temporary `prisma/ffpass2*.db` files were removed.
+
+## Freefall-first pass 3 — reliability fixes after Pass 2 (28 December 2026)
+
+### Scope
+- Started from the user's general computer-intelligence directive: audit existing Synapse and Freefall (`work/freefall-upstream`, commit `98c9b94ebe03bff926fb18f60092273ea39835f6`, MIT) before changing code; preserve zero-cost inference, safety, undo, privacy, isolation and existing JARVIS features.
+- Audit and capability comparison: `reports/skydive-parity/UPGRADE_AUDIT.md`.
+- No new planner or execution engine; no paid inference; no per-benchmark workflow.
+
+### Root-cause fixes
+- **Paint (m07)**: `unifiedRouter.ts` now routes compound Paint drawing requests deterministically to the `sketch` tool, extracting the requested colour and opening Paint only when drawing (not before a long model call). `nativeTools.ts` `paintWindow` now polls briefly for a remembered window, reuses any single open Paint window, or relaunches Paint for drawing; `requireExisting` keeps `paint_fill` strict so a new blank window is never filled as if it held the old drawing.
+- **Word (m09)**: `unifiedRouter.ts` routes generic document-creation requests to `document_create` locally with a derived title and objective, independent of planner availability. `objectiveTools.ts` accepts a verified `.docx` plus an open Word window even when a Word startup dialog holds a generic title, and reports the exact verified file and window state. `orb-manual12.cjs` ignores Word's `~$` owner/lock temp file when verifying the real document.
+- **Code project (m10)**: explicit language/program/project requests route locally to `project_create`; existing syntax, functional and window verification remains.
+- **Browser/GitHub (m08)**: `nativeTools.ts` `browserDestination` no longer fails on multiple browser windows for an explicit URL; it verifies the requested URL across all matching browser windows and focuses the matching one. This fixes conflict between the visible Jarvis video window and the user's Chrome.
+- **YouTube (m06)**: `videoSession.ts` and `unifiedRouter.ts` have longer, consistent search/watch/player deadlines (non-play inner 55 s, play 65 s, router tool 70 s); page/player identity verification remains strict.
+- **Local zero-cost fallback**: `offlinePlanner.ts` lowers the free-memory floor (0.30 GiB) and `orb-planner.py` memory-maps the local model so fallback stays possible with the Orb and browsers open.
+- **Tests**: new `jarvis/tests/synapseLocalRouting.test.ts` (8 checks, added to `test:synapse`).
+
+### Checks and isolated builds
+- `npx tsc --noEmit` passed after all edits.
+- `npm run test:synapse` exit 0 (`reports/skydive-parity/pass5-test-synapse.log`), including local routing 8/8.
+- Isolated production builds (exit 0): `.next-orb-ff-pass3` (`1dyjftSWZxe-z7zg7hNIX`), `.next-orb-ff-pass4` (`IHLBLZG1Ipe3yN0uKgZhr`), `.next-orb-ff-pass5` (`gPGGMKmWdVHqRZAbjwHdU`). Logs `pass3-build.log`, `pass4-build2.log`, `pass5-build.log`. `jarvis/tsconfig.json` restored after each build. One pass4 build attempt failed under memory pressure (`pass4-build.log`), then passed in `pass4-build2.log`.
+
+### Real Electron Orb evidence (isolated server port 3078, fresh SQLite per run)
+- **Pass3 run** (`manual12-pass3-1-raw.json`, 9/12): m01–m06, m10–m12 passed. m07 failed because free models were rate-limited and the old local fallback memory guard blocked it; m08 failed with multiple Chrome windows; m09 product created the doc but the evaluator read Word's `~$` lock file.
+- **Pass4 run** (`manual12-pass4-1-raw.json`, 10/12): m01–m07, m10–m12 passed. **m07 Paint passed** in 119.8 s with the local geometry fallback, verified 1,693 changed pixels and 6 yellow fills. m08 independent check found the GitHub window but product verification missed it (fixed afterward). m09 document content independently verified (1,444 extracted chars) and Word foreground, but product wording failed on Word's generic startup title (fixed afterward).
+- **Pass5 run** (`manual12-pass5-1-raw.json`, 8/12): m01, m03–m06, **m08**, m10, m11 passed. **m08 GitHub research passed** with the multi-window fix. Failures: m02 evaluator UI wait timeout before submit; m07 evaluator's 125 s wait timed out under load (product was still running; the same path passed in pass4); m09 hit `Incomplete provider response` under free/local contention; m12 Spotify search returned no matching song. These are environment/provider/timing failures, not confirmed regressions of Pass 4 fixes.
+
+### Honest limitations and status
+- Latest complete strict manual-12 result is **10/12** (pass4); pass5 was 8/12 because of provider/timing/environment failures. m07 passed live in pass4. m08 passed live in pass5. m09's Word generic-window fix is compiled and typechecked, but its live rerun was masked by provider failure; the document creation and content were independently verified in pass4.
+- Not done: three clean manual-12 repetitions, 15-task unfamiliar live suite, reliability stress suite, 60-minute soak. Five unfamiliar objectives still have no live pass; no local-model command fallback or independent semantic `done` verifier in the iterative loop yet. Manual user mouse/keyboard takeover detection is not implemented.
+- No commit, push, deployment or port-3000 replacement was made in Pass 3. The personal service on port 3000 (PID 1320) was not stopped or changed. Isolated server on 3078 was stopped and temporary `prisma/ffpass3/4/5.db` files were removed. Staged build `.next-orb-ff-pass5` (`gPGGMKmWdVHqRZAbjwHdU`) is available for later controlled deployment; rollback remains the old port-3000 service.

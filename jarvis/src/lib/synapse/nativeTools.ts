@@ -10,10 +10,16 @@ import { spawn,execFile } from "node:child_process"
 import { setTimeout as wait } from "node:timers/promises"
 import path from "node:path"
 import fs from "node:fs"
+import os from "node:os"
+import crypto from "node:crypto"
 type Win=DesktopContext["windows"][number]
+export interface OcrBox{name:string;x:number;y:number;w:number;h:number}
 const native=()=>require('@/lib/os/win32.cjs')
 const aliases:Record<string,[string,string,string[]]>={
  'task manager':['Taskmgr.exe','taskmgr',['taskmgr','taskmanager','windows task manager']],
+ 'device manager':['devmgmt.msc','mmc',['devmgmt','devmgmt.msc','device manager']],
+ 'system information':['msinfo32.exe','msinfo32',['msinfo','msinfo32','system info','system information']],
+ services:['services.msc','mmc',['services.msc','services','service manager']],
  terminal:['wt.exe','windowsterminal|windowsterminalpreview',['windows terminal','wt']],
  calculator:['calc.exe','calculatorapp|calculator|win32calc',['calc','windows calculator']],
  notepad:['notepad.exe','notepad',['windows notepad']],
@@ -76,11 +82,14 @@ export async function discoverApp(label:string){
  return appName(label)
 }
 export function appName(name:string){
- const requested=name.trim().toLowerCase().replace(/^the\s+/,"").replace(/\s+/g," ")
- if(packaged.has(requested)||discovered.has(requested))return requested
+ const raw=name.trim().toLowerCase().replace(/^the\s+/,"").replace(/\s+/g," ")
+ if(packaged.has(raw)||discovered.has(raw))return raw
  return Object.keys(aliases).find(k=>{
    const [exe,,names]=aliases[k]
-   return requested===k||requested.replace(/^(windows|microsoft) /,'')===k||names.includes(requested)||(exe.endsWith(".exe")&&exe.toLowerCase()===requested)
+   for(const requested of new Set([raw,raw.replace(/\s*\([^)]*\)\s*$/,"").trim()])){
+     if(requested===k||requested.replace(/^(windows|microsoft) /,'')===k||names.includes(requested)||(exe.endsWith(".exe")&&exe.toLowerCase()===requested))return true
+   }
+   return false
  })
 }
 function match(w:Win,key:string){
@@ -99,6 +108,10 @@ function match(w:Win,key:string){
  if(key==="chrome"&&w.title.trim()==="Google Chrome")return false
  // XAML flies out into transient host windows with the same PID as the document.
  if(/^(?:pop-?uphost|tooltip|xaml window|desktopwindowxamlsource)$/i.test(w.title.trim()))return false
+ // Shared hosts such as mmc.exe can own several tools; use the window title
+ // to tell Device Manager and Services apart.
+ if(key==="device manager"&&!/device manager/i.test(w.title||""))return false
+ if(key==="services"&&!/\bservices\b/i.test(w.title||""))return false
  return new RegExp('^('+aliases[key][1]+')(\\.exe)?$','i').test(w.process)||
    (/^ApplicationFrameHost$/i.test(w.process)&&w.title.toLowerCase()===key)
 }
@@ -171,6 +184,14 @@ function start(key:string,displayPage=false,extra:string[]=[]){
  ...(installedExeIndex().get(exe.toLowerCase())||[])]
  const uri=displayPage||exe.endsWith(':')||key==='paint',file=uri?path.join(win,'explorer.exe'):candidates.find(p=>fs.existsSync(p))
  if(!file)throw Error("Couldn't locate "+key+" in the installed app directories.")
+ // .msc consoles (Device Manager, Services) are shell documents, not
+ // executables. Open them through Explorer with their default handler.
+ const consoleDoc=/^\.msc$/i.test(path.extname(file))
+ if(consoleDoc){
+   const shell=path.join(process.env.SystemRoot||'C:\\Windows','explorer.exe')
+   const child=spawn(shell,[file],{stdio:'ignore',windowsHide:false})
+   child.once('error',()=>{});child.unref();return
+ }
  // Electron apps hide their accessibility tree unless Chromium accessibility
  // is enabled at launch. This changes observation only, not app content.
  const electronAccessibility=new Set(["code","antigravity ide","lm studio"])
@@ -198,12 +219,26 @@ async function requestFocus(hwnd:number,signal:AbortSignal){
  await getWinHelper().request("focus_window",{hwnd,pid:target.pid,from:ctx?.foregroundHwnd||0,epoch:stopEpoch(),deadline:Date.now()+1500},2400,signal).catch(()=>{})
  signal.throwIfAborted()
 }
-export async function paintWindow(signal:AbortSignal,existing?:number){
- const before=await getDesktopContext()
- const wins=before?.windows.filter(w=>match(w,"paint"))||[]
- if(existing&&!wins.some(w=>w.hwnd===existing))throw Error("The previous Paint window is no longer open.")
+export async function paintWindow(signal:AbortSignal,existing?:number,opts?:{requireExisting?:boolean}){
+ const readWins=async()=>((await getDesktopContext())?.windows||[]).filter(w=>match(w,"paint"))
+ let wins=await readWins()
+ let targetExisting=existing&&wins.some(w=>w.hwnd===existing)?existing:undefined
+ if(opts?.requireExisting&&!existing)throw Error("No Paint drawing window is available.")
+ if(existing&&!targetExisting){
+   if(opts?.requireExisting)throw Error("The previous Paint window is no longer open.")
+   // Context can lag briefly. Poll before deciding the remembered window closed.
+   for(let i=0;i<6&&!targetExisting;i++){
+     await wait(140,undefined,{signal})
+     wins=await readWins()
+     if(wins.some(w=>w.hwnd===existing))targetExisting=existing
+   }
+ }
  signal.throwIfAborted()
- if(!existing){
+ // A still-open Paint window can be reused when its remembered handle changed.
+ if(!targetExisting&&!opts?.requireExisting&&wins.length===1)targetExisting=wins[0].hwnd
+ if(!targetExisting&&wins.length>1)throw Error("Several Paint windows are open. Select one first.")
+ const known=new Set(wins.map(w=>w.hwnd))
+ if(!targetExisting){
    const exe=path.join(process.env.LOCALAPPDATA||"","Microsoft/WindowsApps/mspaint.exe")
    if(fs.existsSync(exe)){
      const child=spawn(exe,[],{stdio:"ignore"})
@@ -213,7 +248,7 @@ export async function paintWindow(signal:AbortSignal,existing?:number){
  let detectedAt=-1
  for(let i=0;i<38;i++){
    const ctx=await getDesktopContext()
-   const targets=ctx?.windows.filter(w=>match(w,"paint")&&(existing?w.hwnd===existing:!wins.some(old=>old.hwnd===w.hwnd)))||[]
+   const targets=(ctx?.windows||[]).filter(w=>match(w,"paint")&&(targetExisting?w.hwnd===targetExisting:!known.has(w.hwnd)))
    if(targets.length>1)throw Error("Several new Paint windows appeared. Please select one.")
    const target=targets[0]
    if(target?.hwnd&&detectedAt<0)detectedAt=i
@@ -225,7 +260,7 @@ export async function paintWindow(signal:AbortSignal,existing?:number){
    }
    await wait(150,undefined,{signal})
  }
- throw Error("I couldn't verify a dedicated Paint canvas. Check for a Paint dialog and retry.")
+ throw Error(targetExisting?"The previous Paint window is no longer open.":"I couldn't verify a dedicated Paint canvas. Check for a Paint dialog and retry.")
 }
 export async function openApp(input:string,signal:AbortSignal,focusOnly=false,displayPage=false):Promise<Win&{launched?:boolean}>{
  const key=appName(input)
@@ -344,8 +379,12 @@ export async function browserDestination(site:string,preferred:string,signal:Abo
  const inspect=(hwnd:number)=>getWinHelper().request<{tabs:number;newTab:boolean;addressMatches:boolean}>("uia_tree",
    {hwnd,navigation:true,domain:url?.hostname,maxItems:380,maxDepth:17},4800,signal)
  const windows=ctx?.windows.filter(w=>match(w,app))||[]
- if(windows.length>1)throw Error("Multiple "+app+" windows are open. Choose one browser window before opening a tab.")
- const prior=windows[0]
+ let prior:Win|undefined
+ if(windows.length>1&&!url)throw Error("Multiple "+app+" windows are open. Choose one browser window before opening a tab.")
+ // With an explicit URL, a new tab can open in the active browser window
+ // even when a separate Jarvis video window exists. Verification still requires
+ // the requested address to appear in a foreground browser window.
+ if(windows.length===1)prior=windows[0]
  if(prior&&isSensitiveWindow(prior.process,prior.title))throw Error("The browser is excluded from screen awareness.")
  if(prior&&!prior.hwnd)throw Error("The browser window is unavailable. Bring it forward and retry.")
  let before: {tabs:number}|undefined
@@ -359,29 +398,35 @@ export async function browserDestination(site:string,preferred:string,signal:Abo
    signal.throwIfAborted()
    start(app,false,url?["--new-tab",url.href]:[])
  }
- const until=Date.now()+6500
+ const until=Date.now()+9000
  let requestedFocus=false
  while(Date.now()<until){
    await wait(140,undefined,{signal})
    const live=await getDesktopContext()
-   const win=live?.windows.find(w=>w.hwnd===live.foregroundHwnd&&match(w,app))??
-     live?.windows.find(w=>w.hwnd===prior?.hwnd&&match(w,app))
-   if(!win?.hwnd)continue
-   if(isSensitiveWindow(win.process,win.title))break
-   const after=await inspect(win.hwnd)
-   const added=!prior||win.hwnd!==prior.hwnd||after.tabs>(before?.tabs||0)
-   if(added&&(url?after.addressMatches:after.newTab||/^New Tab(?: -|$)/i.test(win.title))){
-     if((await getDesktopContext())?.foregroundHwnd!==win.hwnd){
-       if(!requestedFocus){
-         requestedFocus=true
-         signal.throwIfAborted()
-         native().focusExact(win.hwnd)
-         await requestFocus(win.hwnd,signal)
+   const liveWins=(live?.windows||[]).filter(w=>w.hwnd&&match(w,app))
+   if(!liveWins.length)continue
+   // Check the foreground window first. With an explicit URL and more than one
+   // browser window, inspect them all: the new tab can open in the active
+   // browser window while another browser window still holds foreground.
+   const ordered=[...liveWins].sort((a,b)=>Number(Boolean(b.hwnd===live?.foregroundHwnd))-Number(Boolean(a.hwnd===live?.foregroundHwnd)))
+   for(const win of ordered){
+     if(isSensitiveWindow(win.process,win.title))continue
+     let after:{tabs:number;newTab:boolean;addressMatches:boolean}
+     try{after=await inspect(win.hwnd!)}catch{continue}
+     const added=!prior||win.hwnd!==prior.hwnd||after.tabs>(before?.tabs||0)
+     if(added&&(url?after.addressMatches:after.newTab||/^New Tab(?: -|$)/i.test(win.title))){
+       if((await getDesktopContext())?.foregroundHwnd!==win.hwnd){
+         if(!requestedFocus){
+           requestedFocus=true
+           signal.throwIfAborted()
+           native().focusExact(win.hwnd!)
+           await requestFocus(win.hwnd!,signal)
+           break
+         }
          continue
        }
-       throw Error((url?.hostname||"The new tab")+" opened in the background. Switch to "+app+" to see it.")
+       return {app,text:url?"Opened "+url.hostname+" in "+app+".":"Opened a new tab in "+app+"."}
      }
-     return {app,text:url?"Opened "+url.hostname+" in "+app+".":"Opened a new tab in "+app+"."}
    }
  }
  throw Error("I couldn't verify the new tab in "+app+". Check its tab strip before retrying.")
@@ -395,6 +440,28 @@ export async function helperAction(op:string,params:Record<string,unknown>,signa
  if(!result.ok)throw Error(result.error||'Windows could not verify this operation.')
  return result
 }
+// Local OCR of a window's visible text in screen coordinates. Zero network,
+// zero cost. Used only when accessibility exposes nothing useful (custom-drawn
+// apps, tree/list views, XAML islands) so the agent can still read and click.
+export async function ocrWindowElements(hwnd:number,signal:AbortSignal):Promise<{elements:OcrBox[];width:number;height:number}|null>{
+ try{
+   const helper=getWinHelper()
+   const cap=await helper.request<{ok?:boolean;png?:string;x?:number;y?:number;width?:number;height?:number}>("capture",{hwnd:Number(hwnd)||0},4500,signal)
+   if(!cap?.ok||!cap.png||!cap.width||!cap.height)return null
+   const file=path.join(os.tmpdir(),"jarvis-ocr-"+crypto.randomUUID()+".png")
+   try{
+     await fs.promises.writeFile(file,Buffer.from(cap.png,"base64"))
+     const res=await helper.request<{ok?:boolean;elements?:OcrBox[]}>("ocr",{path:file},5500,signal)
+     if(!res?.ok||!res.elements?.length)return null
+     const ox=Number(cap.x||0),oy=Number(cap.y||0)
+     const elements=res.elements
+       .filter(e=>e?.name&&e.name.trim().length>0&&e.name.length<=90&&e.w>=4&&e.h>=6&&!/password|passcode|secret|token|credential/i.test(e.name))
+       .map(e=>({name:e.name.trim(),x:Math.round(ox+e.x),y:Math.round(oy+e.y),w:Math.round(e.w),h:Math.round(e.h)}))
+     return {elements,width:Number(cap.width),height:Number(cap.height)}
+   }finally{await fs.promises.unlink(file).catch(()=>{})}
+ }catch{return null}
+}
+
 export function volume(input:string){
  const device=require('@/lib/os/volume.cjs')
  const old=device.readLevel()

@@ -31,6 +31,7 @@ export const contextSchema=`Interpret the user's entire meaning, including indir
 - findVideo: find a YouTube video by meaning. Fields: topic, maxMinutes (1..120), play boolean, recent boolean. Example: {"op":"findVideo","topic":"artificial intelligence","maxMinutes":10,"play":false}.
 - playMusic: play a track or genre in Spotify. Field: query (for example relaxing music).
 - webResearch: search public sources, read the top page and cite sources. Fields: query, optional site (host such as github.com), open boolean when the user asks to open a result/page. Use for current information, research and finding websites or projects.
+- createFolder: create a new folder in a usual Windows location through File Explorer. Fields: name is the verbatim folder name from the request, parent is documents|desktop|downloads|pictures|music|videos (default documents).
 - createDocument: create a document in an editor (for example Word). Fields: app (word), title, objective, optional generated content, optional filename. Content may be generated when the user asks for an explanation or draft; it does not need to appear verbatim in the request.
 - createProject: create a new local temporary project and verify its source. Fields: app (code), language (python|javascript|typescript), objective. The program source is generated, not required verbatim.
 - Generated executable capabilities: ${capabilityCatalog()}.
@@ -177,6 +178,14 @@ export function bindActions(actions:unknown,instruction:string,context:string):S
        site=a.site
      }
      return {tool:"web_research",input:JSON.stringify({query:a.query.trim(),site,open:Boolean(a.open)})}
+   }
+   if(a.op==="createFolder"&&only("name","parent")){
+     const name=String(a.name||"").trim()
+     if(!name||name.length>80||SENSITIVE.test(name)||/[\\/:*?"<>|]/.test(name))return invalid("I need a safe folder name from your request.")
+     const parent=String(a.parent||"documents").toLowerCase()
+     if(!["documents","desktop","downloads","pictures","music","videos"].includes(parent))return invalid("Choose a usual folder for the new folder.")
+     if(!/\b(?:create|make|add|new)\b/i.test(instruction)||!/\bfolder\b/i.test(instruction))return invalid("You didn't clearly ask me to create a folder.")
+     return {tool:"folder_create",input:JSON.stringify({name,parent})}
    }
    if(a.op==="createDocument"&&only("app","title","objective","content","filename")){
      const appRaw=String(a.app||"word").toLowerCase()

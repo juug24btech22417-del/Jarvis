@@ -84,7 +84,7 @@ export async function discoverVideo(args:{topic:string;recent:boolean;maxMinutes
  }
  const topic=previous?.topic||args.topic
  if(!topic||topic.length>100||!/^[\p{L}\p{N} +'-]+$/u.test(topic))throw Error("Which public topic should I search for?")
- const browser=current?.browser.isConnected()?current.browser:await (await import("playwright")).chromium.launch({headless:false,timeout:6000})
+ const browser=current?.browser.isConnected()?current.browser:await (await import("playwright")).chromium.launch({headless:false,timeout:8000})
  let page:Page|undefined,committed=false
  const cleanup=()=>{if(!committed){void page?.close().catch(()=>{});if(browser!==current?.browser)void browser.close().catch(()=>{})}}
  try{
@@ -96,13 +96,13 @@ export async function discoverVideo(args:{topic:string;recent:boolean;maxMinutes
   const url=new URL("https://www.youtube.com/results")
   url.searchParams.set("search_query",topic)
   if(args.recent)url.searchParams.set("sp","EgIIBA==")
-  const response=await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:8500})
+  const response=await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:14000})
   signal.throwIfAborted()
   if(!response?.ok())throw Error("YouTube search failed ("+response?.status()+"). Check your connection and try again.")
   stage="reading video metadata"
   // Renderers outside the viewport often have no duration badge. Prefer the
   // public search response embedded in the page and fall back to visible text.
-  await page.waitForFunction(()=>!!(window as any).ytInitialData?.contents||!!document.querySelector("ytd-video-renderer a#video-title"),null,{timeout:5500})
+  await page.waitForFunction(()=>!!(window as any).ytInitialData?.contents||!!document.querySelector("ytd-video-renderer a#video-title"),null,{timeout:9000})
   const items=await page.evaluate(()=>{
     const sections=(window as any).ytInitialData?.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents
     const result:Array<{title:string;href:string;creator:string;time:string;date:string}>=[]
@@ -137,8 +137,8 @@ export async function discoverVideo(args:{topic:string;recent:boolean;maxMinutes
     // "Open YouTube and find..." must leave a real YouTube page visible, not
     // only return a title and link. Open the watch page and verify identity.
     stage="opening the selected YouTube page"
-    await page.goto(watch(choice.id),{waitUntil:"domcontentloaded",timeout:8000})
-    await page.waitForFunction(()=>!!document.querySelector("video")&&!!document.querySelector("ytd-watch-metadata #owner a[href]"),null,{timeout:10000})
+    await page.goto(watch(choice.id),{waitUntil:"domcontentloaded",timeout:14000})
+    await page.waitForFunction(()=>!!document.querySelector("video")&&!!document.querySelector("ytd-watch-metadata #owner a[href]"),null,{timeout:16000})
     await page.bringToFront().catch(()=>{})
     const shown=await inspectPlayer(page)
     const visible=await page.evaluate(()=>({url:location.href,title:document.title,hasPlayer:!!document.querySelector("video"),hidden:document.visibilityState==="hidden"}))
@@ -149,15 +149,15 @@ export async function discoverVideo(args:{topic:string;recent:boolean;maxMinutes
     return choice.title+" · "+choice.time+" · "+choice.date.replace(/\s+/g," ")+" "+watch(choice.id)+"\nOpened and verified the visible YouTube page: "+visible.url+(visible.hidden?" (browser reports background visibility)":"")
   }
   stage="opening the selected video"
-  await page.goto(watch(choice.id),{waitUntil:"domcontentloaded",timeout:8000})
+  await page.goto(watch(choice.id),{waitUntil:"domcontentloaded",timeout:14000})
   stage="waiting for the selected video to load"
-  await page.waitForFunction(()=>document.querySelector("video")?.readyState!>=2&&!document.querySelector(".ad-showing")&&!!document.querySelector("ytd-watch-metadata #owner a[href]"),null,{timeout:20000})
+  await page.waitForFunction(()=>document.querySelector("video")?.readyState!>=2&&!document.querySelector(".ad-showing")&&!!document.querySelector("ytd-watch-metadata #owner a[href]"),null,{timeout:26000})
   const initial=await inspectPlayer(page)
   if(initial.id!==choice.id||initial.creator!==channel(choice.creator))throw Error("Player identity did not match the selected item.")
   signal.throwIfAborted()
   stage="checking playback"
   if(initial.paused)await page.locator(".ytp-play-button").click()
-  await page.waitForFunction(()=>{const v=document.querySelector("video");return v&&!v.paused&&v.currentTime>0},null)
+  await page.waitForFunction(()=>{const v=document.querySelector("video");return v&&!v.paused&&v.currentTime>0},null,{timeout:8000})
   const playing=await inspectPlayer(page)
   if(playing.id!==choice.id||playing.ad||playing.paused||playing.creator!==initial.creator)throw Error("Playback changed. No follow-up controls were sent.")
   signal.throwIfAborted()

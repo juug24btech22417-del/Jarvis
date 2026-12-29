@@ -183,25 +183,49 @@ export class CaptureSession {
    * the microphone alongside it when the machine has one, so the user's own
    * answers are in the transcript too.
    */
+  /** Does this machine actually have a microphone? A laptop with a dead or
+   * missing mic is the normal case for this overlay — it hears the call through
+   * system audio — so a missing mic must not turn into an error line. */
+  private async hasAudioInput(): Promise<boolean> {
+    try {
+      const md = navigator.mediaDevices;
+      if (!md?.enumerateDevices) return true;
+      const devices = await md.enumerateDevices();
+      return devices.some((d) => d.kind === "audioinput");
+    } catch {
+      return true;
+    }
+  }
+
   async start(): Promise<CaptureState & { errors: string[] }> {
     if (this.running) return { ...this.presence(), errors: [] };
     this.running = true;
     const errors: string[] = [];
-    const opens: Promise<void>[] = [];
 
+    // Open the call audio FIRST. It is the primary ear: the other people on
+    // the call come through here, and it works with no microphone at all.
     if (!this.preferMicOnly) {
-      opens.push(
-        this.openEar("system").catch((e) => {
-          errors.push(`system audio: ${describeMediaError(e)}`);
-        })
-      );
+      try {
+        await this.openEar("system");
+      } catch (e) {
+        errors.push(`system audio: ${describeMediaError(e)}`);
+      }
     }
-    opens.push(
-      this.openEar("mic").catch((e) => {
-        errors.push(`microphone: ${describeMediaError(e)}`);
-      })
-    );
-    await Promise.all(opens);
+
+    // Only ask for the microphone when one exists. When system audio is already
+    // open, a missing or busy mic is noise, not a failure — say nothing.
+    const wantMic = this.preferMicOnly || (await this.hasAudioInput());
+    if (wantMic) {
+      try {
+        await this.openEar("mic");
+      } catch (e) {
+        const msg = `microphone: ${describeMediaError(e)}`;
+        if (this.presence().system) console.warn(`[overlay] ${msg} — continuing with system audio only`);
+        else errors.push(msg);
+      }
+    } else if (!this.presence().system) {
+      errors.push("no microphone found on this machine");
+    }
 
     const state = this.presence();
     if (!state.system && !state.mic) {
@@ -212,10 +236,10 @@ export class CaptureSession {
     this.handlers.onStarted?.(state);
     this.handlers.onStatus?.(
       state.system && state.mic
-        ? "listening to the call and the mic"
+        ? "Listening to the call and your microphone"
         : state.system
-        ? "listening to system audio"
-        : "listening to the mic",
+        ? "Listening to the call audio"
+        : "Listening to your microphone",
       "info"
     );
 

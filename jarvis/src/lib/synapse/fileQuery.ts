@@ -28,6 +28,10 @@ export function fileIntent(s:string):Query|FileObjectiveInput|undefined{
    /\b(folder|directory|files|desktop|downloads|documents|pictures|videos|music)\b/.test(summary[1]))
    return {folder:/^(?:(?:this|current|these|visible) )?(?:folder|directory|files)$/.test(summary[1])?"":summary[1].replace(/^files in (?:the |my )?/,"")}
  const low=s.toLowerCase().replace(/\s+/g," ")
+ // Typing into an open app document and opening an app to act are UI tasks,
+ // not filesystem queries.
+ if(/^(?:open|launch|start|focus)\s+[a-z][a-z0-9 ._-]{1,40}\s+(?:and|then)\s+(?:type|enter|write|click|press|select|choose|go|draw|play|scroll)\b/.test(low))return
+ if(/^(?:type|enter|write)\b/.test(low)&&/\b(?:into|in)\b/.test(low)&&/\b(?:document|notepad|word|window|field|box|app)\b/.test(low))return
  // Creation, editing, playback, diagnosis and research are not filesystem queries.
  if(/\b(?:create|write|draft|make|generate|draw|sketch|illustrate|play|pause|research\w*|install|delete|remove|move|organize|upload|share|send|run|execute|debug|fix)\b/.test(low))return
  const folder=/\bdownloads?\b|\bdownloaded\b/.test(low)?"downloads"

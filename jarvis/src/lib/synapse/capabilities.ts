@@ -11,7 +11,7 @@ export type CapabilityName =
   | "navigate" | "search" | "input" | "read" | "scroll" | "key"
   | "file_query" | "file_organize" | "file_write" | "research"
   | "open_app" | "focus" | "execute_program"
-  | "filesystem_query" | "document_create" | "project_create" | "web_research" | "draw_sketch" | "media_discover" | "play_music";
+  | "filesystem_query" | "document_create" | "project_create" | "folder_create" | "web_research" | "browser_task" | "draw_sketch" | "media_discover" | "play_music";
 
 export type CapabilityResource =
   | "foreground_window" | "mouse" | "filesystem" | "browser" | "device";
@@ -36,6 +36,15 @@ export interface CapabilityDescriptor {
 }
 
 export const CAPABILITIES: CapabilityDescriptor[] = [
+  {
+    name: "folder_create", tool: "folder_create", executor: "objectiveTools.createFolderObjective",
+    purpose: "Create a new folder in a usual Windows location through File Explorer.",
+    inputs: ["name", "parent?"], inputSchema: { name: "safe folder name", parent: "documents|desktop|downloads|pictures|music|videos" },
+    preconditions: ["authorized folder creation", "usual local parent folder"], outcome: "empty new folder visible and on disk",
+    postcondition: "folder exists at the requested location", verification: "filesystem readback after the Explorer action",
+    permissions: "filesystem-write", cancellation: "abort-before-action", resources: ["filesystem", "foreground_window"], reversible: "always",
+    exposedInPlan: true,
+  },
   {
     name: "observe", tool: "screen_inspect", executor: "nativeTools.screen",
     purpose: "Read the current window state and accessible controls.",
@@ -198,6 +207,16 @@ export const CAPABILITIES: CapabilityDescriptor[] = [
     postcondition: "every returned value comes from live filesystem metadata or document text",
     verification: "filesystem stat/readback plus foreground window check for opened files",
     permissions: "read-only", cancellation: "abort-before-action", resources: ["filesystem", "foreground_window"], reversible: "always",
+    exposedInPlan: true,
+  },
+  {
+    name: "browser_task", tool: "browser_task", executor: "unifiedRouter browser_task (browserDestination + goal DOM search/read)",
+    purpose: "Open a public site in the browser, search inside it, and read the resulting page with verified navigation.",
+    inputs: ["site", "query", "read"], inputSchema: { site: "brand or host", query: "search text", read: "what to read on the result page" },
+    preconditions: ["public HTTPS site", "debuggable browser for DOM grounding or safe research fallback"],
+    outcome: "in-site search completed and result page read", postcondition: "search changed the page and the read text comes from the live page",
+    verification: "foreground browser check, DOM search change detection and page text extraction",
+    permissions: "read-only", cancellation: "abort-before-action", resources: ["browser", "foreground_window"], reversible: "always",
     exposedInPlan: true,
   },
   {

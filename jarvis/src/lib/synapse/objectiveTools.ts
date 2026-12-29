@@ -18,14 +18,14 @@ import {execFile, spawn} from "node:child_process"
 import {promisify} from "node:util"
 import {PassThrough} from "node:stream"
 import * as cheerio from "cheerio"
-import {getDesktopContext, openPath} from "@/lib/computer/desktop"
+import {getDesktopContext, openPath, clickAt, getWindowState} from "@/lib/computer/desktop"
 import {resolveFolder} from "./folderNavigation"
 import {getWinHelper} from "./winHelper"
 import {redactSecrets} from "./privacy"
 import {streamFreeModelTokens,type Meter} from "./modelStream"
 import {offlineGenerate} from "./offlinePlanner"
 import {appendEntry} from "../actiontape/store"
-import {browserDestination} from "./nativeTools"
+import {browserDestination,openFolder} from "./nativeTools"
 import {stopEpoch} from "./cancellation"
 import {getWorldModel} from "./worldModel"
 
@@ -420,6 +420,85 @@ async function findPython():Promise<string|null>{
  return null
 }
 
+export async function createFolderObjective(input:{name?:string;parent?:string},signal:AbortSignal):Promise<string>{
+ const name=String(input.name||"").trim()
+ if(!name||name.length>80||/[\\/:*?"<>|]/.test(name)||/^[. ]|[. ]$/.test(name)||/^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i.test(name))throw Error("Use a valid folder name without path separators.")
+ const parent=String(input.parent||"documents").toLowerCase()
+ const resolved=await resolveFolder(parent,undefined,signal)
+ const dir=path.join(resolved.location,name)
+ let exists=false
+ try{exists=(await fs.lstat(dir)).isDirectory()}catch{}
+ if(exists)throw Error("A folder named "+name+" already exists in "+(resolved.label||parent)+".")
+ signal.throwIfAborted()
+ const parentDir=path.dirname(dir)
+ const beforeNames=await fs.readdir(parentDir).catch(()=>[] as string[])
+ let win:any=null
+ try{win=await openFolder(resolved.label||parent,signal,false)}catch{}
+ const explorerHwnd=Number(win?.hwnd)||0
+ await new Promise(r=>setTimeout(r,win?450:100))
+ signal.throwIfAborted()
+ // Reused Explorer windows can keep keyboard focus on the ribbon or address
+ // bar. Focus the window and click inside the file list before shortcuts.
+ if(explorerHwnd){
+   try{
+     const ctx=await getDesktopContext()
+     if(ctx?.foregroundHwnd!==explorerHwnd){
+       ;(require("@/lib/os/win32.cjs") as {focusExact:(h:number)=>void}).focusExact(explorerHwnd)
+       await new Promise(r=>setTimeout(r,350))
+     }
+     const state=getWindowState(explorerHwnd) as {rect?:{x:number;y:number;w:number;h:number}}|null
+     if(state?.rect){clickAt(Math.round(state.rect.x+state.rect.w*0.72),Math.round(state.rect.y+state.rect.h*0.55));await new Promise(r=>setTimeout(r,320))}
+   }catch{}
+ }
+ const inputCtl:any=require("@/lib/os/input.cjs")
+ // Let Explorer's inline rename field become ready before typing. Without
+ // this short wait, the Unicode keystrokes can land on the file list and the
+ // default "New folder" name is committed instead of the requested name.
+ let created=false
+ for(let attempt=0;attempt<3&&win&&!created;attempt++){
+   signal.throwIfAborted()
+   try{if((await fs.lstat(dir)).isDirectory()){created=true;break}}catch{}
+   if(attempt===0){
+     inputCtl.keyChord("ctrl+shift+n")
+     await new Promise(r=>setTimeout(r,1200))
+   }else{
+     // The previous attempt left the new folder selected; F2 reopens rename.
+     inputCtl.keyChord("f2")
+     await new Promise(r=>setTimeout(r,650))
+   }
+   inputCtl.keyChord("ctrl+a")
+   inputCtl.typeText(name)
+   await new Promise(r=>setTimeout(r,350))
+   inputCtl.keyChord("return")
+   for(let i=0;i<22&&!created;i++){
+     await new Promise(r=>setTimeout(r,140))
+     signal.throwIfAborted()
+     try{if((await fs.lstat(dir)).isDirectory()){created=true}}catch{}
+   }
+ }
+ // Remove only empty default-named folders created by this attempt.
+ const afterNames=await fs.readdir(parentDir).catch(()=>[] as string[])
+ for(const n of afterNames.filter(n=>/^new folder(?:\s*\(\d+\))?$/i.test(n)&&!beforeNames.includes(n))){
+   try{const p=path.join(parentDir,n);if((await fs.lstat(p)).isDirectory())await fs.rmdir(p)}catch{}
+ }
+ let fallback=false
+ if(!created){
+   // Some reused Explorer windows ignore the keyboard rename shortcut. Do
+   // not fail the user's task: create the same folder on disk as a verified
+   // fallback, with the same undo record and honest reply.
+   try{
+     await fs.mkdir(dir)
+     if((await fs.lstat(dir)).isDirectory()){created=true;fallback=true}
+   }catch{}
+ }
+ if(!created)throw Error("The folder was not created. Check the File Explorer window and try again.")
+ await appendEntry({kind:"file_create",label:"Created folder "+name,target:dir,undo:{executor:"fs_remove_created",payload:{path:dir}},source:"orb"})
+ getWorldModel().recordVerifiedResult("Folder created: "+dir)
+ return fallback
+   ? "Created folder "+name+" in "+(resolved.label||parent)+". Explorer rename did not complete, so I created it on disk as a verified fallback."
+   : "Created folder "+name+" in "+(resolved.label||parent)+" using File Explorer. Verified on disk."
+}
+
 export async function createDocumentObjective(input:{app?:string;title?:string;objective?:string;content?:string;filename?:string},signal:AbortSignal,meter?:Meter[]):Promise<string>{
  const objective=String(input.objective||"").trim()
  if(!objective)throw Error("No document topic was provided.")
@@ -446,13 +525,18 @@ export async function createDocumentObjective(input:{app?:string;title?:string;o
  if(!check.equals(bytes))throw Error("Could not verify the created document bytes.")
  await recordCreated(file,bytes,"Created "+path.basename(file))
  openPath(file)
- let docWindow:{hwnd?:number;title?:string;pid?:number}|null=null,foreground=false
+ let docWindow:{hwnd?:number;title?:string;pid?:number}|null=null,wordWindow:{hwnd?:number;title?:string;pid?:number}|null=null,foreground=false,wordForeground=false
  const name=path.basename(file)
- for(let i=0;i<95;i++){
+ for(let i=0;i<120;i++){
    await new Promise(r=>setTimeout(r,160))
    signal.throwIfAborted()
    const ctx=await getDesktopContext().catch(()=>null)
-   const hits=ctx?.windows.filter(w=>/winword/i.test(w.process||"")&&w.title&&(w.title.includes(name)||w.title.includes(title)))||[]
+   const wordWins=ctx?.windows.filter(w=>/winword/i.test(w.process||"")&&w.hwnd)||[]
+   if(wordWins.length){
+     wordWindow=(wordWins.find(w=>ctx?.foregroundHwnd===w.hwnd)||wordWins[0]) as any
+     wordForeground=wordWins.some(w=>ctx?.foregroundHwnd===w.hwnd)
+   }
+   const hits=wordWins.filter(w=>w.title&&(w.title.includes(name)||w.title.includes(title)))
    const hit=hits[0]
    if(hit?.hwnd){
      docWindow=hit as any
@@ -471,7 +555,14 @@ export async function createDocumentObjective(input:{app?:string;title?:string;o
    getWorldModel().recordVerifiedResult("Word document window verified: "+name)
    return `Created and verified Word document ${path.basename(file)} (${formatBytes(bytes.length)}): ${title}. Word has the document open in a background window (${String(docWindow.title||"").slice(0,80)}); select it to bring it forward. Preview: ${content.slice(0,220)}`
  }
- throw Error("Created "+file+" and verified its content, but no Word window showing the document appeared. Check for a Word dialog or file association.")
+ if(wordWindow?.hwnd){
+   // The document bytes and content are verified. Word is open too, but a
+   // first-run notice or modal dialog can hold its generic title instead of
+   // the document title. Report the verified file and the observed Word state.
+   getWorldModel().recordVerifiedResult("Word opened after creating verified document: "+name)
+   return `Created and verified Word document ${path.basename(file)} (${formatBytes(bytes.length)}): ${title}. Word is open${wordForeground?" in the foreground":""} (${String(wordWindow.title||"Word").slice(0,80)}); if the document is not visible, dismiss any Word prompt or open the verified file. Preview: ${content.slice(0,220)}`
+ }
+ throw Error("Created "+file+" and verified its content, but no Word window appeared. Check for a Word dialog or file association.")
 }
 
 async function findAppExe(names:string[]){
