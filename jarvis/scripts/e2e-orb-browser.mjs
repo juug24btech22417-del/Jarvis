@@ -251,13 +251,17 @@ const morph = await page.evaluate(() => {
   return {
     dockAnim: dock ? getComputedStyle(dock).animationName : "",
     chips: chips.length,
-    chipsAnimated: chips.every((c) => getComputedStyle(c).animationName === "chip-orbit"),
+    chipsAnimated: chips.every((c) => getComputedStyle(c).animationName === "chip-fade"),
     islandHidden: hidden,
+    sameSurface: dock
+      ? getComputedStyle(dock).backgroundImage ===
+        getComputedStyle(document.querySelector(".orb-panel") || dock).backgroundImage || !document.querySelector(".orb-panel")
+      : false,
   };
 });
 check(
-  "morph is animated (dock blooms in, chips stagger, orb shrinks away)",
-  /orb-bloom/.test(morph.dockAnim) && morph.chips === 3 && morph.chipsAnimated && morph.islandHidden,
+  "morph is simple and matches the normal panel (fade/slide in, chips stagger, orb hides)",
+  /panel-flight/.test(morph.dockAnim) && morph.chips === 3 && morph.chipsAnimated && morph.islandHidden,
   JSON.stringify(morph)
 );
 await page.screenshot({ path: path.join(OUT, "05-copy-dock.png"), omitBackground: true });
@@ -287,8 +291,8 @@ const orbBack = await page.evaluate(() => {
   return { hidden, visible: !!island };
 });
 check(
-  "close folds the capsule away and brings the orb back",
-  /orb-fold/.test(closingAnim) && dockGone && orbBack.visible && !orbBack.hidden,
+  "close fades the panel away and brings the orb back",
+  /dock-out/.test(closingAnim) && dockGone && orbBack.visible && !orbBack.hidden,
   JSON.stringify({ closingAnim, dockGone, orbBack })
 );
 await page.screenshot({ path: path.join(OUT, "06-dock-closed.png"), omitBackground: true });

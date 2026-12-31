@@ -580,13 +580,13 @@ export default function OrbPage() {
     }
   };
 
-  // Fold the dock back into the orb (420ms) before the next view appears.
+  // Fade the dock out (200ms) before the next view appears.
   const foldDock = (done: () => void) => {
     setDockClosing(true);
     window.setTimeout(() => {
       setDockClosing(false);
       done();
-    }, 420);
+    }, 210);
   };
 
   const openFromText = async (text: string): Promise<string> => {
@@ -2361,13 +2361,12 @@ export default function OrbPage() {
   useEffect(() => {
     const el = orbWrapRef.current;
     if (!el) return;
-    el.style.transition =
-      "transform 460ms cubic-bezier(0.22,1,0.36,1), opacity 320ms ease, filter 380ms ease";
+    el.style.transition = "transform 220ms ease, opacity 180ms ease";
     el.style.transformOrigin = "50% 46%";
     if (morphing) {
-      el.style.transform = "translateY(-10px) scale(0.5) rotate(-16deg)";
+      el.style.transform = "scale(0.86)";
       el.style.opacity = "0";
-      el.style.filter = "blur(12px) brightness(1.6)";
+      el.style.filter = "";
       el.style.pointerEvents = "none";
     } else {
       el.style.transform = "";
@@ -2523,22 +2522,11 @@ export default function OrbPage() {
           data-copy-kind={selDetection.kind}
           dir="auto"
         >
-          <div className="copy-dock__aura" />
-          <div className="copy-dock__sheen" />
-          <div className="copy-dock__top">
-            <span className="copy-dock__orb" aria-hidden="true">
-              <i />
-              <b />
+          <div className="copy-dock__head">
+            <span className="copy-dock__label">
+              <i className="copy-dock__dot" />
+              {selSource === "clipboard" ? "Copied" : "Selected"} · {selDetection.label}
             </span>
-            <div className="copy-dock__text">
-              <span className="copy-dock__badge">
-                {selSource === "clipboard" ? "Copied" : "Selected"} · {selDetection.label}
-              </span>
-              <span className="copy-dock__snippet">
-                “{selText.replace(/\s+/g, " ").slice(0, 92)}
-                {selText.length > 92 ? "…" : ""}”
-              </span>
-            </div>
             <button
               type="button"
               className="copy-dock__close"
@@ -2552,8 +2540,12 @@ export default function OrbPage() {
                 });
               }}
             >
-              <X size={13} strokeWidth={2.4} />
+              <X size={13} strokeWidth={2.2} />
             </button>
+          </div>
+          <div className="copy-dock__snippet" dir="auto">
+            “{selText.replace(/\s+/g, " ").slice(0, 150)}
+            {selText.length > 150 ? "…" : ""}”
           </div>
           <div className="copy-dock__chips">
             {selChips.map((c, i) => (
@@ -2562,7 +2554,7 @@ export default function OrbPage() {
                 type="button"
                 className="copy-chip"
                 data-copy-action={c.id}
-                style={{ animationDelay: `${170 + i * 55}ms` }}
+                style={{ animationDelay: `${70 + i * 28}ms` }}
                 disabled={!!dockBusy || dockClosing}
                 onClick={() => void runSelection(c)}
               >
@@ -2572,7 +2564,7 @@ export default function OrbPage() {
             ))}
           </div>
           <div className="copy-dock__foot">
-            {dockBusy ? "Working on it…" : "Tap an option. × folds back into the orb."}
+            {dockBusy ? "Working on it…" : "Pick an option, or × to go back to the orb."}
           </div>
         </div>
       )}
@@ -3513,136 +3505,85 @@ export default function OrbPage() {
       <style>{`
         /* The orb is a desktop companion; Next's dev badge must not sit on it. */
         nextjs-portal { display: none !important; }
-        /* Copy dock — the orb, morphed into its action capsule. */
+        /* Copy panel — same surface, border, radius and type as the normal orb
+           panel, with a plain fade/slide in and simple flat option pills. */
         .copy-dock {
           position: absolute;
           top: 12px;
           left: 12px;
           width: 348px;
           z-index: 40;
-          padding: 13px 13px 10px;
-          border-radius: 28px;
+          padding: 11px 12px 9px;
+          border-radius: 25px;
           border: 1px solid transparent;
           overflow: hidden;
+          color: #ececf0;
           background:
-            radial-gradient(ellipse at 12% -22%, rgba(96,112,140,0.55), transparent 60%) padding-box,
-            linear-gradient(160deg, #1a1c22, #0b0c10 72%, #13141a) padding-box,
-            linear-gradient(145deg, #c3cbd9, #4a4d59 26%, #292b33 72%, #7a7e8a) border-box;
-          box-shadow:
-            inset 0 1px 1px rgba(255,255,255,0.14),
-            inset 0 -1px 3px rgba(0,0,0,0.55),
-            0 24px 48px -18px rgba(0,0,0,0.95),
-            0 6px 16px -8px rgba(0,0,0,0.7);
-          backdrop-filter: blur(26px) saturate(140%);
+            radial-gradient(ellipse at 9% -35%, #333944, transparent 76%) padding-box,
+            linear-gradient(145deg, #17181c, #101115) padding-box,
+            linear-gradient(155deg, #828995, #393b45 33%, #292a30 75%, #555962) border-box;
+          box-shadow: inset 0 1px 1px #ffffff12, 0 12px 26px -16px #000c;
           font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-          transform-origin: 50% 0%;
-          animation: orb-bloom 640ms cubic-bezier(0.19, 1.27, 0.29, 1) both;
-          will-change: transform, opacity, filter;
+          transform-origin: 50% 0;
+          animation: panel-flight 0.38s cubic-bezier(0.18, 0.88, 0.18, 1) both;
         }
         .copy-dock.is-closing {
-          animation: orb-fold 420ms cubic-bezier(0.55, 0, 0.3, 1) both;
+          animation: dock-out 0.2s ease-in both;
           pointer-events: none;
         }
-        .copy-dock__aura {
-          position: absolute; left: 50%; top: -46px; width: 300px; height: 230px;
-          transform: translateX(-50%);
-          background: radial-gradient(closest-side, rgba(140,180,255,0.22), transparent 72%);
-          pointer-events: none;
-          animation: aura-pulse 2.8s ease-in-out infinite alternate;
+        .copy-dock__head {
+          display: flex; align-items: center; justify-content: space-between; gap: 8px;
+          margin: 1px 2px 5px 3px;
         }
-        .copy-dock.is-closing .copy-dock__aura { opacity: 0; transition: opacity .2s ease; }
-        .copy-dock__sheen {
-          position: absolute; inset: -30% 0;
-          background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,0.08) 47%, rgba(255,255,255,0.14) 49%, transparent 60%);
-          transform: translateX(-110%);
-          pointer-events: none;
-          animation: dock-sheen 1.15s 0.1s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+        .copy-dock__label {
+          display: flex; align-items: center; gap: 7px; min-width: 0;
+          font-size: 10px; letter-spacing: 0.16em; font-weight: 600; text-transform: uppercase;
+          color: #d6d9e0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .copy-dock__top { display: flex; align-items: center; gap: 9px; position: relative; z-index: 1; }
-        .copy-dock__orb {
-          position: relative; flex: none; width: 32px; height: 32px; border-radius: 50%;
-          display: grid; place-items: center;
-          background: radial-gradient(circle at 32% 28%, #3a3d46, #0b0c10 62%, #05060a);
-          box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18), inset 0 -3px 6px rgba(0,0,0,0.65), 0 4px 10px -3px rgba(0,0,0,0.9);
-        }
-        .copy-dock__orb b {
-          width: 9px; height: 9px; border-radius: 50%;
-          background: radial-gradient(circle at 35% 30%, #eaf4ff, #8fb7ff 55%, #3d66d9);
-          box-shadow: 0 0 10px rgba(156,192,255,0.8), 0 0 22px rgba(110,168,255,0.4);
-          animation: orb-core 2.4s ease-in-out infinite alternate;
-        }
-        .copy-dock__orb i {
-          position: absolute; inset: -4px; border-radius: 50%;
-          background: conic-gradient(transparent 8%, rgba(194,212,240,0.55) 21%, #e3ecff 23%, transparent 24%, transparent 56%, rgba(158,172,196,0.33) 74%, transparent 82%);
-          -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 91%, transparent 100%);
-          mask: radial-gradient(closest-side, transparent 86%, #000 91%, transparent 100%);
-          animation: copy-orbit 5s linear infinite;
-        }
-        .copy-dock__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-        .copy-dock__badge {
-          font-family: var(--font-orbitron, "Segoe UI"), "Segoe UI", sans-serif;
-          font-size: 7px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
-          color: #b8d8d4;
-        }
-        .copy-dock__snippet {
-          font-size: 11px; line-height: 1.42; color: rgba(255,255,255,0.86); letter-spacing: -0.05px;
-          display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        .copy-dock__dot {
+          flex: none; width: 5px; height: 5px; border-radius: 50%;
+          background: #b0dbd4; box-shadow: 0 0 8px #76e7cc60;
         }
         .copy-dock__close {
-          flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
-          color: #121419; border: 0;
-          background: linear-gradient(155deg, #fff, #c7ccd8);
-          box-shadow: inset 0 1px 0 #fff, 0 3px 9px -3px rgba(0,0,0,0.85);
-          transition: transform .26s cubic-bezier(0.19, 1.27, 0.29, 1), filter .2s ease;
+          flex: none; display: grid; place-items: center; width: 25px; height: 25px;
+          border-radius: 8px; border: 0; background: transparent; color: #a4a6ad;
+          transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
         }
-        .copy-dock__close:hover { transform: scale(1.1) rotate(90deg); filter: brightness(1.06); }
-        .copy-dock__close:active { transform: scale(0.9); }
-        .copy-dock__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; position: relative; z-index: 1; }
+        .copy-dock__close:hover { background: rgba(255,255,255,0.09); color: #fff; }
+        .copy-dock__close:active { transform: scale(0.94); }
+        .copy-dock__snippet {
+          margin: 0 3px 9px; font-size: 12.5px; line-height: 1.5; color: #ececf0;
+          display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .copy-dock__chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 2px; }
         .copy-chip {
-          display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px;
-          border: 1px solid transparent; font-size: 10.5px; font-weight: 600; letter-spacing: -0.05px; color: #e9ebf1;
-          background:
-            radial-gradient(ellipse at 20% 0%, rgba(150,170,200,0.28), transparent 70%) padding-box,
-            linear-gradient(160deg, #262931, #15171c) padding-box,
-            linear-gradient(150deg, #8f95a3, #383b44 40%, #25272e 76%, #5d616c) border-box;
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 4px 10px -6px rgba(0,0,0,0.9);
-          transform-origin: 50% -18px;
-          transition: transform .24s cubic-bezier(0.19, 1.27, 0.29, 1), box-shadow .2s ease, color .2s ease, filter .2s ease;
-          animation: chip-orbit 540ms cubic-bezier(0.19, 1.27, 0.29, 1) both;
+          display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 999px;
+          font-size: 11px; font-weight: 600; letter-spacing: 0.01em;
+          color: rgba(255,255,255,0.86); background: rgba(255,255,255,0.07);
+          border: 1px solid rgba(255,255,255,0.11);
+          transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+          animation: chip-fade 0.22s ease both;
         }
         .copy-chip:hover:not(:disabled) {
-          transform: translateY(-2px) scale(1.045); color: #fff; filter: brightness(1.12);
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 10px 18px -10px rgba(157,192,255,0.65), 0 0 0 1px rgba(180,205,255,0.2);
+          background: rgba(124,214,255,0.16); border-color: rgba(141,227,255,0.4); color: #fff;
         }
-        .copy-chip:active:not(:disabled) { transform: scale(0.94); }
-        .copy-chip:disabled { opacity: .55; cursor: default; }
+        .copy-chip:active:not(:disabled) { transform: scale(0.97); }
+        .copy-chip:disabled { opacity: 0.55; cursor: default; }
         .copy-chip__spin {
           width: 9px; height: 9px; border-radius: 999px; border: 1.5px solid rgba(190,220,240,0.3);
-          border-top-color: #dff1ff; animation: copy-spin .7s linear infinite;
+          border-top-color: #dff1ff; animation: copy-spin 0.7s linear infinite;
         }
         .copy-dock__foot {
-          margin-top: 9px; font-size: 8px; letter-spacing: 0.05em; color: rgba(255,255,255,0.34);
-          position: relative; z-index: 1;
+          margin: 8px 3px 1px; font-size: 9px; letter-spacing: 0.03em; color: rgba(255,255,255,0.32);
         }
-        @keyframes orb-bloom {
-          0% { opacity: 0; transform: translateY(-8px) scale(0.16); filter: blur(18px) brightness(1.9); clip-path: inset(0 42% 74% 42% round 999px); }
-          42% { opacity: 1; filter: blur(0) brightness(1.12); }
-          70% { transform: translateY(1px) scale(1.022); }
-          100% { opacity: 1; transform: none; filter: blur(0) brightness(1); clip-path: inset(0 round 28px); }
+        @keyframes dock-out {
+          from { opacity: 1; transform: none; }
+          to { opacity: 0; transform: translateY(-6px) scale(0.97); }
         }
-        @keyframes orb-fold {
-          0% { opacity: 1; transform: none; filter: blur(0); clip-path: inset(0 round 28px); }
-          100% { opacity: 0; transform: translateY(-6px) scale(0.16); filter: blur(16px) brightness(1.7); clip-path: inset(0 42% 74% 42% round 999px); }
+        @keyframes chip-fade {
+          from { opacity: 0; transform: translateY(4px); }
+          to { opacity: 1; transform: none; }
         }
-        @keyframes chip-orbit {
-          0% { opacity: 0; transform: translateY(-24px) scale(0.3); filter: blur(9px); }
-          55% { opacity: 1; filter: blur(0); }
-          100% { opacity: 1; transform: none; filter: blur(0); }
-        }
-        @keyframes dock-sheen { to { transform: translateX(110%); } }
-        @keyframes copy-orbit { to { transform: rotate(360deg); } }
-        @keyframes orb-core { from { transform: scale(0.9); opacity: .82; } to { transform: scale(1.08); opacity: 1; } }
-        @keyframes aura-pulse { from { opacity: .55; transform: translateX(-50%) scale(0.94); } to { opacity: 1; transform: translateX(-50%) scale(1.05); } }
         @keyframes chip-in { from { opacity: 0; transform: translateY(7px) scale(0.84); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
         @keyframes copy-spin { to { transform: rotate(360deg); } }
         .aware-dock {
@@ -3707,9 +3648,8 @@ export default function OrbPage() {
         .orb-suggest__chip:hover:not(:disabled) { background: rgba(124,214,255,0.16); border-color: rgba(141,227,255,0.38); transform: translateY(-1px); }
         .orb-suggest__chip:disabled { opacity: .55; }
         @media (prefers-reduced-motion: reduce) {
-          .copy-dock, .copy-dock.is-closing, .copy-chip, .aware-dock, .aware-chip, .act-bar,
-          .copy-dock__sheen, .copy-dock__orb i, .copy-dock__orb b, .copy-dock__aura { animation: none; }
-          .copy-chip, .aware-chip, .act-btn, .copy-dock__close { transition: none; }
+          .copy-dock, .copy-dock.is-closing, .copy-chip, .orbit-tools, .act-bar { animation: none !important; }
+          .copy-chip, .act-btn, .copy-dock__close { transition: none !important; }
           .act-bar__pulse { animation: none; }
         }
       `}</style>
