@@ -231,6 +231,25 @@ function Handle-UiaTree($req) {
   return @{ ok = $true; elements = @($out) }
 }
 
+function Handle-GetSelection {
+  # Selected text in whatever app has focus. Browsers with the JARVIS debug
+  # port are read directly over DevTools; this covers every other app.
+  try {
+    $el = [System.Windows.Automation.AutomationElement]::FocusedElement
+    if ($null -eq $el) { return @{ ok = $true; text = '' } }
+    $tp = $null
+    if ($el.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$tp)) {
+      $ranges = $tp.GetSelection()
+      $sb = New-Object System.Text.StringBuilder
+      foreach ($r in $ranges) { [void]$sb.Append($r.GetText(1500)) }
+      return @{ ok = $true; text = $sb.ToString() }
+    }
+    return @{ ok = $true; text = '' }
+  } catch {
+    return @{ ok = $true; text = '' }
+  }
+}
+
 function Handle-UiaFocused {
   try {
     $el = [System.Windows.Automation.AutomationElement]::FocusedElement
@@ -530,9 +549,38 @@ while ($true) {
         @{ok=$true;handles=$matched;location=$location;previous=$previous;foreground=[JSynapseWin]::GetForegroundWindow().ToInt64()}
       }
       'uia_focused' { Handle-UiaFocused }
+      'get_selection' { Handle-GetSelection }
       'uia_invoke' { Handle-UiaInvoke $req }
       'capture' { Handle-Capture $req }
       'ocr' { Handle-Ocr $req }
+      'foreground_window' {
+        $h=[JSynapseWin]::GetForegroundWindow()
+        $title=''; $proc=''
+        try { $title=[System.Windows.Automation.AutomationElement]::FromHandle($h).Current.Name } catch {}
+        try { $procId=0; [void][JSynapseWin]::GetWindowThreadProcessId($h,[ref]$procId); $proc=[string](Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName } catch {}
+        @{ ok = $true; hwnd = $h.ToInt64(); title = $title; process = $proc }
+      }
+      'paste_to_window' {
+        $h=[IntPtr]::new([long]$req.hwnd)
+        $txt=[string]$req.text
+        if($h -eq [IntPtr]::Zero -or !$txt){ throw 'Nothing to paste.' }
+        [System.Windows.Forms.Clipboard]::SetDataObject($txt, $true, 5, 20)
+        $ok=$true
+        if([JSynapseWin]::GetForegroundWindow() -ne $h){ $ok=Force-JarvisForeground $h }
+        if(-not $ok){
+          @{ ok = $false; copied = $true; error = 'I could not switch back to that app. The result is on your clipboard — press Ctrl+V.' }
+        } else {
+          Start-Sleep -Milliseconds 160
+          [JSynapseWin]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero)
+          Start-Sleep -Milliseconds 20
+          [JSynapseWin]::keybd_event(0x56, 0, 0, [UIntPtr]::Zero)
+          Start-Sleep -Milliseconds 20
+          [JSynapseWin]::keybd_event(0x56, 0, 2, [UIntPtr]::Zero)
+          [JSynapseWin]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
+          Start-Sleep -Milliseconds 60
+          @{ ok = $true }
+        }
+      }
       'clipboard_set' {
         [System.Windows.Forms.Clipboard]::SetDataObject([string]$req.text, $true, 5, 20)
         @{ ok = $true }

@@ -10,6 +10,7 @@
 // answer, the code block, and whether that code can be applied over the
 // copied text on screen.
 import { callJsonLlm } from "@/lib/llm/fastJson";
+import { agentLlm, parseJsonLoose } from "@/lib/agent/llm";
 import {
   KIND_META,
   findAction,
@@ -288,26 +289,49 @@ export async function runClipAction(args: {
     });
   } else {
     const contextLine = args.source ? `Copied from: ${args.source}\n` : "";
-    raw = await callJsonLlm<Record<string, any>>({
-      system: SYSTEM,
-      user: [
-        contextLine,
-        `Detected kind: ${label} (${kind})`,
-        `Chosen action: ${actionLabel}`,
-        `Instruction: ${instruction}`,
-        "",
-        "Snippet:",
-        '"""',
-        text,
-        '"""',
-        "",
-        "Respond with the strict JSON object now.",
-      ].join("\n"),
-      maxTokens: 1600,
-      temperature: 0.2,
-      label: `Clip:${actionId}`,
-      timeoutMs: 14_000,
-    });
+    const user = [
+      contextLine,
+      `Detected kind: ${label} (${kind})`,
+      `Chosen action: ${actionLabel}`,
+      `Instruction: ${instruction}`,
+      "",
+      "Snippet:",
+      '"""',
+      text,
+      '"""',
+      "",
+      "Respond with the strict JSON object now.",
+    ].join("\n");
+    try {
+      raw = await callJsonLlm<Record<string, any>>({
+        system: SYSTEM,
+        user,
+        maxTokens: 1600,
+        temperature: 0.2,
+        label: `Clip:${actionId}`,
+        timeoutMs: 14_000,
+      });
+    } catch {
+      raw = null;
+    }
+    // Fallback: the agent model pool can still answer when the fast JSON
+    // providers are rate-limited or down.
+    if (!raw) {
+      try {
+        const out = await agentLlm({
+          system: SYSTEM,
+          user,
+          maxTokens: 1600,
+          temperature: 0.2,
+          timeoutMs: 28_000,
+          label: `Clip:${actionId}`,
+        });
+        const parsed = parseJsonLoose<Record<string, any>>(out);
+        if (parsed && typeof parsed === "object") raw = parsed;
+      } catch {
+        /* stay offline */
+      }
+    }
   }
 
   if (!raw) {

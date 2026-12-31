@@ -41,6 +41,7 @@ import {
 import CommandBar from "@/components/panels/CommandBar";
 import "@/components/orb/command.css";
 import { needsVoiceReview } from "@/lib/voiceReview";
+import { detectClip, type ClipAction } from "@/lib/agent/clipboardDetect";
 import Island, {type IslandData} from "@/components/orb/Island";
 import type { Gaze } from "@/components/orb/OrbCore";
 import { useJarvisStore, type Message, type StashedClip, type GhostWorker } from "@/store/jarvis.store";
@@ -134,8 +135,14 @@ declare global {
 
 function formatOrbContent(text: string): React.ReactNode {
   if (!text) return "";
+  // Keep fenced code as real text (shown in a small code block) so a fixed
+  // snippet or answer code is readable in the orb, not just "[code]".
+  const codeBlocks: string[] = [];
   const cleaned = text
-    .replace(/```[\s\S]*?```/g, " [code] ")
+    .replace(/```[^\n]*\n?([\s\S]*?)```/g, (_m, code: string) => {
+      codeBlocks.push(String(code).replace(/\n$/, ""));
+      return ` [[code:${codeBlocks.length - 1}]] `;
+    })
     .replace(/[*_`#>]/g, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -177,8 +184,101 @@ function formatOrbContent(text: string): React.ReactNode {
     parts.push(cleaned.slice(lastIndex));
   }
 
+  if (codeBlocks.length) {
+    const expanded: React.ReactNode[] = [];
+    parts.forEach((part, idx) => {
+      if (typeof part !== "string") {
+        expanded.push(part);
+        return;
+      }
+      const re = /\[\[code:(\d+)\]\]/g;
+      let last = 0;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(part)) !== null) {
+        if (m.index > last) expanded.push(part.slice(last, m.index));
+        expanded.push(
+          <pre
+            key={`code-${idx}-${m.index}`}
+            data-orb-code
+            style={{
+              margin: "4px 0",
+              padding: "6px 8px",
+              borderRadius: 8,
+              background: "rgba(0,0,0,0.45)",
+              border: "1px solid rgba(255,255,255,0.08)",
+              fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+              fontSize: 9.5,
+              lineHeight: 1.45,
+              whiteSpace: "pre-wrap",
+              wordBreak: "break-word",
+              maxHeight: 150,
+              overflowY: "auto",
+              color: "#d7e6ff",
+            }}
+          >
+            {codeBlocks[Number(m[1])] ?? ""}
+          </pre>
+        );
+        last = re.lastIndex;
+      }
+      if (last < part.length) expanded.push(part.slice(last));
+    });
+    return expanded.length > 0 ? expanded : cleaned;
+  }
+
   return parts.length > 0 ? parts : cleaned;
 }
+
+type BrowserSuggestion = {
+  id: string;
+  label: string;
+  prompt: string;
+  kind: "ask" | "selection" | "cross" | "action";
+  action?: string;
+};
+type BrowserAwareness = {
+  attached: boolean;
+  tab: { index: number; title: string; url: string; active: boolean; host: string; pageType?: string } | null;
+  tabs: Array<{ index: number; title: string; url: string; active: boolean; host: string }>;
+  selection: { text: string; source: "" | "page" | "app" };
+  suggestions: BrowserSuggestion[];
+};
+type PageTurn = { question: string; answer: string };
+type ActPreview = {
+  token: string;
+  instruction: string;
+  autoRunMs: number;
+  plan: {
+    summary: string;
+    steps: Array<Record<string, unknown>>;
+    risk: "low" | "high";
+    riskReason: string;
+    highlighted: number;
+  };
+};
+const EMPTY_AWARENESS: BrowserAwareness = {
+  attached: false,
+  tab: null,
+  tabs: [],
+  selection: { text: "", source: "" },
+  suggestions: [],
+};
+type InsertPayload = {
+  text: string;
+  original: string;
+  hwnd: number;
+  appTitle: string;
+  pageUrl: string;
+  source: "clipboard" | "page" | "app";
+};
+const PAGE_QUESTION_RE =
+  /\b(?:this|current|open) (?:page|tab|site|article|video|website|link)|summar(?:i[sz]e|y) (?:this|the|it)|explain (?:this|the page|it) (?:simply|in simple)|key (?:points|takeaways)|what does (?:this|it|the page) say|tl;?dr|on (?:this|the) page|this video|this article|is this a good deal|check (?:the|this) total|what does this form need\b/i;
+const CROSS_TAB_RE =
+  /\b(?:all|open|across|every|these|my|both|other) tabs?\b|\bwhich tab\b|\bcompare (?:my |the |all )?(?:open )?(?:tabs|pages)\b/i;
+const BROWSER_ACTION_START_RE =
+  /^(?:browser[,:\s]+)?(?:click|tap|press|type|fill|select|choose|scroll|go back|open .+ in (?:a )?new tab|switch to tab)\b/i;
+const PAGE_FOLLOWUP_RE =
+  /^(?:and|but|why|how|what about|more|tell me more|explain|elaborate|the (?:first|second|third|last)|it\b|that\b|those\b|these\b|them\b)/i;
 
 export default function OrbPage() {
   const state = useJarvisStore((s) => s.state);
@@ -315,6 +415,564 @@ export default function OrbPage() {
   const notify = (msg: string) => {
     setStatusNotification(msg);
     setTimeout(() => setStatusNotification(null), 3600);
+  };
+
+  // ── Live browser awareness, copy-to-suggest dock, browser actions ───────
+  const [awareness, setAwareness] = useState<BrowserAwareness>(EMPTY_AWARENESS);
+  const awarenessRef = useRef<BrowserAwareness>(EMPTY_AWARENESS);
+  const awSigRef = useRef("");
+  const [clipSuggest, setClipSuggest] = useState<{ text: string; at: number } | null>(null);
+  const [selDismissed, setSelDismissed] = useState("");
+  const [dockBusy, setDockBusy] = useState("");
+  const [dockClosing, setDockClosing] = useState(false);
+  const [insertPayload, setInsertPayload] = useState<InsertPayload | null>(null);
+  const [insertBusy, setInsertBusy] = useState(false);
+  const lastTargetRef = useRef<{ text: string; hwnd: number; title: string } | null>(null);
+  const ignoreClipRef = useRef("");
+  const [actPlan, setActPlan] = useState<ActPreview | null>(null);
+  const actPlanRef = useRef<ActPreview | null>(null);
+  const actTimer = useRef<number | null>(null);
+  const pageHistRef = useRef<Record<string, PageTurn[]>>({});
+  const lastPageAskRef = useRef<{ origin: string; at: number }>({ origin: "", at: 0 });
+
+  const rawSelText = (clipSuggest?.text || awareness.selection.text || "").trim();
+  const selText = rawSelText && rawSelText !== selDismissed ? rawSelText : "";
+  const selSource = clipSuggest ? "clipboard" : awareness.selection.source;
+  // Same classifier as the system clipboard surface: options depend on what
+  // was copied (code, link, video, question, error, message, article, …).
+  const selDetection = useMemo(() => detectClip(selText), [selText]);
+  const selChips = selDetection.actions;
+
+  const applyAwareness = useCallback((next: BrowserAwareness) => {
+    awarenessRef.current = next;
+    const sig = JSON.stringify([
+      next.attached,
+      next.tab?.url,
+      next.tabs.length,
+      next.suggestions.map((s) => s.id),
+      next.selection.text,
+      next.selection.source,
+    ]);
+    if (sig !== awSigRef.current) {
+      awSigRef.current = sig;
+      setAwareness(next);
+    }
+  }, []);
+
+  const refreshAwareness = useCallback(async () => {
+    try {
+      const res = await fetch("/api/orb/browser/awareness", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(4500),
+      });
+      if (!res.ok) return;
+      applyAwareness((await res.json()) as BrowserAwareness);
+    } catch {
+      /* no browser attached or server busy — keep the last state */
+    }
+  }, [applyAwareness]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("jarvis.orb.pageHistory.v1");
+      if (raw) pageHistRef.current = JSON.parse(raw);
+    } catch {
+      /* first run */
+    }
+    void refreshAwareness();
+    // Poll even when the orb window is behind another window: Chromium can
+    // report an Electron window as hidden while it is covered, and the orb
+    // still needs to follow the active browser tab.
+    const id = window.setInterval(() => {
+      void refreshAwareness();
+    }, 1900);
+    const wake = () => void refreshAwareness();
+    window.addEventListener("focus", wake);
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("focus", wake);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, [refreshAwareness]);
+
+  // Track the foreground app when text was selected in a non-browser app.
+  useEffect(() => {
+    const text = awareness.selection.text.trim();
+    if (!text || selSource !== "app") return;
+    if (lastTargetRef.current?.text === text) return;
+    const id = window.setTimeout(() => {
+      void fetch("/api/clipboard/target", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((d: { hwnd?: number; title?: string }) => {
+          if (d?.hwnd) lastTargetRef.current = { text, hwnd: Number(d.hwnd), title: String(d.title || "") };
+        })
+        .catch(() => {});
+    }, 250);
+    return () => window.clearTimeout(id);
+  }, [awareness.selection.text, selSource]);
+
+  // A fresh copy replaces the orb with the suggestion dock for a while.
+  useEffect(() => {
+    if (!clipSuggest) return;
+    setBubbleOpen(false);
+    setInputOpen(false);
+    setShowFeatures(false);
+    setShowHistory(false);
+    setHistoryView(null);
+    setVoiceMenu(false);
+    const id = window.setTimeout(() => {
+      setClipSuggest((cur) => (cur && cur.at === clipSuggest.at ? null : cur));
+    }, 26_000);
+    return () => window.clearTimeout(id);
+  }, [clipSuggest]);
+
+  const handleClipboard = useCallback((raw: string) => {
+    const text = String(raw || "").trim();
+    if (!text) return;
+    // A result we wrote back ourselves must never pop the dock again.
+    if (ignoreClipRef.current && ignoreClipRef.current.trim() === text) {
+      ignoreClipRef.current = "";
+      return;
+    }
+    useJarvisStore.getState().addToClipboardStash({ text, source: "OS Clipboard" });
+    if (text.length < 3) return;
+    setSelDismissed("");
+    setDockClosing(false);
+    setInsertPayload(null);
+    setClipSuggest((prev) => (prev?.text === text ? prev : { text: text.slice(0, 4000), at: Date.now() }));
+    // Remember which app was in front, so "Insert back" can paste there.
+    void fetch("/api/clipboard/target", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { hwnd?: number; title?: string }) => {
+        if (d?.hwnd) lastTargetRef.current = { text, hwnd: Number(d.hwnd), title: String(d.title || "") };
+      })
+      .catch(() => {});
+  }, []);
+
+  const addOrbTurn = (userText: string, assistantText: string, insert?: InsertPayload) => {
+    const s = useJarvisStore.getState();
+    s.setState("idle");
+    s.setStreamingMessage("");
+    s.addMessage({ role: "user", content: userText });
+    s.addMessage({ role: "assistant", content: assistantText });
+    setInsertPayload(insert ?? null);
+    setHistoryView(null);
+    setShowHistory(false);
+    setBubbleOpen(true);
+    setInputOpen(true);
+    setComposerDismissed(false);
+  };
+
+  const setOrbBusy = (on: boolean) => {
+    const s = useJarvisStore.getState();
+    s.setStreamingMessage("");
+    if (on) {
+      setHistoryView(null);
+      setShowHistory(false);
+      setShowFeatures(false);
+      setBubbleOpen(true);
+      setInputOpen(true);
+      setComposerDismissed(false);
+      s.setState("thinking");
+    } else {
+      s.setState("idle");
+    }
+  };
+
+  // Fold the dock back into the orb (420ms) before the next view appears.
+  const foldDock = (done: () => void) => {
+    setDockClosing(true);
+    window.setTimeout(() => {
+      setDockClosing(false);
+      done();
+    }, 420);
+  };
+
+  const openFromText = async (text: string): Promise<string> => {
+    const urls = Array.from(
+      new Set(
+        (text.match(/\b(?:https?:\/\/|www\.)[^\s<>"'`)\]]+/gi) || []).map((u) =>
+          (/^www\./i.test(u) ? `https://${u}` : u).replace(/[.,;:!?]+$/, "")
+        )
+      )
+    ).slice(0, 4);
+    if (!urls.length) {
+      const gh = text.trim().match(/^([\w.-]+)\/([\w.-]+)$/);
+      if (gh && window.jarvisOrb?.openExternal) {
+        window.jarvisOrb.openExternal(`https://github.com/${gh[1]}/${gh[2]}`);
+        return "Opened in your browser.";
+      }
+      throw new Error("No link found to open");
+    }
+    const res = await fetch("/api/orb/browser/open", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ urls }),
+      signal: AbortSignal.timeout(25_000),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      const n = Number(data.opened) || 1;
+      return `Opened ${n} link${n > 1 ? "s" : ""} in a new tab${n > 1 ? "s" : ""}.`;
+    }
+    if (data.attached === false && window.jarvisOrb?.openExternal) {
+      window.jarvisOrb.openExternal(urls[0]);
+      return "Opened in your browser.";
+    }
+    throw new Error(data.error || "Could not open the link");
+  };
+
+  const runSelection = async (action: ClipAction) => {
+    const text = selText;
+    if (!text || dockBusy || dockClosing) return;
+    const aw = awarenessRef.current;
+    const label = action.label;
+    const flat = text.replace(/\s+/g, " ");
+    setDockBusy(action.id);
+    try {
+      if (action.id === "open") {
+        const summary = await openFromText(text);
+        setDockBusy("");
+        foldDock(() => {
+          setSelDismissed(text);
+          setClipSuggest(null);
+          addOrbTurn(`${label}: ${flat.slice(0, 100)}${flat.length > 100 ? "…" : ""}`, summary);
+        });
+        return;
+      }
+      // Run the exact same clipboard action the OS clipboard card runs.
+      const runClip = async () => {
+        const res = await fetch("/api/clipboard/capture", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "act",
+            id: action.id,
+            kind: selDetection.kind,
+            text,
+            source:
+              selSource === "clipboard"
+                ? "system clipboard"
+                : selSource === "page"
+                  ? `browser page: ${aw.tab?.title || ""}`
+                  : "app selection",
+          }),
+          signal: AbortSignal.timeout(45_000),
+        });
+        const json = await res.json().catch(() => ({}));
+        return { ok: res.ok, data: json };
+      };
+      let clipRes = await runClip();
+      const modelDown = (r: typeof clipRes) =>
+        !!r.data?.result && /unreachable|could not reach a model|rate limit|busy/i.test(`${r.data.result.summary || ""} ${r.data.result.answer || ""}`);
+      // One quick retry when the free model is briefly unavailable.
+      if (modelDown(clipRes)) {
+        await new Promise((r) => window.setTimeout(r, 900));
+        clipRes = await runClip();
+      }
+      const { ok: clipOk, data } = clipRes;
+      if (!clipOk || !data?.success || !data?.result) {
+        setDockBusy("");
+        notify(data?.error || "Could not do that with this text");
+        return;
+      }
+      const r = data.result as {
+        kind: string;
+        actionId: string;
+        title: string;
+        summary: string;
+        answer: string;
+        code: string;
+        language: string;
+        applies: boolean;
+        url?: string;
+      };
+      if (r.actionId === "open" && r.url) {
+        const summary = await openFromText(r.url);
+        setDockBusy("");
+        foldDock(() => {
+          setSelDismissed(text);
+          setClipSuggest(null);
+          addOrbTurn(`${label}: ${flat.slice(0, 100)}`, summary);
+        });
+        return;
+      }
+      const parts: string[] = [];
+      const answer = String(r.answer || "").trim();
+      const code = String(r.code || "").trim();
+      if (answer) parts.push(answer);
+      if (code && !answer.includes(code)) parts.push(`\`\`\`${r.language || ""}\n${code}\n\`\`\``);
+      const assistantText = parts.join("\n\n") || r.summary || r.title || "Done.";
+      // What goes back where it came from: code for code actions, text otherwise.
+      const insertText =
+        (r.applies && code) || (code && r.kind === "code") ? code : answer || code || String(r.summary || "").trim();
+      const target = lastTargetRef.current?.text === text ? lastTargetRef.current : null;
+      const payload: InsertPayload | undefined = insertText
+        ? {
+            text: insertText,
+            original: text,
+            hwnd: selSource === "clipboard" || selSource === "app" ? target?.hwnd || 0 : 0,
+            appTitle: target?.title || "",
+            pageUrl: selSource === "page" ? aw.tab?.url || "" : "",
+            source: selSource === "page" ? "page" : selSource === "app" ? "app" : "clipboard",
+          }
+        : undefined;
+      setDockBusy("");
+      foldDock(() => {
+        setSelDismissed(text);
+        setClipSuggest(null);
+        addOrbTurn(`${label}: "${flat.slice(0, 90)}${text.length > 90 ? "…" : ""}"`, assistantText, payload);
+      });
+    } catch (e) {
+      setDockBusy("");
+      notify(e instanceof Error ? e.message : "Could not do that with this text");
+    } finally {
+      void refreshAwareness();
+    }
+  };
+
+  const insertBack = async () => {
+    const p = insertPayload;
+    if (!p || insertBusy) return;
+    setInsertBusy(true);
+    // Our own clipboard write must not raise the dock again.
+    ignoreClipRef.current = p.text;
+    const pageUrl = p.pageUrl || (p.source === "page" ? awarenessRef.current.tab?.url || "" : "");
+    const dbg = (window as unknown as { __jarvisInsertDebug?: unknown });
+    dbg.__jarvisInsertDebug = { started: true, pageUrl, hwnd: p.hwnd, source: p.source };
+    try {
+      const res = await fetch("/api/clipboard/insert", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: p.text,
+          hwnd: p.hwnd || undefined,
+          tabUrl: pageUrl || undefined,
+          original: p.original,
+        }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      const raw = await res.text();
+      let data: { ok?: boolean; copied?: boolean; error?: string; method?: string } = {};
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        data = { ok: false, error: `HTTP ${res.status}: ${raw.slice(0, 120)}` };
+      }
+      dbg.__jarvisInsertDebug = {
+        started: true,
+        pageUrl,
+        hwnd: p.hwnd,
+        source: p.source,
+        status: res.status,
+        res: data,
+      };
+      if (data.ok) {
+        notify(pageUrl ? "Inserted back into the page" : `Inserted back${p.appTitle ? ` into ${p.appTitle}` : ""}`);
+        setInsertPayload(null);
+      } else {
+        notify(data.error || "The result is on your clipboard — press Ctrl+V.");
+      }
+    } catch (err) {
+      ignoreClipRef.current = "";
+      dbg.__jarvisInsertDebug = {
+        started: true,
+        pageUrl,
+        hwnd: p.hwnd,
+        source: p.source,
+        error: err instanceof Error ? err.message : String(err),
+      };
+      notify("Could not insert the result");
+    } finally {
+      setInsertBusy(false);
+    }
+  };
+
+  const runBrowserAsk = async (question: string, scope: "page" | "tabs" | "auto" = "auto") => {
+    const aw = awarenessRef.current;
+    let origin = "";
+    try {
+      origin = new URL(aw.tab?.url || "").origin;
+    } catch {
+      /* no active tab */
+    }
+    setOrbBusy(true);
+    try {
+      const history = scope === "tabs" ? [] : pageHistRef.current[origin] || [];
+      const askOnce = async () => {
+        const res = await fetch("/api/orb/browser/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, scope, history, tabUrl: aw.tab?.url }),
+          signal: AbortSignal.timeout(70_000),
+        });
+        return res.json();
+      };
+      let data = await askOnce();
+      // A single quick retry covers a free model that is briefly busy.
+      if ((!data.ok || !data.answer) && /busy|rate limit|try again|later/i.test(String(data.error || ""))) {
+        await new Promise((r) => window.setTimeout(r, 600));
+        data = await askOnce();
+      }
+      if (!data.ok || !data.answer) {
+        addOrbTurn(question, `I could not answer that: ${data.error || "unknown error"}`);
+        return;
+      }
+      if (data.scope === "page" && origin) {
+        const list = [
+          ...(pageHistRef.current[origin] || []),
+          { question, answer: String(data.answer).slice(0, 1200) },
+        ].slice(-6);
+        pageHistRef.current[origin] = list;
+        try {
+          localStorage.setItem("jarvis.orb.pageHistory.v1", JSON.stringify(pageHistRef.current));
+        } catch {
+          /* storage full or blocked */
+        }
+        lastPageAskRef.current = { origin, at: Date.now() };
+      }
+      addOrbTurn(question, String(data.answer));
+    } catch (e) {
+      addOrbTurn(question, `I could not reach the page reader: ${e instanceof Error ? e.message : "network error"}`);
+    }
+  };
+
+  const clearActTimer = () => {
+    if (actTimer.current) {
+      window.clearTimeout(actTimer.current);
+      actTimer.current = null;
+    }
+  };
+
+  const executeActPlan = async (plan: ActPreview, approved: boolean) => {
+    clearActTimer();
+    actPlanRef.current = null;
+    setActPlan(null);
+    setOrbBusy(true);
+    try {
+      const res = await fetch("/api/orb/browser/act", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stage: "run", token: plan.token, approved }),
+        signal: AbortSignal.timeout(40_000),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        addOrbTurn(plan.instruction, `I stopped: ${data.error || "the action failed"}`);
+        return;
+      }
+      addOrbTurn(plan.instruction, `Done. ${data.detail || plan.plan.summary}.`);
+    } catch (e) {
+      addOrbTurn(plan.instruction, `The action failed: ${e instanceof Error ? e.message : "network error"}`);
+    } finally {
+      void refreshAwareness();
+    }
+  };
+
+  const holdActPlan = (plan: ActPreview) => {
+    clearActTimer();
+    actPlanRef.current = plan;
+    setActPlan(plan);
+    setHistoryView(null);
+    setShowHistory(false);
+    setShowFeatures(false);
+    setComposerDismissed(false);
+    setBubbleOpen(false);
+    setInputOpen(true);
+    if (plan.plan.risk === "low") {
+      actTimer.current = window.setTimeout(() => {
+        const cur = actPlanRef.current;
+        if (cur && cur.token === plan.token) void executeActPlan(cur, false);
+      }, plan.autoRunMs || 1500);
+    }
+  };
+
+  const confirmActPlan = (approved: boolean) => {
+    const cur = actPlanRef.current;
+    if (!cur) return;
+    void executeActPlan(cur, approved);
+  };
+
+  const cancelActPlan = async () => {
+    const cur = actPlanRef.current;
+    if (!cur) return;
+    clearActTimer();
+    actPlanRef.current = null;
+    setActPlan(null);
+    setBubbleOpen(false);
+    setInputOpen(false);
+    notify("Cancelled");
+    try {
+      await fetch("/api/orb/browser/act", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stage: "cancel", token: cur.token }),
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch {
+      /* preview expires on its own */
+    }
+  };
+
+  const startBrowserAction = async (instruction: string) => {
+    setDraft("");
+    setHistoryView(null);
+    setShowHistory(false);
+    setShowFeatures(false);
+    setComposerDismissed(false);
+    setInputOpen(true);
+    try {
+      const planOnce = async () => {
+        const res = await fetch("/api/orb/browser/act", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          // The server always plans against the tab that is active right now.
+          body: JSON.stringify({ instruction, stage: "plan" }),
+          signal: AbortSignal.timeout(45_000),
+        });
+        return res.json();
+      };
+      let data = await planOnce();
+      // One quick retry when a free model is briefly busy.
+      if (!data.handled && !data.ok && /busy|rate limit|try again|later/i.test(String(data.error || ""))) {
+        await new Promise((r) => window.setTimeout(r, 700));
+        data = await planOnce();
+      }
+      if (!data.handled) {
+        // Not a browser action after all — hand it to the normal assistant.
+        useJarvisStore.getState().queueCommand(instruction);
+        return;
+      }
+      if (data.done) {
+        if (data.ok) addOrbTurn(instruction, `Done. ${data.summary || "Action complete"}.`);
+        else addOrbTurn(instruction, `I could not do that: ${data.error || "the browser did not respond"}`);
+        void refreshAwareness();
+        return;
+      }
+      if (!data.ok) {
+        addOrbTurn(instruction, `I could not plan that: ${data.error || "unknown error"}`);
+        return;
+      }
+      holdActPlan({ token: data.token, plan: data.plan, autoRunMs: data.autoRunMs || 1500, instruction });
+    } catch {
+      notify("Browser action failed");
+      useJarvisStore.getState().queueCommand(instruction);
+    }
+  };
+
+  const onSuggestion = (s: BrowserSuggestion) => {
+    if (s.kind === "action") {
+      if (s.prompt.toLowerCase().includes("fill this form")) {
+        void startBrowserAction("Fill this form with sensible details from the page");
+      } else {
+        void startBrowserAction(s.prompt);
+      }
+    } else if (s.kind === "cross") {
+      void runBrowserAsk(s.prompt, "tabs");
+    } else {
+      void runBrowserAsk(s.prompt, "page");
+    }
   };
 
   // ── Action tape undo ────────────────────────────────────────────────────
@@ -666,10 +1324,7 @@ export default function OrbPage() {
     });
 
     const stopClip = host.onClipboardChange?.((text) => {
-      if (text && text.trim()) {
-        useJarvisStore.getState().addToClipboardStash({ text: text.trim(), source: "OS Clipboard" });
-        notify("Captured clip to Magic Stash");
-      }
+      if (text && text.trim()) handleClipboard(text);
     });
 
     const stopEmergency = host.onEmergencyStop?.(() => {
@@ -1614,6 +2269,47 @@ export default function OrbPage() {
       }
     }
 
+    // ── Live browser + page awareness routing ───────────────────────────────
+    if (actPlanRef.current) void cancelActPlan();
+    const aw = awarenessRef.current;
+    const awOn = aw.attached || aw.tabs.length > 0;
+    setShowHistory(false);
+    setHistoryView(null);
+    if (text.toLowerCase() === "/tabs") {
+      setDraft("");
+      void runBrowserAsk("List my open tabs and say in one line what each one is about.", "tabs");
+      return;
+    }
+    if (awOn && BROWSER_ACTION_START_RE.test(text)) {
+      void startBrowserAction(text);
+      return;
+    }
+    if (awOn && aw.tabs.length >= 2 && CROSS_TAB_RE.test(text)) {
+      setDraft("");
+      void runBrowserAsk(text, "tabs");
+      return;
+    }
+    if (awOn && aw.attached && PAGE_QUESTION_RE.test(text)) {
+      setDraft("");
+      void runBrowserAsk(text, "page");
+      return;
+    }
+    // Short follow-ups right after a page answer stay on the same page.
+    if (awOn && aw.attached && PAGE_FOLLOWUP_RE.test(text) && text.length <= 90) {
+      let origin = "";
+      try {
+        origin = new URL(aw.tab?.url || "").origin;
+      } catch {
+        /* no tab */
+      }
+      const last = lastPageAskRef.current;
+      if (origin && last.origin === origin && Date.now() - last.at < 180_000) {
+        setDraft("");
+        void runBrowserAsk(text, "page");
+        return;
+      }
+    }
+
     // Once a window is inside the orb, follow-up questions are about it.
     const focus = devoured && /\b(this|that|it|here|these|those)\b/i.test(text) ? `[FOCUS: ${devoured.title}]\n` : "";
     setShowHistory(false);
@@ -1639,6 +2335,7 @@ export default function OrbPage() {
     showEnvHeal ||
     showUndo ||
     !!stagedFile ||
+    !!actPlan ||
     devourPhase !== "idle" ||
     (state === "thinking" && !composerDismissed) ||
     state === "listening";
@@ -1657,6 +2354,28 @@ export default function OrbPage() {
     }
   }, [cardOpen]);
 
+
+  // Copy / selection turns the orb into a suggestion capsule: the globe
+  // shrinks away while the capsule blooms from its spot.
+  const morphing = !!selText && !cardOpen && !dockClosing;
+  useEffect(() => {
+    const el = orbWrapRef.current;
+    if (!el) return;
+    el.style.transition =
+      "transform 460ms cubic-bezier(0.22,1,0.36,1), opacity 320ms ease, filter 380ms ease";
+    el.style.transformOrigin = "50% 46%";
+    if (morphing) {
+      el.style.transform = "translateY(-10px) scale(0.5) rotate(-16deg)";
+      el.style.opacity = "0";
+      el.style.filter = "blur(12px) brightness(1.6)";
+      el.style.pointerEvents = "none";
+    } else {
+      el.style.transform = "";
+      el.style.opacity = "";
+      el.style.filter = "";
+      el.style.pointerEvents = "";
+    }
+  }, [morphing]);
 
   let content: React.ReactNode = null;
   if (streamingMessage) {
@@ -1791,10 +2510,116 @@ export default function OrbPage() {
         }
       `}</style>
 
+      {/* Idle = only the orb. Page suggestions appear inside the panel when the
+          user opens the orb; copied text raises the copy capsule instead. */}
+
+      {/* ── Copy / selection → the orb blooms into its action capsule ── */}
+      {!cardOpen && selText && (
+        <div
+          className={`copy-dock${dockClosing ? " is-closing" : ""}`}
+          data-orb-hit
+          data-copy-dock
+          data-copy-source={selSource}
+          data-copy-kind={selDetection.kind}
+          dir="auto"
+        >
+          <div className="copy-dock__aura" />
+          <div className="copy-dock__sheen" />
+          <div className="copy-dock__top">
+            <span className="copy-dock__orb" aria-hidden="true">
+              <i />
+              <b />
+            </span>
+            <div className="copy-dock__text">
+              <span className="copy-dock__badge">
+                {selSource === "clipboard" ? "Copied" : "Selected"} · {selDetection.label}
+              </span>
+              <span className="copy-dock__snippet">
+                “{selText.replace(/\s+/g, " ").slice(0, 92)}
+                {selText.length > 92 ? "…" : ""}”
+              </span>
+            </div>
+            <button
+              type="button"
+              className="copy-dock__close"
+              aria-label="Dismiss suggestions"
+              data-copy-close
+              onClick={() => {
+                if (dockClosing) return;
+                foldDock(() => {
+                  setSelDismissed(rawSelText);
+                  setClipSuggest(null);
+                });
+              }}
+            >
+              <X size={13} strokeWidth={2.4} />
+            </button>
+          </div>
+          <div className="copy-dock__chips">
+            {selChips.map((c, i) => (
+              <button
+                key={c.id}
+                type="button"
+                className="copy-chip"
+                data-copy-action={c.id}
+                style={{ animationDelay: `${170 + i * 55}ms` }}
+                disabled={!!dockBusy || dockClosing}
+                onClick={() => void runSelection(c)}
+              >
+                {dockBusy === c.id && <span className="copy-chip__spin" />}
+                {dockBusy === c.id ? `${c.label}…` : c.label}
+              </button>
+            ))}
+          </div>
+          <div className="copy-dock__foot">
+            {dockBusy ? "Working on it…" : "Tap an option. × folds back into the orb."}
+          </div>
+        </div>
+      )}
+
       {/* ── The Card & Panels ── */}
       <div className="relative mt-1.5 w-full px-3">
         {cardOpen && (
           <div data-orb-hit className="orb-panel command-surface" data-listening={dictating}>
+            {/* Browser action preview / confirm gate */}
+            {actPlan && (
+              <div
+                className="act-bar"
+                data-orb-hit
+                data-act-plan
+                data-act-risk={actPlan.plan.risk}
+              >
+                <div className="act-bar__row">
+                  <span className="act-bar__pulse" data-risk={actPlan.plan.risk} />
+                  <span className="act-bar__summary">{actPlan.plan.summary}</span>
+                </div>
+                <div className="act-bar__meta">
+                  {actPlan.plan.risk === "high"
+                    ? actPlan.plan.riskReason || "This can pay, send or delete. Confirm first."
+                    : actPlan.plan.highlighted
+                      ? "Blue ring shown on the page. Running in a moment."
+                      : "Running on the page in a moment."}
+                </div>
+                <div className="act-bar__actions">
+                  <button
+                    type="button"
+                    className="act-btn"
+                    data-act-cancel
+                    onClick={() => void cancelActPlan()}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="act-btn act-btn--primary"
+                    data-act-confirm
+                    onClick={() => confirmActPlan(actPlan.plan.risk === "high")}
+                  >
+                    {actPlan.plan.risk === "high" ? "Yes, do it" : "Do it now"}
+                  </button>
+                </div>
+              </div>
+            )}
             {/* Action Tape Undo tray */}
             {showUndo && undoPlan && (
               <div
@@ -2398,6 +3223,19 @@ export default function OrbPage() {
                       )}
                       <span>{copied ? "Copied" : "Copy"}</span>
                     </button>
+                    {insertPayload && !actPlan && (
+                      <button
+                        type="button"
+                        onClick={() => void insertBack()}
+                        disabled={insertBusy}
+                        className="flex items-center gap-0.5 rounded px-1 py-0.5 text-[8px] text-white/40 transition-colors hover:bg-cyan-500/10 hover:text-cyan-300 disabled:opacity-30"
+                        title="Put the result back where you copied it from"
+                        data-orb-insert
+                      >
+                        <SendToBack className="h-2.5 w-2.5" />
+                        <span>{insertBusy ? "Inserting…" : "Insert back"}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -2561,6 +3399,46 @@ export default function OrbPage() {
               </div>
             )}
 
+            {/* Page suggestions / selection actions inside the open panel */}
+            {!showFeatures && !actPlan && state !== "thinking" && state !== "listening" &&
+              (selText || (awareness.attached && awareness.suggestions.length > 0)) && (
+                <div className="orb-suggest" data-orb-hit>
+                  {selText ? (
+                    <>
+                      <span className="orb-suggest__label">
+                        {selSource === "clipboard" ? "Copied" : "Selected"}
+                      </span>
+                      {selChips.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          className="orb-suggest__chip"
+                          data-copy-action={c.id}
+                          disabled={!!dockBusy}
+                          onClick={() => void runSelection(c)}
+                        >
+                          {dockBusy === c.id ? `${c.label}…` : c.label}
+                        </button>
+                      ))}
+                    </>
+                  ) : (
+                    <>
+                      <span className="orb-suggest__label">On this page</span>
+                      {awareness.suggestions.map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          className="orb-suggest__chip"
+                          onClick={() => onSuggestion(s)}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </>
+                  )}
+                </div>
+              )}
+
             {/* Input Composer — also stays up while the feature burst is open,
                 so the sparkle button never disappears from under the pointer. */}
             {(inputOpen || bubbleOpen || showFeatures) && (
@@ -2580,6 +3458,10 @@ export default function OrbPage() {
                     }
                     if (e.key === "Escape") {
                       e.preventDefault();
+                      if (actPlanRef.current) {
+                        void cancelActPlan();
+                        return;
+                      }
                       setComposerDismissed(true);
                       setInputOpen(false);
                       setBubbleOpen(false);
@@ -2628,6 +3510,209 @@ export default function OrbPage() {
           </div>
         )}
       </div>
+      <style>{`
+        /* The orb is a desktop companion; Next's dev badge must not sit on it. */
+        nextjs-portal { display: none !important; }
+        /* Copy dock — the orb, morphed into its action capsule. */
+        .copy-dock {
+          position: absolute;
+          top: 12px;
+          left: 12px;
+          width: 348px;
+          z-index: 40;
+          padding: 13px 13px 10px;
+          border-radius: 28px;
+          border: 1px solid transparent;
+          overflow: hidden;
+          background:
+            radial-gradient(ellipse at 12% -22%, rgba(96,112,140,0.55), transparent 60%) padding-box,
+            linear-gradient(160deg, #1a1c22, #0b0c10 72%, #13141a) padding-box,
+            linear-gradient(145deg, #c3cbd9, #4a4d59 26%, #292b33 72%, #7a7e8a) border-box;
+          box-shadow:
+            inset 0 1px 1px rgba(255,255,255,0.14),
+            inset 0 -1px 3px rgba(0,0,0,0.55),
+            0 24px 48px -18px rgba(0,0,0,0.95),
+            0 6px 16px -8px rgba(0,0,0,0.7);
+          backdrop-filter: blur(26px) saturate(140%);
+          font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+          transform-origin: 50% 0%;
+          animation: orb-bloom 640ms cubic-bezier(0.19, 1.27, 0.29, 1) both;
+          will-change: transform, opacity, filter;
+        }
+        .copy-dock.is-closing {
+          animation: orb-fold 420ms cubic-bezier(0.55, 0, 0.3, 1) both;
+          pointer-events: none;
+        }
+        .copy-dock__aura {
+          position: absolute; left: 50%; top: -46px; width: 300px; height: 230px;
+          transform: translateX(-50%);
+          background: radial-gradient(closest-side, rgba(140,180,255,0.22), transparent 72%);
+          pointer-events: none;
+          animation: aura-pulse 2.8s ease-in-out infinite alternate;
+        }
+        .copy-dock.is-closing .copy-dock__aura { opacity: 0; transition: opacity .2s ease; }
+        .copy-dock__sheen {
+          position: absolute; inset: -30% 0;
+          background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,0.08) 47%, rgba(255,255,255,0.14) 49%, transparent 60%);
+          transform: translateX(-110%);
+          pointer-events: none;
+          animation: dock-sheen 1.15s 0.1s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+        }
+        .copy-dock__top { display: flex; align-items: center; gap: 9px; position: relative; z-index: 1; }
+        .copy-dock__orb {
+          position: relative; flex: none; width: 32px; height: 32px; border-radius: 50%;
+          display: grid; place-items: center;
+          background: radial-gradient(circle at 32% 28%, #3a3d46, #0b0c10 62%, #05060a);
+          box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18), inset 0 -3px 6px rgba(0,0,0,0.65), 0 4px 10px -3px rgba(0,0,0,0.9);
+        }
+        .copy-dock__orb b {
+          width: 9px; height: 9px; border-radius: 50%;
+          background: radial-gradient(circle at 35% 30%, #eaf4ff, #8fb7ff 55%, #3d66d9);
+          box-shadow: 0 0 10px rgba(156,192,255,0.8), 0 0 22px rgba(110,168,255,0.4);
+          animation: orb-core 2.4s ease-in-out infinite alternate;
+        }
+        .copy-dock__orb i {
+          position: absolute; inset: -4px; border-radius: 50%;
+          background: conic-gradient(transparent 8%, rgba(194,212,240,0.55) 21%, #e3ecff 23%, transparent 24%, transparent 56%, rgba(158,172,196,0.33) 74%, transparent 82%);
+          -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 91%, transparent 100%);
+          mask: radial-gradient(closest-side, transparent 86%, #000 91%, transparent 100%);
+          animation: copy-orbit 5s linear infinite;
+        }
+        .copy-dock__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .copy-dock__badge {
+          font-family: var(--font-orbitron, "Segoe UI"), "Segoe UI", sans-serif;
+          font-size: 7px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
+          color: #b8d8d4;
+        }
+        .copy-dock__snippet {
+          font-size: 11px; line-height: 1.42; color: rgba(255,255,255,0.86); letter-spacing: -0.05px;
+          display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .copy-dock__close {
+          flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+          color: #121419; border: 0;
+          background: linear-gradient(155deg, #fff, #c7ccd8);
+          box-shadow: inset 0 1px 0 #fff, 0 3px 9px -3px rgba(0,0,0,0.85);
+          transition: transform .26s cubic-bezier(0.19, 1.27, 0.29, 1), filter .2s ease;
+        }
+        .copy-dock__close:hover { transform: scale(1.1) rotate(90deg); filter: brightness(1.06); }
+        .copy-dock__close:active { transform: scale(0.9); }
+        .copy-dock__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; position: relative; z-index: 1; }
+        .copy-chip {
+          display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px;
+          border: 1px solid transparent; font-size: 10.5px; font-weight: 600; letter-spacing: -0.05px; color: #e9ebf1;
+          background:
+            radial-gradient(ellipse at 20% 0%, rgba(150,170,200,0.28), transparent 70%) padding-box,
+            linear-gradient(160deg, #262931, #15171c) padding-box,
+            linear-gradient(150deg, #8f95a3, #383b44 40%, #25272e 76%, #5d616c) border-box;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 4px 10px -6px rgba(0,0,0,0.9);
+          transform-origin: 50% -18px;
+          transition: transform .24s cubic-bezier(0.19, 1.27, 0.29, 1), box-shadow .2s ease, color .2s ease, filter .2s ease;
+          animation: chip-orbit 540ms cubic-bezier(0.19, 1.27, 0.29, 1) both;
+        }
+        .copy-chip:hover:not(:disabled) {
+          transform: translateY(-2px) scale(1.045); color: #fff; filter: brightness(1.12);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 10px 18px -10px rgba(157,192,255,0.65), 0 0 0 1px rgba(180,205,255,0.2);
+        }
+        .copy-chip:active:not(:disabled) { transform: scale(0.94); }
+        .copy-chip:disabled { opacity: .55; cursor: default; }
+        .copy-chip__spin {
+          width: 9px; height: 9px; border-radius: 999px; border: 1.5px solid rgba(190,220,240,0.3);
+          border-top-color: #dff1ff; animation: copy-spin .7s linear infinite;
+        }
+        .copy-dock__foot {
+          margin-top: 9px; font-size: 8px; letter-spacing: 0.05em; color: rgba(255,255,255,0.34);
+          position: relative; z-index: 1;
+        }
+        @keyframes orb-bloom {
+          0% { opacity: 0; transform: translateY(-8px) scale(0.16); filter: blur(18px) brightness(1.9); clip-path: inset(0 42% 74% 42% round 999px); }
+          42% { opacity: 1; filter: blur(0) brightness(1.12); }
+          70% { transform: translateY(1px) scale(1.022); }
+          100% { opacity: 1; transform: none; filter: blur(0) brightness(1); clip-path: inset(0 round 28px); }
+        }
+        @keyframes orb-fold {
+          0% { opacity: 1; transform: none; filter: blur(0); clip-path: inset(0 round 28px); }
+          100% { opacity: 0; transform: translateY(-6px) scale(0.16); filter: blur(16px) brightness(1.7); clip-path: inset(0 42% 74% 42% round 999px); }
+        }
+        @keyframes chip-orbit {
+          0% { opacity: 0; transform: translateY(-24px) scale(0.3); filter: blur(9px); }
+          55% { opacity: 1; filter: blur(0); }
+          100% { opacity: 1; transform: none; filter: blur(0); }
+        }
+        @keyframes dock-sheen { to { transform: translateX(110%); } }
+        @keyframes copy-orbit { to { transform: rotate(360deg); } }
+        @keyframes orb-core { from { transform: scale(0.9); opacity: .82; } to { transform: scale(1.08); opacity: 1; } }
+        @keyframes aura-pulse { from { opacity: .55; transform: translateX(-50%) scale(0.94); } to { opacity: 1; transform: translateX(-50%) scale(1.05); } }
+        @keyframes chip-in { from { opacity: 0; transform: translateY(7px) scale(0.84); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
+        @keyframes copy-spin { to { transform: rotate(360deg); } }
+        .aware-dock {
+          position: absolute; left: 12px; width: 348px; top: 84px; z-index: 30;
+          padding: 10px 11px 11px; border-radius: 22px;
+          background: linear-gradient(160deg, rgba(18,28,40,0.86), rgba(6,11,18,0.92));
+          border: 1px solid rgba(150,225,255,0.16);
+          box-shadow: 0 16px 36px -12px rgba(0,0,0,0.85), 0 1px 0 rgba(255,255,255,0.08) inset;
+          backdrop-filter: blur(18px) saturate(140%);
+          animation: aware-in 460ms cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .aware-dock__head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+        .aware-dock__dot { width: 5px; height: 5px; border-radius: 999px; background: #6ee7a8; box-shadow: 0 0 7px rgba(110,231,168,0.8); flex: none; }
+        .aware-dock__title { flex: 1; min-width: 0; font-size: 9px; letter-spacing: 0.04em; color: rgba(255,255,255,0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .aware-dock__tabs { flex: none; font-size: 8px; padding: 1px 6px; border-radius: 999px; color: rgba(159,228,255,0.85); background: rgba(10,132,255,0.16); border: 1px solid rgba(141,227,255,0.2); }
+        .aware-dock__chips { display: flex; flex-wrap: wrap; gap: 5px; }
+        .aware-chip {
+          padding: 4px 9px; border-radius: 999px; font-size: 9.5px; font-weight: 600;
+          color: rgba(255,255,255,0.86); background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
+          transition: transform .2s cubic-bezier(0.22,1,0.36,1), background .18s ease, border-color .18s ease;
+          animation: chip-in 360ms cubic-bezier(0.22,1,0.36,1) both;
+          white-space: nowrap;
+        }
+        .aware-chip:hover { background: rgba(124,214,255,0.16); border-color: rgba(141,227,255,0.38); transform: translateY(-1px); }
+        .aware-chip:active { transform: scale(0.95); }
+        .aware-dock {
+          background:
+            radial-gradient(ellipse at 12% -22%, rgba(96,112,140,0.5), transparent 60%) padding-box,
+            linear-gradient(160deg, #1a1c22, #0b0c10 72%, #13141a) padding-box,
+            linear-gradient(145deg, #b9c1cf, #454853 27%, #282a32 72%, #737782) border-box;
+          border: 1px solid transparent;
+          box-shadow: inset 0 1px 1px rgba(255,255,255,0.12), 0 16px 34px -14px rgba(0,0,0,0.92);
+          font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+        }
+        @keyframes aware-in { from { opacity: 0; transform: translateY(-14px) scale(0.86); filter: blur(9px); } to { opacity: 1; transform: none; filter: blur(0); } }
+        .act-bar {
+          margin-bottom: 8px; padding: 9px 10px 8px; border-radius: 14px;
+          background: linear-gradient(160deg, rgba(17,30,44,0.94), rgba(8,14,22,0.96));
+          border: 1px solid rgba(141,227,255,0.26);
+          box-shadow: 0 10px 26px -12px rgba(0,0,0,0.8);
+          animation: chip-in 300ms cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .act-bar[data-act-risk="high"] { border-color: rgba(255,159,10,0.45); background: linear-gradient(160deg, rgba(44,28,10,0.94), rgba(20,11,5,0.96)); }
+        .act-bar__row { display: flex; align-items: center; gap: 7px; }
+        .act-bar__pulse { width: 6px; height: 6px; border-radius: 999px; background: #0a84ff; box-shadow: 0 0 0 0 rgba(10,132,255,0.6); animation: act-pulse 1.5s ease-out infinite; flex: none; }
+        .act-bar__pulse[data-risk="high"] { background: #ff9f0a; animation-name: act-pulse-warn; }
+        @keyframes act-pulse { 0% { box-shadow: 0 0 0 0 rgba(10,132,255,0.55); } 100% { box-shadow: 0 0 0 9px rgba(10,132,255,0); } }
+        @keyframes act-pulse-warn { 0% { box-shadow: 0 0 0 0 rgba(255,159,10,0.55); } 100% { box-shadow: 0 0 0 9px rgba(255,159,10,0); } }
+        .act-bar__summary { font-size: 10.5px; font-weight: 600; color: rgba(255,255,255,0.92); line-height: 1.35; }
+        .act-bar__meta { margin: 4px 0 7px 13px; font-size: 8.5px; line-height: 1.4; color: rgba(255,255,255,0.48); }
+        .act-bar__actions { display: flex; justify-content: flex-end; gap: 6px; }
+        .act-btn { padding: 4px 10px; border-radius: 999px; font-size: 9px; font-weight: 600; color: rgba(255,255,255,0.72); background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); transition: background .18s ease, transform .18s ease, color .18s ease; }
+        .act-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+        .act-btn:active { transform: scale(0.96); }
+        .act-btn--primary { color: #fff; background: rgba(10,132,255,0.75); border-color: rgba(141,227,255,0.4); }
+        .act-btn--primary:hover { background: rgba(10,132,255,0.95); }
+        .act-bar[data-act-risk="high"] .act-btn--primary { background: rgba(255,159,10,0.82); border-color: rgba(255,190,90,0.5); }
+        .orb-suggest { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; overflow-x: auto; margin: 2px 0 6px; padding: 1px 0; scrollbar-width: none; }
+        .orb-suggest::-webkit-scrollbar { display: none; }
+        .orb-suggest__label { flex: none; font-size: 7.5px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(159,228,255,0.6); margin-right: 2px; }
+        .orb-suggest__chip { flex: none; padding: 3px 8px; border-radius: 999px; font-size: 8.5px; font-weight: 600; color: rgba(255,255,255,0.82); background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); transition: background .18s ease, transform .18s ease, border-color .18s ease; }
+        .orb-suggest__chip:hover:not(:disabled) { background: rgba(124,214,255,0.16); border-color: rgba(141,227,255,0.38); transform: translateY(-1px); }
+        .orb-suggest__chip:disabled { opacity: .55; }
+        @media (prefers-reduced-motion: reduce) {
+          .copy-dock, .copy-dock.is-closing, .copy-chip, .aware-dock, .aware-chip, .act-bar,
+          .copy-dock__sheen, .copy-dock__orb i, .copy-dock__orb b, .copy-dock__aura { animation: none; }
+          .copy-chip, .aware-chip, .act-btn, .copy-dock__close { transition: none; }
+          .act-bar__pulse { animation: none; }
+        }
+      `}</style>
       {buildInfo && (
         <div
           className="pointer-events-none absolute bottom-1 left-2 z-10 font-mono text-[7px] tracking-wide text-white/25"
