@@ -44,6 +44,7 @@ const FORM = page(
         </select>
       </label><br>
       <label>Message <textarea id="message" name="message" placeholder="How can we help?" aria-label="Message"></textarea></label><br>
+      <label>Quick note <div id="note" contenteditable="true" style="display:inline-block;min-width:420px;min-height:24px;padding:8px 10px;border:1px solid #bbb;border-radius:8px;vertical-align:top">Our grindr is too fine for a French press and the water is too hot.</div></label><br>
       <button type="button" class="ok" id="check">Check recipe</button>
       <button type="submit" class="ok" id="send">Send message</button>
       <button type="button" class="risky" id="delete" onclick="document.getElementById('status').textContent='Account deleted.'">Delete account</button>

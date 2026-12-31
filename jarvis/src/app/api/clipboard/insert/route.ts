@@ -20,19 +20,11 @@ export async function POST(req: NextRequest) {
   if (!text.trim()) return NextResponse.json({ ok: false, error: "Nothing to insert." }, { status: 400 });
   const helper = getWinHelper();
 
+  let pageError = "";
   if (body.tabUrl) {
     const res = await insertIntoPage(text, body.tabUrl, body.original);
     if (res.ok) return NextResponse.json({ ok: true, method: res.method || "page" });
-    try {
-      await helper.request("clipboard_set", { text }, 3000);
-    } catch {
-      /* clipboard optional */
-    }
-    return NextResponse.json({
-      ok: false,
-      copied: true,
-      error: res.error || "There is no editable place here. The result is on your clipboard — press Ctrl+V.",
-    });
+    pageError = res.error || "";
   }
 
   const hwnd = Number(body.hwnd) || 0;
@@ -43,12 +35,8 @@ export async function POST(req: NextRequest) {
         { hwnd, text },
         6500
       );
-      if (res?.ok) return NextResponse.json({ ok: true });
-      return NextResponse.json({
-        ok: false,
-        copied: res?.copied !== false,
-        error: res?.error || "The result is on your clipboard — press Ctrl+V.",
-      });
+      if (res?.ok) return NextResponse.json({ ok: true, method: "paste" });
+      if (res?.error) pageError = res.error;
     } catch {
       /* fall through to clipboard */
     }
@@ -62,6 +50,6 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     ok: false,
     copied: true,
-    error: "I could not find where this came from. The result is on your clipboard — press Ctrl+V.",
+    error: pageError || "I could not find where this came from. The result is on your clipboard — press Ctrl+V.",
   });
 }

@@ -708,14 +708,23 @@ export default function OrbPage() {
       const insertText =
         (r.applies && code) || (code && r.kind === "code") ? code : answer || code || String(r.summary || "").trim();
       const target = lastTargetRef.current?.text === text ? lastTargetRef.current : null;
+      // If the copy came from the selected text in the open browser tab, write
+      // back into the page; otherwise paste into the app window it came from.
+      const flatSel = (aw.selection.text || "").replace(/\s+/g, " ").trim();
+      const sameAsPageSelection =
+        !!flatSel &&
+        flatSel.length >= 8 &&
+        (flat === flatSel || flat.startsWith(flatSel) || flatSel.startsWith(flat));
+      const pageUrl =
+        selSource === "page" ? aw.tab?.url || "" : selSource === "clipboard" && sameAsPageSelection ? aw.tab?.url || "" : "";
       const payload: InsertPayload | undefined = insertText
         ? {
             text: insertText,
             original: text,
-            hwnd: selSource === "clipboard" || selSource === "app" ? target?.hwnd || 0 : 0,
+            hwnd: selSource !== "page" ? target?.hwnd || 0 : 0,
             appTitle: target?.title || "",
-            pageUrl: selSource === "page" ? aw.tab?.url || "" : "",
-            source: selSource === "page" ? "page" : selSource === "app" ? "app" : "clipboard",
+            pageUrl,
+            source: pageUrl ? "page" : selSource === "app" ? "app" : "clipboard",
           }
         : undefined;
       setDockBusy("");

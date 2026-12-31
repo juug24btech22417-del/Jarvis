@@ -450,6 +450,85 @@ const dockAfterInsert = await sleep(2200).then(async () => (await page.locator("
 check("inserting back does not raise the copy dock again", dockAfterInsert);
 await closeCard();
 
+// ── TEST 8c: "Insert back" into a contenteditable note ──────────────────────
+await formPage.bringToFront();
+await formPage.evaluate(() => {
+  const note = document.getElementById("note");
+  note.focus();
+  const r = document.createRange();
+  r.selectNodeContents(note);
+  const s = window.getSelection();
+  s.removeAllRanges();
+  s.addRange(r);
+});
+const noteDock = await waitUntil(async () => {
+  const t = await dockText();
+  return /Selected/.test(t) && /too fine for a French press/i.test(t);
+}, 10_000);
+check("selecting text in a contenteditable note raises the dock", noteDock, (await dockText()).replace(/\s+/g, " ").slice(0, 140));
+await page.locator("[data-copy-dock] [data-copy-action='explain']").click();
+const noteExplained = await waitUntil(async () => {
+  const t = await answerText();
+  return /grind|french press|water|temperature/i.test(t) && t.length > 30 && !/could not reach a model/i.test(t);
+}, 45_000);
+check("selection action 'Explain' answers for the note text", noteExplained, (await answerText()).slice(0, 150));
+await page.locator("[data-orb-insert]").click();
+const noteReplaced = await waitUntil(async () => {
+  const v = await formPage.evaluate(() => document.getElementById("note").innerText);
+  return !/too fine for a French press and the water is too hot/i.test(v) && /grind|french press|water|temperature/i.test(v);
+}, 12_000);
+const noteNow = await formPage.evaluate(() => document.getElementById("note").innerText);
+check("'Insert back' replaces the text in a contenteditable note", noteReplaced, noteNow.slice(0, 140));
+await closeCard();
+
+// ── TEST 8d: "Insert back" pastes via Ctrl+V into the source app window ──────
+await formPage.bringToFront();
+await formPage.evaluate(() => {
+  const ta = document.getElementById("message");
+  ta.focus();
+  ta.value = "";
+  ta.setSelectionRange(0, 0);
+});
+// Make the debug Chrome window the OS foreground window so the orb records it
+// as the app the copy came from, then copy a message that is not selected in
+// the page: the only way back in is Ctrl+V through the window handle.
+execFileSync(
+  "powershell.exe",
+  ["-NoProfile", "-NonInteractive", "-Command", "$ws = New-Object -ComObject WScript.Shell; [void]$ws.AppActivate('Contact the Coffee Desk')"],
+  { windowsHide: true, timeout: 8000 }
+);
+await sleep(700);
+const WIN_MSG =
+  "Hello team, i has a question about the grindr size and water temprature for my new coffee maker. Thanks" +
+  " " + Date.now().toString(36);
+setClipboard(WIN_MSG);
+const winDock = await waitUntil(async () => {
+  const t = await dockText();
+  const src = await page.locator("[data-copy-dock]").getAttribute("data-copy-source").catch(() => "");
+  return /Copied/.test(t) && /Message detected/.test(t) && /Improve/.test(t) && src === "clipboard";
+}, 8000);
+check("copying a message from an app offers clipboard message options", winDock, (await dockText()).replace(/\s+/g, " ").slice(0, 150));
+await page.locator("[data-copy-dock] [data-copy-action='improve']").click();
+const winImproved = await waitUntil(async () => {
+  const t = await answerText();
+  return /grind|maker|temperature|grindr/i.test(t) && t.length > 25 && !/could not reach a model/i.test(t);
+}, 45_000);
+check("copy action 'Improve' rewrites the copied message", winImproved, (await answerText()).slice(0, 150));
+await page.locator("[data-orb-insert]").click();
+const pastedInChrome = await waitUntil(async () => {
+  const v = await formPage.evaluate(() => document.getElementById("message").value);
+  return v.length > 25 && /grind|maker|temperature/i.test(v);
+}, 12_000);
+const pastedVal = await formPage.evaluate(() => document.getElementById("message").value);
+const insertDbg = await page.evaluate(() => window.__jarvisInsertDebug || null);
+check(
+  "'Insert back' pastes the result into the source app window (Ctrl+V)",
+  pastedInChrome,
+  `${pastedVal.slice(0, 90)} | ${JSON.stringify(insertDbg).slice(0, 220)}`
+);
+await page.screenshot({ path: path.join(OUT, "07c-insert-app.png"), omitBackground: true });
+await closeCard();
+
 // ── TEST 9: browser action preview → blue ring → auto-run (fill) ─────────────
 await formPage.bringToFront();
 await formPage.fill("#name", "").catch(() => {});

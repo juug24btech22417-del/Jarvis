@@ -714,43 +714,112 @@ export async function insertIntoPage(
     const res = await withTimeout(
       page.evaluate(
         ({ text: value, original: orig }) => {
-          const active = document.activeElement as HTMLInputElement | HTMLTextAreaElement | HTMLElement | null;
-          const isField =
-            !!active &&
-            (active.tagName === "TEXTAREA" ||
-              (active.tagName === "INPUT" &&
-                !/^(?:checkbox|radio|file|submit|button|range|color)$/i.test((active as HTMLInputElement).type || "text")));
-          if (isField) {
-            const el = active as HTMLInputElement | HTMLTextAreaElement;
-            let start = typeof el.selectionStart === "number" ? el.selectionStart : el.value.length;
-            let end = typeof el.selectionEnd === "number" ? el.selectionEnd : start;
-            if (end === start && orig) {
-              const i = el.value.indexOf(orig);
-              if (i >= 0) {
-                start = i;
-                end = i + orig.length;
+          const isEditableField = (el: Element | null): el is HTMLInputElement | HTMLTextAreaElement =>
+            !!el &&
+            (el.tagName === "TEXTAREA" ||
+              (el.tagName === "INPUT" &&
+                !/^(?:checkbox|radio|file|submit|button|range|color|hidden)$/i.test((el as HTMLInputElement).type || "text")));
+          // Use the native value setter and dispatch `input` so plain fields AND
+          // React/Vue controlled fields both see the change.
+          const put = (el: HTMLInputElement | HTMLTextAreaElement, next: string, caret: number) => {
+            const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+            const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+            if (setter) setter.call(el, next);
+            else el.value = next;
+            try {
+              el.setSelectionRange(caret, caret);
+            } catch {
+              /* type without caret support */
+            }
+            el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
+          };
+          const replaceIn = (el: HTMLInputElement | HTMLTextAreaElement, start: number, end: number) => {
+            put(el, el.value.slice(0, start) + value + el.value.slice(end), start + value.length);
+          };
+
+          // 1) The focused field.
+          const active = document.activeElement;
+          let field: HTMLInputElement | HTMLTextAreaElement | null = isEditableField(active) ? active : null;
+          let start = field && typeof field.selectionStart === "number" ? field.selectionStart : null;
+          let end = field && typeof field.selectionEnd === "number" ? field.selectionEnd : null;
+
+          // 2) Any field that still holds the original selection or text
+          //    (focus can move to the orb when the user clicks an option).
+          if (!field || start === null || end === null || (end === start && !orig)) {
+            const all = Array.from(document.querySelectorAll("textarea, input"));
+            let found: { el: HTMLInputElement | HTMLTextAreaElement; s: number; e: number } | null = null;
+            for (const el of all) {
+              if (!isEditableField(el)) continue;
+              try {
+                if (typeof el.selectionStart === "number" && typeof el.selectionEnd === "number" && el.selectionEnd > el.selectionStart) {
+                  const sel = el.value.slice(el.selectionStart, el.selectionEnd);
+                  if (!orig || sel === orig || orig.includes(sel) || sel.includes(orig)) {
+                    found = { el, s: el.selectionStart, e: el.selectionEnd };
+                    break;
+                  }
+                }
+              } catch {
+                /* input without selection support */
               }
             }
-            el.focus?.();
-            el.setRangeText(value, start, end, "end");
-            el.dispatchEvent(new Event("input", { bubbles: true }));
+            if (!found && orig) {
+              for (const el of all) {
+                if (!isEditableField(el)) continue;
+                const i = el.value.indexOf(orig);
+                if (i >= 0) {
+                  found = { el, s: i, e: i + orig.length };
+                  break;
+                }
+              }
+            }
+            if (found) {
+              field = found.el;
+              start = found.s;
+              end = found.e;
+            }
+          }
+
+          if (field) {
+            field.focus?.();
+            const s = start ?? field.value.length;
+            const e = end ?? s;
+            replaceIn(field, s, e);
             return { ok: true, method: "field" };
           }
-          if (active && (active as HTMLElement).isContentEditable) {
-            const sel = window.getSelection();
-            if (sel) {
-              if (sel.rangeCount && !sel.isCollapsed) {
+
+          // 3) Contenteditable (notes, Gmail, chat boxes, editors) or a plain
+          //    page selection.
+          const sel = window.getSelection();
+          const anchorNode = sel?.anchorNode || null;
+          const anchorEl = anchorNode ? (anchorNode.nodeType === 1 ? (anchorNode as Element) : anchorNode.parentElement) : null;
+          const editableHost = (active && (active as HTMLElement).isContentEditable
+            ? (active as HTMLElement)
+            : anchorEl?.closest?.('[contenteditable]:not([contenteditable="false"])')) as HTMLElement | null;
+          if (editableHost) {
+            try {
+              editableHost.focus();
+            } catch {
+              /* ignore */
+            }
+            if (sel && sel.rangeCount && !sel.isCollapsed) {
+              let used = false;
+              try {
+                used = document.execCommand("insertText", false, value);
+              } catch {
+                used = false;
+              }
+              if (!used) {
                 const r = sel.getRangeAt(0);
                 r.deleteContents();
                 r.insertNode(document.createTextNode(value));
                 sel.collapseToEnd();
-              } else {
-                document.execCommand("insertText", false, value);
+                editableHost.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
               }
-              return { ok: true, method: "contenteditable" };
+            } else {
+              document.execCommand("insertText", false, value);
             }
+            return { ok: true, method: "contenteditable" };
           }
-          const sel = window.getSelection();
           if (sel && sel.rangeCount && !sel.isCollapsed) {
             const r = sel.getRangeAt(0);
             r.deleteContents();
