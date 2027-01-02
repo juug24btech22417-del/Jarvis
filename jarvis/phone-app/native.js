@@ -210,6 +210,7 @@
     if (path.includes("apps")) return "App launcher unavailable. Make sure the app is installed and opens on the laptop.";
     if (path.includes("power")) return "Windows declined the power request. Check your account permissions on the laptop.";
     if (path.includes("system")) return "Readings unavailable. Wait a few seconds or restart Jarvis on the laptop.";
+    if (path.includes("insert")) return reason || "Nothing was typed. Focus a text field on the laptop where the text should go, then try again.";
     if (/media|volume/.test(path)) return "Audio control failed. Select an output device in Windows Sound settings and retry.";
     if (path.includes("beacon")) return "Presence didn’t update. Check Wi-Fi and toggle the beacon again.";
     if (path.includes("ping")) return "Couldn’t dismiss the alert on the laptop. Check Wi-Fi and tap Stop again.";

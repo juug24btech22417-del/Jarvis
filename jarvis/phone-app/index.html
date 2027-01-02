@@ -132,8 +132,15 @@
       <button class="btn" id="m2">Right click</button>
     </div>
     <div class="type-row">
-      <input id="typebox" type="text" autocomplete="off" placeholder="Type on the laptop…">
+      <input id="typebox" type="text" autocomplete="off" placeholder="Type or speak on the laptop…">
+      <button class="btn" id="typemic" aria-label="Speak and type on the laptop" title="Speak: text appears at the laptop cursor"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button class="btn accent" id="typesend">Send</button>
+    </div>
+    <div class="type-row">
+      <button class="btn" id="clipinsert" title="Insert what you copied on the phone at the laptop cursor">Insert phone clipboard at laptop cursor</button>
+    </div>
+    <div class="type-row">
+      <button class="btn" id="clipsync" aria-pressed="true" title="Automatically share new copies between phone and laptop">Auto clipboard sync: On</button>
     </div>
     <div class="keys">
       <button class="btn sm" data-k="esc">ESC</button>

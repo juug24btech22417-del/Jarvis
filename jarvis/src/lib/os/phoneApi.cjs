@@ -448,6 +448,57 @@ module.exports = {
       }
     });
 
+    /* ── Insert text at the laptop cursor (phone voice typing / clipboard) ── */
+    app.post("/api/pc/insert", async (req, res) => {
+      const raw = req.body || {};
+      // Keep whitespace: streamed speech deltas can start with a space.
+      const text = String(raw.text || "").slice(0, 4000);
+      const backspaces = Math.max(0, Math.min(400, Math.floor(Number(raw.backspaces) || 0)));
+      if (!text.trim() && !backspaces) return res.status(400).json({ success: false, error: "Nothing to insert." });
+      try {
+        const r = await fetch(APP_BASE + "/api/clipboard/insert", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, cursor: true, backspaces }), signal: AbortSignal.timeout(9000),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (data.ok) return res.json({ success: true, method: data.method || "cursor", title: data.title || "" });
+        return res.status(200).json({ success: false, error: data.error || "Focus the app where you want the text, then try again." });
+      } catch (e) {
+        res.status(502).json({ success: false, error: "Jarvis on the laptop is unavailable. Open Jarvis and retry." });
+      }
+    });
+
+    // Automatic clipboard sync: the phone sends its current clipboard text and
+    // gets back either the laptop clipboard (set:true) or confirms that the
+    // phone copy was written to the laptop clipboard.
+    app.post("/api/pc/clipboard-sync", async (req, res) => {
+      const raw = req.body || {};
+      const kind = raw.kind === "image" ? "image" : raw.kind === "text" ? "text" : "none";
+      const data = typeof raw.data === "string" ? raw.data : "";
+      const mime = typeof raw.mime === "string" ? raw.mime : "";
+      if (data.length > 25000000) {
+        return res.status(413).json({ success: false, error: "Clipboard content is too large to sync." });
+      }
+      try {
+        const r = await fetch(APP_BASE + "/api/clipboard/sync", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind, data, mime, reset: raw.reset === true }),
+          signal: AbortSignal.timeout(15000),
+        });
+        const data2 = await r.json().catch(() => ({}));
+        if (!r.ok || !data2.ok) return res.status(200).json({ success: false, error: data2.error || "Clipboard sync unavailable." });
+        return res.json({
+          success: true,
+          set: !!data2.set,
+          kind: data2.kind === "image" ? "image" : data2.kind === "text" ? "text" : "none",
+          data: typeof data2.data === "string" ? data2.data : "",
+          mime: typeof data2.mime === "string" ? data2.mime : "",
+        });
+      } catch {
+        return res.status(502).json({ success: false, error: "Clipboard sync unavailable." });
+      }
+    });
+
     app.get("/api/pc/history", (req, res) => res.json({ success: true, messages: history(req) }));
     app.post("/api/pc/history", (req, res) => {
       const item = ctx.continuity.find(req.remoteId, req.body?.id);

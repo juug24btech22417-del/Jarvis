@@ -10,6 +10,8 @@
 // Every function degrades to { attached: false } when no debuggable browser
 // is running, so the orb keeps working as before.
 
+import fs from "node:fs";
+import path from "node:path";
 import { chromium, type Browser, type Page } from "playwright";
 import { agentLlm, parseJsonLoose } from "@/lib/agent/llm";
 import { getWinHelper } from "@/lib/synapse/winHelper";
@@ -28,6 +30,9 @@ type LiveState = {
   lastUiaAt: number;
   lastUiaText: string;
   plans: Map<string, PendingPlan>;
+  tabLog: Array<{ url: string; title: string; ts: number }>;
+  tabLogLoaded: boolean;
+  tabLogSavedAt: number;
 };
 
 type PendingPlan = {
@@ -49,6 +54,9 @@ const state: LiveState =
     lastUiaAt: 0,
     lastUiaText: "",
     plans: new Map(),
+    tabLog: [],
+    tabLogLoaded: false,
+    tabLogSavedAt: 0,
   });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -412,6 +420,84 @@ export type Awareness = {
   suggestions: Suggestion[];
 };
 
+// ── Tab history: what the user was reading, and when ────────────────────────
+
+const TAB_LOG_FILE = path.join(process.cwd(), ".jarvis-tab-history.json");
+const TAB_LOG_MAX = 1500;
+
+function loadTabLog(): Array<{ url: string; title: string; ts: number }> {
+  if (state.tabLogLoaded && Array.isArray(state.tabLog)) return state.tabLog;
+  state.tabLogLoaded = true;
+  state.tabLog = Array.isArray(state.tabLog) ? state.tabLog : [];
+  try {
+    const raw = JSON.parse(fs.readFileSync(TAB_LOG_FILE, "utf8"));
+    if (Array.isArray(raw)) {
+      state.tabLog = raw
+        .filter((e) => e && typeof e.url === "string" && typeof e.ts === "number")
+        .map((e) => ({ url: String(e.url), title: String(e.title || e.url), ts: Number(e.ts) }))
+        .slice(-TAB_LOG_MAX);
+    }
+  } catch {
+    /* first run */
+  }
+  return state.tabLog;
+}
+
+function recordTabVisit(url: string, title: string) {
+  if (!isWebUrl(url)) return;
+  const log = loadTabLog();
+  const now = Date.now();
+  const last = log[log.length - 1];
+  if (last && last.url === url) {
+    last.ts = now;
+    if (title) last.title = title;
+  } else {
+    log.push({ url, title: title || url, ts: now });
+    if (log.length > TAB_LOG_MAX) log.splice(0, log.length - TAB_LOG_MAX);
+  }
+  if (now - state.tabLogSavedAt > 12_000) {
+    state.tabLogSavedAt = now;
+    try {
+      fs.writeFileSync(TAB_LOG_FILE, JSON.stringify(log));
+    } catch {
+      /* read-only folder */
+    }
+  }
+}
+
+/** When was "2 hours ago", "yesterday", "last night", "this morning"… */
+function parseReadingTime(text: string): number | null {
+  const now = Date.now();
+  const m = text.match(/\b(\d+|an?|one|half\s+an?|a\s+couple(?:\s+of)?)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)\s+ago\b/i);
+  if (m) {
+    const n = /\d+/.test(m[1]) ? Number(m[1].match(/\d+/)![0]) : /half/i.test(m[1]) ? 0.5 : /couple/i.test(m[1]) ? 2 : 1;
+    const unit = m[2].toLowerCase();
+    const ms = unit.startsWith("h") ? 3_600_000 : unit.startsWith("m") ? 60_000 : 1000;
+    return now - n * ms;
+  }
+  if (/\bjust now\b|\ba moment ago\b|\bmoments ago\b/i.test(text)) return now;
+  if (/\byesterday\b/i.test(text)) {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    d.setHours(15, 0, 0, 0);
+    return d.getTime();
+  }
+  if (/\blast night\b/i.test(text)) {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    d.setHours(22, 0, 0, 0);
+    return d.getTime();
+  }
+  const part = text.match(/\b(?:this|last)\s+(morning|afternoon|evening)\b/i);
+  if (part) {
+    const d = new Date();
+    if (/last/i.test(part[0])) d.setDate(d.getDate() - 1);
+    d.setHours(part[1].toLowerCase() === "morning" ? 9 : part[1].toLowerCase() === "afternoon" ? 14 : 19, 0, 0, 0);
+    return d.getTime();
+  }
+  return null;
+}
+
 export async function getAwareness(): Promise<Awareness> {
   const browser = await liveBrowser();
   if (!browser) {
@@ -471,6 +557,7 @@ export async function getAwareness(): Promise<Awareness> {
     if (selection) source = "app";
   }
   const activeTab = tabs.find((t) => t.active);
+  recordTabVisit(snap.url, snap.title || activeTab?.title || "");
   const suggestions = buildSuggestions({ pageType, tabCount: pages.length, hasSelection: !!selection });
   return {
     attached: true,
@@ -695,7 +782,9 @@ export async function openUrls(
     : { ok: false, attached: true, error: "Could not open the link." };
 }
 
-/** Write text straight back where the user selected or copied from on the page. */
+/** Write text straight back where the user selected or copied from on the page.
+ *  With `original`, only a field/selection that actually holds the copied text
+ *  is touched — never an unrelated focused field (like an agent's command bar). */
 export async function insertIntoPage(
   text: string,
   tabUrl?: string,
@@ -719,6 +808,39 @@ export async function insertIntoPage(
             (el.tagName === "TEXTAREA" ||
               (el.tagName === "INPUT" &&
                 !/^(?:checkbox|radio|file|submit|button|range|color|hidden)$/i.test((el as HTMLInputElement).type || "text")));
+          const clean = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+          const o = clean(orig);
+          const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          // Find the copied text inside a field value (exact, then case-insensitive, then space-flexible).
+          const findSpan = (v: string, needle: string): [number, number] | null => {
+            if (!needle) return null;
+            let i = v.indexOf(needle);
+            if (i >= 0) return [i, i + needle.length];
+            i = v.toLowerCase().indexOf(needle.toLowerCase());
+            if (i >= 0) return [i, i + needle.length];
+            try {
+              const re = new RegExp(needle.trim().split(/\s+/).map(esc).join("\\s+"), "i");
+              const m = re.exec(v);
+              if (m) return [m.index, m.index + m[0].length];
+            } catch {
+              /* ignore */
+            }
+            return null;
+          };
+          const selectionOf = (el: HTMLInputElement | HTMLTextAreaElement) => {
+            try {
+              if (typeof el.selectionStart === "number" && typeof el.selectionEnd === "number" && el.selectionEnd > el.selectionStart) {
+                return { s: el.selectionStart, e: el.selectionEnd, text: el.value.slice(el.selectionStart, el.selectionEnd) };
+              }
+            } catch {
+              /* no selection support */
+            }
+            return null;
+          };
+          const selMatches = (sel: string) => {
+            const x = clean(sel);
+            return !!x && !!o && (x === o || x.includes(o) || o.includes(x));
+          };
           // Use the native value setter and dispatch `input` so plain fields AND
           // React/Vue controlled fields both see the change.
           const put = (el: HTMLInputElement | HTMLTextAreaElement, next: string, caret: number) => {
@@ -736,46 +858,61 @@ export async function insertIntoPage(
           const replaceIn = (el: HTMLInputElement | HTMLTextAreaElement, start: number, end: number) => {
             put(el, el.value.slice(0, start) + value + el.value.slice(end), start + value.length);
           };
-
-          // 1) The focused field.
           const active = document.activeElement;
-          let field: HTMLInputElement | HTMLTextAreaElement | null = isEditableField(active) ? active : null;
-          let start = field && typeof field.selectionStart === "number" ? field.selectionStart : null;
-          let end = field && typeof field.selectionEnd === "number" ? field.selectionEnd : null;
+          const all = Array.from(document.querySelectorAll("textarea, input")).filter(isEditableField) as Array<
+            HTMLInputElement | HTMLTextAreaElement
+          >;
+          let field: HTMLInputElement | HTMLTextAreaElement | null = null;
+          let start: number | null = null;
+          let end: number | null = null;
 
-          // 2) Any field that still holds the original selection or text
-          //    (focus can move to the orb when the user clicks an option).
-          if (!field || start === null || end === null || (end === start && !orig)) {
-            const all = Array.from(document.querySelectorAll("textarea, input"));
-            let found: { el: HTMLInputElement | HTMLTextAreaElement; s: number; e: number } | null = null;
-            for (const el of all) {
-              if (!isEditableField(el)) continue;
-              try {
-                if (typeof el.selectionStart === "number" && typeof el.selectionEnd === "number" && el.selectionEnd > el.selectionStart) {
-                  const sel = el.value.slice(el.selectionStart, el.selectionEnd);
-                  if (!orig || sel === orig || orig.includes(sel) || sel.includes(orig)) {
-                    found = { el, s: el.selectionStart, e: el.selectionEnd };
-                    break;
-                  }
+          if (!o) {
+            // No original text: behave like a normal paste at the caret.
+            if (isEditableField(active)) {
+              field = active;
+              start = typeof active.selectionStart === "number" ? active.selectionStart : active.value.length;
+              end = typeof active.selectionEnd === "number" ? active.selectionEnd : start;
+            }
+          } else {
+            // 1) The focused field, but only when it really holds the copied text.
+            if (isEditableField(active)) {
+              const sel = selectionOf(active);
+              if (sel && selMatches(sel.text)) {
+                field = active;
+                start = sel.s;
+                end = sel.e;
+              } else if (clean(active.value).includes(o)) {
+                const span = findSpan(active.value, orig);
+                if (span) {
+                  field = active;
+                  start = span[0];
+                  end = span[1];
                 }
-              } catch {
-                /* input without selection support */
               }
             }
-            if (!found && orig) {
+            // 2) Another field with the copied selection or text (focus moved to the orb).
+            if (!field) {
               for (const el of all) {
-                if (!isEditableField(el)) continue;
-                const i = el.value.indexOf(orig);
-                if (i >= 0) {
-                  found = { el, s: i, e: i + orig.length };
+                const sel = selectionOf(el);
+                if (sel && selMatches(sel.text)) {
+                  field = el;
+                  start = sel.s;
+                  end = sel.e;
                   break;
                 }
               }
-            }
-            if (found) {
-              field = found.el;
-              start = found.s;
-              end = found.e;
+              if (!field) {
+                for (const el of all) {
+                  if (!clean(el.value).includes(o)) continue;
+                  const span = findSpan(el.value, orig);
+                  if (span) {
+                    field = el;
+                    start = span[0];
+                    end = span[1];
+                    break;
+                  }
+                }
+              }
             }
           }
 
@@ -788,8 +925,17 @@ export async function insertIntoPage(
           }
 
           // 3) Contenteditable (notes, Gmail, chat boxes, editors) or a plain
-          //    page selection.
+          //    page selection. With `original`, the selection must match it.
           const sel = window.getSelection();
+          const selText = sel ? sel.toString() : "";
+          const selectionOk = !!sel && sel.rangeCount > 0 && !sel.isCollapsed && (!o || selMatches(selText));
+          if (o && !selectionOk) {
+            return {
+              ok: false,
+              error:
+                "I can't insert here — the copied text isn't selected in a typing field. The result is on your clipboard — press Ctrl+V.",
+            };
+          }
           const anchorNode = sel?.anchorNode || null;
           const anchorEl = anchorNode ? (anchorNode.nodeType === 1 ? (anchorNode as Element) : anchorNode.parentElement) : null;
           const editableHost = (active && (active as HTMLElement).isContentEditable
@@ -815,12 +961,18 @@ export async function insertIntoPage(
                 sel.collapseToEnd();
                 editableHost.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
               }
-            } else {
+            } else if (!o) {
               document.execCommand("insertText", false, value);
+            } else {
+              return {
+                ok: false,
+                error:
+                  "I can't insert here — the copied text isn't selected in a typing field. The result is on your clipboard — press Ctrl+V.",
+              };
             }
             return { ok: true, method: "contenteditable" };
           }
-          if (sel && sel.rangeCount && !sel.isCollapsed) {
+          if (sel && sel.rangeCount && !sel.isCollapsed && (!o || selMatches(selText))) {
             const r = sel.getRangeAt(0);
             r.deleteContents();
             r.insertNode(document.createTextNode(value));
@@ -837,6 +989,95 @@ export async function insertIntoPage(
     return res as { ok: boolean; method?: string; error?: string };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not insert on the page." };
+  }
+}
+
+/** Insert at the caret of the focused field in the active browser tab (phone /
+ *  cross-device dictation). Returns ok:false with notEditable when the page has
+ *  no focused typing field, so the caller can paste into the OS app instead.
+ *  When `foregroundTitle` is given (the OS foreground window's title), only
+ *  that foreground browser page is used — a background debug tab must never
+ *  swallow text meant for another app. */
+export async function insertAtCursorInPage(text: string, foregroundTitle = "", backspaces = 0): Promise<{ ok: boolean; method?: string; notEditable?: boolean; error?: string }> {
+  const browser = await liveBrowser();
+  if (!browser) return { ok: false, notEditable: true, error: "No debuggable browser is open." };
+  const pages = await webPages(browser);
+  const page = await pickActivePage(pages);
+  if (!page) return { ok: false, notEditable: true, error: "No browser tab is open." };
+  if (foregroundTitle) {
+    let pageTitle = "";
+    try {
+      pageTitle = await withTimeout(page.title(), 1200, "");
+    } catch {
+      pageTitle = "";
+    }
+    const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+    const ft = norm(foregroundTitle);
+    const pt = norm(pageTitle);
+    if (pt && ft && !ft.includes(pt) && !pt.includes(ft)) {
+      return { ok: false, notEditable: true, error: "The front window is another browser window." };
+    }
+  }
+  try {
+    const res = await withTimeout(
+      page.evaluate(({ value, back }: { value: string; back: number }) => {
+        const active = document.activeElement as HTMLElement | null;
+        const isField =
+          !!active &&
+          (active.tagName === "TEXTAREA" ||
+            (active.tagName === "INPUT" &&
+              !/^(?:checkbox|radio|file|submit|button|range|color|hidden)$/i.test((active as HTMLInputElement).type || "text")));
+        if (isField) {
+          const el = active as unknown as HTMLInputElement | HTMLTextAreaElement;
+          let s = typeof el.selectionStart === "number" ? el.selectionStart : el.value.length;
+          const e = typeof el.selectionEnd === "number" ? el.selectionEnd : s;
+          if (back > 0) s = Math.max(0, s - back);
+          const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+          const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+          const next = el.value.slice(0, s) + value + el.value.slice(e);
+          if (setter) setter.call(el, next);
+          else el.value = next;
+          try {
+            el.setSelectionRange(s + value.length, s + value.length);
+          } catch {}
+          el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
+          return { ok: true, method: "field" };
+        }
+        if (active && active.isContentEditable) {
+          active.focus();
+          const sel = window.getSelection();
+          if (sel && sel.rangeCount && sel.isCollapsed) {
+            if (back > 0) {
+              try {
+                for (let i = 0; i < back; i++) {
+                  sel.modify("extend", "backward", "character");
+                  document.execCommand("delete");
+                }
+              } catch {}
+            }
+            let used = false;
+            try {
+              used = document.execCommand("insertText", false, value);
+            } catch {
+              used = false;
+            }
+            if (!used) {
+              const r = sel.getRangeAt(0);
+              r.insertNode(document.createTextNode(value));
+              sel.collapseToEnd();
+              active.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
+            }
+            return { ok: true, method: "contenteditable" };
+          }
+        }
+        return { ok: false, notEditable: true };
+      }, { value: text, back: backspaces }),
+      4000,
+      { ok: false, notEditable: true }
+    );
+    return res as { ok: boolean; method?: string; notEditable?: boolean; error?: string };
+  } catch (e) {
+    return { ok: false, notEditable: true, error: e instanceof Error ? e.message : "Could not insert on the page." };
   }
 }
 
@@ -1316,6 +1557,122 @@ async function quickCommand(instruction: string): Promise<{ handled: boolean; su
   const pages = await webPages(browser);
   const active = await pickActivePage(pages);
   if (!active && !/^(?:go |navigate )?back\b/.test(text)) return null;
+
+  // ── Tab janitor: natural-language tab care (group, tidy, listen, find) ──
+  const rawInstr = instruction.trim();
+  const tabTitles = async (p: Page) => {
+    const t = await withTimeout(p.title(), 800, "");
+    return t || p.url();
+  };
+
+  // Which tab is playing sound?
+  if (/\b(?:which|what)\s+tab\b[^?]*\b(?:playing|sound|audio|music|noise|noisy)\b|\bwhat(?:'s| is) (?:making|playing) (?:that )?(?:noise|sound|music)\b|\bwhich tab (?:is|has) (?:the )?(?:sound|audio)\b/i.test(rawInstr)) {
+    const playing: string[] = [];
+    for (const p of pages) {
+      const on = await withTimeout(
+        p.evaluate(() => {
+          try {
+            const ms = (navigator as unknown as { mediaSession?: { playbackState?: string } }).mediaSession;
+            if (ms && ms.playbackState === "playing") return true;
+            const els = Array.from(document.querySelectorAll("video, audio")) as HTMLMediaElement[];
+            if (els.some((e) => !e.paused && !e.ended && e.readyState >= 2)) return true;
+          } catch {
+            /* page blocked */
+          }
+          return false;
+        }),
+        1200,
+        false
+      );
+      if (on) playing.push(await tabTitles(p));
+    }
+    if (!playing.length) return { handled: true, summary: "No open tab is playing sound right now." };
+    return { handled: true, summary: `Tab playing sound: ${playing.slice(0, 3).join(", ")}` };
+  }
+
+  // Find the tab I was reading N minutes / hours ago
+  const asksHistory =
+    /\b(?:find|show|open|take\s+me\s+(?:back\s+)?to|reopen|get\s+back\s+to)\b[^.?!]*\b(?:tab|page|site|article|video|thing)\b[^.?!]*\b(?:ago|yesterday|last\s+(?:night|morning|evening)|this\s+(?:morning|afternoon|evening))\b/i.test(rawInstr) ||
+    /\bwhat\s+(?:was|were)\s+i\s+(?:reading|looking\s+at|viewing|on)\b[^.?!]*\b(?:ago|yesterday|last\s+(?:night|morning|evening)|this\s+(?:morning|afternoon|evening))\b/i.test(rawInstr) ||
+    /\b(?:what|which)\s+(?:tab|page)\s+(?:was|were)\s+i\s+(?:reading|looking\s+at|viewing)\b/i.test(rawInstr);
+  if (asksHistory) {
+    const when = parseReadingTime(rawInstr) ?? Date.now() - 2 * 3_600_000;
+    const log = loadTabLog();
+    if (!log.length) return { handled: true, error: "I don't have any tab history yet. Open a few tabs and ask again." };
+    let best = log[0];
+    for (const e of log) if (Math.abs(e.ts - when) < Math.abs(best.ts - when)) best = e;
+    const openPage = pages.find((p) => p.url() === best.url);
+    if (openPage) {
+      await openPage.bringToFront().catch(() => {});
+      return { handled: true, summary: `Found the page from my history: "${best.title}" — switched to that tab.` };
+    }
+    try {
+      const fresh = await active!.context().newPage();
+      await fresh.goto(best.url, { waitUntil: "domcontentloaded", timeout: 15_000 }).catch(() => {});
+      return { handled: true, summary: `Found the page from my history: "${best.title}" — opened it in a new tab.` };
+    } catch (e) {
+      return { handled: true, error: e instanceof Error ? e.message : String(e) };
+    }
+  }
+
+  // Close duplicate tabs
+  if (/^(?:please\s+|can you\s+|could you\s+)?(?:close|remove|kill)\s+(?:all\s+)?(?:the\s+|my\s+)?duplicate(?:d)?\s+tabs?\b|^(?:close|remove|kill)\s+(?:all\s+)?(?:the\s+|my\s+)?tabs?\s+(?:that\s+are\s+)?duplicat(?:e|ed)\b/i.test(rawInstr)) {
+    const seen = new Set<string>();
+    const closed: string[] = [];
+    for (const p of pages) {
+      const u = p.url();
+      if (seen.has(u)) {
+        closed.push(await tabTitles(p));
+        await p.close().catch(() => {});
+      } else seen.add(u);
+    }
+    return closed.length
+      ? { handled: true, summary: `Closed ${closed.length} duplicate tab${closed.length === 1 ? "" : "s"}: ${closed.slice(0, 5).join(", ")}` }
+      : { handled: true, summary: "No duplicate tabs are open." };
+  }
+
+  // Close tabs about <topic> / close <topic> tabs
+  const closeAbout =
+    rawInstr.match(/^(?:please\s+|can you\s+|could you\s+)?(?:close|remove|kill)(?:\s+all)?(?:\s+the|\s+my)?\s+tabs?\s+(?:about|with|on|for|mentioning|related\s+to|named|called|that\s+mention|that\s+contain(?:ing)?)\s+(.+?)\s*$/i) ||
+    rawInstr.match(/^(?:please\s+|can you\s+|could you\s+)?(?:close|remove|kill)(?:\s+all)?(?:\s+the|\s+my)?\s+(.+?)\s+tabs?\s*$/i);
+  if (closeAbout) {
+    const topic = closeAbout[1].replace(/^["'“”‘’]|["'“”‘’]$/g, "").replace(/[.!?]+$/, "").trim();
+    const want = topic.toLowerCase();
+    const words = want.split(/\s+/).filter((w) => w.length > 1);
+    const matched: Page[] = [];
+    for (const p of pages) {
+      const hay = ((await tabTitles(p)) + " " + p.url()).toLowerCase();
+      if (!want || hay.includes(want) || (words.length > 1 && words.every((w) => hay.includes(w)))) matched.push(p);
+    }
+    if (!matched.length) return { handled: true, summary: `No open tab matches "${topic}".` };
+    const titles: string[] = [];
+    for (const p of matched) {
+      titles.push(await tabTitles(p));
+      await p.close().catch(() => {});
+    }
+    return { handled: true, summary: `Closed ${titles.length} tab${titles.length === 1 ? "" : "s"} about "${topic}": ${titles.slice(0, 4).join(", ")}` };
+  }
+
+  // Group my tabs (by site)
+  if (/^(?:please\s+|can you\s+|could you\s+)?(?:group|organi[sz]e|sort|tidy)(?:\s+up)?\s+(?:all\s+)?(?:my\s+|the\s+|these\s+|open\s+)*(?:\d+\s+)?tabs?\b/i.test(rawInstr) ||
+      /^(?:please\s+)?(?:show|list)\s+(?:my\s+)?tabs?\s+grouped\b/i.test(rawInstr)) {
+    const groups = new Map<string, Array<{ title: string; url: string; active: boolean }>>();
+    for (const p of pages) {
+      let host = "other";
+      try {
+        host = new URL(p.url()).hostname.replace(/^www\./, "");
+        if (host === "127.0.0.1" || host === "localhost") host = "local pages";
+      } catch {
+        /* ignore */
+      }
+      const list = groups.get(host) || [];
+      list.push({ title: await tabTitles(p), url: p.url(), active: p === active });
+      groups.set(host, list);
+    }
+    const ordered = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
+    const summary = ordered.map(([host, list]) => `${host} ×${list.length} (${list.slice(0, 2).map((x) => x.title.slice(0, 28)).join("; ")}${list.length > 2 ? "; …" : ""})`).join(" · ");
+    return { handled: true, summary: `${pages.length} open tabs in ${ordered.length} group${ordered.length === 1 ? "" : "s"}: ${summary}` };
+  }
 
   // Open a URL in a new tab.
   const openNew = instruction.trim().match(/^open\s+(https?:\/\/\S+|(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?)\s+in\s+(?:a\s+)?new\s+tab\b/i);

@@ -530,6 +530,159 @@
   $("#typebox").addEventListener("keydown", (e) => {
     if (e.key === "Enter") $("#typesend").click();
   });
+
+  // ── Voice typing & cross-device clipboard → laptop cursor ───────────────
+  // Speak (or copy something on the phone) and the text lands exactly at the
+  // laptop cursor in the app that has focus, through /api/pc/insert.
+  async function hearOnce() {
+    const plugin = window.Capacitor?.Plugins?.JarvisVoice;
+    if (JN.isNative && plugin) {
+      const r = await plugin.listen();
+      return String(r?.text || "").trim();
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) throw new Error("Use the Jarvis Android app or Chrome to speak.");
+    return await new Promise((resolve, reject) => {
+      const rec = new SR();
+      rec.lang = "en-IN";
+      rec.interimResults = false;
+      let settled = false;
+      rec.onstart = () => {};
+      rec.onresult = (e) => {
+        settled = true;
+        try { resolve(String(e.results[0][0].transcript || "").trim()); }
+        catch { reject(new Error(JN.speechErrors.silent)); }
+      };
+      rec.onerror = (e) => {
+        settled = true;
+        reject(new Error(JN.speechErrors[e.error] || JN.speechErrors.service));
+      };
+      rec.onend = () => { if (!settled) reject(new Error(JN.speechErrors.silent)); };
+      try { rec.start(); } catch (err) { reject(err); }
+    });
+  }
+  async function insertAtLaptopCursor(text, label) {
+    const msg = String(text || "").trim();
+    if (!msg) return;
+    toast(label || "Typing on the laptop…");
+    await api("/api/pc/insert", { text: msg.slice(0, 2000) });
+    toast("Typed at the laptop cursor.");
+    JN.vibrate(10);
+  }
+  // Live partial speech results from the native recognizer, so words appear
+  // on the laptop while you are still speaking.
+  function onVoiceProgress(cb) {
+    const p = window.Capacitor?.Plugins?.JarvisVoice;
+    if (!JN.isNative || !p?.addListener) return () => {};
+    let handle = null, gone = false;
+    try {
+      Promise.resolve(p.addListener("progress", (e) => {
+        if (e?.state === "speaking" && e.text) cb(String(e.text));
+      })).then((h) => { handle = h; if (gone) h?.remove?.(); }).catch(() => {});
+    } catch {}
+    return () => { gone = true; try { handle?.remove?.(); } catch {} };
+  }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  $("#typemic").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    if (btn.dataset.busy) return;
+    btn.dataset.busy = "1";
+    btn.classList.add("on");
+    // Partial results are streamed as deltas: only new characters are typed,
+    // or a few backspaces when the recognizer revises an earlier word.
+    let wanted = "", sent = "", busy = false, stopped = false, lastError = null;
+    const send = (text, backspaces) =>
+      api("/api/pc/insert", { text: String(text || "").slice(0, 2000), backspaces });
+    const flush = async () => {
+      if (busy) return;
+      const next = wanted;
+      if (!next || next === sent) return;
+      busy = true;
+      try {
+        const prev = sent;
+        let common = 0;
+        while (common < prev.length && common < next.length && prev[common] === next[common]) common++;
+        const back = prev.length - common;
+        const delta = next.slice(common);
+        if (back || delta) {
+          await send(delta, back);
+          sent = next;
+          lastError = null;
+        }
+      } catch (err) {
+        lastError = err;
+      } finally {
+        busy = false;
+        if (!stopped && wanted !== sent) void flush();
+      }
+    };
+    const off = onVoiceProgress((text) => {
+      const next = text.trim();
+      if (!next || next === wanted) return;
+      wanted = next;
+      if (!busy) void flush();
+    });
+    try {
+      toast("Listening…");
+      let finalText = "";
+      try {
+        finalText = String((await hearOnce()) || "").trim();
+      } catch (err) {
+        while (busy) await sleep(30);
+        if (sent) {
+          toast("Typed at the laptop cursor.");
+          JN.vibrate(10);
+          return;
+        }
+        throw err;
+      }
+      stopped = true;
+      off();
+      while (busy) await sleep(30);
+      if (!finalText) {
+        if (sent) {
+          toast("Typed at the laptop cursor.");
+          JN.vibrate(10);
+          return;
+        }
+        throw new Error(JN.speechErrors.silent);
+      }
+      if (finalText !== sent) {
+        let common = 0;
+        while (common < sent.length && common < finalText.length && sent[common] === finalText[common]) common++;
+        const back = sent.length - common;
+        const delta = finalText.slice(common);
+        if (back || delta) await send(delta, back);
+      }
+      toast("Typed at the laptop cursor.");
+      JN.vibrate(10);
+    } catch (err) {
+      toast(err?.message || lastError?.message || "Voice typing failed.", true);
+    } finally {
+      off();
+      delete btn.dataset.busy;
+      btn.classList.remove("on");
+    }
+  });
+  $("#clipinsert").addEventListener("click", async () => {
+    let text = "";
+    try {
+      const plugin = window.Capacitor?.Plugins?.Continuity;
+      if (JN.isNative && plugin?.clipboard) text = (await plugin.clipboard()).text || "";
+      else text = await navigator.clipboard.readText();
+    } catch (err) {
+      const msg = String(err?.message || "");
+      if (/copy some text|keep jarvis in front/i.test(msg)) toast(msg, true);
+      else toast("Clipboard unavailable. Copy some text and allow clipboard access, then retry.", true);
+      return;
+    }
+    if (!String(text || "").trim()) return toast("Copy some text on your phone first.", true);
+    try {
+      await insertAtLaptopCursor(text);
+    } catch (err) {
+      toast(err?.message || "Could not type at the laptop cursor.", true);
+    }
+  });
   $$(".keys button").forEach((b) =>
     b.addEventListener("click", () => {
       api("/api/key", { keys: b.dataset.k }).catch(failed);
@@ -975,6 +1128,71 @@
   });
   $("#continuity").onclick=continuity.open;
   ready=true;
+
+  // ── Automatic clipboard sync with the laptop ───────────────────────────
+  // While Jarvis is open on the phone and sync is On, a new copy on either
+  // device (text or image) is written to the other device's normal clipboard,
+  // so Paste works directly. Off keeps both clipboards completely separate.
+  const CLIP_SYNC_KEY = "jarvis.clipSync";
+  let clipSyncOn = localStorage.getItem(CLIP_SYNC_KEY) !== "off";
+  let clipSyncBusy = false;
+  let clipSyncReset = true;
+  const clipSyncBtn = $("#clipsync");
+  function renderClipSync() {
+    if (!clipSyncBtn) return;
+    clipSyncBtn.textContent = "Auto clipboard sync: " + (clipSyncOn ? "On" : "Off");
+    clipSyncBtn.setAttribute("aria-pressed", String(clipSyncOn));
+    clipSyncBtn.classList.toggle("accent", clipSyncOn);
+  }
+  async function syncClipboard() {
+    if (!clipSyncOn || clipSyncBusy || document.hidden || gate.classList.contains("on") || !JN.isNative || !JN.token || !JN.base) return;
+    const plugin = window.Capacitor?.Plugins?.Continuity;
+    if (!plugin?.clipboard) return;
+    clipSyncBusy = true;
+    const reset = clipSyncReset;
+    try {
+      let clip = { kind: "none", data: "", mime: "" };
+      try {
+        const r = await plugin.clipboard();
+        if (typeof r?.image === "string" && r.image) {
+          clip = { kind: "image", data: r.image, mime: String(r.mime || "image/png") };
+        } else {
+          const text = String(r?.text ?? r?.value ?? "");
+          if (text) clip = { kind: "text", data: text, mime: "" };
+        }
+      } catch { return; }
+      const result = await api("/api/pc/clipboard-sync", {
+        kind: clip.kind, data: clip.data, mime: clip.mime, reset,
+      }).catch(() => null);
+      if (!result) return;
+      if (reset) clipSyncReset = false;
+      if (result.set && result.kind === "image" && result.data) {
+        try { await plugin.clipboard({ image: result.data, mime: result.mime || "image/png" }); } catch {}
+      } else if (result.set && result.kind === "text" && result.data) {
+        try { await plugin.clipboard({ text: result.data }); } catch {}
+      }
+    } finally {
+      clipSyncBusy = false;
+    }
+  }
+  function setClipSync(on, quiet) {
+    clipSyncOn = !!on;
+    localStorage.setItem(CLIP_SYNC_KEY, clipSyncOn ? "on" : "off");
+    clipSyncReset = true;
+    renderClipSync();
+    if (!quiet) toast(clipSyncOn ? "Clipboard sync on. New copies share to the other device." : "Clipboard sync off. Copy and paste stay on this device.");
+    if (clipSyncOn) setTimeout(syncClipboard, 0);
+  }
+  clipSyncBtn?.addEventListener("click", () => setClipSync(!clipSyncOn));
+  renderClipSync();
+  setInterval(syncClipboard, 250);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !gate.classList.contains("on")) setTimeout(syncClipboard, 150);
+  });
+  window.addEventListener("focus", () => {
+    if (!gate.classList.contains("on")) setTimeout(syncClipboard, 150);
+  });
+
   (function init() {
     if (JN.isNative && !JN.base) {
       gate.classList.add("on");

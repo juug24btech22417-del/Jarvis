@@ -685,7 +685,7 @@ window.mountContinuity = function (options) {
         if(j.status==="paused_checkpoint") actions+='<p>'+esc(j.question||"Review the checkpoint on your laptop before answering.")+'</p><input id="answer" placeholder="Checkpoint answer">'+row(btn("resume","Resume mission"));
         break;
       }
-      case "clip":actions=row(btn("copy","Copy on this device","primary"));break;
+      case "clip":actions=row(btn("copy","Copy on this device","primary"),phone?btn("insertPhone","Insert on phone cursor"):"");break;
       case "note":actions=row(btn("edit","Edit note"),btn("copy","Copy"),btn("save","Save in Notes"));break;
     }
     const saved=current.savedAs?'<p>Saved in Desktop → Jarvis files · '+esc(current.savedAs)+'</p>'+(phone?"":row(btn("inbox","Open Jarvis files"))):"";
@@ -1082,6 +1082,11 @@ window.mountContinuity = function (options) {
     if(act==="copy"){
       if(native)await native.clipboard({text:current.text});else await navigator.clipboard.writeText(current.text);
       message("Copied. Paste in any app.");return;
+    }
+    if(act==="insertPhone"){
+      // Types the laptop clipboard at the cursor of the phone's Jarvis keyboard.
+      await action("keyboardInsert");
+      message("Typed at the cursor of the Jarvis keyboard on your phone.");return;
     }
     if(act==="restore"){await restore(current);return close()}
     if(act==="visit")return openLink(current.text);

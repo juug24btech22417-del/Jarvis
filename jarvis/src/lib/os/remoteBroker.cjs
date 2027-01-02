@@ -184,6 +184,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use("/api/continuity/action",express.json({limit:"3mb"}));
+app.use("/api/pc/clipboard-sync",express.json({limit:"30mb"}));
 app.use(express.json());
 
 function lanIP() {

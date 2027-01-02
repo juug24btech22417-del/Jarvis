@@ -27,6 +27,66 @@ public class JSynapseWin {
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+  [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public UIntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx; public int dy; public uint mouseData; public uint dwFlags; public uint time; public UIntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Explicit)] public struct INPUTUNION { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; }
+  [StructLayout(LayoutKind.Sequential)] public struct INPUT { public uint type; public INPUTUNION u; }
+  [DllImport("user32.dll", SetLastError=true)] public static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
+  // Type text as real Unicode keystrokes. No clipboard is touched, so other
+  // clipboard watchers (like the Orb's copy dock) never see a fake copy.
+  public static int TypeUnicode(string text) {
+    if (String.IsNullOrEmpty(text)) return 0;
+    int total = 0;
+    int cap = 64;
+    INPUT[] batch = new INPUT[cap];
+    int n = 0;
+    for (int i = 0; i < text.Length; i++) {
+      ushort scan = (ushort)text[i];
+      if (scan == 10) scan = 13;
+      if (scan == 0) continue;
+      INPUT down = new INPUT();
+      down.type = 1;
+      down.u.ki.wVk = 0;
+      down.u.ki.wScan = scan;
+      down.u.ki.dwFlags = 0x0004;
+      down.u.ki.time = 0;
+      down.u.ki.dwExtraInfo = UIntPtr.Zero;
+      INPUT up = down;
+      up.u.ki.dwFlags = 0x0004 | 0x0002;
+      batch[n++] = down;
+      batch[n++] = up;
+      if (n >= cap) {
+        uint sent = SendInput((uint)n, batch, Marshal.SizeOf(typeof(INPUT)));
+        if (sent == 0) return total;
+        total += (int)sent / 2;
+        n = 0;
+      }
+    }
+    if (n > 0) {
+      uint sent = SendInput((uint)n, batch, Marshal.SizeOf(typeof(INPUT)));
+      total += (int)sent / 2;
+    }
+    return total;
+  }
+  // Send Backspace keys (for correcting streamed speech partials).
+  public static int Backspace(int count) {
+    if (count <= 0) return 0;
+    if (count > 400) count = 400;
+    INPUT[] batch = new INPUT[count * 2];
+    for (int i = 0; i < count; i++) {
+      INPUT down = new INPUT();
+      down.type = 1;
+      down.u.ki.wVk = 0x08;
+      down.u.ki.wScan = 0;
+      down.u.ki.dwFlags = 0;
+      batch[i * 2] = down;
+      INPUT up = down;
+      up.u.ki.dwFlags = 0x0002;
+      batch[i * 2 + 1] = up;
+    }
+    uint sent = SendInput((uint)batch.Length, batch, Marshal.SizeOf(typeof(INPUT)));
+    return (int)sent / 2;
+  }
 }
 "@
 
@@ -563,31 +623,145 @@ while ($true) {
       'paste_to_window' {
         $h=[IntPtr]::new([long]$req.hwnd)
         $txt=[string]$req.text
-        if($h -eq [IntPtr]::Zero -or !$txt){ throw 'Nothing to paste.' }
-        [System.Windows.Forms.Clipboard]::SetDataObject($txt, $true, 5, 20)
-        $ok=$true
-        if([JSynapseWin]::GetForegroundWindow() -ne $h){ $ok=Force-JarvisForeground $h }
-        if(-not $ok){
-          @{ ok = $false; copied = $true; error = 'I could not switch back to that app. The result is on your clipboard — press Ctrl+V.' }
+        $cursor = ($req.cursor -eq $true)
+        $back=0
+        if($cursor -and $req.backspaces){
+          try { $back=[int]$req.backspaces } catch { $back=0 }
+          if($back -lt 0){ $back=0 }
+          if($back -gt 400){ $back=400 }
+        }
+        if($h -eq [IntPtr]::Zero -or (!$txt -and $back -le 0)){ throw 'Nothing to paste.' }
+        $tpid=0; [void][JSynapseWin]::GetWindowThreadProcessId($h,[ref]$tpid)
+        $tproc=[string](Get-Process -Id $tpid -ErrorAction SilentlyContinue).ProcessName
+        $isJarvis = $tproc -match '^(?:electron|jarvis.*)$'
+        if($isJarvis -and -not $cursor){
+          @{ ok=$false; copied=$false; error='I will not paste into Jarvis itself. The result is on your clipboard — press Ctrl+V.' }
         } else {
-          Start-Sleep -Milliseconds 160
-          [JSynapseWin]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero)
-          Start-Sleep -Milliseconds 20
-          [JSynapseWin]::keybd_event(0x56, 0, 0, [UIntPtr]::Zero)
-          Start-Sleep -Milliseconds 20
-          [JSynapseWin]::keybd_event(0x56, 0, 2, [UIntPtr]::Zero)
-          [JSynapseWin]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
-          Start-Sleep -Milliseconds 60
-          @{ ok = $true }
+          # Find the focused control. UIA can be blind to Chromium/Electron
+          # content (it reports the window or a pane instead of the input), so
+          # for explicit cursor typing (phone dictation) any control that is not
+          # clearly a non-text widget is accepted. For "Insert back" the focus
+          # must be a real text field that also holds the copied text as its
+          # selection, so the text cannot land in an unrelated box.
+          $editable=$false; $sel=''; $ctype=''
+          try {
+            $el=[System.Windows.Automation.AutomationElement]::FocusedElement
+            if($el){
+              $ctype=$el.Current.ControlType.ProgrammaticName.Replace('ControlType.','')
+              $sameProc = ($el.Current.ProcessId -eq $tpid)
+              if($ctype -eq 'Edit' -or $ctype -eq 'Document'){
+                if($cursor -or $sameProc){
+                  $editable=$true
+                  if($sameProc){
+                    $tp=$null
+                    if($el.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern,[ref]$tp)){
+                      try{
+                        $sb=New-Object System.Text.StringBuilder
+                        foreach($r in $tp.GetSelection()){ [void]$sb.Append($r.GetText(4000)) }
+                        $sel=$sb.ToString()
+                      }catch{}
+                    }
+                  }
+                }
+              }
+            }
+          }catch{}
+          if($cursor){
+            # Terminals, Chromium and Electron report their focused input as
+            # Text, Pane, Window or Custom, so the control type cannot be used
+            # to decide. The user explicitly asked to type at the cursor, so
+            # send the keystrokes to whatever window is in front. Plain text
+            # only lands where the app accepts typing; other controls ignore it.
+            $ok=$true
+            if([JSynapseWin]::GetForegroundWindow() -ne $h){ $ok=Force-JarvisForeground $h }
+            if(-not $ok){
+              @{ ok=$false; copied=$false; error='I could not switch to that app. Focus the text field on the laptop and try again.' }
+            } else {
+              Start-Sleep -Milliseconds 160
+              if($back -gt 0){ [void][JSynapseWin]::Backspace($back); Start-Sleep -Milliseconds 30 }
+              $typed=0
+              if($txt){ $typed=[JSynapseWin]::TypeUnicode($txt) }
+              Start-Sleep -Milliseconds 80
+              if($txt -and $typed -le 0){
+                @{ ok=$false; copied=$false; error='I could not type there. Focus a normal text field on the laptop and try again.' }
+              } elseif(!$txt -and $back -le 0){
+                @{ ok=$false; copied=$false; error='Nothing to type.' }
+              } else {
+                @{ ok=$true; method='typed'; chars=$typed; backspaces=$back }
+              }
+            }
+          } else {
+            $orig=[string]$req.original
+            $clean={ param($s) (($s -replace '\s+',' ').Trim().ToLower()) }
+            $o=& $clean $orig; $s=& $clean $sel
+            $allowed= [bool]($editable -and $o -and $s -and ($s -eq $o -or $s.Contains($o) -or $o.Contains($s)))
+            if(-not $allowed){
+              $msg=if(-not $editable){'I can''t insert here — no typing field has focus. The result is on your clipboard — press Ctrl+V.'}else{'I can''t insert here — the copied text is not selected in a typing field. The result is on your clipboard — press Ctrl+V.'}
+              @{ ok=$false; copied=$true; error=$msg }
+            } else {
+              [System.Windows.Forms.Clipboard]::SetDataObject($txt, $true, 5, 20)
+              $ok=$true
+              if([JSynapseWin]::GetForegroundWindow() -ne $h){ $ok=Force-JarvisForeground $h }
+              if(-not $ok){
+                @{ ok = $false; copied = $true; error = 'I could not switch back to that app. The result is on your clipboard — press Ctrl+V.' }
+              } else {
+                Start-Sleep -Milliseconds 160
+                [JSynapseWin]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero)
+                Start-Sleep -Milliseconds 20
+                [JSynapseWin]::keybd_event(0x56, 0, 0, [UIntPtr]::Zero)
+                Start-Sleep -Milliseconds 20
+                [JSynapseWin]::keybd_event(0x56, 0, 2, [UIntPtr]::Zero)
+                Start-Sleep -Milliseconds 20
+                [JSynapseWin]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
+                Start-Sleep -Milliseconds 60
+                @{ ok = $true }
+              }
+            }
+          }
         }
       }
       'clipboard_set' {
-        [System.Windows.Forms.Clipboard]::SetDataObject([string]$req.text, $true, 5, 20)
+        [System.Windows.Forms.Clipboard]::SetDataObject([string]$req.text, $true, 15, 30)
         @{ ok = $true }
       }
       'clipboard_get' {
         $t = [System.Windows.Forms.Clipboard]::GetText()
         @{ ok = $true; text = $t }
+      }
+      'clipboard_get_all' {
+        $kind = 'none'; $data = ''; $mime = ''
+        for ($i = 0; $i -lt 4; $i++) {
+          try {
+            if ([System.Windows.Forms.Clipboard]::ContainsText()) {
+              $t = [System.Windows.Forms.Clipboard]::GetText()
+              if ($t) { $kind = 'text'; $data = $t; break }
+            }
+            if ([System.Windows.Forms.Clipboard]::ContainsImage()) {
+              $img = [System.Windows.Forms.Clipboard]::GetImage()
+              if ($img) {
+                $ms = [System.IO.MemoryStream]::new()
+                try {
+                  $img.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+                  $data = [Convert]::ToBase64String($ms.ToArray())
+                  $kind = 'image'; $mime = 'image/png'
+                } finally { $ms.Dispose(); $img.Dispose() }
+                break
+              }
+            }
+            break
+          } catch { Start-Sleep -Milliseconds 40 }
+        }
+        @{ ok = $true; kind = $kind; data = $data; mime = $mime }
+      }
+      'clipboard_set_image' {
+        $bytes = [Convert]::FromBase64String([string]$req.data)
+        $ms = [System.IO.MemoryStream]::new($bytes)
+        $img = [System.Drawing.Image]::FromStream($ms)
+        $bmp = New-Object System.Drawing.Bitmap($img)
+        try {
+          [System.Windows.Forms.Clipboard]::SetDataObject($bmp, $true, 15, 30)
+        } finally { $bmp.Dispose(); $img.Dispose(); $ms.Dispose() }
+        @{ ok = $true }
       }
       'quit' { break }
       default { @{ ok = $false; error = "unknown op: $op" } }

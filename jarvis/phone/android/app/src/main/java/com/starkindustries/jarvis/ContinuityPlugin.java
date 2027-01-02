@@ -126,12 +126,48 @@ public class ContinuityPlugin extends Plugin {
                 ClipboardManager cm=(ClipboardManager)getContext().getSystemService(Context.CLIPBOARD_SERVICE);
                 JSObject result=new JSObject();
                 if(call.hasOption("text")) cm.setPrimaryClip(ClipData.newPlainText("Jarvis",call.getString("text")));
+                else if(call.hasOption("image")) {
+                    String raw=call.getString("image","");
+                    int comma=raw.indexOf(',');
+                    if(raw.startsWith("data:") && comma>0) raw=raw.substring(comma+1);
+                    byte[] bytes=android.util.Base64.decode(raw,android.util.Base64.DEFAULT);
+                    String mime=call.getString("mime","image/png");
+                    String ext=mime!=null && mime.contains("jpeg")?".jpg":mime!=null && mime.contains("webp")?".webp":mime!=null && mime.contains("gif")?".gif":".png";
+                    java.io.File file=new java.io.File(getContext().getCacheDir(),"jarvis-clipboard"+ext);
+                    try(java.io.FileOutputStream out=new java.io.FileOutputStream(file)){out.write(bytes);}
+                    Uri uri=androidx.core.content.FileProvider.getUriForFile(getContext(),getContext().getPackageName()+".fileprovider",file);
+                    ClipData clip=ClipData.newUri(getContext().getContentResolver(),"Jarvis image",uri);
+                    cm.setPrimaryClip(clip);
+                }
                 else {
                     ClipData clip=cm.getPrimaryClip();
-                    if(clip==null || clip.getItemCount()==0 || clip.getItemAt(0).getText()==null) {
-                        call.reject("Copy some text and keep Jarvis in front.");return;
+                    if(clip==null || clip.getItemCount()==0) {
+                        call.reject("Copy some text or an image and keep Jarvis in front.");return;
                     }
-                    result.put("text",clip.getItemAt(0).getText().toString());
+                    ClipData.Item item=clip.getItemAt(0);
+                    if(item.getText()!=null) {
+                        result.put("text",item.getText().toString());
+                    } else if(item.getUri()!=null) {
+                        Uri uri=item.getUri();
+                        String mime=clip.getDescription().getMimeType(0);
+                        if(mime==null) mime=getContext().getContentResolver().getType(uri);
+                        if(mime!=null && mime.startsWith("image/")) {
+                            try(java.io.InputStream in=getContext().getContentResolver().openInputStream(uri); java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()) {
+                                if(in==null) throw new java.io.IOException();
+                                byte[] buffer=new byte[65536]; int n; long total=0;
+                                while((n=in.read(buffer))!=-1) {
+                                    total+=n; if(total>25000000L) throw new java.io.IOException();
+                                    out.write(buffer,0,n);
+                                }
+                                result.put("image",android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP));
+                                result.put("mime",mime);
+                            }
+                        } else {
+                            call.reject("Copy some text or an image and keep Jarvis in front.");return;
+                        }
+                    } else {
+                        call.reject("Copy some text or an image and keep Jarvis in front.");return;
+                    }
                 }
                 call.resolve(result);
             } catch(Exception e){call.reject("Allow clipboard access and retry.");}
